@@ -38,6 +38,30 @@ static void add_xor_clauses(Solver *s, const Var *vars, uint32_t k, uint8_t rhs)
     }
 }
 
+/* An embedded parity contradiction exercises both sides of the experimental
+   density gate. CDCL must still find it when extraction is skipped. */
+static void test_adaptive_gauss(void) {
+    for (int adaptive = 0; adaptive <= 1; ++adaptive) {
+        SolverOpts opts = default_opts();
+        opts.adaptive_gauss = adaptive;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s);
+        for (unsigned v = 1; v <= 100; ++v) assert(solver_new_var(s) == v);
+        Var vars[] = {1, 2, 3};
+        add_xor_clauses(s, vars, 3, 0);
+        add_xor_clauses(s, vars, 3, 1);
+        for (Var v = 4; v < 100; ++v)
+            for (Var w = v+1; w <= 100; ++w) {
+                Lit pair[] = {mkLit(v, false), mkLit(w, false)};
+                solver_add_clause(s, pair, 2);
+            }
+        assert(gauss_extract_and_init(s, true) == (adaptive != 0));
+        assert(s->stats.gauss_skips == (unsigned)adaptive);
+        assert(!s->error && solver_solve(s) == FALSE && !s->error);
+        solver_free(s);
+    }
+}
+
 static void test_gauss_mixed_sat_and_unsat(void) {
     /* 1. Underdetermined 40-var XOR system (30 4-XORs) + planted 3-SAT clauses (SAT)
      *    tested under BOTH chrono and non-chrono modes, plus incremental re-solve! */
@@ -836,6 +860,7 @@ static void test_gauss_insearch_drat_proof(void) {
 }
 
 int main(void) {
+    test_adaptive_gauss();
     test_gauss_mixed_sat_and_unsat();
     test_gauss_chain_stitching_and_subsumed_xor();
     test_gauss_rref_drat_proof();

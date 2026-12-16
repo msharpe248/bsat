@@ -817,7 +817,7 @@ void gauss_ensure_clause_proved(Solver *s, CRef cr) {
  * ===================================================================== */
 
 bool gauss_extract_and_init(Solver *s, bool keep_matrices) {
-    if (!s || s->proof_journal) return true;
+    if (!s || s->proof_journal || s->opts.no_gauss) return true;
     const bool proof_mode = (s->proof_file != NULL);
     /* In --proof mode, keep tiny RUP-only unit checks RUP while certifying real XOR benchmarks! */
     if (proof_mode && s->num_clauses < 64u) return true;
@@ -827,14 +827,20 @@ bool gauss_extract_and_init(Solver *s, bool keep_matrices) {
     if (keep_matrices) gauss_free(s);
 
     /* Count eligible clauses of size 2..GAUSS_MAX_DIRECT_K. */
-    uint32_t elig = 0;
+    uint32_t elig = 0, binary = 0;
     for (uint32_t i = 0; i < s->num_clauses; ++i) {
         CRef cr = s->clauses[i];
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         uint32_t sz = CLAUSE_SIZE(s->arena, cr);
         if (sz >= 2 && sz <= GAUSS_MAX_DIRECT_K) elig++;
+        if (sz == 2) binary++;
     }
     if (elig < 4) return true;
+    /* Test whether binary-heavy databases justify a full parity table. */
+    if (s->opts.adaptive_gauss && elig >= 4096 && binary * 10u >= elig * 9u) {
+        ++s->stats.gauss_skips;
+        return true;
+    }
 
     size_t cap = 64;
     while (cap < (size_t)elig * 2u && cap < (1u << 21)) cap <<= 1;

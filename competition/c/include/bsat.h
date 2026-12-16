@@ -90,7 +90,7 @@ BSAT_API int bsat_melt(bsat *s, int lit);
 BSAT_API int bsat_is_frozen(const bsat *s, int lit);
 
 /* Configure multi-threaded one-shot portfolio solving (1..64 threads) for
- * non-assumption, non-certified calls. Must be called before first solve. */
+ * non-assumption, non-certified calls. Set before the first input or solve. */
 BSAT_API int bsat_set_threads(bsat *s, uint32_t threads);
 
 /* Enable one-shot DRAT or native LRAT proof logging to `path` before first input/solve.
@@ -100,7 +100,9 @@ BSAT_API int bsat_set_lrat(bsat *s, const char *path, int binary);
 
 /* Add native XOR clause (lits[0] XOR ... XOR lits[count-1] == (rhs != 0)),
  * unweighted cardinality constraint (sum lits <= k), or weighted PB constraint
- * (sum weights[i] * lits[i] <= rhs). Returns 1 on success. */
+ * (sum weights[i] * lits[i] <= rhs). Returns 1 on success.
+ * Auxiliary variables are private. Subsequent additions may use fresh public
+ * IDs without reserving space for any of these encodings. */
 BSAT_API int bsat_add_xor(bsat *s, const int *lits, size_t count, int rhs);
 BSAT_API int bsat_add_atmost(bsat *s, const int *lits, size_t count, uint32_t k);
 BSAT_API int bsat_add_pb_le(bsat *s, const int *lits, const uint64_t *weights,

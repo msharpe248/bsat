@@ -157,7 +157,14 @@ def parse_solver_stats(output: str) -> dict:
             k, v = line[2:].split(":", 1)
             k = k.strip().lower()
             v = v.strip()
-            if k == "conflicts":
+            if k == "adaptive gauss skips" and v.isdigit():
+                stats["gauss_skips"] = int(v)
+            elif k.startswith("inclusive phase "):
+                try:
+                    stats.setdefault("phases", {})[k.split()[-1]] = float(v.split()[0])
+                except (ValueError, IndexError):
+                    pass
+            elif k == "conflicts":
                 try:
                     stats["conflicts"] = int(v.split()[0])
                 except ValueError:
@@ -348,6 +355,7 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
             "proof_checked": proof_checked,
             "seconds": round(elapsed, 4),
             "par2": round(elapsed if is_solved else 2.0 * timeout, 4),
+            **{k: stats[k] for k in ("phases", "gauss_skips") if k in stats},
             "conflicts": stats.get("conflicts"),
             "decisions": stats.get("decisions"),
             "props_per_sec": stats.get("props_per_sec"),

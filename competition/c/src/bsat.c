@@ -12,6 +12,11 @@ struct bsat {
     double wall_limit, wall_start; uint64_t capacity_limit;
     unsigned resource_polls; int service_hit; bool active;
     uint32_t threads;
+    /* External IDs are contiguous. Only store the suffix after the first
+       encoder-created gap. Entries are strictly increasing internal IDs. */
+    Var external_vars, identity_vars;
+    Var *mapped;
+    size_t mapped_capacity;
     char *proof_path_copy;
     char *lrat_path_copy;
     void *user_state; int (*user_terminate)(void *);
@@ -34,7 +39,7 @@ static bool service_exhausted(bsat *s,bool force) {
 static int terminate_service(void *state) {
     bsat *s=state;
     if(s->user_terminate && s->user_terminate(s->user_state))return 1;
-    return service_exhausted(s,false);
+    return service_exhausted(s,s->threads > 1 && s->active && s->wall_limit > 0);
 }
 static void install_terminate(bsat *s) {
     solver_set_terminate(s->core,s,
@@ -50,6 +55,7 @@ bsat *bsat_create(uint32_t abi,uint32_t flags) {
        ((flags&BSAT_CERTIFIED_PROBING) && !(flags&BSAT_CERTIFICATES)))return NULL;
     bsat *s=calloc(1,sizeof *s);if(!s)return NULL;
     SolverOpts o=default_opts();o.reuse_learnts=(flags&BSAT_REUSE_LEARNTS)!=0;
+    o.quiet=true;
     o.probe_on_change=o.reuse_learnts;
     if(flags&BSAT_CERTIFICATES) {
         o.restart_assumptions=true;
@@ -70,6 +76,7 @@ void bsat_destroy(bsat *s) {
         solver_free(s->core);
         if(s->journal)fclose(s->journal);
         free(s->query);
+        free(s->mapped);
         free(s->proof_path_copy);
         free(s->lrat_path_copy);
         free(s);
@@ -96,6 +103,51 @@ int bsat_get_stats(const bsat *s,bsat_stats_v1 *out,size_t size) {
     if(bsat_error(s) || !out || size<sizeof *out || !s->stats.version)return 0;
     *out=s->stats;return 1;
 }
+static Var internal_id(const bsat *s, Var external) {
+    return external <= s->identity_vars ? external : s->mapped[external - s->identity_vars - 1];
+}
+
+static Var external_id(const bsat *s, Var internal) {
+    if (internal <= s->identity_vars) return internal;
+    Var lo = s->identity_vars + 1, hi = s->external_vars;
+    while (lo <= hi) {
+        Var mid = lo + (hi - lo) / 2;
+        Var id = internal_id(s, mid);
+        if (id == internal) return mid;
+        if (id < internal) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return 0; /* private encoding variable */
+}
+
+static bool extend_namespace(bsat *s, Var largest) {
+    while (s->external_vars < largest) {
+        uint32_t capacity = s->core->var_capacity;
+        Var id = solver_new_var(s->core);
+        if (!id) goto bad;
+        Var next = s->external_vars + 1;
+        if (id == next) s->identity_vars = next;
+        else {
+            size_t index = next - s->identity_vars - 1;
+            if (index == s->mapped_capacity) {
+                size_t cap = index ? 2 * index : 16;
+                Var *ids = realloc(s->mapped, cap * sizeof *ids);
+                if (!ids) goto bad;
+                s->mapped = ids;
+                s->mapped_capacity = cap;
+            }
+            s->mapped[index] = id;
+        }
+        s->external_vars = next;
+        if (s->capacity_limit && capacity != s->core->var_capacity &&
+            service_exhausted(s, true)) goto bad;
+    }
+    return true;
+bad:
+    s->core->error = true;
+    return false;
+}
+
 static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
     if(count>((1u<<28)-1) || (count&&!lits))goto bad;
     Var largest=0;
@@ -104,27 +156,35 @@ static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
         if(!v || v>MAX_VARS)goto bad;
         if(v>largest)largest=(Var)v;
     }
-    if(!grow && largest>s->core->num_vars)goto bad;
-    while(s->core->num_vars<largest) {
-        uint32_t capacity=s->core->var_capacity;
-        if(!solver_new_var(s->core))goto bad;
-        if(s->capacity_limit && capacity!=s->core->var_capacity && service_exhausted(s,true))goto bad;
-    }
+    if (largest > s->external_vars && (!grow || !extend_namespace(s, largest))) goto bad;
     Lit *out=count?malloc(count*sizeof *out):NULL;
     if(count&&!out)goto bad;
-    for(size_t i=0;i<count;++i)out[i]=fromDimacs(lits[i]);
+    for(size_t i=0;i<count;++i)out[i]=mkLit(internal_id(s, (Var)abs(lits[i])), lits[i]<0);
     return out;
 bad:s->core->error=true;return NULL;
 }
+static bool begin_input(bsat *s) {
+    if (bsat_error(s)) return false;
+    s->service_hit = 0;
+    if (service_exhausted(s, true)) { s->core->error = true; return false; }
+    s->started = true;
+    s->result = BSAT_UNKNOWN;
+    free(s->query);
+    s->query = NULL;
+    s->query_count = 0;
+    return true;
+}
+
+static bool finish_input(bsat *s) {
+    if (service_exhausted(s, true)) s->core->error = true;
+    return !bsat_error(s);
+}
+
 int bsat_add_clause(bsat *s,const int *lits,size_t count) {
-    if(bsat_error(s))return 0;
-    s->service_hit=0;
-    if(service_exhausted(s,true)){s->core->error=true;return 0;}
-    s->started=true;s->result=BSAT_UNKNOWN;free(s->query);s->query=NULL;s->query_count=0;
+    if (!begin_input(s)) return 0;
     Lit *a=translate(s,lits,count,true);if(bsat_error(s)){free(a);return 0;}
     solver_add_clause(s->core,a,(uint32_t)count);free(a);
-    if(service_exhausted(s,true))s->core->error=true;
-    return !bsat_error(s);
+    return finish_input(s);
 }
 int bsat_solve(bsat *s,const int *assumptions,size_t count) {
     if(bsat_error(s))return BSAT_UNKNOWN;
@@ -157,14 +217,18 @@ int bsat_solve(bsat *s,const int *assumptions,size_t count) {
 int bsat_value(const bsat *s,int lit) {
     if(bsat_error(s)||s->result!=BSAT_SAT)return 0;
     int64_t x=lit;uint64_t v=x<0?(uint64_t)-x:(uint64_t)x;
-    if(!v || v>s->core->num_vars)return 0;
-    lbool value=solver_model_value(s->core,(Var)v);if(value==UNDEF)return 0;
+    if(!v || v>s->external_vars)return 0;
+    lbool value=solver_model_value(s->core,internal_id(s,(Var)v));if(value==UNDEF)return 0;
     return (value==TRUE)==(lit>0)?lit:-lit;
 }
 int bsat_failed(const bsat *s,int assumption) {
     if(bsat_error(s)||s->result!=BSAT_UNSAT)return 0;
     uint32_t n=0;const Lit *core=solver_conflict(s->core,&n);
-    for(uint32_t i=0;i<n;++i)if(toDimacs(neg(core[i]))==assumption)return 1;
+    for(uint32_t i=0;i<n;++i){
+        Lit lit = neg(core[i]);
+        Var v = external_id(s, var(lit));
+        if (v && toDimacs(mkLit(v, sign(lit))) == assumption) return 1;
+    }
     return 0;
 }
 void bsat_set_terminate(bsat *s,void *state,int (*callback)(void *)) {
@@ -202,7 +266,12 @@ int bsat_export_query(bsat *s,const char *cnf_path,const char *proof_path) {
        !cnf_path || !proof_path || !strcmp(cnf_path,proof_path))return 0;
     FILE *cnf=fopen(cnf_path,"wbx");if(!cnf)return 0;
     FILE *proof=fopen(proof_path,"wbx");if(!proof){fclose(cnf);return 0;}
-    bool ok=fprintf(cnf,"p cnf %u %zu\n",s->core->num_vars,
+    /* Keep journal literals unchanged. Record non-identity public mappings
+       so callers can project a checked CNF model onto the original inputs. */
+    bool ok = true;
+    for (Var v = s->identity_vars + 1; ok && v <= s->external_vars; ++v)
+        ok = fprintf(cnf, "c bsat-map %u %u\n", v, internal_id(s, v)) > 0;
+    if (ok) ok=fprintf(cnf,"p cnf %u %zu\n",s->core->num_vars,
                     (size_t)s->core->input_clauses+s->query_count)>0;
     for(size_t i=0;ok && i<s->core->input_size;++i) {
         Lit lit=s->core->input[i];
@@ -228,26 +297,24 @@ int bsat_freeze(bsat *s, int lit) {
     if (bsat_error(s) || !lit) return 0;
     int64_t x = lit; uint64_t v = x < 0 ? (uint64_t)-x : (uint64_t)x;
     if (!v || v > MAX_VARS) { s->core->error = true; return 0; }
-    while (s->core->num_vars < (Var)v) {
-        if (!solver_new_var(s->core)) return 0;
-    }
-    solver_freeze(s->core, (Var)v);
+    if (!extend_namespace(s, (Var)v)) return 0;
+    solver_freeze(s->core, internal_id(s, (Var)v));
     return !bsat_error(s);
 }
 
 int bsat_melt(bsat *s, int lit) {
     if (bsat_error(s) || !lit) return 0;
     int64_t x = lit; uint64_t v = x < 0 ? (uint64_t)-x : (uint64_t)x;
-    if (!v || v > s->core->num_vars) return 0;
-    solver_melt(s->core, (Var)v);
+    if (!v || v > s->external_vars) return 0;
+    solver_melt(s->core, internal_id(s, (Var)v));
     return !bsat_error(s);
 }
 
 int bsat_is_frozen(const bsat *s, int lit) {
     if (bsat_error(s) || !lit) return 0;
     int64_t x = lit; uint64_t v = x < 0 ? (uint64_t)-x : (uint64_t)x;
-    if (!v || v > s->core->num_vars) return 0;
-    return solver_is_frozen(s->core, (Var)v) ? 1 : 0;
+    if (!v || v > s->external_vars) return 0;
+    return solver_is_frozen(s->core, internal_id(s, (Var)v)) ? 1 : 0;
 }
 
 int bsat_set_threads(bsat *s, uint32_t threads) {
@@ -286,59 +353,50 @@ int bsat_set_lrat(bsat *s, const char *path, int binary) {
     s->core->lrat = lr;
     s->core->opts.lrat_path = copy;
     s->core->opts.binary_lrat = (binary != 0);
-    s->core->opts.sbva = false;
-    s->core->opts.sym = false;
-    s->core->opts.elim = false;
-    s->core->opts.bce = false;
-    s->core->opts.congruence = false;
-    s->core->opts.equiv = false;
-    s->core->opts.factor = false;
-    s->core->opts.probing = false;
+    solver_configure_lrat(&s->core->opts);
     return 1;
 }
 
 int bsat_add_xor(bsat *s, const int *lits, size_t count, int rhs) {
-    if (bsat_error(s)) return 0;
-    s->service_hit = 0;
-    s->started = true; s->result = BSAT_UNKNOWN;
+    if (!begin_input(s)) return 0;
     Lit *a = translate(s, lits, count, true);
     if (bsat_error(s)) { free(a); return 0; }
     bool ok = pb_add_xor_clause(s->core, a, (uint32_t)count, rhs != 0);
     free(a);
-    return ok && !bsat_error(s);
+    return finish_input(s) && ok;
 }
 
 int bsat_add_atmost(bsat *s, const int *lits, size_t count, uint32_t k) {
-    if (bsat_error(s)) return 0;
-    s->service_hit = 0;
-    s->started = true; s->result = BSAT_UNKNOWN;
+    if (!begin_input(s)) return 0;
     Lit *a = translate(s, lits, count, true);
     if (bsat_error(s)) { free(a); return 0; }
     bool ok = pb_add_atmost_sinz(s->core, a, (uint32_t)count, k);
     free(a);
-    return ok && !bsat_error(s);
+    return finish_input(s) && ok;
 }
 
 int bsat_add_pb_le(bsat *s, const int *lits, const uint64_t *weights,
                    size_t count, uint64_t rhs) {
-    if (bsat_error(s) || (count && !weights)) return 0;
-    s->service_hit = 0;
-    s->started = true; s->result = BSAT_UNKNOWN;
+    if (count && !weights) return 0;
+    if (!begin_input(s)) return 0;
     Lit *a = translate(s, lits, count, true);
     if (bsat_error(s)) { free(a); return 0; }
     bool ok = pb_add_pb_le(s->core, a, weights, (uint32_t)count, rhs);
     free(a);
-    return ok && !bsat_error(s);
+    return finish_input(s) && ok;
 }
 
 int bsat_backbone(bsat *s, int *out_lits, size_t cap, size_t *out_count) {
     if (bsat_error(s)) return BSAT_UNKNOWN;
     BackboneResult br = bsat_compute_backbone(s->core, s->core->num_vars, &s->core->opts);
-    if (out_count) *out_count = br.size;
-    if (out_lits && cap > 0 && br.lits) {
-        size_t n = br.size < cap ? br.size : cap;
-        for (size_t i = 0; i < n; ++i) out_lits[i] = toDimacs(br.lits[i]);
+    size_t count = 0;
+    for (size_t i = 0; i < br.size; ++i) {
+        Var v = external_id(s, var(br.lits[i]));
+        if (!v) continue;
+        if (out_lits && count < cap) out_lits[count] = toDimacs(mkLit(v, sign(br.lits[i])));
+        ++count;
     }
+    if (out_count) *out_count = count;
     int rc = br.status == TRUE ? BSAT_SAT : (br.status == FALSE ? BSAT_UNSAT : BSAT_UNKNOWN);
     bsat_backbone_result_free(&br);
     return rc;

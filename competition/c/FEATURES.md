@@ -237,6 +237,8 @@ disabled in append-only `BSAT_CERTIFICATES` journals, assumption calls,
                                        scheduled by work ticks instead
 --preprocess-budget <n>                Literal-work budget; 0 disables (default: 1000000)
 --sbva / --no-sbva                     Structured BVA, proof-producing DRAT/RAT (default: ON)
+--no-gauss                            Skip GF(2) extraction (ablation)
+--adaptive-gauss                      Skip GF(2) at ≥4096 eligible clauses if ≥90% binary
 --sym / --no-sym                       Exact syntactic symmetry breaking (default: ON)
 --no-probing                           Disable failed-literal probing
 --bce / --no-bce                       Standalone BCE preprocessing (default: OFF)

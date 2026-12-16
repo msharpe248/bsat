@@ -7,6 +7,7 @@
 #include "../include/bsat.h"
 #include "../include/lrat.h"
 #include <assert.h>
+#include "mixed_history.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -121,6 +122,8 @@ static void test_lrat_via_public_api(void) {
     assert(bsat_add_clause(s, c3, 3) == 1);
     assert(bsat_add_clause(s, c4, 1) == 1);
     assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
+    assert(lrat_verify_file(cnf_path, lrat_path, true));
+    assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
     bsat_destroy(s);
 
     assert(lrat_verify_file(cnf_path, lrat_path, true));
@@ -128,7 +131,70 @@ static void test_lrat_via_public_api(void) {
     unlink(lrat_path);
 }
 
+static int stop_requested(void *state) { return *(int *)state; }
+
+static void test_parallel_history(void) {
+    for (unsigned flags = 0; flags <= BSAT_REUSE_LEARNTS; ++flags) {
+        bsat *s = bsat_create(1, flags);
+        int x = 1, nx = -1, y = 2;
+        assert(s && bsat_set_threads(s, 2));
+        assert(bsat_add_clause(s, &x, 1));
+        assert(bsat_solve(s, &nx, 1) == BSAT_UNSAT && bsat_failed(s, nx));
+        assert(bsat_solve(s, NULL, 0) == BSAT_SAT && bsat_value(s, x) == x);
+        assert(!bsat_failed(s, nx));
+        assert(bsat_add_clause(s, &y, 1));
+        int cancel = 1;
+        bsat_set_terminate(s, &cancel, stop_requested);
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNKNOWN && !bsat_error(s));
+        cancel = 0;
+        assert(bsat_solve(s, NULL, 0) == BSAT_SAT && bsat_value(s, y) == y);
+        bsat_stats_v1 stats;
+        assert(bsat_get_stats(s, &stats, sizeof stats) && stats.propagations > 0);
+        assert(bsat_add_clause(s, &nx, 1));
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
+        bsat_destroy(s);
+    }
+}
+
+static void test_private_variables(void) {
+    for (unsigned flags = 0; flags < 4; ++flags) {
+        bsat *s = bsat_create(1, flags);
+        int vars[] = {1,2,3,4,5}, units[] = {-1,-2,-3,4,-5,6};
+        assert(s && bsat_add_xor(s, vars, 5, 1));
+        for (unsigned i = 0; i < 6; ++i) assert(bsat_add_clause(s, units+i, 1));
+        assert(bsat_solve(s, NULL, 0) == BSAT_SAT);
+        assert(bsat_value(s, 6) == 6 && !bsat_value(s, 7));
+        int opposite = -6;
+        assert(bsat_solve(s, &opposite, 1) == BSAT_UNSAT && bsat_failed(s, opposite));
+        assert(bsat_checkpoint(s));
+        assert(bsat_add_atmost(s, vars, 5, 2));
+        assert(bsat_freeze(s, 7) && bsat_is_frozen(s, -7) && bsat_melt(s, 7));
+        uint64_t weights[] = {3,5,2,1,4};
+        assert(bsat_add_pb_le(s, vars, weights, 5, 6));
+        int later[] = {-7,8};
+        assert(bsat_add_clause(s, later, 1) && bsat_add_clause(s, later+1, 1));
+        assert(bsat_solve(s, NULL, 0) == BSAT_SAT);
+        assert(bsat_value(s, 7) == -7 && bsat_value(s, 8) == 8);
+        int bb[8]; size_t n = 0;
+        assert(bsat_backbone(s, bb, 8, &n) == BSAT_SAT && n == 8);
+        for (unsigned i = 0; i < 8; ++i) assert(bb[i] == (i < 6 ? units[i] : later[i-6]));
+        bsat_destroy(s);
+    }
+}
+
 int main(void) {
+    const unsigned flags[] = {0, 1, 2, 3, 6, 7};
+    uint32_t seed = 20260906;
+    for (unsigned i = 0; i < 96; ++i) {
+        uint8_t bytes[16];
+        for (size_t j = 0; j < sizeof bytes; ++j) {
+            seed = seed * 1664525u + 1013904223u;
+            bytes[j] = (uint8_t)(seed >> 24);
+        }
+        mixed_history(bytes, sizeof bytes, flags[i % 6], i % 12 < 2);
+    }
+    test_parallel_history();
+    test_private_variables();
     test_freeze_and_threads();
     test_xor_atmost_pb_via_public_api();
     test_backbone_and_mus_via_public_api();

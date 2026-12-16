@@ -8,6 +8,9 @@ import argparse
 import itertools
 import json
 import random
+import resource
+import signal
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -164,11 +167,33 @@ def check_cli(solver, directory):
                     ['--seed', '-1'], ['--time', 'nan'], ['--time', 'junk'],
                     ['--minimize-budget', '-1'], ['--minimize-budget', '4294967296'],
                     ['--equiv-budget', '-1'], ['--equiv-budget', '18446744073709551616'],
+                    ['--no-gauss', '--adaptive-gauss'], ['--models', 'all', '--mus'],
+                    ['--lrat', str(directory/'out'), '--proof', str(directory/'drat')],
                     ['--glucose-k', '2'], ['--proof', str(inp)],
                     ['--proof', str(directory/'absent'/'proof')]):
         result = subprocess.run([solver, *options, str(inp)], capture_output=True, text=True, timeout=5)
         assert result.returncode == 1, (options, result.returncode, result.stderr)
     assert inp.read_text() == 'p cnf 1 1\n1 0\n'
+    for suffix, data in (('cnf', 'p cnf 1 1\n1 0\n'), ('opb', '+1 x1 >= 1 ;\n'),
+                         ('wcnf', 'p wcnf 1 1 10\n1 1 0\n')):
+        src = directory / ('alias.' + suffix)
+        src.write_text(data)
+        alias = directory / ('hardlink.' + suffix)
+        os.link(src, alias)
+        for dest in (src, alias):
+            for mode in ('--proof', '--lrat'):
+                r = subprocess.run([solver, mode, dest, src], capture_output=True, timeout=5)
+                assert r.returncode == 1 and src.read_text() == data, (mode, src, r)
+
+    def fail_writes():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+
+    inp.write_text('p cnf 1 2\n1 0\n-1 0\n')
+    for flags in (['--proof'], ['--lrat'], ['--binary-lrat', '--lrat']):
+        r = subprocess.run([solver, *flags, directory / 'full', inp], capture_output=True,
+                           timeout=5, preexec_fn=fail_writes)
+        assert r.returncode == 1 and b's UNSATISFIABLE' not in r.stdout, (flags, r)
     for malformed in ('p cnf 1 1\n1\0x 0\n', 'p cnf\0x 1 1\n1 0\n'):
         inp.write_text(malformed)
         result = subprocess.run([solver, str(inp)], capture_output=True, text=True, timeout=5)

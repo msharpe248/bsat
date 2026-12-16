@@ -258,7 +258,6 @@ class CSATSolver:
         self._var_to_id: Dict[str, int] = {}
         self._id_to_var: Dict[int, str] = {}
         self._next_id: int = 1
-        self._has_clauses: bool = False
         self.last_status: int = BSAT_UNKNOWN
 
         if cpu_limit > 0.0 or max_conflicts > 0 or max_decisions > 0:
@@ -330,7 +329,7 @@ class CSATSolver:
         self._require_open()
         lits_iter = clause.literals if isinstance(clause, Clause) else clause
         encoded = [self._encode_lit(l, allow_new=True) for l in lits_iter]
-        self._has_clauses = True
+        self.last_status = BSAT_UNKNOWN
         if encoded:
             arr = (ctypes.c_int * len(encoded))(*encoded)
             ok = self._lib.bsat_add_clause(self._handle, arr, len(encoded))
@@ -507,6 +506,7 @@ class CSATSolver:
         self._require_open()
         encoded = [self._encode_lit(l, allow_new=True) for l in lits]
         arr = (ctypes.c_int * len(encoded))(*encoded) if encoded else None
+        self.last_status = BSAT_UNKNOWN
         if not self._lib.bsat_add_xor(self._handle, arr, len(encoded), int(bool(rhs))):
             raise RuntimeError("bsat_add_xor failed")
 
@@ -515,6 +515,7 @@ class CSATSolver:
         self._require_open()
         encoded = [self._encode_lit(l, allow_new=True) for l in lits]
         arr = (ctypes.c_int * len(encoded))(*encoded) if encoded else None
+        self.last_status = BSAT_UNKNOWN
         if not self._lib.bsat_add_atmost(self._handle, arr, len(encoded), int(k)):
             raise RuntimeError("bsat_add_atmost failed")
 
@@ -528,6 +529,7 @@ class CSATSolver:
         encoded = [self._encode_lit(l, allow_new=True) for l in lits]
         larr = (ctypes.c_int * len(encoded))(*encoded) if encoded else None
         warr = (ctypes.c_uint64 * len(weights))(*[int(w) for w in weights]) if weights else None
+        self.last_status = BSAT_UNKNOWN
         if not self._lib.bsat_add_pb_le(self._handle, larr, warr, len(encoded), int(rhs)):
             raise RuntimeError("bsat_add_pb_le failed")
 

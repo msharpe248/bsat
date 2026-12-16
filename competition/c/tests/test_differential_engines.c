@@ -251,6 +251,16 @@ int main(void) {
         if (r1 == TRUE) verify_model_against_formula(sf, &f);
         solver_free(sf);
 
+        for (unsigned policy = 0; policy < 2; ++policy) {
+            SolverOpts opts = default_opts();
+            opts.no_gauss = policy == 0;
+            opts.adaptive_gauss = policy == 1;
+            Solver *candidate = load_formula(&f, &opts);
+            assert(solver_solve(candidate) == expected);
+            if (expected == TRUE) verify_model_against_formula(candidate, &f);
+            solver_free(candidate);
+        }
+
         /* 2. Aggressive preprocessing + BCE + elim + SBVA + congruence */
         SolverOpts agg = default_opts();
         agg.congruence = true;

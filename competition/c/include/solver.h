@@ -34,6 +34,7 @@ typedef struct SolverOpts {
     bool     congruence;         // Experimental AND/XOR/ITE gate congruence
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
     bool factor;                // Opt-in proof-producing binary/ternary BVA
+    bool no_gauss, adaptive_gauss; /* experimental extraction policies */
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
     bool sym;                   // Exact syntactic symmetry breaking (non-proof mode)
     uint64_t factor_budget;
@@ -140,6 +141,7 @@ typedef struct SolverOpts {
 
 // Get default options
 SolverOpts default_opts(void);
+void solver_configure_lrat(SolverOpts *opts);
 
 // Diagnostics belong to each instance.
 #define IS_VERBOSE(s) ((s)->opts.verbose)
@@ -325,6 +327,7 @@ typedef struct Solver {
         uint64_t congruence_work, congruence_gates, congruence_merges, congruence_clauses;
         uint64_t congruence_seeds;
         uint64_t congruence_strengthened, congruence_units;
+        uint64_t gauss_skips;
         uint64_t factor_work, factor_added, factor_deleted;
         uint64_t factor_candidates, factor_pruned;
         uint32_t factor_variables;
@@ -427,6 +430,8 @@ typedef struct Solver {
     size_t probed_input_size;
     bool probed_input;
     bool internal_add, has_solved, error, interrupted;
+    bool replaying_input; /* Register original LRAT IDs when borrowing the input buffer. */
+    bool parallel_model; /* Worker values have no corresponding master trail. */
     bool base_unsat; // Permanent root inconsistency, separate from assumption failure
     bool clock_initialized, cancelled; // Explicit cancellation is not a CPU timeout
     uint32_t clock_polls;

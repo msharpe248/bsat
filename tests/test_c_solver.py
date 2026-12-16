@@ -117,6 +117,28 @@ class TestCSolver(unittest.TestCase):
                 self.assertTrue(cnf_out.is_file() and cnf_out.stat().st_size > 0)
                 self.assertTrue(proof_out.is_file() and proof_out.stat().st_size > 0)
 
+    def test_private_ids_and_parallel_history(self):
+        with CSATSolver(certificates=True) as solver, tempfile.TemporaryDirectory() as temp:
+            solver.add_xor([Literal(name) for name in "abcde"])
+            self.assertIsNotNone(solver.solve())
+            for name in "abce":
+                solver.add_clause([Literal(name, True)])
+            solver.add_clause([Literal("d")])
+            solver.add_clause([Literal("f")])
+            self.assertIsNone(solver.get_model())
+            self.assertTrue(solver.solve()["f"])
+            self.assertEqual(solver.solve_status([Literal("f", True)]), BSAT_UNSAT)
+            cnf = Path(temp) / "query.cnf"
+            self.assertTrue(solver.export_query(cnf, Path(temp) / "proof"))
+            self.assertIn("c bsat-map 6 7\n", cnf.read_text())
+            self.assertTrue(cnf.read_text().endswith("-7 0\n"))
+
+        with CSATSolver() as solver:
+            solver.set_threads(2)
+            solver.add_clause([1])
+            self.assertEqual(solver.solve_status([-1]), BSAT_UNSAT)
+            self.assertEqual(solver.solve_status(), BSAT_SAT)
+
     def test_extended_c_api_features(self):
         # Freeze/melt + parallel threads
         with CSATSolver(reuse_learnts=False) as solver:

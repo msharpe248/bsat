@@ -75,6 +75,8 @@ $(TEST_BINDIR)/test_%: $(TESTDIR)/test_%.c $(filter-out $(OBJDIR)/main.o,$(OBJEC
 	@mkdir -p $(TEST_BINDIR)
 	$(CC) $(CFLAGS) -UNDEBUG -o $@ $(filter %.c %.o,$^) -lm
 
+$(TEST_BINDIR)/test_public_extensions: $(TESTDIR)/mixed_history.h
+
 # Build all tests
 tests: dirs $(TEST_BINARIES)
 
@@ -281,8 +283,9 @@ FUZZ_OBJECTS := $(patsubst $(SRCDIR)/%.c,build/fuzz/%.o,$(filter-out $(SRCDIR)/m
 build/fuzz/%.o: $(SRCDIR)/%.c $(TESTDIR)/fail_alloc.h
 	@mkdir -p $(@D)
 	$(FUZZ_CC) $(FUZZ_FLAGS) -include $(TESTDIR)/fail_alloc.h -MMD -MP -c -o $@ $<
+$(BINDIR)/fuzz_public: $(TESTDIR)/mixed_history.h
 $(BINDIR)/fuzz_%: $(TESTDIR)/fuzz_%.c $(TESTDIR)/fuzz_alloc.c $(FUZZ_OBJECTS) | dirs
-	$(FUZZ_CC) $(FUZZ_FLAGS) -o $@ $^ $(FUZZ_ENGINE) -lm
+	$(FUZZ_CC) $(FUZZ_FLAGS) -o $@ $(filter %.c %.o,$^) $(FUZZ_ENGINE) -lm
 fuzzers: $(BINDIR)/fuzz_api $(BINDIR)/fuzz_dimacs $(BINDIR)/fuzz_public
 .PHONY: fuzzers
 .SECONDARY: $(FUZZ_OBJECTS)

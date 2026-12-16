@@ -77,6 +77,12 @@ are UNSAT.
 **XOR-CNF input**: XOR constraints are written `x 1 2 3 0`, with `x` as its own
 token. The CryptoMiniSat spelling `x1 2 3 0` (no space) is rejected.
 
+Use one proof format at a time for a single SAT decision. The CLI rejects
+proof output for OPB, MaxSAT, enumeration, backbone, MUS and multi-threaded
+solving. Proof paths must be distinct from the input, including hard links.
+A failed proof flush is an error. Native LRAT requires an empty-clause
+derivation for UNSAT.
+
 **DRAT & Native LRAT proofs**: Text (chunked decimal) and binary DRAT are supported across
 search, minimization, block shrinking, OTFS, probing/HBR, probing intersection,
 multi-gate congruence (2-input AND/XOR/ITE + N-ary AND + `MAJ3` + `XOR3`),
@@ -239,6 +245,50 @@ For strict serial PAR-2 benchmarking with SHA-256-pinned manifests and `drat-tri
 checking, see [tests/benchmark.py](tests/benchmark.py).
 
 ---
+
+### Paired preprocessing experiments
+
+[competition_matrix.py](scripts/competition_matrix.py) runs each selected
+profile on the same inputs and seeds in randomized order. The checked-in
+[60-second pilot](benchmark_results/pilot-60s.json) covers six SAT and six
+UNSAT instances selected from previous solves, including two Tseitin cases.
+Both seeds solved all 12. These runs used Apple Silicon, concurrent development
+workloads and manifest labels for UNSAT. SAT models were checked independently.
+The sample favors solved cases and cannot establish a competition ranking.
+
+The [three-second comparison](benchmark_results/pilot-ablation.json) used seed
+1. Default, `--no-sym`, `--no-sbva` and `--adaptive-gauss` each solved 9/12.
+Disabling Gaussian elimination solved 5/12. It brought Brent 63 (0.26) under
+the cutoff but lost both Tseitin cases, both par32 cases and mdp-32-10.
+Disabling inprocessing solved 2/12. Inclusive phase counters are intrusive.
+For Piccolo BEQ the accounting run spent 1.24 of 1.92 search CPU seconds in
+preprocessing. Avoid adding overlapping phase totals.
+
+The experimental `--adaptive-gauss` skips parity table construction when at
+least 4,096 live clauses have length 2–7 and at least 90% of those are binary.
+In the [binary-heavy sample](benchmark_results/binary-heavy.json), both
+profiles solved 2/8 within two seconds. The adaptive run skipped extraction
+once on c880. Timed-out processes may lack counters. The evidence supports
+keeping the default unchanged.
+
+Run from `competition/c` with the cached 2023–2025 manifests. Input hashes in
+the reference reports detect changes to the compressed files. The two pilot
+reports predate the skip counter added for the binary-heavy run.
+
+```sh
+make all
+python3 scripts/competition_matrix.py --timeout 60 --seeds 1 2 \
+  --reference benchmark_results/pilot-60s.json --output /tmp/pilot.json
+python3 scripts/competition_matrix.py --timeout 3 \
+  --profiles default no-sym no-sbva no-gauss adaptive no-inprocess accounting \
+  --reference benchmark_results/pilot-ablation.json --output /tmp/ablation.json
+python3 scripts/competition_matrix.py --binary-heavy --timeout 2 --profiles default adaptive \
+  --reference benchmark_results/binary-heavy.json --output /tmp/binary-heavy.json
+```
+
+Use `--full` for all 150 cached instances, `--timeout 300` or `--timeout 1800`
+for longer trials, and `--checker /path/to/drat-trim` for binary DRAT runs.
+Each additional seed or profile repeats the selected corpus.
 
 ## Performance & Benchmarks
 

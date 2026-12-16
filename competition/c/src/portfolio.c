@@ -48,6 +48,7 @@ typedef struct {
     double     wall_limit;
 
     atomic_int done;
+    atomic_uint finished;
     pthread_mutex_t result_mu;
     int        winner_id;
     lbool      winner_result;
@@ -306,7 +307,7 @@ static void *portfolio_worker_main(void *arg) {
 
     SolverOpts o = make_worker_opts(&ctx->base_opts, w->id, &w->can_export);
     Solver *s = solver_new_with_opts(&o);
-    if (!s) return NULL;
+    if (!s) goto finish;
     w->solver = s;
 
     /* Load permanent formula from master's immutable input buffer. */
@@ -355,21 +356,24 @@ static void *portfolio_worker_main(void *arg) {
 finish:
     solver_free(s);
     w->solver = NULL;
+    atomic_fetch_add_explicit(&ctx->finished, 1, memory_order_release);
     return NULL;
 }
 
 lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
     if (!master) return UNDEF;
     if (num_threads <= 1u) return solver_solve(master);
-    if (master->proof_file || master->proof_journal) {
+    if (master->proof_file || master->proof_journal || master->lrat) {
         master->error = true;
         return UNDEF;
     }
     if (master->error || master->watches->failed) return UNDEF;
-    if (master->result == FALSE) {
-        master->base_unsat = true;
-        return FALSE;
-    }
+    double start = solver_cpu_time();
+    if (master->has_solved && !solver_reset_learning(master)) return UNDEF;
+    master->stats.start_time = start;
+    master->interrupted = master->cancelled = false;
+    if (solver_budget_exhausted_now(master)) return UNDEF;
+    if (master->base_unsat) return FALSE;
     if (num_threads > PORTFOLIO_MAX_THREADS) num_threads = PORTFOLIO_MAX_THREADS;
 
     PortfolioCtx *ctx = calloc(1, sizeof *ctx);
@@ -389,6 +393,7 @@ lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
     ctx->wall_start = wall_time_sec();
     ctx->wall_limit = master->opts.max_time;
     atomic_init(&ctx->done, 0);
+    atomic_init(&ctx->finished, 0);
     ctx->winner_id = -1;
     ctx->winner_result = UNDEF;
     ctx->winner_model = model_buf;
@@ -416,11 +421,24 @@ lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
         launched++;
     }
     if (has_attr) pthread_attr_destroy(&attr);
+    /* Only the calling thread may access borrowed callback state. Workers
+       observe its cancellation through the same stop flag as a winning model. */
+    if (master->terminate) {
+        const struct timespec pause = {0, 1000000};
+        while (!atomic_load_explicit(&ctx->done, memory_order_acquire) &&
+               atomic_load_explicit(&ctx->finished, memory_order_acquire) < launched) {
+            if (solver_budget_exhausted_now(master)) {
+                atomic_store_explicit(&ctx->done, 1, memory_order_release);
+                break;
+            }
+            nanosleep(&pause, NULL);
+        }
+    }
     for (uint32_t i = 0; i < launched; ++i) {
         pthread_join(threads[i], NULL);
     }
 
-    lbool result = ctx->winner_result;
+    lbool result = solver_budget_exhausted_now(master) ? UNDEF : ctx->winner_result;
     if (result == TRUE) {
         for (Var v = 1; v <= ctx->orig_vars; ++v) {
             master->values[v] = model_buf[v];
@@ -436,6 +454,7 @@ lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
     master->stats.conflicts = ctx->total_conflicts;
     master->stats.decisions = ctx->total_decisions;
     master->stats.propagations = ctx->total_propagations;
+    master->parallel_model = result == TRUE;
     master->has_solved = true;
     master->result = master->error ? UNDEF : result;
 

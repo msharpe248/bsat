@@ -34,6 +34,21 @@ handles without a certificate journal or proof); `bsat_set_proof` /
 `BSAT_CERTIFICATES` handles and with more than one thread); `bsat_add_xor`,
 `bsat_add_atmost`, `bsat_add_pb_le`; `bsat_backbone` and `bsat_mus`.
 
+Native XOR, cardinality and weighted constraints may introduce private variables.
+Public literals, assumptions, failed cores, model values, freeze operations and
+backbones retain the caller's numbering. No reservation is needed before adding
+more variables. Exported CNFs and their proofs use the encoder's numbering.
+For each remapped public variable the CNF contains a DIMACS comment
+`c bsat-map <public-id> <encoded-id>`. Unchanged public IDs map to themselves.
+MUS indices refer to clauses of the encoded CNF.
+
+A parallel query starts from permanent input even after conditional UNSAT.
+The calling thread polls the termination callback while workers run. The query
+snapshot sums worker conflicts, decisions and propagations. CPU time is caller
+thread time, and owned capacity covers the master core. The portfolio uses
+the time limit as a wall-clock bound on workers. Conflict and decision limits
+apply separately to each worker.
+
 The following details additionally describe the internal C interface.
 
 ## Ownership and construction

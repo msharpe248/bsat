@@ -460,6 +460,19 @@ Solver* solver_new(void) {
     return solver_new_with_opts(&opts);
 }
 
+void solver_configure_lrat(SolverOpts *opts) {
+    /* Keep LRAT proof logging strictly RUP-sound: CDCL + all-UIP shrinking +
+     * binary-resolution minimization + OTFS + LRAT-native root-clean/subsume/SSR/vivify + GC. */
+    opts->sbva = false;
+    opts->sym = false;
+    opts->elim = false;
+    opts->bce = false;
+    opts->congruence = false;
+    opts->equiv = false;
+    opts->factor = false;
+    opts->probing = false;
+}
+
 Solver* solver_new_with_opts(const SolverOpts* opts) {
     if (!opts || !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
         !isfinite(opts->var_inc) || opts->var_inc <= 0 ||
@@ -544,16 +557,7 @@ Solver* solver_new_with_opts(const SolverOpts* opts) {
     if (opts->lrat_path) {
         s->lrat = lrat_create(opts->lrat_path, opts->binary_lrat);
         if (!s->lrat) goto error;
-        /* Keep LRAT proof logging strictly RUP-sound: CDCL + all-UIP shrinking +
-         * binary-resolution minimization + OTFS + LRAT-native root-clean/subsume/SSR/vivify + GC. */
-        s->opts.sbva = false;
-        s->opts.sym = false;
-        s->opts.elim = false;
-        s->opts.bce = false;
-        s->opts.congruence = false;
-        s->opts.equiv = false;
-        s->opts.factor = false;
-        s->opts.probing = false;
+        solver_configure_lrat(&s->opts);
     }
 
     // Initialize rephasing state
@@ -922,10 +926,9 @@ bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
         if (size) memcpy(s->input + s->input_size, lits, size * sizeof *lits);
         s->input_size += size; s->input[s->input_size++] = 0;
         s->input_clauses++;
-        if (s->lrat) {
-            lrat_orig_id = lrat_register_original(s, INVALID_CLAUSE);
-        }
     }
+    if (s->lrat && (!s->internal_add || s->replaying_input))
+        lrat_orig_id = lrat_register_original(s, INVALID_CLAUSE);
     if (s->result == FALSE) return false;
     Lit small[16];
     Lit *tmp = size <= 16 ? small : malloc(size * sizeof *tmp);
@@ -1019,6 +1022,8 @@ void solver_print_stats(const Solver* s) {
     printf("c\n");
     printf("c ========== Statistics ==========\n");
     printf("c CPU time          : %.3f s\n", cpu_time);
+    if (s->opts.adaptive_gauss)
+        printf("c Adaptive Gauss skips: %llu\n", (unsigned long long)s->stats.gauss_skips);
     if(s->opts.factor) {
         printf("c Factoring work: %llu\n",(unsigned long long)s->stats.factor_work);
         printf("c Factoring candidates: %llu\n",(unsigned long long)s->stats.factor_candidates);
@@ -2803,6 +2808,7 @@ static bool solver_rebuild_timed(Solver *s, double start_time, double max_time) 
     if (s->frozen && fresh->frozen) {
         for (Var v = 1; v <= original_vars; ++v) fresh->frozen[v] = s->frozen[v];
     }
+    fresh->replaying_input=true;
     fresh->internal_add=true; /* Borrow original input until commit, never duplicate it. */
     size_t start = 0;
     for (size_t i = 0; i < s->input_size; ++i) {
@@ -2822,6 +2828,7 @@ static bool solver_rebuild_timed(Solver *s, double start_time, double max_time) 
         fresh->proof_file=fopen(path, opts.binary_proof ? "wb" : "w");
         if (!fresh->proof_file) { solver_free(fresh); s->error=true; return false; }
     }
+    fresh->replaying_input=false;
     fresh->internal_add=false;
     fresh->input=s->input;fresh->input_size=s->input_size;
     fresh->input_capacity=s->input_capacity;fresh->input_clauses=s->input_clauses;
@@ -2860,7 +2867,7 @@ bool solver_reset_learning(Solver *s) {
    actual equivalence substitution records reconstruction state and falls back. */
 static bool solver_prepare_next(Solver *s, double start) {
     if (s->error || s->watches->failed) return false;
-    bool reuse=s->opts.reuse_learnts && !s->factor_original_vars && !s->proof_file && !s->opts.proof_path &&
+    bool reuse=!s->parallel_model && !s->lrat && s->opts.reuse_learnts && !s->factor_original_vars && !s->proof_file && !s->opts.proof_path &&
         !s->elim && !s->gauss && !s->opts.elim && !s->opts.bce && !s->opts.local_search &&
         !s->interrupted;
     if (!reuse) return start<0 ? solver_rebuild(s) : solver_rebuild_timed(s,start,s->opts.max_time);
@@ -3540,7 +3547,7 @@ static lbool solver_solve_at(Solver *s, const Lit *assumps, uint32_t n_assumps, 
         }
     /* Proofs under assumptions need an augmented input or a conditional proof
        interface. Do not emit an unconditional UNSAT certificate for them. */
-    if (n_assumps && s->proof_file) return UNDEF;
+    if (n_assumps && (s->proof_file || s->lrat)) return UNDEF;
     if ((uint64_t)n_assumps+s->num_vars>s->var_capacity) {
         Level *p=realloc(s->trail_lims,((size_t)n_assumps+s->num_vars+2)*sizeof *p);
         if (!p) { s->error=true;return UNDEF; } s->trail_lims=p;
@@ -3590,6 +3597,8 @@ static lbool solver_solve_at(Solver *s, const Lit *assumps, uint32_t n_assumps, 
     }
     double flush_started=solver_account_begin(s);
     if (proof_stream(s) && (fflush(proof_stream(s)) || ferror(proof_stream(s)))) s->error=true;
+    if (s->lrat && (!lrat_flush(s->lrat) ||
+                    (result == FALSE && !s->interrupted && !lrat_emitted_empty(s->lrat)))) s->error = true;
     solver_account_end(s,ACCOUNT_PROOF,flush_started);
     if (s->watches->failed) s->error=true;
     /* Cached polls must not permit a completed result after the CPU deadline,

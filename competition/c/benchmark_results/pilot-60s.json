@@ -1,0 +1,295 @@
+{
+  "machine": "arm64",
+  "system": "Darwin",
+  "timeout": 60.0,
+  "binary_sha256": "a88f0f2d51916a40e97af79347d7b96b906bbed8f86d6fc9681a1f886ec8891f",
+  "profiles": {
+    "default": []
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "corpus": "pilot",
+  "proof": false,
+  "inputs": {
+    "1b86f59ce4c43f19f0ad1238f8c362b4": "499442cab2d2822edefd2ad6c404d8a1d479ebff1c442665c1f426303ae46ae9",
+    "1d1af993697599892804df5878d58979": "3d47ca8b4d5869db68d52c4a67e4047d9dddddb79408fe446d91e958b4ee193d",
+    "1eea3d913d346b900252d77fc0cb25c8": "ca88570dde92913f4b5de2d6bc358ba725a5cd3164883e024ee6d5519e98ff82",
+    "8403d03df1ce64af3bf7581449d320fb": "356b105825d2c8b19946da8c1f534dabf67f51e4659ae893f86466f41972a2d2",
+    "8ffd718f763ed7a3f691cf46e57f8d98": "64c7f897e613f0970251a37a544814160b0d8808a9f3dc601d65c6c83e72f440",
+    "36dbc206c7d9773bebb03f752070cee9": "de9cf97e96518814935abf92c16ca3421095e97ccb266480f9afa5a63d41d129",
+    "c69c5163c9087ffe770743bd4cdafcc9": "a4a1acc2067f1a501c19d04a4a18cb532763729253e5a042899b6b31f306b6f0",
+    "cb2e8b7fada420c5046f587ea754d052": "61f6956ddf63cd443806094e702713b5c1263c977ad574cc74f0fe2cea684cf4",
+    "0c9bcbc815cf0f109b7aeef3fbffc42d": "d9ba851e03acd5a3894d1a01ce8fab070a7559404a47159b352ee7fc57173234",
+    "7bdf3e5401cc263951003b569bcd689c": "432f429adfbc5b435cf4cd23b66e1ee3ae93befda427379144eccaf639308298",
+    "8f391f2bf8167f1b96467f3479b33dc5": "4d1dea5ca2efde89744c547b69990148c6e0fa3e247ba5f78f82c085697c7ff9",
+    "96dea3458b5470bd6db5704a0d1e9742": "428d897b1705be2b7d9a4cc9b3dede46e42936a89c6f67bc9d90b564f3ebdd7c"
+  },
+  "runs": [
+    {
+      "id": "1b86f59ce4c43f19f0ad1238f8c362b4",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 10.7811,
+      "par2": 10.7811,
+      "conflicts": 626849,
+      "decisions": 2649369,
+      "proof_checked": false
+    },
+    {
+      "id": "1d1af993697599892804df5878d58979",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 2.3637,
+      "par2": 2.3637,
+      "conflicts": 78058,
+      "decisions": 702628,
+      "proof_checked": false
+    },
+    {
+      "id": "1eea3d913d346b900252d77fc0cb25c8",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.0774,
+      "par2": 0.0774,
+      "conflicts": 235,
+      "decisions": 331,
+      "proof_checked": false
+    },
+    {
+      "id": "8403d03df1ce64af3bf7581449d320fb",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 14.0816,
+      "par2": 14.0816,
+      "conflicts": 798344,
+      "decisions": 7394282,
+      "proof_checked": false
+    },
+    {
+      "id": "8ffd718f763ed7a3f691cf46e57f8d98",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.7269,
+      "par2": 0.7269,
+      "conflicts": 57488,
+      "decisions": 81706,
+      "proof_checked": false
+    },
+    {
+      "id": "36dbc206c7d9773bebb03f752070cee9",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.0105,
+      "par2": 0.0105,
+      "conflicts": 0,
+      "decisions": 0,
+      "proof_checked": false
+    },
+    {
+      "id": "c69c5163c9087ffe770743bd4cdafcc9",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.01,
+      "par2": 0.01,
+      "conflicts": 0,
+      "decisions": 0,
+      "proof_checked": false
+    },
+    {
+      "id": "cb2e8b7fada420c5046f587ea754d052",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.1832,
+      "par2": 0.1832,
+      "conflicts": 19124,
+      "decisions": 27449,
+      "proof_checked": false
+    },
+    {
+      "id": "0c9bcbc815cf0f109b7aeef3fbffc42d",
+      "seed": 1,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.461,
+      "par2": 0.461,
+      "conflicts": 15252,
+      "decisions": 27322,
+      "proof_checked": false
+    },
+    {
+      "id": "7bdf3e5401cc263951003b569bcd689c",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 1.1102,
+      "par2": 1.1102,
+      "conflicts": 5119,
+      "decisions": 1688382,
+      "proof_checked": false
+    },
+    {
+      "id": "8f391f2bf8167f1b96467f3479b33dc5",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 8.7414,
+      "par2": 8.7414,
+      "conflicts": 697033,
+      "decisions": 925357,
+      "proof_checked": false
+    },
+    {
+      "id": "96dea3458b5470bd6db5704a0d1e9742",
+      "seed": 1,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 2.2561,
+      "par2": 2.2561,
+      "conflicts": 21724,
+      "decisions": 7079877,
+      "proof_checked": false
+    },
+    {
+      "id": "1b86f59ce4c43f19f0ad1238f8c362b4",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 4.16,
+      "par2": 4.16,
+      "conflicts": 178374,
+      "decisions": 1175602,
+      "proof_checked": false
+    },
+    {
+      "id": "1d1af993697599892804df5878d58979",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 2.5733,
+      "par2": 2.5733,
+      "conflicts": 68717,
+      "decisions": 664703,
+      "proof_checked": false
+    },
+    {
+      "id": "1eea3d913d346b900252d77fc0cb25c8",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.0779,
+      "par2": 0.0779,
+      "conflicts": 257,
+      "decisions": 345,
+      "proof_checked": false
+    },
+    {
+      "id": "8403d03df1ce64af3bf7581449d320fb",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 1.3811,
+      "par2": 1.3811,
+      "conflicts": 53877,
+      "decisions": 530633,
+      "proof_checked": false
+    },
+    {
+      "id": "8ffd718f763ed7a3f691cf46e57f8d98",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.62,
+      "par2": 0.62,
+      "conflicts": 49716,
+      "decisions": 68974,
+      "proof_checked": false
+    },
+    {
+      "id": "36dbc206c7d9773bebb03f752070cee9",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.0105,
+      "par2": 0.0105,
+      "conflicts": 0,
+      "decisions": 0,
+      "proof_checked": false
+    },
+    {
+      "id": "c69c5163c9087ffe770743bd4cdafcc9",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.0098,
+      "par2": 0.0098,
+      "conflicts": 0,
+      "decisions": 0,
+      "proof_checked": false
+    },
+    {
+      "id": "cb2e8b7fada420c5046f587ea754d052",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 0.2401,
+      "par2": 0.2401,
+      "conflicts": 24498,
+      "decisions": 32570,
+      "proof_checked": false
+    },
+    {
+      "id": "0c9bcbc815cf0f109b7aeef3fbffc42d",
+      "seed": 2,
+      "profile": "default",
+      "status": "SAT",
+      "seconds": 0.1247,
+      "par2": 0.1247,
+      "conflicts": 2338,
+      "decisions": 3077,
+      "proof_checked": false
+    },
+    {
+      "id": "7bdf3e5401cc263951003b569bcd689c",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 1.1621,
+      "par2": 1.1621,
+      "conflicts": 5119,
+      "decisions": 1688382,
+      "proof_checked": false
+    },
+    {
+      "id": "8f391f2bf8167f1b96467f3479b33dc5",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 11.5828,
+      "par2": 11.5828,
+      "conflicts": 838733,
+      "decisions": 1083662,
+      "proof_checked": false
+    },
+    {
+      "id": "96dea3458b5470bd6db5704a0d1e9742",
+      "seed": 2,
+      "profile": "default",
+      "status": "UNSAT",
+      "seconds": 2.2519,
+      "par2": 2.2519,
+      "conflicts": 20619,
+      "decisions": 6015682,
+      "proof_checked": false
+    }
+  ]
+}

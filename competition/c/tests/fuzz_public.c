@@ -1,6 +1,7 @@
 /* Opaque facade/IPASIR histories, certified sessions, limits and OOM, checked
    against a six-variable exhaustive oracle. */
 #include "bsat.h"
+#include "mixed_history.h"
 #include "ipasir.h"
 #include <assert.h>
 #include <stdbool.h>
@@ -18,6 +19,11 @@ static bool oracle(Clause *cs,unsigned count,int *a,unsigned n) {
 static int literal(unsigned x){int v=1+(int)((x>>1)%6);return x&1?-v:v;}
 int LLVMFuzzerTestOneInput(const uint8_t *data,size_t size) {
     if(size<3 || size>512)return 0;
+    if (data[0] == 0x7f) {
+        fuzz_alloc_reset(0);
+        mixed_history(data + 1, size > 33 ? 32 : size - 1, data[1] & 3, false);
+        return 0;
+    }
     fuzz_alloc_reset(data[0]&128?(size_t)data[1]+1:0);
     bool ip=data[0]&4;bsat *s=NULL;void *adapter=NULL;
     unsigned flags=data[0]&3;

@@ -80,6 +80,7 @@ static Solver *make_incremental_solver(const InputCnf *cnf, const SolverOpts *us
     opts.elim = false;
     opts.bce = false;
     opts.proof_path = NULL;
+    opts.lrat_path = NULL;
 
     Solver *s = solver_new_with_opts(&opts);
     if (!s) return NULL;

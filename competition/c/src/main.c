@@ -190,6 +190,8 @@ static void print_usage(const char* program) {
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
     printf("  --factor-min-gain <n>      Minimum net clause saving per rectangle (1)\n");
     printf("  --sbva                    Structured Bounded Variable Addition (default: on; skipped with --lrat)\n");
+    printf("  --no-gauss                Skip GF(2) extraction\n");
+    printf("  --adaptive-gauss          Experimentally skip extraction on binary-heavy inputs\n");
     printf("  --no-sbva                 Disable Structured Bounded Variable Addition\n");
     printf("  --sym                     Exact syntactic symmetry breaking (default: on; skipped with --lrat)\n");
     printf("  --no-sym                  Disable syntactic symmetry breaking\n");
@@ -310,6 +312,8 @@ static struct option long_options[] = {
     {"factor-max-variables", required_argument, 0, 0},
     {"factor-min-gain", required_argument, 0, 0},
     {"sbva", no_argument, 0, 0},
+    {"no-gauss", no_argument, 0, 0},
+    {"adaptive-gauss", no_argument, 0, 0},
     {"no-sbva", no_argument, 0, 0},
     {"sym", no_argument, 0, 0},
     {"no-sym", no_argument, 0, 0},
@@ -580,6 +584,10 @@ int main(int argc, char** argv) {
                     opts.probing = false;
                 } else if (strcmp(long_options[option_index].name, "sbva") == 0) {
                     opts.sbva = true;
+                } else if (strcmp(long_options[option_index].name, "no-gauss") == 0) {
+                    opts.no_gauss = true;
+                } else if (strcmp(long_options[option_index].name, "adaptive-gauss") == 0) {
+                    opts.adaptive_gauss = true;
                 } else if (strcmp(long_options[option_index].name, "no-sbva") == 0) {
                     opts.sbva = false;
                 } else if (strcmp(long_options[option_index].name, "sym") == 0) {
@@ -661,6 +669,34 @@ int main(int argc, char** argv) {
         }
     }
 
+    struct stat input_stat, proof_stat;
+    if (opts.proof_path && !stat(input_file,&input_stat) && !stat(opts.proof_path,&proof_stat) &&
+        input_stat.st_dev==proof_stat.st_dev && input_stat.st_ino==proof_stat.st_ino) {
+        fprintf(stderr,"Error: input and proof must be different files\n");return 1;
+    }
+
+    if (opts.lrat_path && !stat(input_file,&input_stat) && !stat(opts.lrat_path,&proof_stat) &&
+        input_stat.st_dev==proof_stat.st_dev && input_stat.st_ino==proof_stat.st_ino) {
+        fprintf(stderr,"Error: input and lrat proof must be different files\n");return 1;
+    }
+
+    if (num_threads > 1 && (opts.proof_path || opts.lrat_path)) {
+        fprintf(stderr, "Error: --proof/--lrat is not supported with --threads > 1\n");
+        return 1;
+    }
+
+    /* Validate modes before any constructor can truncate a proof file. */
+    int queries = models_mode + backbone_mode + mus_mode;
+    bool proof = opts.proof_path || opts.lrat_path;
+    if ((opts.no_gauss && opts.adaptive_gauss) || queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
+        (opts.proof_path && opts.lrat_path) ||
+        (proof && (queries || opb_mode || maxsat_mode)) ||
+        (opts.lrat_path && portfolio_seconds) ||
+        (num_threads > 1 && portfolio_seconds)) {
+        fprintf(stderr, "Error: incompatible input, query, portfolio or proof modes\n");
+        return 1;
+    }
+
     if (maxsat_mode) {
         MaxSatInstance inst;
         if (!maxsat_parse_file(&inst, input_file)) {
@@ -725,22 +761,6 @@ int main(int argc, char** argv) {
         pb_solve_result_free(&res);
         pb_instance_free(&inst);
         return exit_code;
-    }
-
-    struct stat input_stat, proof_stat;
-    if (opts.proof_path && !stat(input_file,&input_stat) && !stat(opts.proof_path,&proof_stat) &&
-        input_stat.st_dev==proof_stat.st_dev && input_stat.st_ino==proof_stat.st_ino) {
-        fprintf(stderr,"Error: input and proof must be different files\n");return 1;
-    }
-
-    if (opts.lrat_path && !stat(input_file,&input_stat) && !stat(opts.lrat_path,&proof_stat) &&
-        input_stat.st_dev==proof_stat.st_dev && input_stat.st_ino==proof_stat.st_ino) {
-        fprintf(stderr,"Error: input and lrat proof must be different files\n");return 1;
-    }
-
-    if (num_threads > 1 && (opts.proof_path || opts.lrat_path)) {
-        fprintf(stderr, "Error: --proof/--lrat is not supported with --threads > 1\n");
-        return 1;
     }
 
     // Print header
