@@ -18,7 +18,8 @@ PICCOLO = ('7bdf3e54', '96dea345')
 SCPC = ('1a40d2d8', '9de6dddd', 'a18b6fbd', 'af3d5273', 'faeb1138')
 BINARY = ('1a40d2d8', '29bab0de', '44b249f5', '14e4cfcf',
           '578b5e6a', '7aaf3275', '953e9ff7', '96977e8e')
-PROFILES = {'default': [], 'cover-walk': ['--cover-walk', '500000'],
+PROFILES = {'default': [], 'no-cover-walk': ['--cover-walk', '0'],
+            'cover-walk': ['--cover-walk', '500000'],
             'no-sym': ['--no-sym'], 'no-sbva': ['--no-sbva'],
             'no-gauss': ['--no-gauss'], 'adaptive': ['--adaptive-gauss'],
             'no-inprocess': ['--no-inprocess'], 'accounting': ['--accounting'],

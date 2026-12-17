@@ -2982,6 +2982,7 @@ static bool try_cover_walk(Solver *s) {
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
         uint32_t size = CLAUSE_SIZE(s->arena, cr);
         if (size < 2 || size > 128) return false;
+        if (s->opts.wide_cover_only && size != 2 && size < 16) return false;
         const Lit *lits = CLAUSE_LITS(s->arena, cr);
         for (uint32_t j = 0; j < size; ++j)
             if (sign(lits[j]) != (size == 2)) return false;

@@ -1,0 +1,57 @@
+{
+  "binary_sha256": "cadfe4e319c3546d9f4c7170ce49c4a738fb78126bdeb2c3e19a12923238fb3d",
+  "options": "--stats --accounting --time 3 --seed 1",
+  "fields": ["status", "cover_walk_flips", "search_cpu_s", "conflicts"],
+  "runs": {
+    "1a40d2d8c589799a0d267cae03fcd4c5": ["SAT", 57580, 0.042189583, 0],
+    "9de6ddddf7fde06bf2efd955e2bd1a83": ["SAT", 13658, 0.020983375, 0],
+    "a18b6fbdfee43c007e07dedf15477797": ["SAT", 191197, 0.195429834, 0],
+    "af3d5273605b21b9d4c56dd46cbf366a": ["SAT", 49445, 0.054736958, 0],
+    "faeb113864d97ea4cb3f01f95d2fe92f": ["SAT", 345218, 0.309095291, 0],
+    "14e4cfcf0d83b2185fad41684d00d4dc": ["UNKNOWN", 0, 3.000288208, 121912],
+    "af05a6b68a1cff165b684d9ff0ae3b3b": ["UNKNOWN", 0, 3.000328958, 125868],
+    "22df1827e3253fc824cc7ce806d75e0a": ["UNKNOWN", 0, 3.000258042, 126694],
+    "63159b6b10c3d6832bd5944e05d78b11": ["SAT", 68931, 0.0552805, 0],
+    "68649ac2830edad5d0dc7e3d13935132": ["SAT", 23269, 0.020093209, 0],
+    "71758ed7637888d4fd4593ec820677bc": ["SAT", 6585, 0.006392125, 0],
+    "751402d0738e5622b599c651283cb48a": ["SAT", 127801, 0.095427708, 0],
+    "a4941208671f6ebfd118e4e563538c31": ["SAT", 11525, 0.0083605, 0],
+    "bca01a49805df3399a0438191019e417": ["SAT", 19400, 0.018484583, 0],
+    "c0069efa0c924e416878d9426f1ef92e": ["SAT", 195352, 0.139389417, 0],
+    "c1324a6876269ee93890e266fe214557": ["SAT", 347335, 0.298307166, 0],
+    "c1b5c3d1016de7baeb0ddb3a2ab2d891": ["SAT", 244565, 0.194997958, 0],
+    "cea96962ebd736646af54d950943d909": ["SAT", 36054, 0.028026708, 0],
+    "d84a89fb1bc1ff37dc4737867257b290": ["SAT", 452673, 0.391244875, 0],
+    "ed76b075cdf07435c6e4f6203dd10cb7": ["SAT", 43830, 0.060263875, 0],
+    "eec821f866557886a5b0352332943fa2": ["SAT", 68963, 0.069040458, 0],
+    "eecdcc36d35f06224cc972cbb08de804": ["SAT", 40284, 0.025050459, 0],
+    "f35ed23733431177436a1e7797c07dfe": ["SAT", 409869, 0.3056355, 0]
+  },
+  "manifests": ["satcomp-a89ca16.json", "satcomp-scpc.json"],
+  "timetable": {
+    "binary_sha256": "1cf2239a519acfc087db04472a9d191b95c24b248d698bf1f047e79aab8d96cb",
+    "options": "--stats --accounting --time 40 --seed 1",
+    "profiles": {
+      "normal": "",
+      "positive": "--no-phase-saving --no-rephase",
+      "nochrono": "--no-chrono",
+      "random": "--random-phase --random-prob 0.1",
+      "nopre": "--preprocess-budget 0",
+      "norephase": "--no-rephase",
+      "norestarts": "--no-restarts",
+      "nosym": "--no-sym"
+    },
+    "fields": ["status", "search_cpu_s", "preprocess_cpu_s", "conflicts", "decisions", "restarts"],
+    "runs": {
+      "nochrono": ["UNKNOWN", 40.000551125, 1.392896458, 625911, 19531683, 4213],
+      "nopre": ["UNKNOWN", 40.010077875, 0.0, 697600, 9536221, 3095],
+      "norephase": ["UNKNOWN", 40.000119958, 1.379379125, 630780, 14460143, 2598],
+      "norestarts": ["UNKNOWN", 40.000390208, 1.395046583, 744701, 3211394, 0],
+      "normal": ["UNKNOWN", 40.000404042, 1.393152791, 674460, 11615217, 3049],
+      "nosym": ["UNKNOWN", 40.000591375, 1.399354375, 676661, 11618930, 3049],
+      "positive": ["UNKNOWN", 40.000271417, 1.386116834, 1021575, 9701522, 12789],
+      "random": ["UNKNOWN", 40.000502208, 1.386628625, 845136, 9803659, 3810]
+    },
+    "id": "bcd753d08904860fa93a794557185e04"
+  }
+}

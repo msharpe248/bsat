@@ -2,9 +2,27 @@
 """Reproducible focused validation of local-search option combinations."""
 import argparse
 import random
+import subprocess
 import tempfile
 from pathlib import Path
-from validate import run_case
+from validate import cnf_text, run_case
+
+
+def check_cover_defaults(solver, directory):
+    # Two overlapping groups with an exclusion. One short clause must
+    # disqualify the entire formula unless the user explicitly opts in.
+    path = directory / 'width.cnf'
+    for width in (15, 16):
+        clauses = [list(range(1, 17)), list(range(3, 3 + width)), [-1, -3]]
+        path.write_text(cnf_text(18, clauses))
+        for options, active in [([], width == 16), (['--cover-walk', '0'], False),
+                                (['--cover-walk', '100'], True)]:
+            result = subprocess.run([solver, '--stats', *options, str(path)],
+                                    capture_output=True, text=True, timeout=10)
+            flips = next((int(line.split(':')[1]) for line in result.stdout.splitlines()
+                          if line.startswith('c Cover walk flips')), 0)
+            if result.returncode != 10 or bool(flips) != active:
+                raise RuntimeError((width, options, flips, result.stderr))
 
 
 def main():
@@ -37,6 +55,7 @@ def main():
         formulas.append((n, clauses))
     count = 0
     with tempfile.TemporaryDirectory(prefix='bsat-transfer-validation-') as tmp:
+        check_cover_defaults(solver, Path(tmp))
         pairs = [[-x, -y] for x in range(1, 4) for y in range(4, 7)]
         for exclusions in [pairs, pairs[:-1]]:
             cover = [[1, 2, 3], [4, 5, 6], [2, 3, 6]] + exclusions

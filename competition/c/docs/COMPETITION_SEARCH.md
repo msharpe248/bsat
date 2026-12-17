@@ -1,5 +1,22 @@
 # Competition search experiments
 
+## CLI default for wide covers
+
+The CLI now limits the automatic walk to overlapping covers with at least
+16 literals in every positive clause. The [focused check](../benchmark_results/satcomp-wide-cover.json)
+used seed 1 and three CPU seconds per case. All 20 SCPC models passed
+independent checking without a conflict. The three `x9` inputs skipped
+the walk and timed out. These cases informed the width cutoff. It separates
+the observed families, but does not establish an optimal threshold.
+An explicit positive limit retains the broader eligibility rules.
+
+The same report records eight 40-second CPU trials on the timetable input
+before the change. None solved it, including runs without preprocessing,
+chronological backtracking or restarts.
+
+In the historical comparisons below, default BSAT had the walk disabled.
+Use `--cover-walk 0` to reproduce that setting.
+
 ## Where the earlier 15-second comparison lost solves
 
 The [original reference comparison](../benchmark_results/satcomp-references-15s.json)
@@ -59,7 +76,7 @@ profiles solved all inputs, but the walk raised aggregate search CPU from
 than variables. It skipped all 220 cases and preserved every conflict count.
 The rerun took 2.72 seconds disabled and 2.74 enabled. The five SCPC
 instances retained identical flip counts across all 23 seeds. The walk
-remains opt-in because evidence of a gain is concentrated in one family.
+was initially opt-in because evidence of a gain is concentrated in one family.
 
 ### Additional SCPC cases
 
@@ -186,8 +203,8 @@ entries have comparison data only. Search times include preprocessing.
   checked SCPC models without a CDCL decision in under 0.23 CPU seconds
   each. Default made 3,124–6,162 restarts on these inputs.
 * Only `x9-12035` also triggered the walk. It spent 0.082 CPU seconds
-  on 500,000 flips and timed out under both settings. Keep the walk
-  opt-in while the measured benefit is confined to SCPC.
+  on 500,000 flips and timed out under both settings. This motivated the
+  width restriction on the automatic walk.
 * Preprocessing took 1.30 CPU seconds on `SC23_Timetable` and less than
   0.30 on each other default run. The timetable case made 6.23 million
   decisions for 42,004 conflicts. A ten-second follow-up at the same seed
@@ -227,10 +244,10 @@ make all
 python3 scripts/fetch_corpora.py fetch satcomp-a89ca16 satcomp-large satcomp-scpc
 python3 scripts/competition_matrix.py --pinned --scpc --profiles cover-walk \
   --timeout 5 --seeds 1 2 3 4 5 --output /tmp/scpc.json
-python3 scripts/competition_matrix.py --pinned --full --profiles default cover-walk \
+python3 scripts/competition_matrix.py --pinned --full --profiles no-cover-walk cover-walk \
   --timeout 15 --output /tmp/cover-comparison.json
 python3 scripts/suite_runner.py --corpus satcomp-scpc --workers 1 --timeout 15 \
-  --solver default=bin/bsat --solver "cover=bin/bsat --cover-walk 500000" \
+  --solver "default=bin/bsat --cover-walk 0" --solver "cover=bin/bsat --cover-walk 500000" \
   --solver kissat=/path/to/kissat --solver cadical=/path/to/cadical \
   --output /tmp/scpc-references.json
 python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 9 --timeout 300 \

@@ -59,7 +59,7 @@ coverage index.
 ./bin/bsat --models all --project 1,2,3 in.cnf # AllSAT / projected model enumeration
 ./bin/bsat --backbone in.cnf                  # Exact global backbone literals
 ./bin/bsat --mus in.cnf                       # Minimal Unsatisfiable Subset (MUS)
-./bin/bsat --cover-walk 500000 input.cnf     # Optional initial walk on covers with exclusions
+./bin/bsat --cover-walk 500000 input.cnf     # Include shorter positive cover clauses
 /path/to/drat-trim input.cnf proof.drat
 ```
 
@@ -68,7 +68,12 @@ with an objective), `0` UNKNOWN / resource limit, `1` input, I/O, or internal
 error. Every returned SAT model is verified against the
 retained original input before returning.
 
-**Initial cover walk.** Use `--cover-walk N` when a formula must select at
+**Initial cover walk.** The CLI tries up to 500,000 flips when every
+positive clause has at least 16 literals and the cover checks below pass.
+Use `--cover-walk 0` to disable it. An explicit positive limit also allows
+shorter groups. The library leaves the walk disabled by default.
+
+The walk targets formulas that must select at
 least one variable from each group and certain pairs cannot both be selected.
 The solver recognizes normalized formulas containing both all-positive
 clauses of length 3–128 and all-negative binary clauses, with no other clause
@@ -77,7 +82,7 @@ skips disjoint groups such as graph colors. It runs WalkSAT before probing,
 starting from the initial phases
 (normally all false) at noise 0.4. The temporary index is limited to inputs
 with at most 16,384 variables, 100,000 clauses and one million stored input
-entries including clause terminators. The default flip limit is zero.
+entries including clause terminators.
 
 If the walk runs out of flips, BSAT frees the index and continues with its
 usual preprocessing and CDCL search. `--local-search` controls the separate

@@ -121,6 +121,7 @@ typedef struct SolverOpts {
 
     // Local search hybridization
     uint32_t cover_walk;        // Initial walk flip limit for covers with exclusions (0 disables)
+    bool     wide_cover_only;   // Restrict the initial walk to positive clauses of width >= 16
     bool     local_search;      // Enable local search (false - opt-in)
     uint32_t ls_interval;       // Conflicts between local search calls (5000)
     uint32_t ls_max_flips;      // Max flips per local search call (100000)

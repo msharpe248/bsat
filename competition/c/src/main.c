@@ -204,7 +204,7 @@ static void print_usage(const char* program) {
     printf("  --inprocess-interval <n>  Conflicts between inprocessing (default: 10000)\n");
     printf("\n");
     printf("Local search hybridization:\n");
-    printf("  --cover-walk <n>          Try up to n flips on covers with exclusions (default: 0)\n");
+    printf("  --cover-walk <n>          Override initial walk (default: 500000 on wide covers, 0 disables)\n");
     printf("  --local-search            Enable WalkSAT-style local search\n");
     printf("  --ls-interval <n>         Conflicts between local search calls (default: 5000)\n");
     printf("  --ls-max-flips <n>        Max flips per local search call (default: 100000)\n");
@@ -351,6 +351,8 @@ static struct option long_options[] = {
 int main(int argc, char** argv) {
     // Default options
     SolverOpts opts = default_opts();
+    opts.cover_walk = 500000;
+    opts.wide_cover_only = true;
     // Override from environment variables
     if (getenv("BSAT_VERBOSE")) {
         opts.verbose = true;
@@ -607,6 +609,7 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "inprocess-interval") == 0) {
                     opts.inprocess_interval = (uint32_t)atol(optarg);
                 } else if (strcmp(long_options[option_index].name, "cover-walk") == 0) {
+                    opts.wide_cover_only = false;
                     opts.cover_walk = (uint32_t)strtoul(optarg, NULL, 10);
                 } else if (strcmp(long_options[option_index].name, "local-search") == 0) {
                     opts.local_search = true;
