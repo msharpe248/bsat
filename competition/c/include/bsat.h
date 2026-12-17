@@ -84,6 +84,7 @@ BSAT_API void bsat_set_terminate(bsat *s, void *state, int (*callback)(void *));
 /* --- Extended ABI v1.1 additive capabilities (100% ABI-v1 compatible) --- */
 
 /* Protect/unprotect a variable from destructive simplification (BVE, SCC, BCE, sym).
+ * Freezing a new variable extends the input and invalidates the last result.
  * Accepts signed DIMACS literal (nonzero). Returns 1 on success, 0 on error. */
 BSAT_API int bsat_freeze(bsat *s, int lit);
 BSAT_API int bsat_melt(bsat *s, int lit);

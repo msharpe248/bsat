@@ -690,7 +690,7 @@ int main(int argc, char** argv) {
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_gauss && opts.adaptive_gauss) || queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
-        (proof && (queries || opb_mode || maxsat_mode)) ||
+        ((proof || num_threads > 1 || portfolio_seconds) && (queries || opb_mode || maxsat_mode)) ||
         (opts.lrat_path && portfolio_seconds) ||
         (num_threads > 1 && portfolio_seconds)) {
         fprintf(stderr, "Error: incompatible input, query, portfolio or proof modes\n");

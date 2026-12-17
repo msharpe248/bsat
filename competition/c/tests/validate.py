@@ -168,6 +168,7 @@ def check_cli(solver, directory):
                     ['--minimize-budget', '-1'], ['--minimize-budget', '4294967296'],
                     ['--equiv-budget', '-1'], ['--equiv-budget', '18446744073709551616'],
                     ['--no-gauss', '--adaptive-gauss'], ['--models', 'all', '--mus'],
+                    ['--threads', '2', '--models', 'all'], ['--portfolio', '1', '--backbone'],
                     ['--lrat', str(directory/'out'), '--proof', str(directory/'drat')],
                     ['--glucose-k', '2'], ['--proof', str(inp)],
                     ['--proof', str(directory/'absent'/'proof')]):

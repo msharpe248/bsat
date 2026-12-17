@@ -1,5 +1,5 @@
 #include "bsat.h"
-#include "solver.h"
+#include "query_state.h"
 #include "pb_enc.h"
 #include "queries.h"
 #include "lrat.h"
@@ -163,15 +163,19 @@ static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
     return out;
 bad:s->core->error=true;return NULL;
 }
+static void invalidate_query(bsat *s) {
+    s->result = BSAT_UNKNOWN;
+    free(s->query);
+    s->query = NULL;
+    s->query_count = 0;
+}
+
 static bool begin_input(bsat *s) {
     if (bsat_error(s)) return false;
     s->service_hit = 0;
     if (service_exhausted(s, true)) { s->core->error = true; return false; }
     s->started = true;
-    s->result = BSAT_UNKNOWN;
-    free(s->query);
-    s->query = NULL;
-    s->query_count = 0;
+    invalidate_query(s);
     return true;
 }
 
@@ -189,10 +193,10 @@ int bsat_add_clause(bsat *s,const int *lits,size_t count) {
 int bsat_solve(bsat *s,const int *assumptions,size_t count) {
     if(bsat_error(s))return BSAT_UNKNOWN;
     begin_service(s);
-    s->started=true;s->result=BSAT_UNKNOWN;free(s->query);s->query=NULL;s->query_count=0;
+    s->started=true;invalidate_query(s);
     Lit *a=translate(s,assumptions,count,false);if(bsat_error(s)){free(a);s->active=false;return BSAT_UNKNOWN;}
     double start=solver_cpu_time();
-    lbool r=(s->threads>1 && !count && !s->journal && !s->core->proof_file && !s->core->lrat)
+    lbool r=(s->threads>1 && !count)
         ? solver_solve_parallel(s->core,s->threads)
         : solver_solve_with_assumptions(s->core,a,(uint32_t)count);
     if(s->journal) {
@@ -246,8 +250,7 @@ int bsat_set_journal_limit(bsat *s,uint64_t bytes) {
 int bsat_checkpoint(bsat *s) {
     if(bsat_error(s))return 0;
     begin_service(s);
-    s->result=BSAT_UNKNOWN;memset(&s->stats,0,sizeof s->stats);
-    free(s->query);s->query=NULL;s->query_count=0;
+    invalidate_query(s);memset(&s->stats,0,sizeof s->stats);
     FILE *next=s->journal?tmpfile():NULL;
     if(s->journal && !next){s->core->error=true;s->active=false;return 0;}
     if(!solver_reset_learning(s->core)){if(next)fclose(next);s->active=false;return 0;}
@@ -297,6 +300,7 @@ int bsat_freeze(bsat *s, int lit) {
     if (bsat_error(s) || !lit) return 0;
     int64_t x = lit; uint64_t v = x < 0 ? (uint64_t)-x : (uint64_t)x;
     if (!v || v > MAX_VARS) { s->core->error = true; return 0; }
+    if (v > s->external_vars) invalidate_query(s);
     if (!extend_namespace(s, (Var)v)) return 0;
     solver_freeze(s->core, internal_id(s, (Var)v));
     return !bsat_error(s);
@@ -319,14 +323,14 @@ int bsat_is_frozen(const bsat *s, int lit) {
 
 int bsat_set_threads(bsat *s, uint32_t threads) {
     if (bsat_error(s) || s->started || threads == 0 || threads > 64) return 0;
-    if (threads > 1 && (s->journal || s->core->proof_file || s->core->lrat)) return 0;
+    if (threads > 1 && solver_has_certificate(s->core)) return 0;
     s->threads = threads;
     return 1;
 }
 
 int bsat_set_proof(bsat *s, const char *path, int binary) {
-    if (bsat_error(s) || s->started || !path || s->journal || s->threads > 1 ||
-        s->core->proof_file || s->core->lrat) return 0;
+    if (bsat_error(s) || s->started || !path || s->threads > 1 ||
+        solver_has_certificate(s->core)) return 0;
     size_t len = strlen(path) + 1;
     char *copy = malloc(len);
     if (!copy) { s->core->error = true; return 0; }
@@ -341,8 +345,8 @@ int bsat_set_proof(bsat *s, const char *path, int binary) {
 }
 
 int bsat_set_lrat(bsat *s, const char *path, int binary) {
-    if (bsat_error(s) || s->started || !path || s->journal || s->threads > 1 ||
-        s->core->proof_file || s->core->lrat) return 0;
+    if (bsat_error(s) || s->started || !path || s->threads > 1 ||
+        solver_has_certificate(s->core)) return 0;
     size_t len = strlen(path) + 1;
     char *copy = malloc(len);
     if (!copy) { s->core->error = true; return 0; }

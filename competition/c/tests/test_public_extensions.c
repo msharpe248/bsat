@@ -30,6 +30,9 @@ static void test_freeze_and_threads(void) {
     assert(bsat_add_clause(s, c3, 2) == 1);
     assert(bsat_solve(s, NULL, 0) == BSAT_SAT);
     assert(bsat_value(s, 3) == 3);
+    assert(bsat_freeze(s, 3) && bsat_value(s, 3) == 3);
+    assert(bsat_freeze(s, 4) && !bsat_value(s, 3));
+    assert(bsat_solve(s, NULL, 0) == BSAT_SAT && bsat_value(s, 3) == 3);
     bsat_destroy(s);
 }
 

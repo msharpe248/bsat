@@ -466,7 +466,10 @@ class CSATSolver:
     def freeze(self, var: Union[str, Literal, int]) -> None:
         """Protect a variable from destructive simplification (BVE, SCC, BCE, sym)."""
         self._require_open()
+        previous_next = self._next_id
         lit = self._intern_var(var) if isinstance(var, str) else self._encode_lit(var, allow_new=True)
+        if self._next_id != previous_next:
+            self.last_status = BSAT_UNKNOWN
         if not self._lib.bsat_freeze(self._handle, lit):
             raise RuntimeError("bsat_freeze failed")
 

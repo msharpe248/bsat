@@ -11,8 +11,7 @@
 #include <math.h>
 
 
-static bool solver_rebuild(Solver *s);
-static bool solver_prepare_next(Solver *s, double start);
+#include "query_state.h"
 
 /*********************************************************************
  * Variable Array Growth Configuration
@@ -474,7 +473,7 @@ void solver_configure_lrat(SolverOpts *opts) {
 }
 
 Solver* solver_new_with_opts(const SolverOpts* opts) {
-    if (!opts || !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
+    if (!opts || (opts->proof_path && opts->lrat_path) || !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
         !isfinite(opts->var_inc) || opts->var_inc <= 0 ||
         !isfinite(opts->clause_decay) || opts->clause_decay <= 0 || opts->clause_decay > 1 ||
         !isfinite(opts->restart_inc) || opts->restart_inc < 1 ||
@@ -2784,119 +2783,6 @@ static int failed_literal_probing_account_impl(Solver *s) {
  * Main Solve Function
  *********************************************************************/
 
-static bool solver_rebuild_timed(Solver *s, double start_time, double max_time) {
-    if (s->error || s->watches->failed) return false;
-    /* Restore input after destructive preprocessing or an assumption solve.
-       This deliberately sacrifices learned-clause reuse for a simple, safe API. */
-    SolverOpts opts = s->opts;
-    const char *path = opts.proof_path;
-    opts.proof_path = NULL;
-    Solver *fresh = solver_new_with_opts(&opts);
-    if (!fresh) { s->error = true; return false; }
-    fresh->proof_journal=s->proof_journal;
-    fresh->journal_bytes=s->journal_bytes;fresh->journal_limit=s->journal_limit;
-    fresh->terminate=s->terminate;fresh->terminate_state=s->terminate_state;
-    fresh->learn_callback=s->learn_callback;fresh->learn_state=s->learn_state;fresh->learn_max_length=s->learn_max_length;
-    fresh->opts.proof_path = path;
-    fresh->stats.start_time = start_time;
-    fresh->opts.max_time = max_time;
-    Var original_vars=s->factor_original_vars?s->factor_original_vars:s->num_vars;
-    while (fresh->num_vars < original_vars) {
-        if (solver_budget_exhausted(fresh)) goto incomplete;
-        if (!solver_new_var(fresh)) { solver_free(fresh); s->error=true; return false; }
-    }
-    if (s->frozen && fresh->frozen) {
-        for (Var v = 1; v <= original_vars; ++v) fresh->frozen[v] = s->frozen[v];
-    }
-    fresh->replaying_input=true;
-    fresh->internal_add=true; /* Borrow original input until commit, never duplicate it. */
-    size_t start = 0;
-    for (size_t i = 0; i < s->input_size; ++i) {
-        if (!(i & 1023) && solver_budget_exhausted_now(fresh)) goto incomplete;
-        if (!s->input[i]) {
-            solver_add_clause(fresh, s->input+start, (uint32_t)(i-start)); start=i+1;
-        }
-    }
-    if (fresh->error) { solver_free(fresh); s->error=true; return false; }
-    if (solver_budget_exhausted_now(fresh)) goto incomplete;
-    fresh->opts.max_time = opts.max_time;
-    if (s->proof_file) {
-        int failed = fclose(s->proof_file); s->proof_file=NULL;
-        if (failed) { solver_free(fresh); s->error=true; return false; }
-    }
-    if (path) {
-        fresh->proof_file=fopen(path, opts.binary_proof ? "wb" : "w");
-        if (!fresh->proof_file) { solver_free(fresh); s->error=true; return false; }
-    }
-    fresh->replaying_input=false;
-    fresh->internal_add=false;
-    fresh->input=s->input;fresh->input_size=s->input_size;
-    fresh->input_capacity=s->input_capacity;fresh->input_clauses=s->input_clauses;
-    s->input=NULL;s->input_size=s->input_capacity=0;s->input_clauses=0;
-    if (s->opts.accounting) {
-        uint64_t overlap=solver_memory(s).total+solver_memory(fresh).total;
-        fresh->accounting.rebuild_overlap_peak=MAX(overlap,s->accounting.rebuild_overlap_peak);
-        fresh->accounting.congruence_temporary_peak=MAX(fresh->accounting.congruence_temporary_peak,s->accounting.congruence_temporary_peak);
-    }
-    for (unsigned phase=0;phase<ACCOUNT_PHASES;++phase) {
-        fresh->accounting.seconds[phase] += s->accounting.seconds[phase];
-        fresh->accounting.calls[phase] += s->accounting.calls[phase];
-    }
-    fresh->reused_solves=s->reused_solves;
-    Solver old = *s; *s = *fresh; *fresh = old; solver_free(fresh);
-    return true;
-incomplete:
-    s->error |= fresh->error;
-    s->interrupted |= fresh->interrupted;
-    s->cancelled |= fresh->cancelled;
-    solver_free(fresh);
-    return false;
-}
-
-static bool solver_rebuild(Solver *s) { return solver_rebuild_timed(s, 0, 0); }
-bool solver_reset_learning(Solver *s) {
-    if (!s || s->error || s->watches->failed) return false;
-    return solver_rebuild_timed(s,solver_cpu_time(),s->opts.max_time);
-}
-
-/* Fast reuse is deliberately conservative. Reconstruction state, destructive
-   preprocessing modes, local search's model trail, proofs and interrupted
-   propagation retain the rebuild path. CDCL learning treats assumptions as
-   decisions, so learned clauses remain consequences of the permanent formula
-   even after conditional UNSAT. Congruence's entailed additions are compatible;
-   actual equivalence substitution records reconstruction state and falls back. */
-static bool solver_prepare_next(Solver *s, double start) {
-    if (s->error || s->watches->failed) return false;
-    bool reuse=!s->parallel_model && !s->lrat && s->opts.reuse_learnts && !s->factor_original_vars && !s->proof_file && !s->opts.proof_path &&
-        !s->elim && !s->gauss && !s->opts.elim && !s->opts.bce && !s->opts.local_search &&
-        !s->interrupted;
-    if (!reuse) return start<0 ? solver_rebuild(s) : solver_rebuild_timed(s,start,s->opts.max_time);
-    bool unsat=s->base_unsat || (s->result==FALSE && !s->last_assumptions);
-    /* Database maintenance follows the retained database across short queries,
-       while public work counters and query budgets still restart at zero. */
-    s->reduce_conflict_offset+=MIN(s->stats.conflicts,UINT64_MAX-s->reduce_conflict_offset);
-    memset(&s->stats,0,sizeof s->stats);
-    s->stats.start_time=start<0 ? solver_cpu_time() : start;
-    s->work_limit=0;s->clock_initialized=false;s->clock_polls=0;
-    solver_backtrack(s,0);
-    s->qhead=0; /* Replay root assignments against retained/new watches. */
-    free(s->conflict_clause);s->conflict_clause=NULL;s->conflict_size=0;
-    uint32_t *recent=s->restart.recent_lbds;
-    memset(&s->restart,0,sizeof s->restart);
-    s->restart.recent_lbds=recent;s->restart.threshold=s->opts.restart_first;
-    s->restart.reluctant_u=1;s->restart.reluctant_v=1;s->restart.reluctant_countdown=1024;
-    if (s->lrb_last_conflict) memset(s->lrb_last_conflict,0,((size_t)s->var_capacity+1)*sizeof *s->lrb_last_conflict);
-    s->last_vivify=0;s->lbd_samples=0;s->recent_lbd_sum=0;
-    s->rephase.conflicts_since=0;s->next_rephase=s->opts.rephase_interval;
-    s->mode_limit=1000;s->mode_ticks_span=1000000;s->next_mode_ticks=s->work+1000000;s->stable_mode=false;
-    s->inprocess_ticks_span=5000000;s->next_inprocess_ticks=s->work+5000000;s->inprocess_rounds=0;s->ignore_clause=INVALID_CLAUSE;
-    memset(s->tier_used,0,sizeof s->tier_used);s->tier1_lbd=2;s->tier2_lbd=6;
-    s->has_solved=false;s->last_assumptions=0;s->result=unsat?FALSE:UNDEF;
-    ++s->reused_solves;
-    return true;
-}
-
-
 bool solver_check_model(const Solver *s) {
     bool satisfied = false;
     for (size_t i=0;i<s->input_size;++i) {
@@ -3539,17 +3425,18 @@ done:
 static lbool solver_solve_at(Solver *s, const Lit *assumps, uint32_t n_assumps, double start_time) {
     if (!s) return UNDEF;
     if (n_assumps && !assumps) { s->error=true; s->result=UNDEF; return UNDEF; }
-    if (s->error || s->watches->failed) { s->error=true; s->result=UNDEF; return UNDEF; }
-    if (start_time<0) start_time=solver_cpu_time();
-    if (!isfinite(start_time)) {s->error=true;s->result=UNDEF;return UNDEF;}
-    if (s->has_solved && !solver_prepare_next(s, start_time)) return UNDEF;
+    /* Reject conditional certificates before replay can truncate a previous
+       proof. A journal instead exports the assumption units with each query. */
+    if (n_assumps && (s->proof_file || s->lrat)) {
+        if (s->has_solved) s->result = UNDEF;
+        return UNDEF;
+    }
+    if (start_time < 0) start_time = solver_cpu_time();
+    if (!solver_begin_query(s, start_time, false)) return UNDEF;
     for (uint32_t i=0;i<n_assumps;++i)
         if (!var(assumps[i]) || var(assumps[i])>s->num_vars) {
             s->error=true; s->result=UNDEF; return UNDEF;
         }
-    /* Proofs under assumptions need an augmented input or a conditional proof
-       interface. Do not emit an unconditional UNSAT certificate for them. */
-    if (n_assumps && (s->proof_file || s->lrat)) return UNDEF;
     if ((uint64_t)n_assumps+s->num_vars>s->var_capacity) {
         Level *p=realloc(s->trail_lims,((size_t)n_assumps+s->num_vars+2)*sizeof *p);
         if (!p) { s->error=true;return UNDEF; } s->trail_lims=p;
@@ -3561,13 +3448,6 @@ static lbool solver_solve_at(Solver *s, const Lit *assumps, uint32_t n_assumps, 
         if (!p) { s->error=true;return UNDEF; }
         free(s->level_seen);s->level_seen=p;s->levels_capacity=levels;
     }
-    s->stats.start_time=start_time < 0 ? solver_cpu_time() : start_time;
-    s->work_limit=0;s->interrupted=false;s->cancelled=false;
-    s->clock_initialized=false;s->clock_polls=0;
-    s->random_state=s->opts.seed;
-    free(s->conflict_clause);
-    s->conflict_clause=NULL;
-    s->conflict_size=0;
     s->lbd_assumption_levels=s->opts.assumption_lbd ? n_assumps : 0;
     lbool result=solve_internal(s,assumps,n_assumps);
     s->lbd_assumption_levels=0;
@@ -3618,7 +3498,7 @@ lbool solver_solve(Solver *s) { return solver_solve_with_assumptions(s,NULL,0); 
 
 lbool solver_solve_portfolio(Solver *s, double focused_seconds) {
     if (!s || !isfinite(focused_seconds) || focused_seconds <= 0 || s->error ||
-        (s->proof_file && !s->opts.proof_path)) return UNDEF;
+        s->lrat || s->proof_journal || (s->proof_file && !s->opts.proof_path)) return UNDEF;
     SolverOpts saved = s->opts;
     double start = solver_cpu_time();
     lbool result = UNDEF;

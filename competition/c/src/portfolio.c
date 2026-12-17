@@ -10,7 +10,7 @@
  *********************************************************************/
 
 #include "../include/portfolio.h"
-#include "../include/solver.h"
+#include "query_state.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -363,17 +363,14 @@ finish:
 lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
     if (!master) return UNDEF;
     if (num_threads <= 1u) return solver_solve(master);
-    if (master->proof_file || master->proof_journal || master->lrat) {
-        master->error = true;
-        return UNDEF;
-    }
-    if (master->error || master->watches->failed) return UNDEF;
-    double start = solver_cpu_time();
-    if (master->has_solved && !solver_reset_learning(master)) return UNDEF;
-    master->stats.start_time = start;
-    master->interrupted = master->cancelled = false;
+    if (!solver_begin_query(master, solver_cpu_time(), true)) return UNDEF;
+    master->has_solved = true;
+    master->result = UNDEF;
     if (solver_budget_exhausted_now(master)) return UNDEF;
-    if (master->base_unsat) return FALSE;
+    if (master->base_unsat) {
+        master->result = FALSE;
+        return FALSE;
+    }
     if (num_threads > PORTFOLIO_MAX_THREADS) num_threads = PORTFOLIO_MAX_THREADS;
 
     PortfolioCtx *ctx = calloc(1, sizeof *ctx);
@@ -455,7 +452,6 @@ lbool solver_solve_parallel(Solver *master, uint32_t num_threads) {
     master->stats.decisions = ctx->total_decisions;
     master->stats.propagations = ctx->total_propagations;
     master->parallel_model = result == TRUE;
-    master->has_solved = true;
     master->result = master->error ? UNDEF : result;
 
     if (!master->opts.quiet && master->opts.stats) {

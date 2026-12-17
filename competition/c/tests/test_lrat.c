@@ -42,6 +42,12 @@ static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono
     lbool r = solver_solve(s);
     assert(r == FALSE && !s->error);
     assert(lrat_emitted_empty(s->lrat));
+    if (s->num_vars) {
+        Lit unit = mkLit(1, false);
+        assert(solver_solve_with_assumptions(s, &unit, 1) == UNDEF);
+        assert(!s->error && s->result == UNDEF);
+        assert(solver_solve_portfolio(s, 1) == UNDEF);
+    }
     solver_free(s);
 
     /* Independently verify every addition, deletion, hint chain, and empty clause! */

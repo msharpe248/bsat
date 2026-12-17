@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bsat import (
     BSAT_SAT,
+    BSAT_UNKNOWN,
     BSAT_UNSAT,
     CNFExpression,
     Clause,
@@ -138,6 +139,18 @@ class TestCSolver(unittest.TestCase):
             solver.add_clause([1])
             self.assertEqual(solver.solve_status([-1]), BSAT_UNSAT)
             self.assertEqual(solver.solve_status(), BSAT_SAT)
+
+    def test_freeze_new_variable_invalidates_model(self):
+        with CSATSolver() as solver:
+            solver.add_clause([1])
+            self.assertEqual(solver.solve_status(), BSAT_SAT)
+            solver.freeze(1)
+            self.assertEqual(solver.last_status, BSAT_SAT)
+            solver.freeze("new")
+            self.assertEqual(solver.last_status, BSAT_UNKNOWN)
+            self.assertIsNone(solver.get_model())
+            self.assertEqual(solver.solve_status(), BSAT_SAT)
+            self.assertIn("new", solver.get_model())
 
     def test_extended_c_api_features(self):
         # Freeze/melt + parallel threads

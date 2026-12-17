@@ -114,8 +114,13 @@ static void certificates(void) {
     for (unsigned binary = 0; binary < 2; ++binary) {
         SolverOpts o = default_opts();o.proof_path = path;o.binary_proof = binary;
         Solver *s = solver_new_with_opts(&o);assert(s && !s->error);
+        Lit unit = mkLit(solver_new_var(s), false);
         assert(!solver_add_clause(s,NULL,0));
         assert(solver_solve_portfolio(s,1e-12) == FALSE);
+        assert(solver_solve_with_assumptions(s, &unit, 1) == UNDEF);
+        assert(!s->error && s->result == UNDEF);
+        o.lrat_path = path;
+        assert(!solver_new_with_opts(&o));
         solver_free(s);
         FILE *f = fopen(path,"rb");assert(f);
         if (binary) { assert(fgetc(f) == 'a');assert(fgetc(f) == 0); }
