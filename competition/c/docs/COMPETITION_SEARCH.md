@@ -1,5 +1,38 @@
 # Competition search experiments
 
+## Full sample with clause weighting
+
+The [full run at 1f57b97](../benchmark_results/satcomp-weighted-300s.json)
+retained all 79 previous solves and added three checked SAT models.
+Folkman took 0.1997 seconds, fsf-2.35 took 0.3019 and fsf-2.9 took
+0.4906. The three gains were present at both cutoffs. All 150 input
+hashes and expected verdicts matched the pinned manifest.
+
+| Build | Solved at 60 s | Mean PAR-2 at 60 s | Solved at 300 s | Mean PAR-2 at 300 s |
+|---|---:|---:|---:|---:|
+| BSAT 1f57b97 | 66 | 70.74 s | 82 | 291.45 s |
+| BSAT 578f5a4 | 63 | 73.16 s | 79 | 303.54 s |
+| CaDiCaL 3.0.1 | 53 | 82.96 s | 78 | 322.91 s |
+| Kissat 4.0.4 | 52 | 81.89 s | 86 | 293.77 s |
+
+The runner checked all 48 SAT models against their input clauses. The 34
+UNSAT answers matched the labels and covered the same inputs as the
+[previous run](#full-sample-with-the-wide-cover-default). Separate runs
+verified proofs for 33 of those inputs. The timed run did not log proofs.
+
+Kissat solved 13 cases BSAT missed. BSAT solved nine Kissat missed.
+The reference scores come from [earlier trials](../benchmark_results/satcomp-references-300s.json)
+with different machine load. This sample guided tuning, and small timing
+differences need confirmation on independent inputs. To repeat the current
+run from `competition/c` with the pinned corpus installed, use the release
+binary and the same shuffle seed.
+
+```sh
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 9 --timeout 300 \
+  --cutoff 60 --shuffle --seed 20261216 --solver weighted=bin/bsat \
+  --output /tmp/weighted-300.json
+```
+
 ## Weighted walk on sparse formulas
 
 The [weighted walk trials](../benchmark_results/satcomp-weighted-walk.json)
@@ -68,7 +101,7 @@ use the release build and the following command.
 
 ```sh
 python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 9 --timeout 300 \
-  --cutoff 60 --shuffle --seed 20261216 --solver wide=bin/bsat \
+  --cutoff 60 --shuffle --seed 20261216 --solver "wide=bin/bsat --weighted-walk 0" \
   --output /tmp/wide-300.json
 ```
 

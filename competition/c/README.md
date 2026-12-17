@@ -384,6 +384,8 @@ python3 scripts/competition_matrix.py --pinned --piccolo --seeds 1 2 3 4 5 --tim
 
 ### Fresh reference comparison at 15 seconds
 
+The [weighted walk run](docs/COMPETITION_SEARCH.md#full-sample-with-clause-weighting)
+solved 82/150 at 300 seconds and 66 at 60 seconds.
 The [wide-cover CLI run](docs/COMPETITION_SEARCH.md#full-sample-with-the-wide-cover-default)
 solved 79/150 at 300 seconds. In the earlier run on the same inputs,
 BSAT solved 72, CaDiCaL 78 and Kissat 86.
