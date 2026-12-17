@@ -68,7 +68,7 @@ void solver_print_accounting(const Solver *s) {
         "simplify","reconstruct","model","proof","search",
         "pre_congruence","pre_probing","pre_root","pre_gauss","pre_hbr","pre_nary",
         "pre_scc","pre_sweep","pre_subsume","pre_bve","pre_transitive","pre_vivify",
-        "pre_symmetry","pre_cover_walk"};
+        "pre_symmetry","pre_cover_walk","pre_weighted_walk"};
     _Static_assert(sizeof names / sizeof *names == ACCOUNT_PHASES, "missing phase name");
     for(unsigned i=0;i<ACCOUNT_PHASES;++i)
         printf("c Inclusive phase %s: %.9f seconds, %llu calls\n",names[i],

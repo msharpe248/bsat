@@ -27,10 +27,16 @@ static size_t attempt(unsigned profile, bool sat, size_t cutoff) {
     o.lrb=profile==5;o.rephase=profile==5;
     o.factor=profile==7;
     if (profile==8) o.cover_walk=64;
+    if (profile==9) o.weighted_walk=64;
     Solver *s=solver_new_with_opts(&o);
     if (!s) { assert(failed); return calls; }
     for (unsigned v=0;v<8;++v) if (!solver_new_var(s)) goto done;
-    if (profile==8) {
+    if (profile==9) {
+        for (unsigned bits=0;bits<8-(unsigned)sat;++bits) {
+            Lit c[3];for(unsigned v=0;v<3;++v)c[v]=mkLit(v+1,(bits>>v)&1);
+            if (!solver_add_clause(s,c,3)) goto done;
+        }
+    } else if (profile==8) {
         Lit a[]={mkLit(1,false),mkLit(2,false),mkLit(3,false)};
         Lit b[]={mkLit(4,false),mkLit(5,false),mkLit(6,false)};
         Lit c[]={mkLit(2,false),mkLit(3,false),mkLit(6,false)};
@@ -55,7 +61,7 @@ static size_t attempt(unsigned profile, bool sat, size_t cutoff) {
         solver_add_clause(s,c,6);
         if(s->error || s->watches->failed) goto done;
     }
-    { Lit a[]={mkLit(7,true),mkLit(8,false)},b[]={mkLit(7,false),mkLit(8,true)};
+    if (profile!=9) { Lit a[]={mkLit(7,true),mkLit(8,false)},b[]={mkLit(7,false),mkLit(8,true)};
       solver_add_clause(s,a,2);solver_add_clause(s,b,2); }
     for(unsigned repeat=0;repeat<2;++repeat) {
         if(profile==6 && repeat==1)
@@ -168,7 +174,7 @@ int main(void) {
     for(size_t i=1;i<=ssr_count;++i){ssr_attempt(i);assert(failed);++injected;}
     printf("PASS: %zu SSR replacement allocation failures preserve UNKNOWN/error\n",ssr_count);
 #endif
-    for(unsigned p=0;p<9;++p)for(unsigned sat=0;sat<2;++sat) {
+    for(unsigned p=0;p<10;++p)for(unsigned sat=0;sat<2;++sat) {
         size_t count=attempt(p,sat,0);
         for(size_t i=1;i<=count;++i) {
             fprintf(stderr,"fault profile=%u sat=%u allocation=%zu/%zu\n",p,sat,i,count);
@@ -190,5 +196,5 @@ int main(void) {
         size_t count=certificate_attempt(reuse,probing,0);
         for(size_t i=1;i<=count;++i){certificate_attempt(reuse,probing,i);assert(failed);++injected;}
     }
-    printf("PASS: %zu single-allocation failures across 25 profiles/formulas and repeated solves\n",injected);
+    printf("PASS: %zu single-allocation failures across 27 profiles/formulas and repeated solves\n",injected);
 }

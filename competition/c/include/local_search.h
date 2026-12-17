@@ -82,4 +82,7 @@ bool local_search_run(Solver* s, LocalSearchState* ls, uint32_t max_flips, doubl
  */
 void local_search_copy_solution(Solver* s, LocalSearchState* ls);
 
+/* Run before preprocessing, with no assumptions or root assignments. */
+bool solver_weighted_walk(Solver *s);
+
 #endif // BSAT_LOCAL_SEARCH_H

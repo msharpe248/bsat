@@ -56,6 +56,23 @@ def main():
     count = 0
     with tempfile.TemporaryDirectory(prefix='bsat-transfer-validation-') as tmp:
         check_cover_defaults(solver, Path(tmp))
+        # Exercise weighted search, including guaranteed UNSAT fallbacks
+        # and a mix of polarities in three- and four-literal clauses.
+        cube = [[-v if bits & (1 << (v-1)) else v for v in (1, 2, 3)]
+                for bits in range(8)]
+        weighted = [(3, cube), (3, cube[:-1])]
+        for _ in range(48):
+            n = rng.randint(4, 9)
+            weighted.append((n, [[v if rng.randrange(2) else -v
+                                  for v in rng.sample(range(1, n+1), rng.randint(3, 4))]
+                                 for _ in range(rng.randint(n, 3*n))]))
+        for n, clauses in weighted:
+            for options in (['--weighted-walk', '1'],
+                            ['--weighted-walk', '256', '--binary-proof']):
+                error = run_case(solver, n, clauses, options, Path(tmp), checker, None)
+                if error:
+                    raise RuntimeError((options, n, clauses, error))
+                count += 1
         pairs = [[-x, -y] for x in range(1, 4) for y in range(4, 7)]
         for exclusions in [pairs, pairs[:-1]]:
             cover = [[1, 2, 3], [4, 5, 6], [2, 3, 6]] + exclusions

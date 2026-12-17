@@ -120,7 +120,9 @@ typedef struct SolverOpts {
     bool     var_elim;          // Enable variable elimination (true)
 
     // Local search hybridization
+    uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)
     uint32_t cover_walk;        // Initial walk flip limit for covers with exclusions (0 disables)
+    bool     auto_weighted_walk; // Skip small formulas in the CLI default
     bool     wide_cover_only;   // Restrict the initial walk to positive clauses of width >= 16
     bool     local_search;      // Enable local search (false - opt-in)
     uint32_t ls_interval;       // Conflicts between local search calls (5000)
@@ -196,7 +198,7 @@ typedef enum {
     ACCOUNT_PRE_CONGRUENCE, ACCOUNT_PRE_PROBING, ACCOUNT_PRE_ROOT, ACCOUNT_PRE_GAUSS,
     ACCOUNT_PRE_HBR, ACCOUNT_PRE_NARY, ACCOUNT_PRE_SCC, ACCOUNT_PRE_SWEEP,
     ACCOUNT_PRE_SUBSUME, ACCOUNT_PRE_BVE, ACCOUNT_PRE_TRANSITIVE, ACCOUNT_PRE_VIVIFY,
-    ACCOUNT_PRE_SYMMETRY, ACCOUNT_PRE_COVER_WALK,
+    ACCOUNT_PRE_SYMMETRY, ACCOUNT_PRE_COVER_WALK, ACCOUNT_PRE_WEIGHTED_WALK,
     ACCOUNT_PHASES
 } AccountPhase;
 /* Compile out detailed search counters in ordinary release/debug builds. */
@@ -420,6 +422,7 @@ typedef struct Solver {
     // Local search state
     struct {
         LocalSearchState* state;      // Local search state (NULL until first use)
+        uint64_t weighted_flips;
         uint64_t cover_flips;         // Temporary initial walk, not the periodic walk
         uint64_t conflicts_since;     // Conflicts since last local search
         uint32_t calls;               // Number of local search calls

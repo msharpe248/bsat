@@ -204,6 +204,7 @@ static void print_usage(const char* program) {
     printf("  --inprocess-interval <n>  Conflicts between inprocessing (default: 10000)\n");
     printf("\n");
     printf("Local search hybridization:\n");
+    printf("  --weighted-walk <n>       Sparse 3/4-CNF flips (default: 3000000 at 1024+ clauses)\n");
     printf("  --cover-walk <n>          Override initial walk (default: 500000 on wide covers, 0 disables)\n");
     printf("  --local-search            Enable WalkSAT-style local search\n");
     printf("  --ls-interval <n>         Conflicts between local search calls (default: 5000)\n");
@@ -324,6 +325,7 @@ static struct option long_options[] = {
     {"inprocess",       no_argument,       0, 0},
     {"no-inprocess",    no_argument,       0, 0},
     {"inprocess-interval", required_argument, 0, 0},
+    {"weighted-walk", required_argument, 0, 0},
     {"cover-walk",      required_argument, 0, 0},
     {"local-search",    no_argument,       0, 0},
     {"ls-interval",     required_argument, 0, 0},
@@ -353,6 +355,8 @@ int main(int argc, char** argv) {
     SolverOpts opts = default_opts();
     opts.cover_walk = 500000;
     opts.wide_cover_only = true;
+    opts.weighted_walk = 3000000;
+    opts.auto_weighted_walk = true;
     // Override from environment variables
     if (getenv("BSAT_VERBOSE")) {
         opts.verbose = true;
@@ -608,6 +612,9 @@ int main(int argc, char** argv) {
                     opts.inprocess = false;
                 } else if (strcmp(long_options[option_index].name, "inprocess-interval") == 0) {
                     opts.inprocess_interval = (uint32_t)atol(optarg);
+                } else if (strcmp(long_options[option_index].name, "weighted-walk") == 0) {
+                    opts.auto_weighted_walk = false;
+                    opts.weighted_walk = (uint32_t)strtoul(optarg, NULL, 10);
                 } else if (strcmp(long_options[option_index].name, "cover-walk") == 0) {
                     opts.wide_cover_only = false;
                     opts.cover_walk = (uint32_t)strtoul(optarg, NULL, 10);

@@ -1060,6 +1060,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Conflicts         : %llu\n", (unsigned long long)s->stats.conflicts);
     printf("c Restarts          : %llu\n", (unsigned long long)s->stats.restarts);
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
+    if (s->opts.weighted_walk)
+        printf("c Weighted walk flips: %llu\n", (unsigned long long)s->local_search.weighted_flips);
     if (s->opts.cover_walk)
         printf("c Cover walk flips  : %llu\n", (unsigned long long)s->local_search.cover_flips);
     printf("c Local search calls: %u\n", s->local_search.calls);
@@ -3019,15 +3021,25 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
-    if (s->opts.cover_walk && !n_assumps && !s->opts.reuse_learnts &&
+    if ((s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
-        double started = solver_account_begin(s);
-        bool found = try_cover_walk(s);
-        solver_account_end(s, ACCOUNT_PRE_COVER_WALK, started);
-        solver_account_end(s, ACCOUNT_PREPROCESS, started);
-        if (s->error || s->interrupted) return UNDEF;
-        if (found) return TRUE;
+        if (s->opts.cover_walk) {
+            double started = solver_account_begin(s);
+            bool found = try_cover_walk(s);
+            solver_account_end(s, ACCOUNT_PRE_COVER_WALK, started);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (found) return TRUE;
+        }
+        if (s->opts.weighted_walk) {
+            double started = solver_account_begin(s);
+            bool found = solver_weighted_walk(s);
+            solver_account_end(s, ACCOUNT_PRE_WEIGHTED_WALK, started);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (found) return TRUE;
+        }
     }
     s->work_limit = s->work + MIN(s->opts.preprocess_budget, UINT64_MAX-s->work);
     if (s->opts.preprocess_budget && s->opts.probing &&

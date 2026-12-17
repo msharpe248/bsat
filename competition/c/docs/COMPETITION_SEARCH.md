@@ -1,5 +1,35 @@
 # Competition search experiments
 
+## Weighted walk on sparse formulas
+
+The [weighted walk trials](../benchmark_results/satcomp-weighted-walk.json)
+targeted misses from the 79-solve run. A one-flip eligibility check after
+DIMACS loading selected three of 150 original inputs and none of the 30
+larger or 15 additional SCPC inputs. The report stores each sample's size
+and eligible count in that order. The three selected cases informed the
+design, so these results measure repeatability on known inputs.
+
+| Input | Verified SAT at seeds 1–30 | Seed 1 walk CPU | Seed 1 flips |
+|---|---:|---:|---:|
+| Folkman-180-5383714 | 30 | 0.147 s | 694,267 |
+| fsf-300-354-2-2-3-2.35 | 29 | 0.228 s | 1,004,262 |
+| fsf-300-354-2-2-3-2.9 | 29 | 0.378 s | 1,710,913 |
+
+Each trial used `--stats --accounting --time 3 --seed N` with six workers.
+All 88 models passed independent clause checks. The two remaining trials
+exhausted three million flips, fell back to CDCL and timed out. Use
+`--weighted-walk 0` to reproduce the earlier search settings.
+
+The walk starts with all variables false and unit clause weights. Each
+variable's gain is the weighted sum of clauses it would satisfy minus
+the weight it would break. The walk prefers maximum positive gain and
+breaks ties by least recent flip. At a local minimum it increases the
+weight of every unsatisfied clause by one or lowers weights above one
+on satisfied clauses. It chooses the latter with probability 30% when
+each clause has a uniform sign and 10% otherwise. It then picks an
+unsatisfied clause at random and chooses between a random variable
+and the best gain in that clause with equal probability.
+
 ## Full sample with the wide cover default
 
 The [300-second run](../benchmark_results/satcomp-wide-300s.json) of

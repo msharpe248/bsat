@@ -158,7 +158,7 @@ def parse_solver_stats(output: str) -> dict:
             k, v = line[2:].split(":", 1)
             k = k.strip().lower()
             v = v.strip()
-            if k in ("cover walk flips", "local search flips", "restarts", "symmetry clauses",
+            if k in ("cover walk flips", "weighted walk flips", "local search flips", "restarts", "symmetry clauses",
                      "initial n-ary merges", "congruence clauses") and v.isdigit():
                 stats[k.replace(" ", "_").replace("-", "_")] = int(v)
             elif k == "adaptive gauss skips" and v.isdigit():
@@ -361,7 +361,7 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
             "proof_checked": proof_checked,
             "seconds": round(elapsed, 4),
             "par2": round(elapsed if is_solved else 2.0 * timeout, 4),
-            **{k: stats[k] for k in ("phases", "gauss_skips", "cover_walk_flips",
+            **{k: stats[k] for k in ("phases", "gauss_skips", "cover_walk_flips", "weighted_walk_flips",
                                      "local_search_flips", "restarts", "symmetry_clauses",
                                      "initial_n_ary_merges", "congruence_clauses") if k in stats},
             "conflicts": stats.get("conflicts"),

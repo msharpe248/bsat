@@ -52,9 +52,9 @@ class ArtifactTests(unittest.TestCase):
 
     def test_walk_and_preprocessing_stats(self):
         stats = suite_runner.parse_solver_stats(
-            'c Cover walk flips  : 512\nc Local search flips: 0\nc Initial n-ary merges: 3\n'
+            'c Cover walk flips  : 512\nc Weighted walk flips: 321\nc Local search flips: 0\nc Initial n-ary merges: 3\n'
             'c Symmetry clauses: 2\nc Congruence clauses: 4\nc Restarts : 7\n')
-        self.assertEqual(stats, dict(cover_walk_flips=512, local_search_flips=0,
+        self.assertEqual(stats, dict(cover_walk_flips=512, weighted_walk_flips=321, local_search_flips=0,
                                      initial_n_ary_merges=3, symmetry_clauses=2,
                                      congruence_clauses=4, restarts=7))
 

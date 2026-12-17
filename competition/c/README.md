@@ -68,6 +68,20 @@ with an objective), `0` UNKNOWN / resource limit, `1` input, I/O, or internal
 error. Every returned SAT model is verified against the
 retained original input before returning.
 
+**Weighted walk.** Before CDCL, the CLI tries up to three million flips
+on formulas with only three- and four-literal clauses, no root assignments,
+at most 16,384 variables and between 1,024 and three times the variable
+count in clauses. It favors flips that reduce the total weight of unsatisfied
+clauses. At a local minimum it adjusts clause weights and tries a variable
+from an unsatisfied clause. An additional limit of 200 million scanned entries
+bounds work on high-degree variables and large candidate sets.
+
+Use `--weighted-walk 0` to disable it. An explicit positive flip limit also
+allows fewer than 1,024 clauses. The library keeps this pass off by default.
+The same query and budget restrictions apply as for the cover walk below.
+See [weighted walk trials](docs/COMPETITION_SEARCH.md#weighted-walk-on-sparse-formulas)
+for the selection criteria, measured costs and fallback behavior.
+
 **Initial cover walk.** The CLI tries up to 500,000 flips when every
 positive clause has at least 16 literals and the cover checks below pass.
 Use `--cover-walk 0` to disable it. An explicit positive limit also allows

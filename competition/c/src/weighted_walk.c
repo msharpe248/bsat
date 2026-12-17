@@ -1,0 +1,172 @@
+/* A bounded clause-weighting walk for sparse short clauses. The temporary
+   assignment never reaches CDCL unless it satisfies every input clause. */
+#include "../include/solver.h"
+#include "../include/local_search.h"
+#include <stdlib.h>
+
+typedef struct {
+    uint32_t *items, *position, size;  /* positions are one-based, zero means absent */
+} IndexSet;
+
+typedef struct {
+    LocalSearchState *ls;
+    IndexSet improving, unsat, heavy;
+    uint64_t work;
+    int64_t *gain;
+    uint32_t *age;
+    int64_t *weight;
+} Walk;
+
+static void membership(IndexSet *set, uint32_t id, bool present) {
+    uint32_t pos = set->position[id];
+    if (present && !pos) {
+        set->items[set->size++] = id;
+        set->position[id] = set->size;
+    } else if (!present && pos) {
+        uint32_t last = set->items[--set->size];
+        set->items[pos-1] = last;
+        set->position[last] = pos;
+        set->position[id] = 0;
+    }
+}
+
+static void adjust(Walk *w, Var v, int64_t delta) {
+    w->gain[v] += delta;
+    membership(&w->improving, v, w->gain[v] > 0);
+}
+
+/* An unsatisfied clause rewards each flip. A single true literal penalizes
+   just its variable. With two or more true literals no flip can break it. */
+static void contribute(Walk *w, uint32_t c, int64_t delta) {
+    LocalSearchState *ls = w->ls;
+    uint32_t count = ls->num_true_lits[c];
+    if (count > 1) return;
+    for (uint32_t i = 0; i < ls->clause_sizes[c]; ++i) {
+        Lit l = ls->clause_lits[c][i];
+        Var v = var(l);
+        if (!count) adjust(w, v, delta);
+        else if (ls->assignment[v] != sign(l)) {
+            adjust(w, v, -delta);
+            break;
+        }
+    }
+}
+
+static void flip(Walk *w, Var v) {
+    LocalSearchState *ls = w->ls;
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        if (pass) ls->assignment[v] = !ls->assignment[v];
+        for (unsigned neg = 0; neg < 2; ++neg) {
+            uint32_t n = neg ? ls->neg_occ_count[v] : ls->pos_occ_count[v];
+            uint32_t *occ = neg ? ls->neg_occs[v] : ls->pos_occs[v];
+            for (uint32_t j = 0; j < n; ++j) {
+                uint32_t c = occ[j];
+                if (!pass) contribute(w, c, -w->weight[c]);
+                else {
+                    if (ls->assignment[v] != neg) ++ls->num_true_lits[c];
+                    else --ls->num_true_lits[c];
+                    membership(&w->unsat, c, !ls->num_true_lits[c]);
+                    contribute(w, c, w->weight[c]);
+                }
+            }
+        }
+    }
+}
+
+static bool better(Walk *w, Var candidate, Var best) {
+    return !best || w->gain[candidate] > w->gain[best] ||
+           (w->gain[candidate] == w->gain[best] && w->age[candidate] < w->age[best]);
+}
+
+static Var choose(Walk *w, unsigned smooth) {
+    Var best = 0;
+    w->work += w->improving.size;
+    for (uint32_t i = 0; i < w->improving.size; ++i) {
+        Var v = w->improving.items[i];
+        if (better(w, v, best)) best = v;
+    }
+    if (best) return best;
+
+    /* At a local minimum, raise penalties on violated clauses or decay
+       penalties on satisfied clauses. Only visit weights above one on decay. */
+    LocalSearchState *ls = w->ls;
+    if (bsat_random(&ls->random_state) % 100 < smooth) {
+        w->work += w->heavy.size;
+        for (uint32_t i = w->heavy.size; i; --i) {
+            uint32_t c = w->heavy.items[i-1];
+            if (!ls->num_true_lits[c]) continue;
+            contribute(w, c, -1);
+            membership(&w->heavy, c, --w->weight[c] > 1);
+        }
+    } else {
+        w->work += w->unsat.size;
+        for (uint32_t i = 0; i < w->unsat.size; ++i) {
+            uint32_t c = w->unsat.items[i];
+            ++w->weight[c];
+            membership(&w->heavy, c, true);
+            contribute(w, c, 1);
+        }
+    }
+    uint32_t c = w->unsat.items[bsat_random(&ls->random_state) % w->unsat.size];
+    Lit *lits = ls->clause_lits[c];
+    uint32_t size = ls->clause_sizes[c];
+    if (bsat_random(&ls->random_state) & 1)
+        return var(lits[bsat_random(&ls->random_state) % size]);
+    for (uint32_t i = 0; i < size; ++i)
+        if (better(w, var(lits[i]), best)) best = var(lits[i]);
+    return best;
+}
+
+bool solver_weighted_walk(Solver *s) {
+    uint32_t n = s->num_vars, m = s->num_clauses;
+    if (s->trail_size || !m || n > 16384 || m > 3*n) return false;
+    if (s->opts.auto_weighted_walk && m < 1024) return false;
+    bool monotone = true;
+    for (uint32_t c = 0; c < m; ++c) {
+        if (!(c & 255) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[c];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
+        uint32_t size = CLAUSE_SIZE(s->arena, cr);
+        if (size != 3 && size != 4) return false;
+        Lit *lits = CLAUSE_LITS(s->arena, cr);
+        for (uint32_t i = 1; i < size; ++i)
+            if (sign(lits[i]) != sign(lits[0])) monotone = false;
+    }
+
+    LocalSearchState *ls = local_search_init(s);
+    /* Bounds above keep all scratch sizes small and the sum of all clause
+       weights below 49152 * (UINT32_MAX + 1), including at the flip limit. */
+    uint32_t *buf = calloc(3*(n+1) + 4*m, sizeof *buf);
+    int64_t *scores = calloc(n+1+m, sizeof *scores);
+    bool found = false;
+    if (!ls || !buf || !scores) { s->error = true; goto done; }
+    uint32_t *sets = buf + 3*(n+1);
+    Walk w = {.ls = ls, .gain = scores, .weight = scores+n+1, .age = buf,
+              .improving = {buf+n+1, buf+2*(n+1), 0},
+              .unsat = {sets, sets+m, 0}, .heavy = {sets+2*m, sets+3*m, 0}};
+    /* local_search_init starts with all variables false. */
+    for (uint32_t c = 0; c < m; ++c) {
+        for (uint32_t i = 0; i < ls->clause_sizes[c]; ++i)
+            ls->num_true_lits[c] += sign(ls->clause_lits[c][i]);
+        membership(&w.unsat, c, !ls->num_true_lits[c]);
+        w.weight[c] = 1;
+        contribute(&w, c, 1);
+    }
+    /* Cap scans as well as flips: a high-degree hub or a persistent
+       contradiction can otherwise make a single walk disproportionately costly. */
+    while (w.unsat.size && ls->flips < s->opts.weighted_walk && w.work < 200000000) {
+        if (!(ls->flips & 255) && solver_budget_exhausted_now(s)) goto done;
+        Var v = choose(&w, monotone ? 30 : 10);
+        w.age[v] = (uint32_t)++ls->flips;
+        w.work += 2 * (ls->pos_occ_count[v] + ls->neg_occ_count[v]);
+        flip(&w, v);
+    }
+    found = !w.unsat.size;
+    if (found) local_search_copy_solution(s, ls);
+done:
+    if (ls) s->local_search.weighted_flips = ls->flips;
+    free(scores);
+    free(buf);
+    local_search_free(ls);
+    return found;
+}
