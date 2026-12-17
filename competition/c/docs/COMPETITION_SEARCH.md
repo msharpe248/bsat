@@ -169,6 +169,32 @@ both references. Four of those 19 were SCPC. The measured gap to Kissat
 was nine SAT and five UNSAT cases in total solves. The separate eight-case
 walk experiment above uses different runs and cannot be added to these totals.
 
+### Where both references finished and BSAT timed out
+
+The [19 missed cases](../benchmark_results/satcomp-shared-misses.json)
+include 11 SAT and eight UNSAT inputs. The report joins the reference
+times with the separate proof run by instance ID. That run verified
+UNSAT on `pcmax-scheduling` and `constraints_18_0.3_2`. Its binary and
+options differed from the reference trial, so those results do not
+establish a speedup from any one change.
+
+For 17 cases we compared `a0189fc` with and without `--cover-walk 500000`
+using six workers, seed 1 and five CPU seconds per run. The two Ascon
+entries have comparison data only. Search times include preprocessing.
+
+* Default timed out on all 17. The walk returned four independently
+  checked SCPC models without a CDCL decision in under 0.23 CPU seconds
+  each. Default made 3,124–6,162 restarts on these inputs.
+* Only `x9-12035` also triggered the walk. It spent 0.082 CPU seconds
+  on 500,000 flips and timed out under both settings. Keep the walk
+  opt-in while the measured benefit is confined to SCPC.
+* Preprocessing took 1.30 CPU seconds on `SC23_Timetable` and less than
+  0.30 on each other default run. The timetable case made 6.23 million
+  decisions for 42,004 conflicts. A ten-second follow-up at the same seed
+  tried default, VSIDS, VMTF, Luby restarts and periodic local search.
+  All five timed out. The counters alone cannot distinguish expensive
+  propagation from poor branching choices.
+
 ## Proof checks after the Gaussian propagation fix
 
 The [proof report](../benchmark_results/satcomp-proof-checks.json) covers

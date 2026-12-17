@@ -1,0 +1,250 @@
+{
+  "revision": "a0189fc",
+  "binary_sha256": "1cf2239a519acfc087db04472a9d191b95c24b248d698bf1f047e79aab8d96cb",
+  "selection": "Both references solved, BSAT missed in satcomp-references-300s.json",
+  "workers": 6,
+  "options": "--seed 1 --time 5 --stats --accounting",
+  "profiles": {
+    "default": "",
+    "cover": "--cover-walk 500000"
+  },
+  "fields": ["status", "search_cpu_s", "preprocess_cpu_s", "pre_cover_walk_cpu_s", "cover_walk_flips", "conflicts", "decisions", "propagations", "restarts"],
+  "cases": {
+    "14e4cfcf0d83b2185fad41684d00d4dc": {
+      "expected": "SAT",
+      "cadical_s": 94.0338,
+      "kissat_s": 184.7656,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000313, 0.098097, 0.082003, 500000, 228653, 309685, 18748224, 1411],
+        "default": ["UNKNOWN", 5.000346, 0.016118, 0.0, 0, 231242, 312644, 18937405, 1412]
+      }
+    },
+    "16ff47a05b769ed6a04c7175cfc6da55": {
+      "expected": "UNSAT",
+      "cadical_s": 259.6492,
+      "kissat_s": 158.8788,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000036, 0.089595, 1e-06, 0, 172725, 249229, 33025473, 697],
+        "default": ["UNKNOWN", 5.00007, 0.088784, 0.0, 0, 172238, 248274, 32947803, 689]
+      },
+      "proof_run_status": "UNKNOWN"
+    },
+    "32585e66749f42e161e94fc49fd64750": {
+      "expected": "UNSAT",
+      "cadical_s": 299.6215,
+      "kissat_s": 133.736,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000178, 0.155312, 3e-06, 0, 390064, 610746, 21547070, 1158],
+        "default": ["UNKNOWN", 5.000063, 0.155548, 0.0, 0, 389617, 609975, 21520241, 1157]
+      },
+      "proof_run_status": "UNSAT"
+    },
+    "396245861b331d45e1345bd43fe352e2": {
+      "expected": "SAT",
+      "cadical_s": 42.4151,
+      "kissat_s": 34.526,
+      "profiles": {}
+    },
+    "3f67f6767764855e516e5394be1145e5": {
+      "expected": "UNSAT",
+      "cadical_s": 279.8196,
+      "kissat_s": 46.7188,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.00025, 0.007634, 1e-06, 0, 424032, 567622, 9281501, 3061],
+        "default": ["UNKNOWN", 5.000209, 0.007628, 0.0, 0, 423615, 567150, 9272356, 3061]
+      },
+      "proof_run_status": "UNKNOWN"
+    },
+    "474e9594ec7885cb1bebf66073eb2de2": {
+      "expected": "SAT",
+      "cadical_s": 3.9099,
+      "kissat_s": 25.5457,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000363, 0.035167, 1e-06, 0, 269621, 659360, 18535206, 2997],
+        "default": ["UNKNOWN", 5.000343, 0.035025, 0.0, 0, 270009, 659853, 18558983, 2997]
+      }
+    },
+    "4c3001f8073986116d98084dde70da05": {
+      "expected": "SAT",
+      "cadical_s": 206.8544,
+      "kissat_s": 100.7759,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000161, 0.035096, 1e-06, 0, 271680, 623485, 18554031, 2428],
+        "default": ["UNKNOWN", 5.000044, 0.035542, 0.0, 0, 272183, 624085, 18590995, 2428]
+      }
+    },
+    "61069e0e3339af80000b774a041b7d96": {
+      "expected": "UNSAT",
+      "cadical_s": 274.6746,
+      "kissat_s": 239.936,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000162, 0.273905, 1e-06, 0, 49118, 85660, 6655680, 84],
+        "default": ["UNKNOWN", 5.00008, 0.272588, 0.0, 0, 49099, 85627, 6653525, 84]
+      },
+      "proof_run_status": "UNSAT"
+    },
+    "9de6ddddf7fde06bf2efd955e2bd1a83": {
+      "expected": "SAT",
+      "cadical_s": 6.0644,
+      "kissat_s": 94.2621,
+      "profiles": {
+        "cover": ["SAT", 0.013209, 0.013208, 0.013208, 13658, 0, 0, 0, 0],
+        "default": ["UNKNOWN", 5.000091, 0.155644, 0.0, 0, 158593, 815314, 13246782, 3124]
+      }
+    },
+    "a18b6fbdfee43c007e07dedf15477797": {
+      "expected": "SAT",
+      "cadical_s": 75.3188,
+      "kissat_s": 137.5297,
+      "profiles": {
+        "cover": ["SAT", 0.142503, 0.1425, 0.1425, 191197, 0, 0, 0, 0],
+        "default": ["UNKNOWN", 5.000101, 0.157706, 0.0, 0, 154061, 942263, 13488528, 3823]
+      }
+    },
+    "a6d7268b35eec18656a85ad91b0413e9": {
+      "expected": "UNSAT",
+      "cadical_s": 230.2274,
+      "kissat_s": 228.9015,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000234, 0.062858, 2e-06, 0, 390121, 667314, 28656858, 1243],
+        "default": ["UNKNOWN", 5.000281, 0.063574, 0.0, 0, 390041, 667184, 28650383, 1243]
+      },
+      "proof_run_status": "UNKNOWN"
+    },
+    "af3d5273605b21b9d4c56dd46cbf366a": {
+      "expected": "SAT",
+      "cadical_s": 0.8058,
+      "kissat_s": 73.234,
+      "profiles": {
+        "cover": ["SAT", 0.042127, 0.042117, 0.042116, 49445, 0, 0, 0, 0],
+        "default": ["UNKNOWN", 5.000344, 0.155402, 0.0, 0, 148906, 1083308, 14001603, 4606]
+      }
+    },
+    "b628043a07c5576dd6cd21c9d73a69e0": {
+      "expected": "UNSAT",
+      "cadical_s": 162.8036,
+      "kissat_s": 291.7415,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000093, 0.005057, 1e-06, 0, 556929, 734526, 8365725, 1657],
+        "default": ["UNKNOWN", 5.000075, 0.005039, 0.0, 0, 555882, 733295, 8351406, 1655]
+      },
+      "proof_run_status": "UNKNOWN"
+    },
+    "bcd753d08904860fa93a794557185e04": {
+      "expected": "SAT",
+      "cadical_s": 187.6286,
+      "kissat_s": 26.0847,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.002462, 1.297262, 1e-06, 0, 42004, 6227080, 41761960, 859],
+        "default": ["UNKNOWN", 5.005393, 1.302384, 0.0, 0, 42004, 6227080, 41761960, 859]
+      }
+    },
+    "be5c82b97513a31e0b3bcc1c231018ad": {
+      "expected": "UNSAT",
+      "cadical_s": 285.5957,
+      "kissat_s": 109.7626,
+      "profiles": {},
+      "proof_run_status": "UNKNOWN"
+    },
+    "cbd0933002d6c4ea99ceb47bb0c3f4c9": {
+      "expected": "SAT",
+      "cadical_s": 104.4821,
+      "kissat_s": 103.0145,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000883, 0.298967, 1.1e-05, 0, 89359, 2014744, 24619881, 1316],
+        "default": ["UNKNOWN", 5.000788, 0.297094, 0.0, 0, 89359, 2014744, 24619881, 1316]
+      }
+    },
+    "d40a68825bdbcdd7642b249325a7b6a2": {
+      "expected": "SAT",
+      "cadical_s": 53.7317,
+      "kissat_s": 136.4462,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000184, 0.122217, 1e-06, 0, 216399, 1897948, 35601385, 1074],
+        "default": ["UNKNOWN", 5.000175, 0.123244, 0.0, 0, 216381, 1897913, 35597588, 1074]
+      }
+    },
+    "dd57f6ebf07a7f932a82bed1877788e6": {
+      "expected": "UNSAT",
+      "cadical_s": 253.6312,
+      "kissat_s": 183.4913,
+      "profiles": {
+        "cover": ["UNKNOWN", 5.000173, 0.059045, 1e-06, 0, 103947, 138423, 23185264, 1002],
+        "default": ["UNKNOWN", 5.000257, 0.058817, 0.0, 0, 103834, 138311, 23152656, 1002]
+      },
+      "proof_run_status": "UNKNOWN"
+    },
+    "faeb113864d97ea4cb3f01f95d2fe92f": {
+      "expected": "SAT",
+      "cadical_s": 0.7276,
+      "kissat_s": 70.7341,
+      "profiles": {
+        "cover": ["SAT", 0.229442, 0.229439, 0.229439, 345218, 0, 0, 0, 0],
+        "default": ["UNKNOWN", 5.000509, 0.147643, 0.0, 0, 154146, 1437963, 16875779, 6162]
+      }
+    }
+  },
+  "timetable": {
+    "options": "--seed 1 --time 10 --stats --accounting",
+    "profiles": {
+      "default": "",
+      "vsids": "--no-alternating --vsids",
+      "vmtf": "--vmtf",
+      "luby": "--luby-restart",
+      "walk": "--local-search --ls-interval 1000 --ls-max-flips 10000 --ls-save-phases"
+    },
+    "runs": {
+      "default": {
+        "conflicts": 152017,
+        "decisions": 8039617,
+        "propagations": 67505492,
+        "restarts": 1528,
+        "local_search_flips": 0,
+        "search_cpu_s": 10.010891,
+        "preprocess_cpu_s": 1.342387,
+        "pre_vivify_cpu_s": 0.583715
+      },
+      "luby": {
+        "conflicts": 120467,
+        "decisions": 8374915,
+        "propagations": 64301103,
+        "restarts": 941,
+        "local_search_flips": 0,
+        "search_cpu_s": 10.013324,
+        "preprocess_cpu_s": 1.439564,
+        "pre_vivify_cpu_s": 0.612073
+      },
+      "vmtf": {
+        "conflicts": 103040,
+        "decisions": 13221984,
+        "propagations": 80505613,
+        "restarts": 3283,
+        "local_search_flips": 0,
+        "search_cpu_s": 10.000345,
+        "preprocess_cpu_s": 1.429217,
+        "pre_vivify_cpu_s": 0.606206
+      },
+      "vsids": {
+        "conflicts": 90687,
+        "decisions": 10958046,
+        "propagations": 84812885,
+        "restarts": 4836,
+        "local_search_flips": 0,
+        "search_cpu_s": 10.000506,
+        "preprocess_cpu_s": 1.32992,
+        "pre_vivify_cpu_s": 0.57616
+      },
+      "walk": {
+        "conflicts": 12008,
+        "decisions": 2920511,
+        "propagations": 10536531,
+        "restarts": 112,
+        "local_search_flips": 117211,
+        "search_cpu_s": 10.000085,
+        "preprocess_cpu_s": 0.009563,
+        "pre_vivify_cpu_s": 0.0
+      }
+    },
+    "id": "bcd753d08904860fa93a794557185e04"
+  }
+}
