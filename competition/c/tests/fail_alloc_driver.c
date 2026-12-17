@@ -28,6 +28,7 @@ static size_t attempt(unsigned profile, bool sat, size_t cutoff) {
     o.factor=profile==7;
     if (profile==8) o.cover_walk=64;
     if (profile==9) o.weighted_walk=64;
+    if (profile==0) o.matching=true;
     Solver *s=solver_new_with_opts(&o);
     if (!s) { assert(failed); return calls; }
     for (unsigned v=0;v<8;++v) if (!solver_new_var(s)) goto done;

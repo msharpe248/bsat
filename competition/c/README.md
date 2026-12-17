@@ -70,7 +70,10 @@ retained original input before returning.
 
 **Pigeonhole check.** The CLI looks for disjoint positive clauses whose
 choices fit into fewer mutually exclusive groups than there are clauses.
-It checks binary implications for each exclusion. When logging DRAT it
+It checks binary implications for each exclusion. For two-stage choices
+it also checks whether all first choices activate a second row whose
+options compete for a smaller set of slots. The [matching trials](docs/COMPETITION_SEARCH.md#matching-and-proof-checks)
+include direct and conditional exclusions. When logging DRAT it
 derives smaller pigeonhole instances by introducing fresh variables until
 unit propagation refutes the last row. Use `--no-matching` to disable
 this check. It skips LRAT, proof journals, assumptions, retained learning,

@@ -1,5 +1,39 @@
 # Competition search experiments
 
+## Matching and proof checks
+
+The [proof trials](../benchmark_results/satcomp-matching-proofs.json)
+cover six previously unsolved inputs. BSAT refuted each before the first
+CDCL conflict. Both text and binary DRAT proofs passed independent checks
+with drat-trim. Solver wall times exclude checking. The trials used three
+workers, a five-second solver limit and 120 seconds for the checker.
+
+* On `php18-mixed`, 19 disjoint clauses compete for 18 slots. Binary
+  implications reveal the mutual exclusions, including those encoded
+  through intermediate variables. The two chessboard formulas yield
+  242 rows for 240 slots and 200 rows for 198 slots.
+* In both relativized pigeonhole cases, a primary choice activates another
+  clause. The solver checks each implication and each pair of incompatible
+  choices. It can recover the alignment from guards on permuted signed inputs.
+* In clique coloring, two vertices picked for the clique must have an edge.
+  Assigning the same color to both forbids that edge. The solver verifies
+  those opposite implications before projecting vertex choices onto colors.
+
+The check is incomplete. An unsuccessful search leaves the formula intact
+for CDCL. Direct detection caps the table at 256 rows and 1,024 choices.
+The layered check examines fewer than 1,024 variables, up to 20 primary
+rows and 64 intermediate positions. Clause order can affect detection.
+The solver checks every proposed exclusion before using the table.
+The DRAT proof introduces conjunctions and disjunctions for projected
+choices, then removes one row and column at a time. If a surviving row
+uses the removed column, it inherits the removed row's slot. This preserves
+the deficit until a row has no possible choice.
+
+To test small examples and satisfiable controls, run
+`python3 tests/validate_matching.py --solver bin/bsat --checker /path/to/drat-trim`.
+The historical runs below predate this pass. Use `--no-matching` with
+the current binary to disable it.
+
 ## Full sample with clause weighting
 
 The [full run at 1f57b97](../benchmark_results/satcomp-weighted-300s.json)

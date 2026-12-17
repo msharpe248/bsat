@@ -1,0 +1,95 @@
+{
+  "binary_sha256": "1e073a1602e4237c1d07329fcdfc0ca2799376b343b151cb8708c9563865978e",
+  "checker_sha256": "6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1",
+  "manifest": "satcomp-a89ca16.json",
+  "timeout": 5,
+  "checker_timeout": 120,
+  "workers": 3,
+  "options": "--stats --proof FILE",
+  "runs": {
+    "189e5991b041a89700513106988e720d": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.076,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0439,
+        "conflicts": 0
+      }
+    },
+    "578b5e6a2f0b295168cb6c5420810a72": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0747,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0102,
+        "conflicts": 0
+      }
+    },
+    "fb5d0254bc4b8d258eb84ea1dbcdda13": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.1324,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0403,
+        "conflicts": 0
+      }
+    },
+    "292bedf65cee7cc38fe8b2725eb50868": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0102,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0102,
+        "conflicts": 0
+      }
+    },
+    "45742d067cc851edc1201d8a02586eac": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0202,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0197,
+        "conflicts": 0
+      }
+    },
+    "cb950b9accfb53eb98f77b0f995ac0ae": {
+      "binary": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0052,
+        "conflicts": 0
+      },
+      "text": {
+        "status": "UNSAT",
+        "proof_checked": true,
+        "seconds": 0.0052,
+        "conflicts": 0
+      }
+    }
+  }
+}
