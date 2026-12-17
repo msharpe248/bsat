@@ -405,10 +405,11 @@ python3 scripts/competition_matrix.py --pinned --piccolo --seeds 1 2 3 4 5 --tim
 
 ### Paired comparison with Kissat
 
-In the [interleaved benchmark](docs/COMPETITION_SEARCH.md#matching-build-against-kissat),
-BSAT solved 73 inputs to Kissat’s 55 at 60 seconds and 88 to Kissat’s 92
-at 300 seconds. Mean PAR-2 at 300 seconds was 265.82 s for BSAT and
-269.94 s for Kissat.
+On the [150-input paired benchmark](docs/COMPETITION_SEARCH.md#support-search-against-kissat),
+BSAT solved 93 inputs to Kissat 4.0.4’s 92 at 300 seconds and 78 to
+Kissat’s 55 at 60 seconds. Mean PAR-2 at 300 seconds was 246.16 s for
+BSAT and 269.99 s for Kissat. The sample guided tuning. Independent
+proof checks across builds cover 44 of BSAT’s 45 UNSAT inputs.
 
 ### Fresh reference comparison at 15 seconds
 

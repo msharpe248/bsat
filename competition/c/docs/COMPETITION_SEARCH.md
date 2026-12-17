@@ -1,5 +1,47 @@
 # Competition search experiments
 
+## Support search against Kissat
+
+BSAT `db2260e` solved 93 of 150 inputs at 300 seconds, one more than
+Kissat 4.0.4. BSAT also led at 60 seconds and had lower mean PAR-2 at
+both cutoffs. This is a single [paired run](../benchmark_results/satcomp-support-paired.json)
+on the sample used to tune BSAT. The one-case margin needs confirmation
+on independent inputs.
+
+| Cutoff | Solver | SAT | UNSAT | Solved | Only this solver | Mean PAR-2 |
+|---|---|---:|---:|---:|---:|---:|
+| 60 s | BSAT | 41 | 37 | 78 | 30 | 61.48 s |
+| 60 s | Kissat | 35 | 20 | 55 | 7 | 79.73 s |
+| 300 s | BSAT | 48 | 45 | 93 | 17 | 246.16 s |
+| 300 s | Kissat | 50 | 42 | 92 | 16 | 269.99 s |
+
+The two solvers shared 76 solves at 300 seconds. BSAT kept all 88
+solves from the [previous comparison](#matching-build-against-kissat)
+and added five argumentation cases, all in under ten seconds each.
+Kissat solved the same 92 inputs as before.
+
+The runner used the same Kissat binary, pinned inputs, shuffle seed and
+nine workers as before. It interleaved default single-threaded runs on
+macOS arm64. Both scores come from the same executions. PAR-2 charges
+twice the cutoff for a timeout. The runner checked SAT assignments against
+the original clauses and compared UNSAT answers with the pinned labels.
+
+Separate proof runs cover 44 of BSAT's 45 UNSAT inputs across builds.
+These include the [five new gains](#conditional-support-search), the
+[six matching gains](#matching-and-proof-checks) and
+[33 earlier inputs](../benchmark_results/satcomp-wide-300s.json).
+The score includes `mdp-28-14`, which matched its UNSAT label in 0.2602 s
+but timed out during earlier proof generation.
+
+To repeat the comparison from `competition/c`, build `db2260e` with
+`make all`, fetch the pinned corpus with
+`python3 scripts/fetch_corpora.py fetch satcomp-a89ca16` and run
+
+```sh
+python3 scripts/compare_pinned.py --kissat /path/to/kissat --workers 9 \
+  --seed 20261217 --timeout 300 --output /tmp/support-paired.json
+```
+
 ## Conditional support search
 
 The [five proof runs](../benchmark_results/satcomp-support-proofs.json)
