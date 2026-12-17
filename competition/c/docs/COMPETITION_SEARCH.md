@@ -1,5 +1,38 @@
 # Competition search experiments
 
+## Full sample with the wide cover default
+
+The [300-second run](../benchmark_results/satcomp-wide-300s.json) of
+`578f5a4` solved 79 of the 150 pinned inputs. All 45 SAT models passed
+clause checks. All 34 UNSAT verdicts matched the manifest. The timed
+run did not request proofs. The 60-second column uses the same executions.
+
+| Build | Solved at 60 s | Mean PAR-2 at 60 s | Solved at 300 s | Mean PAR-2 at 300 s |
+|---|---:|---:|---:|---:|
+| BSAT 578f5a4 | 63 | 73.16 s | 79 | 303.54 s |
+| BSAT d286eca | 52 | 80.23 s | 72 | 332.23 s |
+| CaDiCaL 3.0.1 | 53 | 82.96 s | 78 | 322.91 s |
+| Kissat 4.0.4 | 52 | 81.89 s | 86 | 293.77 s |
+
+The last three rows come from the [earlier comparison](../benchmark_results/satcomp-references-300s.json).
+The new trial ran BSAT alone with nine workers. Machine load and scheduling
+differed between trials. The one-case lead over CaDiCaL needs replication.
+
+BSAT retained all 72 earlier solves. Four gains came from SCPC, where the
+focused check confirmed the walk found models. The other three were
+UNSAT cases (`pcmax-scheduling`, `constraints_18_0.3_2`, and `php17-mixed`)
+that finished in 237–254 seconds. The walk cannot account for these gains.
+Kissat solved 16 cases BSAT missed, while BSAT solved nine that Kissat missed.
+
+To repeat the BSAT run from `competition/c` after fetching the pinned sample,
+use the release build and the following command.
+
+```sh
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 9 --timeout 300 \
+  --cutoff 60 --shuffle --seed 20261216 --solver wide=bin/bsat \
+  --output /tmp/wide-300.json
+```
+
 ## CLI default for wide covers
 
 The CLI now limits the automatic walk to overlapping covers with at least
