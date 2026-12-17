@@ -368,6 +368,50 @@ python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 6 --timeout 1
   --output /tmp/references.json
 ```
 
+### Preprocessing on the pinned sample at five seconds
+
+[Paired results for eight profiles](benchmark_results/satcomp-ablation-5s.json)
+use the same report format, machine, six workers and answer checks as the
+reference comparison. Each profile used the release binary from `08e3344`
+at seed 1. The default row comes from a separate rerun after the binary
+was finalized. The table excludes an earlier default run that overlapped
+a rebuild. Other development work overlapped some of the trials.
+
+| Profile | SAT | UNSAT | Total | Mean PAR-2 | Gained | Lost |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 22 | 18 | 40 | 7.540 s | — | — |
+| `--no-congruence` | 21 | 15 | 36 | 7.728 s | 4 | 8 |
+| `--congruence` | 20 | 18 | 38 | 7.627 s | 1 | 3 |
+| `--adaptive-gauss` | 23 | 18 | 41 | 7.503 s | 1 | 0 |
+| `--no-gauss` | 21 | 15 | 36 | 7.810 s | 2 | 6 |
+| `--no-sym` | 22 | 17 | 39 | 7.624 s | 2 | 3 |
+| `--no-sbva` | 20 | 18 | 38 | 7.618 s | 1 | 3 |
+| `--no-inprocess` | 11 | 6 | 17 | 8.970 s | 2 | 25 |
+
+Gains and losses count cases solved only by the selected profile or only
+by default, respectively. Disabling inprocessing also disables several
+initial passes. To isolate gate closure, `--no-congruence` skips initial
+and periodic closure including n-ary gates, while keeping Gaussian
+elimination available. Both Piccolo cases fell out of the solved set.
+Disabling Gaussian elimination lost two instances each from the mdp,
+par32 and Tseitin families.
+
+The one extra adaptive solve was `brent_51_0.17`. In a follow-up with
+`--stats --time 8` at seeds 1, 2 and 3, the adaptive counter recorded zero
+skips on all three runs. At seed 1 both profiles solved it in about 5.2 CPU
+seconds with 211,029 conflicts and independently checked SAT models. Both
+timed out on the other seeds. The five-second result is consistent with
+timing variation and gives no reason to change the default.
+
+```sh
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 6 --timeout 5 \
+  --solver default=bin/bsat --solver "no-congruence=bin/bsat --no-congruence" \
+  --solver "congruence=bin/bsat --congruence" --solver "adaptive=bin/bsat --adaptive-gauss" \
+  --solver "no-gauss=bin/bsat --no-gauss" --solver "no-sym=bin/bsat --no-sym" \
+  --solver "no-sbva=bin/bsat --no-sbva" --solver "no-inprocess=bin/bsat --no-inprocess" \
+  --output /tmp/ablation.json
+```
+
 ## Earlier performance benchmarks
 
 All measurements below were collected on an **Apple M4 Pro (12-core, macOS)** using the checked-in [`suite_runner.py`](scripts/suite_runner.py) harness with full independent SAT model verification, ground-truth label checking, and 0 SAT/UNSAT disagreements against **Kissat 4.0.4** (built from source on the same machine).

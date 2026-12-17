@@ -1,0 +1,661 @@
+{
+  "machine": "arm64",
+  "system": "Darwin",
+  "corpus": "satcomp-a89ca16",
+  "manifest_sha256": "5d60f01c7f17116d2e198beab99d9806e3e3aa9b8eb3426f8c9d45b57631c5a8",
+  "workers": 6,
+  "timeout": 5.0,
+  "instances": 150,
+  "baseline": "default",
+  "revision": {
+    "bsat": "08e334474e53b92e39e850a3f76f563c0cfa1b9b"
+  },
+  "sha256": {
+    "bsat": "ce71f82123c7be57bea6ec1b8e91dba20cb55b95f3379b91ed8de931eae6def8"
+  },
+  "summary": {
+    "default": {
+      "UNKNOWN": 110,
+      "SAT": 22,
+      "UNSAT": 18,
+      "mean_par2": 7.54
+    },
+    "no-congruence": {
+      "UNKNOWN": 114,
+      "SAT": 21,
+      "UNSAT": 15,
+      "mean_par2": 7.728
+    },
+    "congruence": {
+      "UNKNOWN": 112,
+      "SAT": 20,
+      "UNSAT": 18,
+      "mean_par2": 7.627
+    },
+    "adaptive": {
+      "UNKNOWN": 109,
+      "SAT": 23,
+      "UNSAT": 18,
+      "mean_par2": 7.503
+    },
+    "no-gauss": {
+      "UNKNOWN": 114,
+      "SAT": 21,
+      "UNSAT": 15,
+      "mean_par2": 7.81
+    },
+    "no-sym": {
+      "UNKNOWN": 111,
+      "SAT": 22,
+      "UNSAT": 17,
+      "mean_par2": 7.624
+    },
+    "no-sbva": {
+      "UNKNOWN": 112,
+      "SAT": 20,
+      "UNSAT": 18,
+      "mean_par2": 7.618
+    },
+    "no-inprocess": {
+      "UNKNOWN": 133,
+      "SAT": 11,
+      "UNSAT": 6,
+      "mean_par2": 8.97
+    }
+  },
+  "paired_by_family": {
+    "no-congruence": {
+      "satcomp-2023-sat": {
+        "both": 8,
+        "gained": 2,
+        "lost": 2,
+        "neither": 18
+      },
+      "satcomp-2023-unsat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 0,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 3,
+        "gained": 2,
+        "lost": 2,
+        "neither": 23
+      },
+      "satcomp-2025-unsat": {
+        "both": 5,
+        "gained": 0,
+        "lost": 2,
+        "neither": 23
+      }
+    },
+    "congruence": {
+      "satcomp-2023-sat": {
+        "both": 8,
+        "gained": 1,
+        "lost": 2,
+        "neither": 19
+      },
+      "satcomp-2023-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 0,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 5,
+        "gained": 0,
+        "lost": 0,
+        "neither": 25
+      },
+      "satcomp-2025-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      }
+    },
+    "adaptive": {
+      "satcomp-2023-sat": {
+        "both": 10,
+        "gained": 1,
+        "lost": 0,
+        "neither": 19
+      },
+      "satcomp-2023-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 0,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 5,
+        "gained": 0,
+        "lost": 0,
+        "neither": 25
+      },
+      "satcomp-2025-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      }
+    },
+    "no-gauss": {
+      "satcomp-2023-sat": {
+        "both": 9,
+        "gained": 2,
+        "lost": 1,
+        "neither": 18
+      },
+      "satcomp-2023-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 1,
+        "gained": 0,
+        "lost": 3,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 1,
+        "neither": 25
+      },
+      "satcomp-2025-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      }
+    },
+    "no-sym": {
+      "satcomp-2023-sat": {
+        "both": 8,
+        "gained": 1,
+        "lost": 2,
+        "neither": 19
+      },
+      "satcomp-2023-unsat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 0,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 5,
+        "gained": 1,
+        "lost": 0,
+        "neither": 24
+      },
+      "satcomp-2025-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      }
+    },
+    "no-sbva": {
+      "satcomp-2023-sat": {
+        "both": 9,
+        "gained": 0,
+        "lost": 1,
+        "neither": 20
+      },
+      "satcomp-2023-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 0,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 4,
+        "gained": 1,
+        "lost": 1,
+        "neither": 24
+      },
+      "satcomp-2025-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      }
+    },
+    "no-inprocess": {
+      "satcomp-2023-sat": {
+        "both": 5,
+        "gained": 1,
+        "lost": 5,
+        "neither": 19
+      },
+      "satcomp-2023-unsat": {
+        "both": 1,
+        "gained": 0,
+        "lost": 6,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 4,
+        "gained": 0,
+        "lost": 3,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 0,
+        "gained": 0,
+        "lost": 4,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 0,
+        "gained": 1,
+        "lost": 5,
+        "neither": 24
+      },
+      "satcomp-2025-unsat": {
+        "both": 5,
+        "gained": 0,
+        "lost": 2,
+        "neither": 23
+      }
+    }
+  },
+  "solved_seconds": {
+    "default": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.7623,
+      "028d0cc7af63e9bba5795f20e24db4f6": 2.2757,
+      "037c423f56548082b1935e88c48ffdda": 0.1863,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.4929,
+      "1d1af993697599892804df5878d58979": 2.7235,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.0779,
+      "29bab0de14e56e526be9683131005cb2": 4.9913,
+      "44b249f51321a2bf38f730534b781bec": 0.133,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1848,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0211,
+      "00f2eb377986e7decbc863931680a3b2": 0.0407,
+      "37d40a1092b58ad28285b9453872d211": 0.0107,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.2966,
+      "758f9ed67b4d2068c209157335e07266": 0.7349,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0105,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0205,
+      "dd169198070f9aa35015de65e8209a05": 0.0373,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0055,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0104,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1313,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.7863,
+      "af750c18578d52e60472315692ad83c0": 1.2031,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.2936,
+      "f50eaf02a8041510b64104998cc81d2f": 3.585,
+      "1548977b4e27032fe07cda357782cd6a": 0.2359,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0204,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0105,
+      "cb2e8b7fada420c5046f587ea754d052": 0.183,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.5177,
+      "8af30680e9329ae30c2cdbece636c470": 0.0106,
+      "931621d9964e9d0cd1c4001822015c92": 1.2259,
+      "ac51df6b340190cd1182c06ff2955afa": 1.602,
+      "f33a6163305d6559043b7438a692dea9": 0.0057,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5653,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0105,
+      "7bdf3e5401cc263951003b569bcd689c": 1.2292,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.3705,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0105,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0102,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0206
+    },
+    "no-congruence": {
+      "0191a0bf3412ed407ba669f8d69081ee": 2.3538,
+      "037c423f56548082b1935e88c48ffdda": 0.0414,
+      "037d21e060a2e3eab8b080aa84ceee75": 0.6661,
+      "1d1af993697599892804df5878d58979": 2.7416,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.7656,
+      "44b249f51321a2bf38f730534b781bec": 0.1301,
+      "8403d03df1ce64af3bf7581449d320fb": 3.9019,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1839,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0204,
+      "c9f7ca549a6773bea4628e2c66f597c6": 0.9784,
+      "37d40a1092b58ad28285b9453872d211": 0.0057,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.2897,
+      "758f9ed67b4d2068c209157335e07266": 0.8395,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0057,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0205,
+      "dd169198070f9aa35015de65e8209a05": 0.0391,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0057,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0104,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1327,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.3408,
+      "af750c18578d52e60472315692ad83c0": 1.1503,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.3322,
+      "1548977b4e27032fe07cda357782cd6a": 0.2404,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0205,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0097,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1769,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.1326,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 2.2407,
+      "22df1827e3253fc824cc7ce806d75e0a": 0.8398,
+      "8af30680e9329ae30c2cdbece636c470": 0.0105,
+      "f33a6163305d6559043b7438a692dea9": 0.0055,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5719,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0104,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0105,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0105,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0205
+    },
+    "congruence": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.7708,
+      "037c423f56548082b1935e88c48ffdda": 0.132,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.4765,
+      "1d1af993697599892804df5878d58979": 2.7527,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.4038,
+      "44b249f51321a2bf38f730534b781bec": 0.1794,
+      "8403d03df1ce64af3bf7581449d320fb": 3.9549,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1859,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0404,
+      "00f2eb377986e7decbc863931680a3b2": 0.0409,
+      "37d40a1092b58ad28285b9453872d211": 0.0053,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.3985,
+      "758f9ed67b4d2068c209157335e07266": 0.7333,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0055,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0205,
+      "dd169198070f9aa35015de65e8209a05": 0.0404,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0108,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0107,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1322,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.7848,
+      "af750c18578d52e60472315692ad83c0": 1.2439,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.2938,
+      "1548977b4e27032fe07cda357782cd6a": 0.2396,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0202,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0105,
+      "cb2e8b7fada420c5046f587ea754d052": 0.2348,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.4059,
+      "8af30680e9329ae30c2cdbece636c470": 0.0125,
+      "931621d9964e9d0cd1c4001822015c92": 2.0545,
+      "ac51df6b340190cd1182c06ff2955afa": 1.6229,
+      "f33a6163305d6559043b7438a692dea9": 0.0123,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5605,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0065,
+      "7bdf3e5401cc263951003b569bcd689c": 1.1518,
+      "96dea3458b5470bd6db5704a0d1e9742": 1.1017,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0123,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0064,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0246
+    },
+    "adaptive": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.6644,
+      "028d0cc7af63e9bba5795f20e24db4f6": 2.2428,
+      "037c423f56548082b1935e88c48ffdda": 0.144,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.4629,
+      "1d1af993697599892804df5878d58979": 2.6477,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.0485,
+      "29bab0de14e56e526be9683131005cb2": 4.907,
+      "44b249f51321a2bf38f730534b781bec": 0.1433,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.151,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0245,
+      "c9f7ca549a6773bea4628e2c66f597c6": 4.9146,
+      "00f2eb377986e7decbc863931680a3b2": 0.0486,
+      "37d40a1092b58ad28285b9453872d211": 0.0064,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.331,
+      "758f9ed67b4d2068c209157335e07266": 0.7204,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0064,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0205,
+      "dd169198070f9aa35015de65e8209a05": 0.0407,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0057,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0106,
+      "3988a60c6e93167763c6fd2a347d5859": 0.132,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.7884,
+      "af750c18578d52e60472315692ad83c0": 1.2287,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.289,
+      "f50eaf02a8041510b64104998cc81d2f": 3.5287,
+      "1548977b4e27032fe07cda357782cd6a": 0.2427,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0208,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0109,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1876,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.5147,
+      "8af30680e9329ae30c2cdbece636c470": 0.0107,
+      "931621d9964e9d0cd1c4001822015c92": 1.217,
+      "ac51df6b340190cd1182c06ff2955afa": 1.6012,
+      "f33a6163305d6559043b7438a692dea9": 0.0057,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5728,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0107,
+      "7bdf3e5401cc263951003b569bcd689c": 1.1739,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.2733,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0107,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0106,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.021
+    },
+    "no-gauss": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.7562,
+      "028d0cc7af63e9bba5795f20e24db4f6": 1.1673,
+      "037c423f56548082b1935e88c48ffdda": 0.1864,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.451,
+      "1d1af993697599892804df5878d58979": 2.6576,
+      "29bab0de14e56e526be9683131005cb2": 4.9962,
+      "44b249f51321a2bf38f730534b781bec": 0.1324,
+      "8403d03df1ce64af3bf7581449d320fb": 0.8949,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1332,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.021,
+      "fab0db1ab0dd5baa3215aab51ab69355": 1.4462,
+      "00f2eb377986e7decbc863931680a3b2": 0.0411,
+      "37d40a1092b58ad28285b9453872d211": 0.0056,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.2981,
+      "758f9ed67b4d2068c209157335e07266": 1.9404,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0108,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0204,
+      "dd169198070f9aa35015de65e8209a05": 0.0408,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0057,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0108,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1328,
+      "af750c18578d52e60472315692ad83c0": 1.2333,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.2977,
+      "f50eaf02a8041510b64104998cc81d2f": 3.5729,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1876,
+      "8af30680e9329ae30c2cdbece636c470": 0.0109,
+      "931621d9964e9d0cd1c4001822015c92": 1.1713,
+      "ac51df6b340190cd1182c06ff2955afa": 1.6191,
+      "f33a6163305d6559043b7438a692dea9": 0.0056,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.4596,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0107,
+      "7bdf3e5401cc263951003b569bcd689c": 1.2235,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.3788,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0105,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0107,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0211
+    },
+    "no-sym": {
+      "028d0cc7af63e9bba5795f20e24db4f6": 2.2397,
+      "037c423f56548082b1935e88c48ffdda": 0.1867,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.4499,
+      "1d1af993697599892804df5878d58979": 2.6707,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.0781,
+      "44b249f51321a2bf38f730534b781bec": 0.1318,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1291,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0212,
+      "c9f7ca549a6773bea4628e2c66f597c6": 4.9863,
+      "00f2eb377986e7decbc863931680a3b2": 0.0411,
+      "37d40a1092b58ad28285b9453872d211": 0.8379,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.234,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.7308,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.296,
+      "dd169198070f9aa35015de65e8209a05": 0.6197,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0055,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0108,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1329,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.7918,
+      "af750c18578d52e60472315692ad83c0": 1.2311,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.2951,
+      "f50eaf02a8041510b64104998cc81d2f": 3.5361,
+      "1548977b4e27032fe07cda357782cd6a": 0.2427,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0057,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0056,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1845,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.5165,
+      "22df1827e3253fc824cc7ce806d75e0a": 4.9651,
+      "8af30680e9329ae30c2cdbece636c470": 0.0109,
+      "931621d9964e9d0cd1c4001822015c92": 1.2253,
+      "ac51df6b340190cd1182c06ff2955afa": 1.6172,
+      "f33a6163305d6559043b7438a692dea9": 0.0059,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5679,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0108,
+      "7bdf3e5401cc263951003b569bcd689c": 1.2308,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.3793,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0105,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0103,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.021
+    },
+    "no-sbva": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.888,
+      "028d0cc7af63e9bba5795f20e24db4f6": 2.2868,
+      "037c423f56548082b1935e88c48ffdda": 0.1865,
+      "037d21e060a2e3eab8b080aa84ceee75": 0.7277,
+      "1d1af993697599892804df5878d58979": 2.6538,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.0749,
+      "44b249f51321a2bf38f730534b781bec": 0.1332,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1333,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0211,
+      "00f2eb377986e7decbc863931680a3b2": 0.0411,
+      "37d40a1092b58ad28285b9453872d211": 0.0056,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.2981,
+      "758f9ed67b4d2068c209157335e07266": 0.7287,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0058,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0207,
+      "dd169198070f9aa35015de65e8209a05": 0.021,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0058,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0108,
+      "3988a60c6e93167763c6fd2a347d5859": 0.2429,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.7903,
+      "af750c18578d52e60472315692ad83c0": 1.2056,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.2362,
+      "1548977b4e27032fe07cda357782cd6a": 0.2377,
+      "36dbc206c7d9773bebb03f752070cee9": 0.021,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0107,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1324,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.5133,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 2.6576,
+      "8af30680e9329ae30c2cdbece636c470": 0.0107,
+      "931621d9964e9d0cd1c4001822015c92": 1.2241,
+      "f33a6163305d6559043b7438a692dea9": 0.0054,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5708,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0108,
+      "7bdf3e5401cc263951003b569bcd689c": 1.1684,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.3738,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.011,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0108,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.02
+    },
+    "no-inprocess": {
+      "037c423f56548082b1935e88c48ffdda": 0.1858,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.1174,
+      "1d1af993697599892804df5878d58979": 1.1783,
+      "44b249f51321a2bf38f730534b781bec": 0.0213,
+      "8403d03df1ce64af3bf7581449d320fb": 1.4523,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1333,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.0781,
+      "3988a60c6e93167763c6fd2a347d5859": 0.0779,
+      "af750c18578d52e60472315692ad83c0": 0.5378,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.078,
+      "f50eaf02a8041510b64104998cc81d2f": 4.6844,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 4.8969,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.9578,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0107,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0108,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0107,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0211
+    }
+  },
+  "profiles": {
+    "default": [],
+    "no-congruence": [
+      "--no-congruence"
+    ],
+    "congruence": [
+      "--congruence"
+    ],
+    "adaptive": [
+      "--adaptive-gauss"
+    ],
+    "no-gauss": [
+      "--no-gauss"
+    ],
+    "no-sym": [
+      "--no-sym"
+    ],
+    "no-sbva": [
+      "--no-sbva"
+    ],
+    "no-inprocess": [
+      "--no-inprocess"
+    ]
+  }
+}
