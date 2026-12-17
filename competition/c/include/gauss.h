@@ -35,7 +35,7 @@ bool gauss_extract_and_init(struct Solver *s, bool keep_matrices);
  * Returns false on UNSAT or OOM error. */
 bool gauss_sync_after_inprocess(struct Solver *s);
 
-/* True if s->gauss has unprocessed trail assignments pending. */
+/* True if Gaussian propagation can process pending trail assignments. */
 bool gauss_has_work(const struct Solver *s);
 
 /* In-search Bird / Han-Jiang two-watched-column GF(2) propagation.

@@ -804,6 +804,34 @@ static void test_gauss_rref_drat_proof(void) {
     }
 }
 
+/* Reaching the pivot proof budget leaves the matrix alive until a safe
+   root backtrack. Pending trail entries cannot be processed in that state. */
+static void test_exhausted_gauss_work(void) {
+    Solver *s = solver_new();
+    assert(s);
+    FILE *proof = tmpfile();
+    assert(proof);
+    s->proof_file = proof;
+    for (Var v = 1; v <= 34; ++v) assert(solver_new_var(s) == v);
+    for (Var v = 1; v <= 16; ++v) {
+        Var row[] = {v, v + 16, 33};
+        add_xor_clauses(s, row, 3, 0);
+    }
+    assert(gauss_extract_and_init(s, true) && s->gauss);
+    s->gauss_proof_merges = UINT32_MAX;
+    Lit pivot = mkLit(1, false), pending = mkLit(34, false);
+    assert(solver_add_clause(s, &pivot, 1));
+    assert(solver_add_clause(s, &pending, 1));
+    assert(gauss_has_work(s));
+    assert(gauss_propagate(s) == INVALID_CLAUSE);
+    assert(!s->error && !s->interrupted && !gauss_has_work(s));
+    gauss_backtrack(s, s->trail_size);
+    assert(!s->gauss);
+    s->proof_file = NULL;
+    fclose(proof);
+    solver_free(s);
+}
+
 static void test_gauss_insearch_drat_proof(void) {
     /* Coupled rank-deficient XOR + blocking clauses (UNSAT only via in-search
      * Bird/Han-Jiang GF(2) propagation + lazy XOR-chain DRAT proof emission!). */
@@ -864,6 +892,7 @@ int main(void) {
     test_gauss_mixed_sat_and_unsat();
     test_gauss_chain_stitching_and_subsumed_xor();
     test_gauss_rref_drat_proof();
+    test_exhausted_gauss_work();
     test_gauss_insearch_drat_proof();
     test_nary_congruence_and_miter_sweep();
     test_full_adder_maj3_xor3_congruence();

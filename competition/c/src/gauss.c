@@ -215,7 +215,10 @@ bool gauss_var_protected(const Solver *s, Var v) {
 }
 
 bool gauss_has_work(const Solver *s) {
-    return s && s->gauss && s->gauss->qhead < s->trail_size;
+    /* The matrix may still own live reasons after the proof budget runs
+       out. gauss_propagate cannot advance its queue until it is replaced. */
+    return s && s->gauss && !s->gauss->proof_budget_exceeded &&
+           s->gauss->qhead < s->trail_size;
 }
 
 void gauss_backtrack(Solver *s, uint32_t trail_pos) {
