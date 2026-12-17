@@ -599,6 +599,8 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
     if (nc < 2) { free(cands); free(occs); free(marks); return true; }
     qsort(cands, nc, sizeof *cands, cmp_cand_size);
 
+    bool any_change = false;
+    bool unsat = false;
     /* Populate occurrence lists with indices into cands[] (capped per literal). */
     const uint32_t MAX_OCC_SUB = 512;
     for (uint32_t idx = 0; idx < nc; ++idx) {
@@ -612,8 +614,6 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
         }
     }
 
-    bool any_change = false;
-    bool unsat = false;
     Lit small_buf[128];
 
     for (uint32_t ci = 0; ci < nc && s->work < end_work && !unsat && !s->error; ++ci) {
@@ -1379,6 +1379,8 @@ static bool inproc_elim(Solver *s, uint64_t tick_budget, uint32_t grow_bound) {
     }
     for (Var v = 0; v <= s->num_vars; ++v) q.pos[v] = UINT32_MAX;
 
+    bool any_elim = false;
+    bool unsat = false;
     /* Index all active irredundant clauses. */
     for (uint32_t i = 0; i < s->num_clauses; ++i) {
         CRef cr = s->clauses[i];
@@ -1407,8 +1409,6 @@ static bool inproc_elim(Solver *s, uint64_t tick_budget, uint32_t grow_bound) {
         }
     }
 
-    bool any_elim = false;
-    bool unsat = false;
     uint32_t vars_elim_this_round = 0;
 
     while (q.size > 0 && s->work < end_work && !unsat && !s->error) {
@@ -2452,7 +2452,8 @@ static bool inproc_nary_congruence(Solver *s, uint64_t tick_budget, uint32_t *ou
         }
     }
 
-    /* Optional hash tables for MAJ3 (ternary) and XOR3 (quaternary) extraction. */
+    /* Size thresholds can skip extraction. Once requested, allocation
+       failures must propagate through the normal cleanup path as UNKNOWN. */
     size_t tcap = 0, qcap = 0;
     TernCell *tcells = NULL;
     QuadCell *qcells = NULL;
@@ -2460,11 +2461,13 @@ static bool inproc_nary_congruence(Solver *s, uint64_t tick_budget, uint32_t *ou
         tcap = 64u;
         while (tcap < (size_t)n_tern * 2u) tcap <<= 1;
         tcells = calloc(tcap, sizeof *tcells);
+        if (!tcells) s->error = true;
     }
-    if (n_quad >= 8u && n_quad <= 200000u) {
+    if (!s->error && n_quad >= 8u && n_quad <= 200000u) {
         qcap = 64u;
         while (qcap < (size_t)n_quad * 2u) qcap <<= 1;
         qcells = calloc(qcap, sizeof *qcells);
+        if (!qcells) s->error = true;
     }
 
     bool unsat = false;
@@ -2564,7 +2567,9 @@ static bool inproc_nary_congruence(Solver *s, uint64_t tick_budget, uint32_t *ou
         uint32_t nl = 2u * (nv + 1u);
         uint8_t *maj_deg = calloc(nl, 1);
         MajPair *maj_adj = malloc((size_t)nl * 12u * sizeof *maj_adj);
-        if (maj_deg && maj_adj) {
+        if (!maj_deg || !maj_adj) {
+            s->error = true;
+        } else {
             for (size_t i = 0; i < tcap; ++i) {
                 if (!tcells[i].v[0]) continue;
                 uint8_t mask = tcells[i].mask;

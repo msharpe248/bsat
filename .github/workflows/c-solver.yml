@@ -6,6 +6,8 @@ on:
     paths: ['competition/c/**', 'competition/tests/**', '.github/workflows/c-solver.yml']
 permissions:
   contents: read
+env:
+  UBSAN_OPTIONS: halt_on_error=1
 jobs:
   check:
     strategy:

@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  UBSAN_OPTIONS: halt_on_error=1
 jobs:
   fuzz:
     runs-on: ubuntu-latest

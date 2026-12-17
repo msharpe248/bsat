@@ -2,6 +2,7 @@
 """POSIX CLI interruption and proof-file exhaustion, with real child processes."""
 import argparse
 import itertools
+import os
 from pathlib import Path
 import resource
 import signal
@@ -37,21 +38,25 @@ def main():
             assert not any(x in run.stdout for x in ['s SATISFIABLE','s UNSATISFIABLE'])
             assert 'certificate' in run.stderr and proof.stat().st_size<=1024,run.stderr
             for sig in [signal.SIGINT,signal.SIGTERM]:
-                proof.unlink(missing_ok=True)
-                child=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-                try:
-                    deadline=time.monotonic()+10
-                    # Proof bytes establish that search began; no signal-installation race.
-                    while not proof.exists() or proof.stat().st_size==0:
-                        assert child.poll() is None,'fixture completed before interruption'
-                        assert time.monotonic()<deadline,'search did not produce proof bytes'
-                        time.sleep(.01)
-                    child.send_signal(sig);out,err=child.communicate(timeout=5)
-                    assert child.returncode==-sig,(child.returncode,out,err)
-                    assert not any(line.startswith('s ') for line in out.splitlines()),out
-                    assert 'AddressSanitizer' not in err and 'runtime error:' not in err,err
-                finally:
-                    if child.poll() is None:child.kill();child.communicate()
+                proof.unlink()
+                os.mkfifo(proof)
+                # Read only the first byte. The proof exceeds pipe capacity, so
+                # a fast solver cannot finish while the parent is descheduled.
+                with os.fdopen(os.open(proof, os.O_RDONLY | os.O_NONBLOCK), 'rb', buffering=0) as reader:
+                    child=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                    try:
+                        deadline=time.monotonic()+10
+                        while not reader.read(1):
+                            assert child.poll() is None,'fixture completed before interruption'
+                            assert time.monotonic()<deadline,'search did not produce proof bytes'
+                            time.sleep(.01)
+                        child.send_signal(sig);out,err=child.communicate(timeout=5)
+                        assert child.returncode==-sig,(child.returncode,out,err)
+                        assert not any(line.startswith('s ') for line in out.splitlines()),out
+                        assert 'AddressSanitizer' not in err and 'runtime error:' not in err,err
+                    finally:
+                        if child.poll() is None:child.kill();child.communicate()
+            proof.unlink()  # Next exhaustion check needs a regular file.
     print('PASS: 2 proof-file exhaustion and 4 SIGINT/SIGTERM cases; no conclusive failed answers')
 
 

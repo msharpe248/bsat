@@ -90,6 +90,32 @@ static size_t ipasir_attempt(bool sat,size_t cutoff) {
     }
     ipasir_release(s);return calls;
 }
+/* Exercise both n-ary gate tables and the majority adjacency arrays.
+   Sweep solve allocations so changes to allocation order cannot hide a failure. */
+static size_t gate_attempt(size_t cutoff) {
+    fail_at = 0;
+    bsat *s = bsat_create(1, 0);
+    assert(s);
+    for (int v = 1; v <= 14; ++v) {
+        int clause[] = {v, v + 1, v + 2, v + 3};
+        assert(bsat_add_clause(s, clause, v <= 6 ? 3 : 4));
+    }
+    calls = 0;
+    failed = false;
+    fail_at = cutoff;
+    int r = bsat_solve(s, NULL, 0);
+    size_t count = calls;
+    fail_at = 0;
+    if (failed) {
+        assert(r == BSAT_UNKNOWN && bsat_error(s));
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNKNOWN);
+    } else {
+        assert(r == BSAT_SAT && !bsat_error(s));
+    }
+    bsat_destroy(s);
+    return count;
+}
+
 static size_t certificate_attempt(bool reuse,bool probing,size_t cutoff) {
     calls=0;fail_at=cutoff;failed=false;
     bsat *s=bsat_create(1,BSAT_CERTIFICATES|(reuse?BSAT_REUSE_LEARNTS:0)|(probing?BSAT_CERTIFIED_PROBING:0));
@@ -143,9 +169,16 @@ int main(void) {
         size_t count=ipasir_attempt(sat,0);
         for(size_t i=1;i<=count;++i){ipasir_attempt(sat,i);assert(failed);++injected;}
     }
+    size_t gate_count = gate_attempt(0);
+    assert(gate_count > 0);
+    for (size_t i = 1; i <= gate_count; ++i) {
+        gate_attempt(i);
+        assert(failed);
+        ++injected;
+    }
     for(unsigned reuse=0;reuse<2;++reuse)for(unsigned probing=0;probing<2;++probing) {
         size_t count=certificate_attempt(reuse,probing,0);
         for(size_t i=1;i<=count;++i){certificate_attempt(reuse,probing,i);assert(failed);++injected;}
     }
-    printf("PASS: %zu single-allocation failures across 22 profiles/formulas and repeated solves\n",injected);
+    printf("PASS: %zu single-allocation failures across 23 profiles/formulas and repeated solves\n",injected);
 }
