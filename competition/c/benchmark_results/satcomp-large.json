@@ -1,0 +1,184 @@
+{
+  "cases": [
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/ddd3b43476c18cf483aac233d4dc1c68-PRP_20_40.cnf.xz",
+      "sha256": "443ebce4b56e6b301b4a5dc641ef2aea2491379056da43b07deb50109dae4d6c",
+      "expected": "SAT",
+      "compressed_bytes": 2170912
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/bdc85226a8d910a8b7d6a8730c7a4572-PRP_40_40.cnf.xz",
+      "sha256": "ab2e3689531e869d95c728e0b4750fe34fbd04fb2138f629d2f87b278f4d4796",
+      "expected": "SAT",
+      "compressed_bytes": 4344336
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/3a7a64e1d6cf5ce969b2b05b5464f707-PRP_30_38.cnf.xz",
+      "sha256": "c20428772766807b9c92fd24cb58870316311381e96e30d0de9b570e04b36f8c",
+      "expected": "SAT",
+      "compressed_bytes": 3085904
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/d3529338d35aa27e8024932d3b5f64b5-PRP_20_50.cnf.xz",
+      "sha256": "b4a41afd55d97b2db4c5b35bdec2ea60ab8c526a4877f8d66381b94f6c70f2db",
+      "expected": "SAT",
+      "compressed_bytes": 2692964
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/93a87994c03a7752f85d863239555d48-PRP_30_35.cnf.xz",
+      "sha256": "697937991aa75e012d9c5bd9b37105d9eb7b3595f697749dba03dfe31b2b5ce7",
+      "expected": "SAT",
+      "compressed_bytes": 2834424
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-unsat/dbe18c99e95ac42816b99b96d36a8732-grs-32-256.cnf.xz",
+      "sha256": "87026577d200b388f8333cbc8578ca2b97186dec8b66aca461fef36bad2d801f",
+      "expected": "UNSAT",
+      "compressed_bytes": 4110076
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-unsat/3498eea73b78ddc444cbee48b121c541-grs-64-160.cnf.xz",
+      "sha256": "c6b69113766a096240f99e3f14559890cf65cabfd3051684ef33901cb92fed67",
+      "expected": "UNSAT",
+      "compressed_bytes": 2473956
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-unsat/6e5efd19744842d1fa5415173bffbf6b-tseitin_d3_n180000.cnf.xz",
+      "sha256": "7c6909de2ddd78de45251dddd011af213287b821818701a2fe455dcf5e59a6bf",
+      "expected": "UNSAT",
+      "compressed_bytes": 2314492
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-unsat/d60f56735dc8e89d7d91a01f4340df0c-baseballcover13with25_and3positions.cnf.xz",
+      "sha256": "f0122b92f13c10d9febaa0792acd2d93f5068f299ba0079329d9ca0071765cbd",
+      "expected": "UNSAT",
+      "compressed_bytes": 6042308
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-unsat/8fa526d20599ca8c3d613e9066d62e61-sat-bench-trig-taylor2.cnf.xz",
+      "sha256": "b8156a0c5344b51c0b89580c263e5021bf9e5aaf4200bfc3eb0d9d86e692c9a2",
+      "expected": "UNSAT",
+      "compressed_bytes": 4740644
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-sat/511a2d81661a185c2115daec42270dec-circuit_32in32out_with_500gates_6in6out_dist64_seed1.sanitized.cnf.xz",
+      "sha256": "3ca6f7a4f4ce452e6cfae2e00f11df39dbce8c589fbe4806f7cafd2c92119075",
+      "expected": "SAT",
+      "compressed_bytes": 3796124
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-sat/9e6c2e7b0d6f58e449716deb9305525a-circuit_32in32out_with_96gates_7in7out_dist128_seed1.sanitized.cnf.xz",
+      "sha256": "c20994b437bca9e8e76e1b306557a7a484cda0a6d81b07bbe00bc4c28501418a",
+      "expected": "SAT",
+      "compressed_bytes": 3039724
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-sat/2a15a30186afdad41a49c5c5366d01be-Timetable_C_392_E_62_Cl_26_S_28.cnf.xz",
+      "sha256": "82904d9710147adf440667544f4291be5c81d30a7a7d8bb19bbf0fde6df3bf76",
+      "expected": "SAT",
+      "compressed_bytes": 2199448
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-sat/d02fae1e84cfbe799c792ba237f08f66-exam_flat_0.04_2018_3.cnf.xz",
+      "sha256": "c3e824314a2aa4f5cb755896ad987591bac742580113409b7afda599cbf7a8db",
+      "expected": "SAT",
+      "compressed_bytes": 6118468
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-sat/37ca184832fc6fa43a22ae900f1756a2-circuit_32in32out_with_350gates_6in6out_dist64_seed1.sanitized.cnf.xz",
+      "sha256": "c1bb47ec232ac1ded2e525ff1e6a359f230b0443eaa55e04142490718b12dd52",
+      "expected": "SAT",
+      "compressed_bytes": 2518732
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-unsat/f0426369f61595aee97055965ee7e6a3-hwmcc12miters-xits-iso-6s111.sanitized.cnf.xz",
+      "sha256": "87b9de49f1bd41545b293252675e85973f25341086b18961bf81322a683ccbc7",
+      "expected": "UNSAT",
+      "compressed_bytes": 5929068
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-unsat/b5028686db9bd1073fa09cbd8c805f47-spg_200_316.cnf.xz",
+      "sha256": "2e6a1f4a3544dfdf9f9131fffab4006177d4a34da56c5060a1649b871a9539f6",
+      "expected": "UNSAT",
+      "compressed_bytes": 5581076
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-unsat/e06be7a69dbd6d6866a2799cd40c4bfe-hwmcc20miters-iso-mul7.sanitized.cnf.xz",
+      "sha256": "49dc160d53a47b4d07ff378ad08e59dcf5b2f8903ff5eaf0a82c5ec07615ced9",
+      "expected": "UNSAT",
+      "compressed_bytes": 3150960
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-unsat/0e5ffe8651c6d9c3cccc3f6cb72be39a-g2-test_v5_r10_vr10_c1_s21502.smt2-cvc4.cnf.xz",
+      "sha256": "290f7ee9eb7aede72d6e9fa2ffae94227d2d35056fbdeaff844b1e42dab5401e",
+      "expected": "UNSAT",
+      "compressed_bytes": 2776268
+    },
+    {
+      "path": "satcomp-2024/satcomp-2024-unsat/f70788e8446c1bc42684316de0a6c164-hwmcc20miters-iso-mul3.sanitized.cnf.xz",
+      "sha256": "eded4dd558b12429b941095cc9aa5e344f0c6b94f8c60320afe58d31a4f4fd47",
+      "expected": "UNSAT",
+      "compressed_bytes": 3079248
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-sat/41915707d831e1365389d3cc47c7953f-oddball_51_5_tto_zp.normalised.cnf.xz",
+      "sha256": "06678b3f770ed29ab2b2799391baf8f02e5cfbc75cc59c6980d37f42661a4589",
+      "expected": "SAT",
+      "compressed_bytes": 5233320
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-sat/1b8806812861df2b7e91dc316ad1ef80-oddball_52_5_tto_zp.normalised.cnf.xz",
+      "sha256": "18679e71a77a0999ddf0c42d4dfc110cec27c53d44c47d509f94626750e24602",
+      "expected": "SAT",
+      "compressed_bytes": 5186676
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-sat/95abe8aeebbe88fcb0503b13109593b3-reconf10_68_queen14_1.cnf.xz",
+      "sha256": "c70a9a3f6d819740d6845bf777b4a2517e2639f343d99882b05e143ab5923882",
+      "expected": "SAT",
+      "compressed_bytes": 3108872
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-sat/0c0430a68f147be18ab3fded07f30fdb-oddball_53_5_tto_zp.normalised.cnf.xz",
+      "sha256": "31c535b55f779183d06287db6a40f3866a4b6ad16b1ada61511e509bd25c99b0",
+      "expected": "SAT",
+      "compressed_bytes": 5999740
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-sat/d2af3fde615d7c4d4a4574fc8839970e-lockchart-group1-L190-K276-p8d4j1.normalised.cnf.xz",
+      "sha256": "6468a16278ba39e605bad1472fc3b6e2f4f18f0ec66dd8252f1e7e92b99da685",
+      "expected": "SAT",
+      "compressed_bytes": 2891548
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-unsat/0a4880c0e882e6a4a31943522573c394-b19_1.cnf.xz",
+      "sha256": "1ddcff26a1f5b1fa0723a2c6c9fd27650d0c46f687ef982330ed2f78087506db",
+      "expected": "UNSAT",
+      "compressed_bytes": 2792552
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-unsat/818c585e5986431917605fca8d775034-g2-hwmcc15deep-oski15a10b10s-k20.cnf.xz",
+      "sha256": "a93ea04448440425fa90189967ed619067f5ff17bdea168289b946d0b15908f5",
+      "expected": "UNSAT",
+      "compressed_bytes": 3504212
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-unsat/6ff70a3aaf261b35b0b072f454a756be-crafted_n10_d6_c4_num9.cnf.xz",
+      "sha256": "5ae5e573a68bfb55169015d17c6a14319844cd587db9929ee8aca480d827d143",
+      "expected": "UNSAT",
+      "compressed_bytes": 4188732
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-unsat/d839601ab519549e507de27b868fa48b-oski15a01b19s_opt.cnf.xz",
+      "sha256": "f14ae7dd676737405100eb576f1d49f02cc7c7cd2c9ab96c3ffebd017d154934",
+      "expected": "UNSAT",
+      "compressed_bytes": 4259332
+    },
+    {
+      "path": "satcomp-2025/satcomp-2025-unsat/df813fe752353c2cc3b9040865aecfe4-veer_axi_yosyshq_appnote_123_veer_axi-p06_transition.cnf.xz",
+      "sha256": "76f9f4561fe2e505eb1539d1138494ffa39c25ae6258688e812a5f4a8d273f89",
+      "expected": "UNSAT",
+      "compressed_bytes": 3694332
+    }
+  ]
+}

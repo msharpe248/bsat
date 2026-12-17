@@ -339,9 +339,16 @@ def fetch_satlib_pack(pack_name: str, force: bool = False) -> Path:
     return dest
 
 
-def fetch_frozen_competition(workers: int = 6) -> Path:
+FROZEN_PACKS = {
+    "satcomp-a89ca16": ("150", "SHA-256-pinned 2023–2025 sample from a89ca16"),
+    "satcomp-large": ("30", "Disjoint 2023–2025 sample, 2–6 MiB compressed, five per year and verdict"),
+}
+
+
+def fetch_frozen_competition(workers: int = 6, name: str = "satcomp-a89ca16") -> Path:
     """Reconstruct the recorded sample independently of GBD query/HEAD ordering."""
-    name = "satcomp-a89ca16"
+    if name not in FROZEN_PACKS:
+        raise ValueError(f"Unknown frozen competition pack: {name}")
     report = SCRIPT_DIR.parent / "benchmark_results" / (name + ".json")
     cases = json.loads(report.read_text())["cases"]
     dest = CORPORA_ROOT / name
@@ -899,7 +906,7 @@ def cmd_list():
         ("satlib-core", "SATLIB (~2 MB)", "~490", "uf/uuf150, flat100, ais, logistics, blocksworld, php, parity, dubois, pret, aim, hanoi, bmc, bf, ssa, qg"),
         ("satlib-hard", "SATLIB (~5 MB)", "~920", "uf/uuf200, uf/uuf250, flat200, sw100-8-lp0..3, Bejing, gcp-large"),
         ("satlib-scale", "SATLIB (~15 MB)", "~5,100", "uf/uuf50 (2k), uf/uuf100 (2k), CBS (1k), BMS, RTI, jnh, inductive-inference"),
-        ("satcomp-a89ca16", "GBD (pinned)", "150", "SHA-256-pinned 2023–2025 sample from a89ca16"),
+        *((name, "GBD (pinned)", *info) for name, info in FROZEN_PACKS.items()),
         ("satcomp-2023", "GBD (on-demand)", "default 60", "SAT Competition 2023 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
         ("satcomp-2024", "GBD (on-demand)", "default 60", "SAT Competition 2024 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
         ("satcomp-2025", "GBD (on-demand)", "default 60", "SAT Competition 2025 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
@@ -977,8 +984,8 @@ def main():
                 index_repo_all()
             elif pack in SATLIB_PACKS:
                 fetch_satlib_pack(pack, force=args.force)
-            elif pack == "satcomp-a89ca16":
-                fetch_frozen_competition(args.workers)
+            elif pack in FROZEN_PACKS:
+                fetch_frozen_competition(args.workers, pack)
             elif pack in SATCOMP_TRACKS or pack.startswith("satcomp-"):
                 fetch_satcomp_pack(pack, limit=args.limit, max_mb=args.max_mb,
                                    custom_query=args.query, seed=args.seed,

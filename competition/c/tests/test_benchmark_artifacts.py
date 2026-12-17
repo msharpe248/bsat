@@ -41,6 +41,23 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual((saved/'input.cnf').read_bytes(),self.input.read_bytes())
         return saved, metadata
 
+    def test_score_cutoff(self):
+        rows = [dict(status=status, verified=verified, seconds=t)
+                for status, verified, t in [('SAT', True, 60), ('UNSAT', True, 61),
+                                            ('UNKNOWN', False, 300), ('PROOF_FAIL', False, 5)]]
+        self.assertEqual(suite_runner.score_cutoff(rows, 60),
+                         dict(SAT=1, UNSAT=0, UNKNOWN=2, failed=1, mean_par2=105))
+        self.assertEqual(suite_runner.score_cutoff(rows, 300),
+                         dict(SAT=1, UNSAT=1, UNKNOWN=1, failed=1, mean_par2=330.25))
+
+    def test_walk_and_preprocessing_stats(self):
+        stats = suite_runner.parse_solver_stats(
+            'c Cover walk flips  : 512\nc Local search flips: 0\nc Initial n-ary merges: 3\n'
+            'c Symmetry clauses: 2\nc Congruence clauses: 4\nc Restarts : 7\n')
+        self.assertEqual(stats, dict(cover_walk_flips=512, local_search_flips=0,
+                                     initial_n_ary_merges=3, symmetry_clauses=2,
+                                     congruence_clauses=4, restarts=7))
+
     def test_paired_counts(self):
         def row(path, solved):
             return dict(path=path, family="f", expected="SAT", verified=solved,
@@ -97,6 +114,10 @@ class ArtifactTests(unittest.TestCase):
             (sample / 'manifest.json').write_text(json.dumps(dict(instances=[dict(path=path, source=url)])))
             cases = suite_runner.load_instances(['satcomp-2025', 'satcomp-a89ca16'], [], [])
             self.assertEqual(len(cases), 1)
+            (report_dir / 'satcomp-large.json').write_text(json.dumps(dict(cases=[case])))
+            large = fetch_corpora.fetch_frozen_competition(name='satcomp-large')
+            self.assertEqual((large / case['path']).read_bytes(), body)
+            self.assertNotEqual(large, pack)
             (pack / case['path']).write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
                 fetch_corpora.fetch_frozen_competition()

@@ -59,6 +59,7 @@ coverage index.
 ./bin/bsat --models all --project 1,2,3 in.cnf # AllSAT / projected model enumeration
 ./bin/bsat --backbone in.cnf                  # Exact global backbone literals
 ./bin/bsat --mus in.cnf                       # Minimal Unsatisfiable Subset (MUS)
+./bin/bsat --cover-walk 500000 input.cnf     # Optional initial walk on covers with exclusions
 /path/to/drat-trim input.cnf proof.drat
 ```
 
@@ -66,6 +67,24 @@ coverage index.
 with an objective), `0` UNKNOWN / resource limit, `1` input, I/O, or internal
 error. Every returned SAT model is verified against the
 retained original input before returning.
+
+**Initial cover walk.** Use `--cover-walk N` when a formula must select at
+least one variable from each group and certain pairs cannot both be selected.
+The solver recognizes normalized formulas containing both all-positive
+clauses of length 3–128 and all-negative binary clauses, with no other clause
+types. It requires more positive literal occurrences than variables so it
+skips disjoint groups such as graph colors. It runs WalkSAT before probing,
+starting from the initial phases
+(normally all false) at noise 0.4. The temporary index is limited to inputs
+with at most 16,384 variables, 100,000 clauses and one million stored input
+entries including clause terminators. The default flip limit is zero.
+
+If the walk runs out of flips, BSAT frees the index and continues with its
+usual preprocessing and CDCL search. `--local-search` controls the separate
+periodic walk. The initial walk skips assumption calls, retained learning,
+certificate journals, LRAT, zero preprocessing budgets and explicit conflict
+or decision limits. CPU deadlines still apply. `--stats` reports the number of
+cover flips and `--accounting` includes detection and setup in `pre_cover_walk`.
 
 **DIMACS input**: Uses a 64 KiB buffered reader (`src/dimacs.c`) enforcing
 strict DIMACS syntax—one `p cnf <vars> <clauses>` header, in-range literals,
@@ -245,6 +264,16 @@ For strict serial PAR-2 benchmarking with SHA-256-pinned manifests and `drat-tri
 checking, see [tests/benchmark.py](tests/benchmark.py).
 
 ---
+
+### Competition search and larger inputs
+
+[Search experiments](docs/COMPETITION_SEARCH.md) cover the ten earlier
+reference misses, the initial walk, graph coloring controls and mode
+switching. Fetch the disjoint 30-instance pack with
+`python3 scripts/fetch_corpora.py fetch satcomp-large`. To score the same
+runs at multiple limits, use `suite_runner.py --timeout 300 --cutoff 60`
+with the usual corpus and solver arguments. Each cutoff uses its own
+double-timeout penalty and retains any failed checks.
 
 ### Paired preprocessing experiments
 

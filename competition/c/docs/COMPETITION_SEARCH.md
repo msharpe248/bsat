@@ -1,0 +1,105 @@
+# Competition search experiments
+
+## Where the earlier 15-second comparison lost solves
+
+The [original reference comparison](../benchmark_results/satcomp-references-15s.json)
+contains ten instances solved by at least one reference solver and missed
+by BSAT. The follow-up used `d286eca` with ten configurations, seed 1,
+`--stats --accounting --time 5` and two workers. The [search profile data](../benchmark_results/satcomp-search-profiles.json)
+includes decisions, conflicts, restarts, local search calls and flips, and
+inclusive CPU times. All returned SAT assignments passed an independent
+clause check. These are diagnostic runs on selected losses. They cannot
+estimate a general solve rate.
+
+* On the four missed SCPC instances, the default spent about 0.18–0.20 CPU
+  seconds preprocessing. Disabling inprocessing saved most of that time
+  and solved none. Always choosing positive phases cut decisions sharply
+  but still solved none. VMTF, VSIDS and Luby restarts alone also missed all four.
+* Periodic WalkSAT with saved phase feedback solved all four in 0.41–2.48
+  CPU seconds. The solver reported a walk win on each. The next experiment
+  isolated the walk before CDCL had any opportunity to change saved phases.
+* Luby restarts and disabling congruence each solved `x9-10070`.
+  Disabling inprocessing solved `brent_63_0.26`. The other four inputs
+  remained open at this cutoff across all ten configurations.
+
+## Initial walk on positive covers
+
+Every SCPC input in the pinned sample combines negative binary exclusions
+with long all-positive groups. For example, `SCPC-700-82` has 24,437
+exclusions and 2,838 groups of 31–80 choices. A true decision can propagate
+many false assignments. A complete assignment lets WalkSAT repair unmet
+groups and conflicting pairs directly.
+
+The [walk trials](../benchmark_results/satcomp-cover-walk.json) used all
+five SCPC instances, including one outside the four prior misses. An
+initial sweep varied the noise argument to `local_search_run` in the
+standalone walk driver at seeds 1–3, with one million flips per trial.
+Noise 0.4 solved 15/15 with at most 345,218 flips. At noise 0.5, 13/15
+finished. The CLI trial therefore used noise 0.4 and a 500,000-flip cap.
+
+The integrated trial ran `--seed N --stats --accounting --time 3 --cover-walk 500000`
+on decompressed inputs. At seed 1 the five solves took 0.020–0.261 CPU
+seconds each, with zero conflicts. At seeds 4–23 the walk solved 97 of 100.
+Three attempts exhausted their flips and reached the CPU deadline in CDCL.
+All 112 returned models across seeds 1–23 passed independent validation.
+The extra seeds test variation on the same five formulas.
+
+| Instance | Solves at seeds 4–23 | Median search CPU including timeouts |
+|---|---:|---:|
+| SCPC-700-82 | 20/20 | 0.048 s |
+| SCPC-700-84 | 19/20 | 0.130 s |
+| SCPC-700-86 | 20/20 | 0.064 s |
+| SCPC-800-40 | 20/20 | 0.013 s |
+| SCPC-800-44 | 18/20 | 0.117 s |
+
+The first version accepted disjoint choice groups as well. On all 200
+SATLIB flat100/flat200 inputs and 20 synthetic graph coloring cases, both
+profiles solved all inputs, but the walk raised aggregate search CPU from
+2.75 to 8.36 seconds. The final filter requires more positive occurrences
+than variables. It skipped all 220 cases and preserved every conflict count.
+The rerun took 2.72 seconds disabled and 2.74 enabled. The five SCPC
+instances retained identical flip counts across all 23 seeds. The walk
+remains opt-in because evidence of a gain is concentrated in one family.
+
+## Preprocessing and the first mode switch
+
+The [five-seed follow-up](../benchmark_results/satcomp-search-profiles.json)
+used an eight-second CPU budget per run, with inclusive phase accounting.
+The solver entered its first stable interval as soon as cumulative work
+reached one million ticks, including initial preprocessing.
+
+| Input | Default | No congruence | No symmetry | No inprocessing | Luby |
+|---|---:|---:|---:|---:|---:|
+| x9-10070 | 0/5 | 3/5 | 2/5 | 0/5 | 1/5 |
+| brent_63_0.26 | 3/5 | 3/5 | 3/5 | 2/5 | 1/5 |
+
+On `x9-10070` at seed 1, symmetry added zero clauses. A diagnostic build
+measured 66,325 ticks for symmetry. With it enabled, preprocessing left the
+work counter at 777,178 and the first mode switch occurred at conflict 363.
+Without it, the counter stood at 710,853 and the switch occurred at conflict
+442. Keeping symmetry enabled and raising only the first threshold by
+66,325 reproduced the SAT solve at exactly 231,883 conflicts and 318,022
+decisions. Adjusting for congruence work alone did not reproduce the
+congruence result. Disabling that flag also changes periodic work.
+
+On `brent_63_0.26`, default preprocessing already crossed the first mode
+threshold before any conflicts. At seed 1 it left 115,394 clauses versus
+115,317 without congruence. Skipping all inprocessing left 305,498.
+The median preprocessing saving was about 0.42 seconds, and the faster
+seed-1 solve did not persist across seeds. These measurements support
+retaining the current preprocessing passes.
+
+## Reproduction
+
+Run from `competition/c`. The matrix command uses an external wall
+timeout. To reproduce the CPU-limited measurements, pass `--time` to
+the solver directly as described above.
+
+```sh
+make all
+python3 scripts/fetch_corpora.py fetch satcomp-a89ca16 satcomp-large
+python3 scripts/competition_matrix.py --pinned --scpc --profiles cover-walk \
+  --timeout 5 --seeds 1 2 3 4 5 --output /tmp/scpc.json
+python3 scripts/competition_matrix.py --pinned --full --profiles default cover-walk \
+  --timeout 15 --output /tmp/cover-comparison.json
+```

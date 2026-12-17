@@ -158,7 +158,10 @@ def parse_solver_stats(output: str) -> dict:
             k, v = line[2:].split(":", 1)
             k = k.strip().lower()
             v = v.strip()
-            if k == "adaptive gauss skips" and v.isdigit():
+            if k in ("cover walk flips", "local search flips", "restarts", "symmetry clauses",
+                     "initial n-ary merges", "congruence clauses") and v.isdigit():
+                stats[k.replace(" ", "_").replace("-", "_")] = int(v)
+            elif k == "adaptive gauss skips" and v.isdigit():
                 stats["gauss_skips"] = int(v)
             elif k.startswith("inclusive phase "):
                 try:
@@ -358,7 +361,9 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
             "proof_checked": proof_checked,
             "seconds": round(elapsed, 4),
             "par2": round(elapsed if is_solved else 2.0 * timeout, 4),
-            **{k: stats[k] for k in ("phases", "gauss_skips") if k in stats},
+            **{k: stats[k] for k in ("phases", "gauss_skips", "cover_walk_flips",
+                                     "local_search_flips", "restarts", "symmetry_clauses",
+                                     "initial_n_ary_merges", "congruence_clauses") if k in stats},
             "conflicts": stats.get("conflicts"),
             "decisions": stats.get("decisions"),
             "props_per_sec": stats.get("props_per_sec"),
@@ -474,6 +479,19 @@ def paired_counts(baseline, candidate):
     return counts
 
 
+def score_cutoff(rows, seconds):
+    """Rescore the same runs at a shorter limit, keeping failures visible."""
+    solved = [r for r in rows if r["verified"] and r["status"] in ("SAT", "UNSAT")
+              and r["seconds"] <= seconds]
+    bad = sum(r["status"] != "UNKNOWN" and
+              not (r["verified"] and r["status"] in ("SAT", "UNSAT")) for r in rows)
+    penalty = 2 * seconds * (len(rows) - len(solved))
+    return dict(SAT=sum(r["status"] == "SAT" for r in solved),
+                UNSAT=sum(r["status"] == "UNSAT" for r in solved),
+                UNKNOWN=len(rows) - len(solved) - bad, failed=bad,
+                mean_par2=round((sum(r["seconds"] for r in solved) + penalty) / len(rows), 4))
+
+
 def print_summary(solver_names: list, all_results: dict, timeout: float):
     print("\n" + "=" * 102)
     print("WIDE BENCHMARK SUMMARY")
@@ -583,6 +601,8 @@ def main():
     p.add_argument("--solver", action="append", default=[], metavar="NAME=CMD",
                    help="Solver spec (default: bsat=competition/c/bin/bsat); repeatable for comparisons")
     p.add_argument("--timeout", type=float, default=10.0, help="Wall-clock timeout per instance in seconds (default: 10)")
+    p.add_argument("--cutoff", type=float, action="append", default=[],
+                   help="Also score the same runs at a shorter wall-clock limit (repeatable)")
     p.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)),
                    help="Parallel worker processes (use 1 for strict serial PAR-2 timing)")
     p.add_argument("--family", default="", help="Glob filter on family name (e.g. 'php*' or '*xor*')")
@@ -606,6 +626,8 @@ def main():
 
     if not math.isfinite(args.timeout) or args.timeout <= 0 or args.workers < 1:
         p.error("Expected a positive finite timeout and at least one worker")
+    if any(not 0 < limit <= args.timeout for limit in args.cutoff):
+        p.error("Each cutoff must be positive and at most the timeout")
 
     solvers = []
     if not args.solver:
@@ -700,6 +722,12 @@ def main():
 
     solver_names = [s[0] for s in solvers]
     disagreements = print_summary(solver_names, all_results, args.timeout)
+    cutoffs = {}
+    if args.cutoff:
+        for limit in sorted(set(args.cutoff + [args.timeout])):
+            scores = {name: score_cutoff(rows, limit) for name, rows in all_results.items()}
+            cutoffs[str(limit)] = scores
+            print(f"Scores at {limit:g}s: {json.dumps(scores)}")
 
     if args.output:
         try:
@@ -719,6 +747,8 @@ def main():
                 for name in solver_names[1:]
             },
         }
+        if cutoffs:
+            payload["cutoffs"] = cutoffs
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, indent=2) + "\n")
         print(f"\nSaved JSON report -> {args.output}")

@@ -15,9 +15,11 @@ from suite_runner import DEFAULT_BSAT, load_instances, run_one
 PILOT = ('1b86f59c', '1d1af993', '1eea3d91', '8403d03d', '8ffd718f', '0c9bcbc8',
          '36dbc206', 'c69c5163', 'cb2e8b7f', '7bdf3e54', '8f391f2b', '96dea345')
 PICCOLO = ('7bdf3e54', '96dea345')
+SCPC = ('1a40d2d8', '9de6dddd', 'a18b6fbd', 'af3d5273', 'faeb1138')
 BINARY = ('1a40d2d8', '29bab0de', '44b249f5', '14e4cfcf',
           '578b5e6a', '7aaf3275', '953e9ff7', '96977e8e')
-PROFILES = {'default': [], 'no-sym': ['--no-sym'], 'no-sbva': ['--no-sbva'],
+PROFILES = {'default': [], 'cover-walk': ['--cover-walk', '500000'],
+            'no-sym': ['--no-sym'], 'no-sbva': ['--no-sbva'],
             'no-gauss': ['--no-gauss'], 'adaptive': ['--adaptive-gauss'],
             'no-inprocess': ['--no-inprocess'], 'accounting': ['--accounting'],
             'congruence': ['--congruence'], 'no-congruence': ['--no-congruence'],
@@ -34,6 +36,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     sample = p.add_mutually_exclusive_group()
     sample.add_argument('--piccolo', action='store_true', help='Piccolo BEQ and JALR hardware miters')
+    sample.add_argument('--scpc', action='store_true', help='Five positive covers with pairwise exclusions')
     sample.add_argument('--binary-heavy', action='store_true', help='Eight binary-heavy cases')
     sample.add_argument('--full', action='store_true', help='Run all 150 cached cases')
     p.add_argument('--pinned', action='store_true', help='Use the SHA-256-pinned satcomp-a89ca16 pack')
@@ -48,6 +51,8 @@ def main():
     corpus, selected = 'pilot', PILOT
     if args.piccolo:
         corpus, selected = 'piccolo', PICCOLO
+    elif args.scpc:
+        corpus, selected = 'scpc', SCPC
     elif args.binary_heavy:
         corpus, selected = 'binary-heavy', BINARY
     elif args.full:
@@ -88,7 +93,9 @@ def main():
                 if row['status'] not in ('SAT', 'UNSAT', 'UNKNOWN') or (
                         args.checker and row['status'] == 'UNSAT' and not row.get('proof_checked')):
                     raise SystemExit(str(row))
-                fields = ('status', 'seconds', 'par2', 'conflicts', 'decisions', 'phases', 'gauss_skips', 'proof_checked')
+                fields = ('status', 'seconds', 'par2', 'conflicts', 'decisions', 'phases',
+                          'gauss_skips', 'proof_checked', 'cover_walk_flips', 'local_search_flips',
+                          'restarts', 'symmetry_clauses', 'initial_n_ary_merges', 'congruence_clauses')
                 report['runs'].append(dict(id=key, seed=seed, profile=name,
                                            **{k: row[k] for k in fields if k in row}))
                 print(key, seed, name, row['status'], row['seconds'], flush=True)
