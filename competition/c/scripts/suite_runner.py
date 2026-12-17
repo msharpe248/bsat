@@ -189,8 +189,7 @@ def parse_solver_stats(output: str) -> dict:
 
 def checker_verified(stdout: str, stderr: str, rc: int) -> bool:
     lines = [ln.strip() for ln in (stdout + "\n" + stderr).splitlines()]
-    has_verified = any(ln.upper() in ("S VERIFIED", "VERIFIED") for ln in lines)
-    if not has_verified:
+    if "s VERIFIED" not in stdout.splitlines():
         return False
     if any(ln.startswith("s ") and ln != "s VERIFIED" for ln in lines):
         return False
@@ -311,7 +310,10 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
                 status = "WRONG_ANSWER"
                 diagnostic = "solver returned UNSAT on expected SAT instance!"
             else:
-                if checker and proof_path.exists():
+                if (checker or use_proof or has_proof) and not proof_path.is_file():
+                    status = "PROOF_FAIL"
+                    diagnostic = "solver produced no proof file"
+                elif checker:
                     try:
                         chk = subprocess.run(
                             [checker, str(cnf_path), str(proof_path)],
@@ -324,8 +326,8 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
                             status = "PROOF_FAIL"
                             diagnostic = (chk.stdout[-400:] + " " + chk.stderr[-400:]).strip()
                     except subprocess.TimeoutExpired:
+                        status = "PROOF_FAIL"
                         diagnostic = "proof checker timed out"
-                        verified = (expected == "UNSAT")
                 else:
                     verified = True
 
@@ -367,11 +369,13 @@ def load_instances(corpora: list, dirs: list, manifests: list) -> list:
     items = []
     seen = set()
 
-    def add_item(abs_path: Path, rel_path: str, family: str, expected: str):
+    def add_item(abs_path: Path, rel_path: str, family: str, expected: str, source: str = ""):
         key = str(abs_path.resolve())
-        if key in seen or not abs_path.exists():
+        # Frozen and sampled packs can contain the same GBD instance.
+        identity = source if isinstance(source, str) and source.startswith("https://benchmark-database.de/file/") else key
+        if identity in seen or key in seen or not abs_path.exists():
             return
-        seen.add(key)
+        seen.update((identity, key))
         items.append({
             "abs_path": key,
             "rel_path": rel_path,
@@ -401,7 +405,8 @@ def load_instances(corpora: list, dirs: list, manifests: list) -> list:
             p = Path(e["path"])
             if not p.is_absolute():
                 p = base / p
-            add_item(p, f"{cname}/{e['path']}", e.get("family", cname), e.get("expected", "UNKNOWN"))
+            add_item(p, f"{cname}/{e['path']}", e.get("family", cname),
+                     e.get("expected", "UNKNOWN"), e.get("source") or "")
 
     for mp in manifests:
         mpath = Path(mp).resolve()
@@ -545,7 +550,7 @@ def main():
     p.add_argument("--seed", type=int, default=1, help="Shuffle seed")
     p.add_argument("--proof", action="store_true", help="Request DRAT proofs (--proof {proof}) on solver runs")
     p.add_argument("--binary-proof", action="store_true", help="Use --binary-proof with --proof")
-    p.add_argument("--checker", default=None, help="External DRAT checker binary (e.g. drat-trim)")
+    p.add_argument("--checker", default=None, help="Request proof output and verify UNSAT with this DRAT checker")
     p.add_argument("--check-timeout", type=float, default=60.0, help="Timeout for DRAT checker")
     p.add_argument("--save-failures", type=Path, default=None, help="Directory to copy failing inputs & reproducers")
     p.add_argument("--output", type=Path, default=None, help="Write full JSON results report")
@@ -613,7 +618,7 @@ def main():
             return run_one(
                 sname, cmd, inst, args.timeout,
                 checker=checker, check_timeout=args.check_timeout,
-                use_proof=args.proof, binary_proof=args.binary_proof,
+                use_proof=args.proof or bool(checker), binary_proof=args.binary_proof,
                 save_failures=args.save_failures,
             )
 

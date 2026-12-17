@@ -290,6 +290,50 @@ Use `--full` for all 150 cached instances, `--timeout 300` or `--timeout 1800`
 for longer trials, and `--checker /path/to/drat-trim` for binary DRAT runs.
 Each additional seed or profile repeats the selected corpus.
 
+### Full competition sample and Piccolo follow-up
+
+[Per-instance results and SHA-256 hashes](benchmark_results/satcomp-a89ca16.json)
+cover the 150 cached SAT Competition 2023–2025 inputs on Apple Silicon at
+`a89ca16`. Each solver used one thread. Six processes ran concurrently on
+the default runs, three on the separate proof run. Other development work
+overlapped these runs. Wall times include process startup and exclude checking.
+
+| Run | SAT | UNSAT | Timeout | PAR-2 |
+|---|---:|---:|---:|---:|
+| 15 s, all 150 | 27 | 20 | 103 | 21.202 s |
+| 60 s, all 150 | 34 | 25 | 91 | 76.209 s |
+| 15 s, binary DRAT, 75 known UNSAT | — | 18 | 57 | 23.043 s |
+
+The longer run retained every earlier solve and added seven SAT and five
+UNSAT answers. Compare solved counts across cutoffs since the PAR-2 penalty
+also changes. All SAT models passed independent clause checks. Default UNSAT
+answers agreed with the manifest. The proof run verified all 18 returned
+proofs using the CI-pinned `drat-trim`. Inputs were selected by label and
+compressed size. These runs provide no new head-to-head solver comparison.
+
+With `--accounting`, the `pre_*` counters report inclusive CPU time for
+individual initial preprocessing passes. They are included in `preprocess`
+and exclude periodic rounds. On Piccolo BEQ and JALR, [phase timings](benchmark_results/piccolo-phases.json)
+put about half of initial preprocessing CPU time in congruence closure.
+The default scales the initial budget with clause count. Explicit
+`--congruence` runs closure earlier with a 100 million tick budget.
+In [five paired seeds](benchmark_results/piccolo-paired.json) the JALR
+median fell from 2.535 s to 1.249 s and the BEQ median moved from 1.264 s
+to 1.254 s. [Both profiles produced verified binary DRAT proofs](benchmark_results/piccolo-drat.json)
+on both instances at seed 1. Two similar circuits give limited evidence for
+changing a general-purpose default, so the explicit profile remains opt-in.
+
+```sh
+# Run from competition/c. Reuse matching local files or fetch the exact GBD IDs.
+python3 scripts/fetch_corpora.py fetch satcomp-a89ca16
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 6 --timeout 60 --output /tmp/full60.json
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --expected UNSAT --workers 3 --timeout 15 --binary-proof \
+  --checker /path/to/drat-trim --check-timeout 120 --output /tmp/proof15.json
+python3 scripts/competition_matrix.py --pinned --piccolo --seeds 1 2 3 4 5 --timeout 15 \
+  --profiles default congruence --reference benchmark_results/piccolo-paired.json \
+  --output /tmp/piccolo.json
+```
+
 ## Performance & Benchmarks
 
 All measurements below were collected on an **Apple M4 Pro (12-core, macOS)** using the checked-in [`suite_runner.py`](scripts/suite_runner.py) harness with full independent SAT model verification, ground-truth label checking, and 0 SAT/UNSAT disagreements against **Kissat 4.0.4** (built from source on the same machine).

@@ -52,9 +52,17 @@ certificate against its exact query.
   release/debug + TSan + pinned `drat-trim` / `cake_lpr`), `C solver coverage
   fuzzing`, and `C solver independent incremental integration`.
 
+### December verification
+
+The [full competition rerun](benchmark_results/satcomp-a89ca16.json) at
+`a89ca16` solved 47/150 at 15 seconds and 59/150 at 60 seconds. All 18
+completed proofs in the separate 15-second UNSAT sample passed `drat-trim`.
+See the [run conditions and Piccolo comparison](README.md#full-competition-sample-and-piccolo-follow-up).
+The historical comparisons below used different runs.
+
 ### Measured Performance (Release, Non-PGO, Apple Silicon)
-- **Evidence status (2026-11-25)**: no figure in this section has a checked-in
-  artifact under `benchmark_results/` (its newest files are dated 2026-09-10),
+- **Evidence status (2026-11-25)**: no figure in this historical section has a checked-in
+  artifact under `benchmark_results/`,
   and the Kissat and `drat-trim` rows were not rerun. A rerun of the current
   release build on the cached corpora reproduced the default-mode `bsat` rows:
   `synthetic-hard` 118/118, `satlib-core` 492/492, `satlib-scale` 6,091/6,091,

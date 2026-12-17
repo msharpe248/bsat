@@ -48,6 +48,27 @@ executions without a failure (4,800,716 total). Provenance is in
 `fuzzing-20260907.json`. Hosted Linux fuzzing also passed in run 34184991907.
 No crash minimization was needed.
 
+### December 2026 local rerun
+
+The Apple Silicon rerun used the same LLVM 21.1.8 archive, verified against
+the SHA-256 in the September report. Each target used a fresh starter corpus
+from `tests/seed_fuzz.py`, seed 20261216, ASan and UBSan, and
+`-max_total_time=120 -timeout=10 -max_len=512 -rss_limit_mb=2048`.
+
+| Target | Executions | Peak RSS |
+|---|---:|---:|
+| API | 90,967 | 617 MB |
+| DIMACS | 529,508 | 465 MB |
+| Public ABI and IPASIR | 36,902 | 596 MB |
+
+All three completed in 121 seconds each without a reported crash, sanitizer
+violation or oracle mismatch. The external symbolizer failed to resolve some
+coverage diagnostics. The public target includes mixed histories starting
+with byte `0x7f`. These exercise XOR, cardinality, weighted constraints,
+subsequent public variables, assumptions and checkpoints against a six-variable
+truth table. Threaded histories run separately in `test_public_extensions`
+because the fuzz allocator hooks use global counters.
+
 The correctness workflow explicitly covers Linux GCC and Clang in release and
 ASan/UBSan builds, plus macOS Clang in both modes. All six configurations passed in
 [run 34185746931](https://github.com/msharpe248/bsat/actions/runs/34185746931),

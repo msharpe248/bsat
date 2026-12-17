@@ -65,7 +65,10 @@ SolverMemory solver_memory(const Solver *s) {
 
 void solver_print_accounting(const Solver *s) {
     static const char *names[]={"parse","propagate","analyze","reduce","gc","preprocess",
-        "simplify","reconstruct","model","proof","search"};
+        "simplify","reconstruct","model","proof","search",
+        "pre_congruence","pre_probing","pre_root","pre_gauss","pre_hbr","pre_nary",
+        "pre_scc","pre_sweep","pre_subsume","pre_bve","pre_transitive","pre_vivify"};
+    _Static_assert(sizeof names / sizeof *names == ACCOUNT_PHASES, "missing phase name");
     for(unsigned i=0;i<ACCOUNT_PHASES;++i)
         printf("c Inclusive phase %s: %.9f seconds, %llu calls\n",names[i],
             s->accounting.seconds[i],(unsigned long long)s->accounting.calls[i]);

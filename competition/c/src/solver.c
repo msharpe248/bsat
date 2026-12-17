@@ -3105,6 +3105,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->work_limit = s->work + MIN(s->opts.congruence_budget, UINT64_MAX-s->work);
         double started=solver_account_begin(s);
         solver_congruence(s);
+        solver_account_end(s, ACCOUNT_PRE_CONGRUENCE, started);
         solver_account_end(s,ACCOUNT_PREPROCESS,started);
         s->work_limit = 0;
         if (s->error || s->interrupted) return UNDEF;
@@ -3151,6 +3152,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->work_limit = s->work + cong_budget;
         double started = solver_account_begin(s);
         solver_congruence(s);
+        solver_account_end(s, ACCOUNT_PRE_CONGRUENCE, started);
         solver_account_end(s, ACCOUNT_PREPROCESS, started);
         s->work_limit = 0;
         if (s->error || s->interrupted) return UNDEF;
@@ -3704,6 +3706,7 @@ static int failed_literal_probing(Solver *s) {
     ++s->stats.probing_calls;
     int result = failed_literal_probing_account_impl(s);
     s->stats.probing_work+=s->work-work;
+    solver_account_end(s, ACCOUNT_PRE_PROBING, started);
     solver_account_end(s, ACCOUNT_PREPROCESS, started);
     return result;
 }

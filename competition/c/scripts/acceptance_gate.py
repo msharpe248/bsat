@@ -35,6 +35,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from .suite_runner import checker_verified as drat_verified
+else:
+    from suite_runner import checker_verified as drat_verified
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent.parent
 DEFAULT_CORPORA = REPO_ROOT / "dataset" / "corpora"
@@ -248,10 +253,7 @@ def run_contained(
 
 
 def checker_verified(rc: int, stdout: str, stderr: str) -> bool:
-    text = stdout + "\n" + stderr
-    if "s VERIFIED" in text:
-        return rc == 0 or (rc == 1 and "c trivial UNSAT" in text)
-    return False
+    return drat_verified(stdout, stderr, rc)
 
 
 def collect_instances(policy: dict[str, Any], corpus_override: str | None) -> list[dict[str, Any]]:

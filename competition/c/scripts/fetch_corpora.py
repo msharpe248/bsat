@@ -339,6 +339,46 @@ def fetch_satlib_pack(pack_name: str, force: bool = False) -> Path:
     return dest
 
 
+def fetch_frozen_competition(workers: int = 6) -> Path:
+    """Reconstruct the recorded sample independently of GBD query/HEAD ordering."""
+    name = "satcomp-a89ca16"
+    report = SCRIPT_DIR.parent / "benchmark_results" / (name + ".json")
+    cases = json.loads(report.read_text())["cases"]
+    dest = CORPORA_ROOT / name
+
+    def get_case(case):
+        relative = Path(case["path"])
+        key = relative.name.split("-")[0]
+        if (len(relative.parts) != 3 or relative.parts[0] not in SATCOMP_TRACKS
+                or relative.parent.name != relative.parts[0] + "-" + case["expected"].lower()
+                or not re.fullmatch(r"[0-9a-f]{32}", key) or not relative.name.endswith(".cnf.xz")):
+            raise ValueError(f"Invalid competition input {relative}")
+        url = f"{GBD_BASE}/file/{key}"
+        source = CORPORA_ROOT / relative
+        target = dest / relative
+        if target.exists():
+            data = target.read_bytes()
+        elif source.exists():
+            data = source.read_bytes()
+        else:
+            data = http_get(url, timeout=120)
+        if hashlib.sha256(data).hexdigest() != case["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for {relative}")
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        return dict(path=str(relative), family=relative.parent.name, source=url,
+                    expected=case["expected"], sha256=case["sha256"], compressed_bytes=len(data))
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        entries = list(pool.map(get_case, cases))
+    path = dest / "manifest.json"
+    path.write_text(json.dumps(dict(schema=1, corpus=name, count=len(entries), instances=entries),
+                               indent=2) + "\n")
+    print(f"Verified {len(entries)} competition inputs in {path}")
+    return dest
+
+
 def fetch_satcomp_pack(pack_name: str, limit: int = 60, max_mb: float = 2.0,
                        custom_query: str = "", seed: int = 2026,
                        workers: int = 6, force: bool = False) -> Path:
@@ -859,6 +899,7 @@ def cmd_list():
         ("satlib-core", "SATLIB (~2 MB)", "~490", "uf/uuf150, flat100, ais, logistics, blocksworld, php, parity, dubois, pret, aim, hanoi, bmc, bf, ssa, qg"),
         ("satlib-hard", "SATLIB (~5 MB)", "~920", "uf/uuf200, uf/uuf250, flat200, sw100-8-lp0..3, Bejing, gcp-large"),
         ("satlib-scale", "SATLIB (~15 MB)", "~5,100", "uf/uuf50 (2k), uf/uuf100 (2k), CBS (1k), BMS, RTI, jnh, inductive-inference"),
+        ("satcomp-a89ca16", "GBD (pinned)", "150", "SHA-256-pinned 2023–2025 sample from a89ca16"),
         ("satcomp-2023", "GBD (on-demand)", "default 60", "SAT Competition 2023 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
         ("satcomp-2024", "GBD (on-demand)", "default 60", "SAT Competition 2024 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
         ("satcomp-2025", "GBD (on-demand)", "default 60", "SAT Competition 2025 Main Track (balanced SAT/UNSAT with ground truth, size-filtered via --max-mb)"),
@@ -936,6 +977,8 @@ def main():
                 index_repo_all()
             elif pack in SATLIB_PACKS:
                 fetch_satlib_pack(pack, force=args.force)
+            elif pack == "satcomp-a89ca16":
+                fetch_frozen_competition(args.workers)
             elif pack in SATCOMP_TRACKS or pack.startswith("satcomp-"):
                 fetch_satcomp_pack(pack, limit=args.limit, max_mb=args.max_mb,
                                    custom_query=args.query, seed=args.seed,

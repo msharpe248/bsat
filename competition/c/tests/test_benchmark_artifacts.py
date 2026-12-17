@@ -7,8 +7,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import hashlib
 from benchmark import digest, worker
 from validate import checker_verified
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from suite_runner import run_one, checker_verified as wide_verified
+from acceptance_gate import checker_verified as gate_verified
+import fetch_corpora
+import suite_runner
 
 
 class ArtifactTests(unittest.TestCase):
@@ -31,6 +40,54 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual((saved/name).stat().st_size,info['bytes'])
         self.assertEqual((saved/'input.cnf').read_bytes(),self.input.read_bytes())
         return saved, metadata
+
+    def test_frozen_competition_pack(self):
+        sample = self.root / 'satcomp-2025'
+        report_dir = self.root / 'benchmark_results'
+        report_dir.mkdir()
+        key = 'a' * 32
+        path = f'satcomp-2025-sat/{key}-case.cnf.xz'
+        body = b'pinned bytes'
+        case = dict(path='satcomp-2025/' + path, expected='SAT',
+                    sha256=hashlib.sha256(body).hexdigest())
+        (report_dir / 'satcomp-a89ca16.json').write_text(json.dumps(dict(cases=[case])))
+        with patch.object(fetch_corpora, 'SCRIPT_DIR', self.root / 'scripts'), \
+             patch.object(fetch_corpora, 'CORPORA_ROOT', self.root), \
+             patch.object(suite_runner, 'CORPORA_ROOT', self.root), \
+             patch.object(fetch_corpora, 'http_get', return_value=body) as get:
+            pack = fetch_corpora.fetch_frozen_competition()
+            url = f'https://benchmark-database.de/file/{key}'
+            get.assert_called_once_with(url, timeout=120)
+            (sample / path).parent.mkdir(parents=True)
+            (sample / path).write_bytes(body)
+            (sample / 'manifest.json').write_text(json.dumps(dict(instances=[dict(path=path, source=url)])))
+            cases = suite_runner.load_instances(['satcomp-2025', 'satcomp-a89ca16'], [], [])
+            self.assertEqual(len(cases), 1)
+            (pack / case['path']).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+                fetch_corpora.fetch_frozen_competition()
+
+    def test_wide_runner_requires_requested_proof_check(self):
+        checker = self.root / 'checker'
+        checker.write_text(f'#!{sys.executable}\nimport time\ntime.sleep(5)\n')
+        checker.chmod(0o755)
+        case = dict(abs_path=str(self.input), rel_path=self.input.name,
+                    family='trivial', expected='UNSAT')
+        for command, diagnostic in (
+            ([sys.executable, str(self.solver), '{proof}'], 'proof checker timed out'),
+            ([sys.executable, '-c', 'print("s UNSATISFIABLE"); raise SystemExit(20)'],
+             'solver produced no proof file'),
+        ):
+            with self.subTest(reason=diagnostic):
+                row = run_one('test', command, case, 5, checker=str(checker), check_timeout=0.1)
+                self.assertEqual(row['status'], 'PROOF_FAIL')
+                self.assertEqual(row['diagnostic'], diagnostic)
+                self.assertFalse(row['proof_checked'])
+                self.assertFalse(row['verified'])
+                self.assertEqual(row['par2'], 10)
+        row = run_one('test', [sys.executable, '-c', 'print("s UNSATISFIABLE"); raise SystemExit(20)'],
+                      case, 5, use_proof=True)
+        self.assertEqual(row['status'], 'PROOF_FAIL')
 
     def test_timeout_keeps_exact_evidence_and_penalty(self):
         checker = self.root/'checker'
@@ -56,12 +113,17 @@ class ArtifactTests(unittest.TestCase):
         for code, output, expected in [(0,'s VERIFIED\n',True),(1,'s VERIFIED\n',False),
                                        (-11,'s VERIFIED\n',False),(0,'c expected s VERIFIED\n',False),
                                        (0,'s NOT VERIFIED\n',False),(0,'',False),
+                                       (0,'VERIFIED\n',False),(0,'s VERIFIED extra\n',False),
                                        (1,'c trivial UNSAT\ns VERIFIED\n',True),
                                        (2,'c trivial UNSAT\ns VERIFIED\n',False),
                                        (-11,'c trivial UNSAT\ns VERIFIED\n',False),
                                        (0,'s VERIFIED\ns NOT VERIFIED\n',False)]:
             result=subprocess.CompletedProcess([],code,stdout=output,stderr='')
             self.assertEqual(checker_verified(result),expected)
+            self.assertEqual(wide_verified(output, '', code), expected)
+            self.assertEqual(gate_verified(code, output, ''), expected)
+        self.assertFalse(wide_verified('', 's VERIFIED', 0))
+        self.assertFalse(gate_verified(0, 's VERIFIED', 's NOT VERIFIED'))
         checker=self.root/'checker'
         checker.write_text(f'#!{sys.executable}\nimport sys\nprint("s VERIFIED")\nsys.exit(1)\n')
         checker.chmod(0o755); self.config['checker']=str(checker)

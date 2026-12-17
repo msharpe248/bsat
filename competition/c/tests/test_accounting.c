@@ -45,7 +45,28 @@ static void propagation_counters(void) {
     }
 }
 
+static void initial_pass_counters(void) {
+    for (unsigned enabled = 0; enabled < 2; ++enabled) {
+        SolverOpts opts = default_opts();
+        opts.accounting = enabled;
+        opts.congruence = true;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s);
+        assert(dimacs_parse_string(s, "p cnf 4 2\n1 2 3 0\n-1 2 4 0\n") == DIMACS_OK);
+        assert(solver_solve(s) == TRUE);
+        assert(s->accounting.calls[ACCOUNT_PRE_CONGRUENCE] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PRE_PROBING] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PRE_ROOT] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PRE_GAUSS] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PRE_VIVIFY] == enabled);
+        for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PHASES; ++i)
+            assert(s->accounting.seconds[i] <= s->accounting.seconds[ACCOUNT_PREPROCESS]);
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    initial_pass_counters();
     blocker_denominator();propagation_counters();
     for(unsigned enabled=0;enabled<2;++enabled) {
         SolverOpts o=default_opts();o.accounting=enabled;o.equiv=true;
