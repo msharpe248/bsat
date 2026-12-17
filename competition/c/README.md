@@ -68,6 +68,15 @@ with an objective), `0` UNKNOWN / resource limit, `1` input, I/O, or internal
 error. Every returned SAT model is verified against the
 retained original input before returning.
 
+**Conditional support search.** With root assignments and many binary
+exclusions, the CLI can try a bounded refutation before CDCL. It looks
+for clauses where a true guard requires one of several positive choices.
+The default is 60 million nodes. Use `--support-budget 0` to disable it.
+A budget limit or a surviving branch returns control to CDCL. The pass
+cannot report SAT. It uses the same query restrictions as the pigeonhole
+check and stays off by default in the library. See the [support proof
+checks](docs/COMPETITION_SEARCH.md#conditional-support-search) for costs.
+
 **Pigeonhole check.** The CLI looks for disjoint positive clauses whose
 choices fit into fewer mutually exclusive groups than there are clauses.
 It checks binary implications for each exclusion. For two-stage choices

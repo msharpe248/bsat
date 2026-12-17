@@ -191,6 +191,7 @@ static void print_usage(const char* program) {
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
     printf("  --factor-min-gain <n>      Minimum net clause saving per rectangle (1)\n");
     printf("  --sbva                    Structured Bounded Variable Addition (default: on; skipped with --lrat)\n");
+    printf("  --support-budget <n>      Conditional support search nodes (60000000, 0 disables)\n");
     printf("  --no-matching            Skip the pigeonhole check\n");
     printf("  --no-gauss                Skip GF(2) extraction\n");
     printf("  --adaptive-gauss          Experimentally skip extraction on binary-heavy inputs\n");
@@ -317,6 +318,7 @@ static struct option long_options[] = {
     {"factor-max-variables", required_argument, 0, 0},
     {"factor-min-gain", required_argument, 0, 0},
     {"sbva", no_argument, 0, 0},
+    {"support-budget", required_argument, 0, 0},
     {"no-matching", no_argument, 0, 0},
     {"no-gauss", no_argument, 0, 0},
     {"adaptive-gauss", no_argument, 0, 0},
@@ -356,6 +358,7 @@ int main(int argc, char** argv) {
     // Default options
     SolverOpts opts = default_opts();
     opts.matching = true;
+    opts.support_budget = 60000000;
     opts.cover_walk = 500000;
     opts.wide_cover_only = true;
     opts.weighted_walk = 3000000;
@@ -599,6 +602,8 @@ int main(int argc, char** argv) {
                     opts.probing = false;
                 } else if (strcmp(long_options[option_index].name, "sbva") == 0) {
                     opts.sbva = true;
+                } else if (strcmp(long_options[option_index].name, "support-budget") == 0) {
+                    opts.support_budget = (uint32_t)strtoul(optarg, NULL, 10);
                 } else if (strcmp(long_options[option_index].name, "no-matching") == 0) {
                     opts.matching = false;
                 } else if (strcmp(long_options[option_index].name, "no-gauss") == 0) {

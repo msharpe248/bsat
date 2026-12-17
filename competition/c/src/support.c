@@ -1,0 +1,177 @@
+/* Bounded search over positive supports and binary exclusions.
+ *
+ * A clause (!g | a | b | ...) requires a choice when g is true.
+ * With (g | x), the weaker row (x | a | b | ...) is unconditional.
+ * With (!x | g), choosing x activates the row. Ignoring other constraints
+ * is sound for refutation only. A surviving branch returns to CDCL.
+ */
+#include "../include/solver.h"
+
+enum { LIMIT = 512, WORDS = LIMIT/64, DEPTH = 64 };
+typedef struct { uint64_t w[WORDS]; } Bits;
+typedef struct {
+    Bits available, required, covered;
+} State;
+typedef struct {
+    Solver *s;
+    unsigned cols, rows;
+    Var variable[LIMIT];
+    unsigned index[2*LIMIT+1], row[2*LIMIT+1];
+    Bits choices[LIMIT], covers[LIMIT], activates[LIMIT], bans[LIMIT];
+    Lit path[DEPTH+1];
+} Supports;
+
+static void insert(Bits *b, unsigned i) {
+    b->w[i/64] |= UINT64_C(1) << (i%64);
+}
+
+static void select_option(Supports *p, State *st, unsigned v) {
+    for (unsigned j = 0; j < WORDS; ++j) {
+        st->available.w[j] &= ~p->bans[v].w[j];
+        st->covered.w[j] |= p->covers[v].w[j];
+        st->required.w[j] = (st->required.w[j] | p->activates[v].w[j]) & ~st->covered.w[j];
+    }
+}
+
+/* Use one support clause per guard. Primary variables and guards must
+   be disjoint. A missing definition is harmless: no row is inferred. */
+static bool extract(Supports *p, State *st) {
+    Solver *s = p->s;
+    for (unsigned i = 0; i < s->num_clauses; ++i) {
+        if (!(i & 1023) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
+        unsigned n = CLAUSE_SIZE(s->arena, cr);
+        if (n < 3) continue;
+        if (n > LIMIT+1) return false;
+        const Lit *l = CLAUSE_LITS(s->arena, cr);
+        unsigned negatives = 0;
+        for (unsigned j = 0; j < n; j++) {
+            if (sign(l[j])) negatives++;
+            else p->index[var(l[j])] = 1;
+        }
+        if (negatives != 1) return false;
+    }
+    for (Var v = 1; v <= s->num_vars; v++) {
+        if (!p->index[v]) continue;
+        if (p->cols == LIMIT) return false;
+        p->variable[p->cols] = v;
+        insert(&p->bans[p->cols], p->cols);
+        if (s->values[v] == UNDEF) insert(&st->available, p->cols);
+        p->index[v] = ++p->cols;
+    }
+    if (!p->cols) return false;
+    for (unsigned i = 0; i < s->num_clauses; ++i) {
+        CRef cr = s->clauses[i];
+        unsigned n = CLAUSE_SIZE(s->arena, cr);
+        if (n < 2) continue;
+        const Lit *l = CLAUSE_LITS(s->arena, cr);
+        Var g = 0;
+        for (unsigned j = 0; j < n; ++j)
+            if (sign(l[j]) && !p->index[var(l[j])]) g = var(l[j]);
+        if (!g || p->row[g]) continue;
+        if (n == 2 && (sign(l[0]) == sign(l[1]) || (!p->index[var(l[0])] && !p->index[var(l[1])]))) continue;
+        if (p->rows == LIMIT) return false;
+        unsigned r = p->rows++;
+        p->row[g] = r+1;
+        if (s->values[g] == TRUE) insert(&st->required, r);
+        for (unsigned j = 0; j < n; ++j) if (!sign(l[j])) {
+            unsigned v = p->index[var(l[j])]-1;
+            insert(&p->choices[r], v);
+            insert(&p->covers[v], r);
+        }
+    }
+    if (!p->rows) return false;
+    unsigned exclusions = 0;
+    for (unsigned i = 0; i < s->num_clauses; ++i) {
+        CRef cr = s->clauses[i];
+        if (CLAUSE_SIZE(s->arena, cr) != 2) continue;
+        const Lit *l = CLAUSE_LITS(s->arena, cr);
+        for (unsigned k = 0; k < 2; k++) {
+            Lit x = l[k], y = l[1-k];
+            if (!p->index[var(x)]) continue;
+            unsigned v = p->index[var(x)]-1;
+            if (sign(x) && sign(y) && p->index[var(y)]) {
+                insert(&p->bans[v], p->index[var(y)]-1);
+                exclusions++;
+            }
+            if (sign(y) || !p->row[var(y)]) continue;
+            unsigned r = p->row[var(y)]-1;
+            if (sign(x)) insert(&p->activates[v], r);
+            else {
+                insert(&st->required, r);
+                insert(&p->choices[r], v);
+                insert(&p->covers[v], r);
+            }
+        }
+    }
+    if (exclusions < 4*p->cols) return false;
+    for (unsigned v = 0; v < p->cols; v++)
+        if (s->values[p->variable[v]] == TRUE) select_option(p, st, v);
+    return true;
+}
+
+static bool search(Supports *p, State st, unsigned depth) {
+    Bits children = {0};
+    Solver *s = p->s;
+    for (;;) {
+        if (s->stats.support_nodes >= s->opts.support_budget) return false;
+        if (!(s->stats.support_nodes++ & 1023) && solver_budget_exhausted_now(s)) return false;
+        unsigned best = LIMIT+1, pivot = 0;
+        for (unsigned k = 0; k < WORDS; k++) {
+            for (uint64_t todo = st.required.w[k]; todo; todo &= todo-1) {
+                unsigned r = 64*k + __builtin_ctzll(todo);
+                unsigned size = 0;
+                for (unsigned j = 0; j < WORDS; ++j)
+                    size += __builtin_popcountll(st.available.w[j] & p->choices[r].w[j]);
+                if (!size) goto conflict;
+                if (size < best) { best = size; pivot = r; }
+            }
+        }
+        if (best == LIMIT+1 || depth >= DEPTH) return false;
+        /* A forced choice follows by propagation. Only branching choices
+           need to be included in the blocking clause for this prefix. */
+        for (unsigned j = 0; j < WORDS; j++) {
+            uint64_t todo = st.available.w[j] & p->choices[pivot].w[j];
+            for (; todo; todo &= todo-1) {
+                unsigned v = 64*j + __builtin_ctzll(todo);
+                st.available.w[j] &= ~(UINT64_C(1) << (v%64));
+                if (--best == 0) {
+                    select_option(p, &st, v);
+                    break;
+                }
+                State child = st;
+                select_option(p, &child, v);
+                p->path[depth] = mkLit(p->variable[v], true);
+                if (!search(p, child, depth+1)) return false;
+                if (s->proof_file) insert(&children, v);
+            }
+            if (!best) break; /* The last alternative is now forced. */
+        }
+    }
+conflict:
+    if (s->proof_file && depth) {
+        /* Prior siblings are excluded under this prefix. Once the parent
+           clause is available its child clauses can be dropped. */
+        proof_add_clause(s, p->path, depth);
+        for (unsigned j = 0; j < WORDS; j++)
+            for (uint64_t todo = children.w[j]; todo; todo &= todo-1) {
+                unsigned v = 64*j + __builtin_ctzll(todo);
+                p->path[depth] = mkLit(p->variable[v], true);
+                proof_delete_clause(s, p->path, depth+1);
+            }
+    }
+    return !s->error;
+}
+
+bool solver_support_conflict(Solver *s) {
+    if (s->num_vars > 2*LIMIT || s->num_clauses > 65536 ||
+        s->num_clauses < 64 || !s->trail_size || s->has_solved || s->num_learnts) return false;
+    Supports *p = calloc(1, sizeof *p);
+    if (!p) { s->error = true; return false; }
+    p->s = s;
+    State st = {0};
+    bool conflict = extract(p, &st) && search(p, st, 0);
+    free(p);
+    return conflict;
+}

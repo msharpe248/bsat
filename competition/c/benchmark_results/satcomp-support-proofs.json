@@ -1,0 +1,53 @@
+{
+  "binary_sha256": "99f9b3f3b093647d293dfd72bebdedc93850f4dae322c4d0e10bef30479f7731",
+  "checker_sha256": "6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1",
+  "manifest": "satcomp-a89ca16.json",
+  "options": "--time 120 --stats --binary-proof --proof FILE",
+  "runs": {
+    "953e9ff735bdf5ada27b0ab2b908b6af": {
+      "status": "UNSAT",
+      "nodes": 32469641,
+      "cpu_seconds": 12.156,
+      "proof_bytes": 202613111,
+      "proof_sha256": "f4f18a338e453a1f3ca22e3d8449b242e38e7383e657578baa8b8e22a956498b",
+      "proof_checked": true,
+      "checker_seconds": 62.589
+    },
+    "aa4a861240c0c39b5aa44602133ae5e1": {
+      "status": "UNSAT",
+      "nodes": 37062588,
+      "cpu_seconds": 12.695,
+      "proof_bytes": 242144899,
+      "proof_sha256": "feb7f1c55676debf9d1d33bfcb96d34f9ca10df8a8708956c1738aa828345c15",
+      "proof_checked": true,
+      "checker_seconds": 73.696
+    },
+    "d3daba681653ea969bedf0c4a2fdb947": {
+      "status": "UNSAT",
+      "nodes": 2998752,
+      "cpu_seconds": 0.968,
+      "proof_bytes": 25579228,
+      "proof_sha256": "395e5c5ebbd8988a591b1116a23522a7067ec2938eafdd74f8de7631b694e1bc",
+      "proof_checked": true,
+      "checker_seconds": 18.942
+    },
+    "d5f6b2092795aad67d1df1fd3a329552": {
+      "status": "UNSAT",
+      "nodes": 7793403,
+      "cpu_seconds": 2.423,
+      "proof_bytes": 68344071,
+      "proof_sha256": "c3c09c755e171ead30f1fc8b9290fa0f4a9afaee892e08e99d755edfcc9685cd",
+      "proof_checked": true,
+      "checker_seconds": 44.189
+    },
+    "f15ad4206d95a3f8f1358b33301539be": {
+      "status": "UNSAT",
+      "nodes": 3864470,
+      "cpu_seconds": 0.926,
+      "proof_bytes": 35071045,
+      "proof_sha256": "7b2f0c298b7fc9ee5097e85c84aca878eb1c4c0286dc4eee4242143dfec09b3c",
+      "proof_checked": true,
+      "checker_seconds": 23.901
+    }
+  }
+}

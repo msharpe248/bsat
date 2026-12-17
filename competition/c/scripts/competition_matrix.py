@@ -18,7 +18,8 @@ PICCOLO = ('7bdf3e54', '96dea345')
 SCPC = ('1a40d2d8', '9de6dddd', 'a18b6fbd', 'af3d5273', 'faeb1138')
 BINARY = ('1a40d2d8', '29bab0de', '44b249f5', '14e4cfcf',
           '578b5e6a', '7aaf3275', '953e9ff7', '96977e8e')
-PROFILES = {'default': [], 'no-weighted-walk': ['--weighted-walk', '0'], 'no-cover-walk': ['--cover-walk', '0'],
+PROFILES = {'default': [], 'no-support': ['--support-budget', '0'],
+            'no-matching': ['--no-matching'], 'no-weighted-walk': ['--weighted-walk', '0'], 'no-cover-walk': ['--cover-walk', '0'],
             'cover-walk': ['--cover-walk', '500000'],
             'no-sym': ['--no-sym'], 'no-sbva': ['--no-sbva'],
             'no-gauss': ['--no-gauss'], 'adaptive': ['--adaptive-gauss'],
@@ -95,7 +96,7 @@ def main():
                         args.checker and row['status'] == 'UNSAT' and not row.get('proof_checked')):
                     raise SystemExit(str(row))
                 fields = ('status', 'seconds', 'par2', 'conflicts', 'decisions', 'phases',
-                          'gauss_skips', 'proof_checked', 'cover_walk_flips', 'weighted_walk_flips', 'local_search_flips',
+                          'gauss_skips', 'support_nodes', 'proof_checked', 'cover_walk_flips', 'weighted_walk_flips', 'local_search_flips',
                           'restarts', 'symmetry_clauses', 'initial_n_ary_merges', 'congruence_clauses')
                 report['runs'].append(dict(id=key, seed=seed, profile=name,
                                            **{k: row[k] for k in fields if k in row}))

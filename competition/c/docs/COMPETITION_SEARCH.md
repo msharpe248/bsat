@@ -1,5 +1,37 @@
 # Competition search experiments
 
+## Conditional support search
+
+The [five proof runs](../benchmark_results/satcomp-support-proofs.json)
+cover argumentation inputs that the matching build missed. The solver
+used `--time 120 --stats --binary-proof --proof FILE`. The external checker
+verified all five proofs. Timings below come from concurrent development
+runs, separately from the timed competition comparison.
+
+| Input | Search nodes | Solver CPU | drat-trim time |
+|---|---:|---:|---:|
+| WS, DC-ST | 32,469,641 | 12.156 s | 62.589 s |
+| stb, DC-ST | 37,062,588 | 12.695 s | 73.696 s |
+| ER 1, DC-ST | 2,998,752 | 0.968 s | 18.942 s |
+| ER 2, DC-ST | 7,793,403 | 2.423 s | 44.189 s |
+| ER 1, DC-AD | 3,864,470 | 0.926 s | 23.901 s |
+
+A clause such as `¬g ∨ a ∨ b` requires at least one of `a` or `b` when
+`g` is true. With `g ∨ x` it implies the unconditional row `a ∨ b ∨ x`.
+With `¬x ∨ g`, selecting `x` activates the original requirement. The
+solver tracks available choices and unmet rows in bit sets. It branches
+on a row with the fewest available choices and removes options excluded
+by a selected variable. When a branch fails it can log a RUP clause
+blocking the decisions that led to it. Once the parent clause is available,
+the checker can discard those child clauses.
+
+The pass may ignore constraints, so it can only conclude UNSAT. If the
+relaxation has a candidate solution or a limit is reached, CDCL takes
+over. Bounds include 512 choices, 512 guards, 64 branching decisions
+and 60 million nodes by default. Use `--support-budget 0` for the
+earlier matching configuration. The small differential tests run with
+`python3 tests/validate_support.py --solver bin/bsat --checker /path/to/drat-trim`.
+
 ## Matching build against Kissat
 
 The [interleaved comparison](../benchmark_results/satcomp-matching-paired.json)
