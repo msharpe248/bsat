@@ -1039,7 +1039,7 @@ void solver_print_stats(const Solver* s) {
         printf("c Chronological repaired watches: %llu\n", (unsigned long long)s->stats.chrono_rewatched);
         printf("c Lower-level conflicts: %llu\n", (unsigned long long)s->stats.chrono_lower_conflicts);
     }
-    if (s->opts.congruence) {
+    if (s->opts.congruence || s->opts.accounting) {
         printf("c Congruence work: %llu\n", (unsigned long long)s->stats.congruence_work);
         printf("c Congruence gates: %llu\n", (unsigned long long)s->stats.congruence_gates);
         printf("c Congruence binary seeds: %llu\n", (unsigned long long)s->stats.congruence_seeds);
@@ -1060,6 +1060,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Conflicts         : %llu\n", (unsigned long long)s->stats.conflicts);
     printf("c Restarts          : %llu\n", (unsigned long long)s->stats.restarts);
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
+    if (s->opts.cover_walk)
+        printf("c Cover walk flips  : %llu\n", (unsigned long long)s->local_search.cover_flips);
     printf("c Local search calls: %u\n", s->local_search.calls);
     printf("c Local search wins : %u\n", s->local_search.successes);
     printf("c Local search flips: %llu\n",
@@ -2966,6 +2968,40 @@ static void solver_analyze_final(Solver *s, Lit failing, const Lit *assumps, uin
     free(core_mark);
 }
 
+/* In a positive cover with pairwise exclusions, selecting one variable can
+   force many others false. Try repairing a complete assignment before those
+   implications influence saved phases. Limit the temporary occurrence index. */
+static bool try_cover_walk(Solver *s) {
+    if (s->num_vars > 16384 || s->num_clauses > 100000 || s->input_size > 1000000)
+        return false;
+    uint32_t positive_occurrences = 0;
+    bool exclusion = false;
+    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+        if (!(i & 255) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
+        uint32_t size = CLAUSE_SIZE(s->arena, cr);
+        if (size < 2 || size > 128) return false;
+        const Lit *lits = CLAUSE_LITS(s->arena, cr);
+        for (uint32_t j = 0; j < size; ++j)
+            if (sign(lits[j]) != (size == 2)) return false;
+        if (size == 2) exclusion = true;
+        else positive_occurrences += size;
+    }
+    /* Require more than one positive occurrence per variable on average.
+       This skips disjoint option groups, including graph color encodings. */
+    if (!exclusion || positive_occurrences <= s->num_vars) return false;
+
+    LocalSearchState *walk = local_search_init(s);
+    if (!walk) { s->error = true; return false; }
+    bool found = local_search_run(s, walk, s->opts.cover_walk, 0.4);
+    s->local_search.cover_flips = walk->flips;
+    if (found) local_search_copy_solution(s, walk);
+    /* Preprocessing may rewrite the database. Never reuse this index. */
+    local_search_free(walk);
+    return found;
+}
+
 static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps);
 static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     if (s->lrat) lrat_sync_level0_units(s, 0);
@@ -2982,6 +3018,16 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
+    if (s->opts.cover_walk && !n_assumps && !s->opts.reuse_learnts &&
+        !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
+        !s->opts.max_decisions && s->opts.preprocess_budget) {
+        double started = solver_account_begin(s);
+        bool found = try_cover_walk(s);
+        solver_account_end(s, ACCOUNT_PRE_COVER_WALK, started);
+        solver_account_end(s, ACCOUNT_PREPROCESS, started);
+        if (s->error || s->interrupted) return UNDEF;
+        if (found) return TRUE;
+    }
     s->work_limit = s->work + MIN(s->opts.preprocess_budget, UINT64_MAX-s->work);
     if (s->opts.preprocess_budget && s->opts.probing &&
         (!s->opts.probe_on_change || !s->probed_input || s->probed_input_size!=s->input_size)) {
@@ -3055,6 +3101,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->opts.sym && !solver_budget_exhausted(s)) {
         double started = solver_account_begin(s);
         bool sym_ok = solver_break_symmetries(s, 15000000ULL);
+        solver_account_end(s, ACCOUNT_PRE_SYMMETRY, started);
         solver_account_end(s, ACCOUNT_PREPROCESS, started);
         if (!sym_ok) {
             if (s->error || s->interrupted) return UNDEF;

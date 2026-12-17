@@ -33,6 +33,7 @@ Authoritative reference of currently implemented solver features, defaults
 | Standalone blocked clause elimination (BCE) | OFF | `--bce` | `--no-bce` |
 | Standalone legacy BVE / SCC / Congruence / Factoring | OFF | `--elim` / `--equiv` / `--congruence` / `--factor` | `--no-elim` |
 | Standalone WalkSAT local search hybridization | OFF | `--local-search` | — |
+| Initial WalkSAT on positive covers with pairwise exclusions | OFF | `--cover-walk 500000` | `--cover-walk 0` |
 | Multi-core clause-sharing portfolio | 1 thread | `-j <n>` / `--threads <n>` | `-j 1` |
 | Focused-then-alternating sequential portfolio | OFF | `--portfolio <sec>` | — |
 | DRAT proof logging (text / binary) | OFF | `--proof <file>` / `--binary-proof` | — |
@@ -249,6 +250,7 @@ disabled in append-only `BSAT_CERTIFICATES` journals, assumption calls,
 --factor / --factor-budget <n>         Proof-producing binary/ternary BVA (default: OFF)
 --factor-max-variables <n>             Fresh-variable cap for --factor (default: 1024)
 --factor-min-gain <n>                  Min net clause saving for --factor (default: 1)
+--cover-walk <n>                       Initial cover walk flip cap (0 disables)
 --local-search                         Standalone WalkSAT hybridization (default: OFF)
 --ls-interval <n> / --ls-max-flips <n> WalkSAT interval / flip cap (5000 / 100000)
 --ls-noise <f> / --ls-save-phases      WalkSAT noise (0.5) & phase feedback

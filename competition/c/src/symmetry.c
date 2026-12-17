@@ -1399,6 +1399,7 @@ cleanup:
     if (st.oom || s->error) { s->error = true; return false; }
 
     if (clauses_added > 0) {
+        if (s->opts.accounting) s->accounting.symmetry_clauses += clauses_added;
         if (s->num_vars + 2u > s->levels_capacity) {
             uint8_t *seen = calloc((size_t)s->num_vars + 2u, 1);
             if (!seen) { s->error = true; return false; }

@@ -37,6 +37,16 @@ def main():
         formulas.append((n, clauses))
     count = 0
     with tempfile.TemporaryDirectory(prefix='bsat-transfer-validation-') as tmp:
+        pairs = [[-x, -y] for x in range(1, 4) for y in range(4, 7)]
+        for exclusions in [pairs, pairs[:-1]]:
+            cover = [[1, 2, 3], [4, 5, 6], [2, 3, 6]] + exclusions
+            for flips in [1, 500]:
+                for proof in [[], ['--binary-proof']]:
+                    options = ['--cover-walk', str(flips), *proof]
+                    error = run_case(solver, 6, cover, options, Path(tmp), checker, None)
+                    if error:
+                        raise RuntimeError((options, cover, error))
+                    count += 1
         for n, clauses in formulas:
             for options in configs:
                 error = run_case(solver, n, clauses, options, Path(tmp), checker, None)

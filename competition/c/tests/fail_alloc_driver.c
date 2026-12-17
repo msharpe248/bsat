@@ -26,10 +26,20 @@ static size_t attempt(unsigned profile, bool sat, size_t cutoff) {
     o.reuse_learnts=profile==6;
     o.lrb=profile==5;o.rephase=profile==5;
     o.factor=profile==7;
+    if (profile==8) o.cover_walk=64;
     Solver *s=solver_new_with_opts(&o);
     if (!s) { assert(failed); return calls; }
     for (unsigned v=0;v<8;++v) if (!solver_new_var(s)) goto done;
-    if(profile==7) {
+    if (profile==8) {
+        Lit a[]={mkLit(1,false),mkLit(2,false),mkLit(3,false)};
+        Lit b[]={mkLit(4,false),mkLit(5,false),mkLit(6,false)};
+        Lit c[]={mkLit(2,false),mkLit(3,false),mkLit(6,false)};
+        if (!solver_add_clause(s,a,3) || !solver_add_clause(s,b,3) || !solver_add_clause(s,c,3)) goto done;
+        for (unsigned i=0;i<9u-(unsigned)sat;++i) {
+            Lit pair[]={mkLit(1+i/3,true),mkLit(4+i%3,true)};
+            if (!solver_add_clause(s,pair,2)) goto done;
+        }
+    } else if(profile==7) {
         for(Var a=1;a<=3;++a)for(Var b=4;b<=6;++b) {
             Lit c[]={mkLit(a,false),mkLit(b,false)};solver_add_clause(s,c,2);
             if(s->error || s->watches->failed)goto done;
@@ -55,7 +65,7 @@ static size_t attempt(unsigned profile, bool sat, size_t cutoff) {
         assert(r==(sat?TRUE:FALSE));
         if(sat) {
             assert(solver_check_model(s));
-            if(profile!=7)for(unsigned v=1;v<=6;++v)assert(solver_model_value(s,v)==TRUE);
+            if(profile<7)for(unsigned v=1;v<=6;++v)assert(solver_model_value(s,v)==TRUE);
         }
         if(profile==6 && sat && repeat==0) {
             Lit assumption=mkLit(1,true);
@@ -158,7 +168,7 @@ int main(void) {
     for(size_t i=1;i<=ssr_count;++i){ssr_attempt(i);assert(failed);++injected;}
     printf("PASS: %zu SSR replacement allocation failures preserve UNKNOWN/error\n",ssr_count);
 #endif
-    for(unsigned p=0;p<8;++p)for(unsigned sat=0;sat<2;++sat) {
+    for(unsigned p=0;p<9;++p)for(unsigned sat=0;sat<2;++sat) {
         size_t count=attempt(p,sat,0);
         for(size_t i=1;i<=count;++i) {
             fprintf(stderr,"fault profile=%u sat=%u allocation=%zu/%zu\n",p,sat,i,count);
@@ -180,5 +190,5 @@ int main(void) {
         size_t count=certificate_attempt(reuse,probing,0);
         for(size_t i=1;i<=count;++i){certificate_attempt(reuse,probing,i);assert(failed);++injected;}
     }
-    printf("PASS: %zu single-allocation failures across 23 profiles/formulas and repeated solves\n",injected);
+    printf("PASS: %zu single-allocation failures across 25 profiles/formulas and repeated solves\n",injected);
 }

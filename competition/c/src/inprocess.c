@@ -4473,6 +4473,7 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
         !solver_budget_exhausted_now(s)) {
         uint32_t ncong_merges = 0;
         RUN_PASS(ACCOUNT_PRE_NARY, inproc_nary_congruence(s, base_budget / 4, &ncong_merges));
+        if (preprocessing && s->opts.accounting) s->accounting.initial_nary_merges += ncong_merges;
         /* If multi-gate closure found new equivalences, feed them back into 2-input
          * AND/XOR/ITE congruence once so mixed circuits close to a joint fixpoint! */
         if (ncong_merges > 0 && s->num_vars >= 64 && s->num_clauses <= 600000 &&

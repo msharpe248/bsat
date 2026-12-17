@@ -62,6 +62,8 @@ static void initial_pass_counters(void) {
         assert(s->accounting.calls[ACCOUNT_PRE_ROOT] == enabled);
         assert(s->accounting.calls[ACCOUNT_PRE_GAUSS] == enabled);
         assert(s->accounting.calls[ACCOUNT_PRE_VIVIFY] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PRE_SYMMETRY] == enabled);
+        assert(!s->accounting.calls[ACCOUNT_PRE_COVER_WALK]);
         for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PHASES; ++i)
             assert(s->accounting.seconds[i] <= s->accounting.seconds[ACCOUNT_PREPROCESS]);
         solver_free(s);

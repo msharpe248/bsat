@@ -67,11 +67,14 @@ void solver_print_accounting(const Solver *s) {
     static const char *names[]={"parse","propagate","analyze","reduce","gc","preprocess",
         "simplify","reconstruct","model","proof","search",
         "pre_congruence","pre_probing","pre_root","pre_gauss","pre_hbr","pre_nary",
-        "pre_scc","pre_sweep","pre_subsume","pre_bve","pre_transitive","pre_vivify"};
+        "pre_scc","pre_sweep","pre_subsume","pre_bve","pre_transitive","pre_vivify",
+        "pre_symmetry","pre_cover_walk"};
     _Static_assert(sizeof names / sizeof *names == ACCOUNT_PHASES, "missing phase name");
     for(unsigned i=0;i<ACCOUNT_PHASES;++i)
         printf("c Inclusive phase %s: %.9f seconds, %llu calls\n",names[i],
             s->accounting.seconds[i],(unsigned long long)s->accounting.calls[i]);
+    printf("c Symmetry clauses: %llu\n", (unsigned long long)s->accounting.symmetry_clauses);
+    printf("c Initial n-ary merges: %llu\n", (unsigned long long)s->accounting.initial_nary_merges);
     printf("c Temporary congruence capacity peak: %llu\n",(unsigned long long)s->accounting.congruence_temporary_peak);
     printf("c Rebuild owned capacity overlap peak: %llu\n",(unsigned long long)s->accounting.rebuild_overlap_peak);
 #ifdef BSAT_SEARCH_DIAGNOSTICS
