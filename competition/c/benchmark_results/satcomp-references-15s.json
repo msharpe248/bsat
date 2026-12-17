@@ -1,0 +1,252 @@
+{
+  "machine": "arm64",
+  "system": "Darwin",
+  "corpus": "satcomp-a89ca16",
+  "manifest_sha256": "5d60f01c7f17116d2e198beab99d9806e3e3aa9b8eb3426f8c9d45b57631c5a8",
+  "workers": 6,
+  "timeout": 15.0,
+  "instances": 150,
+  "baseline": "bsat",
+  "revision": {
+    "bsat": "0253928a2b31d3ee93eac928e1c7d30eabf677be",
+    "kissat": "8af8e56f174b778aef3aa45af9f739b2a5f492c2",
+    "cadical": "c60730422e758ef1cebe7aeddf2dda31c996bf04"
+  },
+  "sha256": {
+    "bsat": "eff6c69d99d0bc30c8593e3d4e4fb92691d204621951937d08b36e1af0ce3583",
+    "kissat": "12eedffe5f846a3771a03bf4d6ce069a47c9d9adb7bdb377370d71340d6f9cc6",
+    "cadical": "ff6d28c80e1cb213fa9854859021147759d7e4ed0272cee91d9aeb99d37640b2"
+  },
+  "summary": {
+    "bsat": {
+      "UNKNOWN": 103,
+      "SAT": 27,
+      "UNSAT": 20,
+      "mean_par2": 21.227
+    },
+    "kissat": {
+      "UNKNOWN": 108,
+      "SAT": 24,
+      "UNSAT": 18,
+      "mean_par2": 22.334
+    },
+    "cadical": {
+      "UNKNOWN": 113,
+      "SAT": 28,
+      "UNSAT": 9,
+      "mean_par2": 23.345
+    }
+  },
+  "paired_by_family": {
+    "kissat": {
+      "satcomp-2023-sat": {
+        "both": 12,
+        "gained": 2,
+        "lost": 2,
+        "neither": 14
+      },
+      "satcomp-2023-unsat": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 0,
+        "lost": 1,
+        "neither": 8
+      },
+      "satcomp-2024-unsat": {
+        "both": 1,
+        "gained": 1,
+        "lost": 3,
+        "neither": 10
+      },
+      "satcomp-2025-sat": {
+        "both": 3,
+        "gained": 1,
+        "lost": 3,
+        "neither": 23
+      },
+      "satcomp-2025-unsat": {
+        "both": 8,
+        "gained": 1,
+        "lost": 1,
+        "neither": 20
+      }
+    },
+    "cadical": {
+      "satcomp-2023-sat": {
+        "both": 10,
+        "gained": 5,
+        "lost": 4,
+        "neither": 11
+      },
+      "satcomp-2023-unsat": {
+        "both": 2,
+        "gained": 0,
+        "lost": 5,
+        "neither": 23
+      },
+      "satcomp-2024-sat": {
+        "both": 6,
+        "gained": 1,
+        "lost": 1,
+        "neither": 7
+      },
+      "satcomp-2024-unsat": {
+        "both": 0,
+        "gained": 0,
+        "lost": 4,
+        "neither": 11
+      },
+      "satcomp-2025-sat": {
+        "both": 5,
+        "gained": 1,
+        "lost": 1,
+        "neither": 23
+      },
+      "satcomp-2025-unsat": {
+        "both": 6,
+        "gained": 1,
+        "lost": 3,
+        "neither": 20
+      }
+    }
+  },
+  "solved_seconds": {
+    "bsat": {
+      "0191a0bf3412ed407ba669f8d69081ee": 3.7098,
+      "028d0cc7af63e9bba5795f20e24db4f6": 2.3246,
+      "037c423f56548082b1935e88c48ffdda": 0.186,
+      "037d21e060a2e3eab8b080aa84ceee75": 1.4512,
+      "1b86f59ce4c43f19f0ad1238f8c362b4": 11.9751,
+      "1d1af993697599892804df5878d58979": 2.704,
+      "1eea3d913d346b900252d77fc0cb25c8": 0.0778,
+      "29bab0de14e56e526be9683131005cb2": 5.0138,
+      "44b249f51321a2bf38f730534b781bec": 0.1326,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1329,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0207,
+      "c9f7ca549a6773bea4628e2c66f597c6": 4.9623,
+      "f959755d7c68ea8b64d900e589fbe21f": 11.2552,
+      "fab0db1ab0dd5baa3215aab51ab69355": 5.398,
+      "00f2eb377986e7decbc863931680a3b2": 0.0407,
+      "37d40a1092b58ad28285b9453872d211": 0.0109,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.3449,
+      "758f9ed67b4d2068c209157335e07266": 0.823,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.0117,
+      "b09585f2346c207e9e14a3daf0de46cf": 0.0203,
+      "dd169198070f9aa35015de65e8209a05": 0.0405,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0058,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0111,
+      "3988a60c6e93167763c6fd2a347d5859": 0.1298,
+      "8ffd718f763ed7a3f691cf46e57f8d98": 0.9321,
+      "af750c18578d52e60472315692ad83c0": 1.4682,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.3405,
+      "f50eaf02a8041510b64104998cc81d2f": 4.3683,
+      "1548977b4e27032fe07cda357782cd6a": 0.2868,
+      "36dbc206c7d9773bebb03f752070cee9": 0.0194,
+      "c69c5163c9087ffe770743bd4cdafcc9": 0.0107,
+      "cb2e8b7fada420c5046f587ea754d052": 0.1879,
+      "0c9bcbc815cf0f109b7aeef3fbffc42d": 0.5052,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 11.7542,
+      "8af30680e9329ae30c2cdbece636c470": 0.0098,
+      "931621d9964e9d0cd1c4001822015c92": 1.2617,
+      "ac51df6b340190cd1182c06ff2955afa": 1.6883,
+      "f33a6163305d6559043b7438a692dea9": 0.0055,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.5615,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0054,
+      "7bdf3e5401cc263951003b569bcd689c": 1.2252,
+      "8f391f2bf8167f1b96467f3479b33dc5": 9.5533,
+      "96dea3458b5470bd6db5704a0d1e9742": 2.4215,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0105,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0106,
+      "f1cd694d42891a20c96a65ee1c321edc": 6.5714,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0206
+    },
+    "kissat": {
+      "0191a0bf3412ed407ba669f8d69081ee": 7.2667,
+      "028d0cc7af63e9bba5795f20e24db4f6": 3.135,
+      "037c423f56548082b1935e88c48ffdda": 0.1871,
+      "037d21e060a2e3eab8b080aa84ceee75": 2.0483,
+      "1a40d2d8c589799a0d267cae03fcd4c5": 14.5419,
+      "1b86f59ce4c43f19f0ad1238f8c362b4": 5.5811,
+      "1d1af993697599892804df5878d58979": 0.5041,
+      "29bab0de14e56e526be9683131005cb2": 1.1626,
+      "44b249f51321a2bf38f730534b781bec": 0.0779,
+      "8403d03df1ce64af3bf7581449d320fb": 2.7388,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1288,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0127,
+      "c9f7ca549a6773bea4628e2c66f597c6": 2.5257,
+      "fab0db1ab0dd5baa3215aab51ab69355": 0.6104,
+      "00f2eb377986e7decbc863931680a3b2": 0.0125,
+      "37d40a1092b58ad28285b9453872d211": 4.7629,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.2647,
+      "758f9ed67b4d2068c209157335e07266": 0.9563,
+      "7aaf3275cbe217044ef305f0a1ca8eb5": 0.8507,
+      "b09585f2346c207e9e14a3daf0de46cf": 2.1181,
+      "dd169198070f9aa35015de65e8209a05": 1.6926,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0066,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0064,
+      "3988a60c6e93167763c6fd2a347d5859": 0.0855,
+      "af750c18578d52e60472315692ad83c0": 1.5208,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.1506,
+      "f50eaf02a8041510b64104998cc81d2f": 6.0376,
+      "bd8bc25be2b36c64b38459c17e815814": 14.7942,
+      "cb2e8b7fada420c5046f587ea754d052": 4.1461,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 1.2817,
+      "22df1827e3253fc824cc7ce806d75e0a": 14.6776,
+      "8af30680e9329ae30c2cdbece636c470": 0.0064,
+      "f33a6163305d6559043b7438a692dea9": 0.0065,
+      "5831f35622f3e6c666f0cee6cac60e4c": 1.221,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0064,
+      "7bdf3e5401cc263951003b569bcd689c": 0.8108,
+      "8f391f2bf8167f1b96467f3479b33dc5": 1.3816,
+      "96dea3458b5470bd6db5704a0d1e9742": 1.0451,
+      "9b5f767eb5c14eb888d51acf70e045c8": 11.6114,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0064,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0061,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0905
+    },
+    "cadical": {
+      "028d0cc7af63e9bba5795f20e24db4f6": 6.5628,
+      "037c423f56548082b1935e88c48ffdda": 0.2097,
+      "037d21e060a2e3eab8b080aa84ceee75": 0.4506,
+      "1a40d2d8c589799a0d267cae03fcd4c5": 3.8626,
+      "1d1af993697599892804df5878d58979": 0.3909,
+      "29bab0de14e56e526be9683131005cb2": 3.428,
+      "44b249f51321a2bf38f730534b781bec": 0.0248,
+      "8403d03df1ce64af3bf7581449d320fb": 4.3905,
+      "911cbc796d15eb316d36c82c90fd7d11": 0.1509,
+      "9de6ddddf7fde06bf2efd955e2bd1a83": 3.6889,
+      "ae9522ea003ea9f75891b2d37a5e264b": 0.0246,
+      "af3d5273605b21b9d4c56dd46cbf366a": 0.6389,
+      "c9f7ca549a6773bea4628e2c66f597c6": 11.4613,
+      "f959755d7c68ea8b64d900e589fbe21f": 11.7052,
+      "faeb113864d97ea4cb3f01f95d2fe92f": 0.6309,
+      "00f2eb377986e7decbc863931680a3b2": 0.1396,
+      "431bfb466be51ecd86b321b5cbce6d3c": 0.391,
+      "08ccc34df5d8eb9e9d45278af3dc093d": 0.0065,
+      "3129198788f182ce6955b18aa3c7e61e": 0.0126,
+      "3988a60c6e93167763c6fd2a347d5859": 0.2709,
+      "9276ce38c625b2d00de247f8588f1542": 10.0593,
+      "af750c18578d52e60472315692ad83c0": 1.144,
+      "ca14adcb9296a7b31d7815c2ed16d0f1": 0.0907,
+      "f50eaf02a8041510b64104998cc81d2f": 13.461,
+      "0e1d562093d5f4fc9013cf4a14a03f70": 8.649,
+      "474e9594ec7885cb1bebf66073eb2de2": 2.7306,
+      "8af30680e9329ae30c2cdbece636c470": 0.0129,
+      "931621d9964e9d0cd1c4001822015c92": 4.9171,
+      "ac51df6b340190cd1182c06ff2955afa": 13.1787,
+      "f33a6163305d6559043b7438a692dea9": 0.0064,
+      "5831f35622f3e6c666f0cee6cac60e4c": 0.7288,
+      "68e33d998466bbdd4bfb7249a5790e4f": 0.0125,
+      "8f391f2bf8167f1b96467f3479b33dc5": 1.33,
+      "9b5f767eb5c14eb888d51acf70e045c8": 6.838,
+      "abadaf0ee0e21ff1a4b0e294f13ab5ab": 0.0123,
+      "d1c28f29dc80ff82a3e32aa47fac8b41": 0.0121,
+      "fbdca334e6985cd2de8718b60695b5f6": 0.0901
+    }
+  }
+}

@@ -334,7 +334,41 @@ python3 scripts/competition_matrix.py --pinned --piccolo --seeds 1 2 3 4 5 --tim
   --output /tmp/piccolo.json
 ```
 
-## Performance & Benchmarks
+### Fresh reference comparison at 15 seconds
+
+[Results by instance and corpus group](benchmark_results/satcomp-references-15s.json)
+cover the same 150 pinned inputs. BSAT at `0253928` and fresh builds of the
+[CI-pinned reference solvers](../../.github/workflows/c-fresh-competitiveness.yml)
+ran on macOS arm64 with six concurrent single-threaded processes. Each
+reference used its default `./configure` and `make` build.
+
+| Solver | SAT | UNSAT | Total | Mean PAR-2 | Gained vs BSAT | Lost vs BSAT |
+|---|---:|---:|---:|---:|---:|---:|
+| BSAT | 27 | 20 | 47 | 21.227 s | — | — |
+| Kissat 4.0.4 | 24 | 18 | 42 | 22.334 s | 5 | 10 |
+| CaDiCaL 3.0.1 | 28 | 9 | 37 | 23.345 s | 8 | 18 |
+
+All three solved 26 of the same instances. BSAT alone solved seven, and
+the references solved ten that BSAT missed. Four of those ten were SCPC
+instances solved by CaDiCaL. BSAT's largest advantage here was on UNSAT.
+The sample favors small compressed inputs, and development work overlapped
+the runs. These single runs give limited evidence about longer cutoffs or
+other machines.
+
+The runner checked SAT models against every input clause and UNSAT answers
+against the manifest labels. No proof checker ran in this comparison. The
+compact report uses the GBD identifier at the beginning of each filename
+as the key in `solved_seconds`. Look up the verdict in the pinned manifest.
+Missing IDs were UNKNOWN and incurred twice the timeout. Each group in
+`paired_by_family` is a competition year and expected verdict.
+
+```sh
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 6 --timeout 15 \
+  --solver bsat=bin/bsat --solver kissat=/path/to/kissat --solver cadical=/path/to/cadical \
+  --output /tmp/references.json
+```
+
+## Earlier performance benchmarks
 
 All measurements below were collected on an **Apple M4 Pro (12-core, macOS)** using the checked-in [`suite_runner.py`](scripts/suite_runner.py) harness with full independent SAT model verification, ground-truth label checking, and 0 SAT/UNSAT disagreements against **Kissat 4.0.4** (built from source on the same machine).
 
