@@ -27,6 +27,7 @@ import csv
 import fnmatch
 import gzip
 import json
+import math
 import lzma
 import os
 import random
@@ -436,7 +437,41 @@ def load_instances(corpora: list, dirs: list, manifests: list) -> list:
                     rel = str(p.relative_to(dp))
                     add_item(p, rel, p.parent.name, "UNKNOWN")
 
+    # Two --dir roots or manifests can both contain e.g. "test.cnf".
+    # Use unique resolved paths in that case so comparisons stay one-to-one.
+    if len({item["rel_path"] for item in items}) != len(items):
+        for item in items:
+            item["rel_path"] = item["abs_path"]
     return items
+
+
+def paired_counts(baseline, candidate):
+    """Compare verified solves on identical inputs, independent of completion order."""
+    def index(rows):
+        by_path = {row["path"]: row for row in rows}
+        if len(by_path) != len(rows):
+            raise ValueError("duplicate instance path in comparison")
+        return by_path
+
+    left, right = index(baseline), index(candidate)
+    if left.keys() != right.keys():
+        raise ValueError("different inputs in comparison")
+    counts = {}
+    for path, a in left.items():
+        b = right[path]
+        if (a["family"], a["expected"]) != (b["family"], b["expected"]):
+            raise ValueError(f"mismatched instance metadata for {path}")
+        group = counts.setdefault(a["family"], dict(both=0, gained=0, lost=0, neither=0))
+        first, second = (r["verified"] and r["status"] in ("SAT", "UNSAT") for r in (a, b))
+        if first and second:
+            group["both"] += 1
+        elif second:
+            group["gained"] += 1
+        elif first:
+            group["lost"] += 1
+        else:
+            group["neither"] += 1
+    return counts
 
 
 def print_summary(solver_names: list, all_results: dict, timeout: float):
@@ -501,6 +536,7 @@ def print_summary(solver_names: list, all_results: dict, timeout: float):
                 print(f"    >{timeout:5.1f}s   UNK    {r['path']}  (expected={r['expected']}) {c_str}")
 
     # Cross-solver comparison & agreement check
+    disagreements = []
     if len(solver_names) >= 2:
         print("\n" + "=" * 102)
         print("HEAD-TO-HEAD COMPARISON & CROSS-SOLVER AGREEMENT")
@@ -509,7 +545,6 @@ def print_summary(solver_names: list, all_results: dict, timeout: float):
         for sname in solver_names:
             for r in all_results[sname]:
                 by_inst.setdefault(r["path"], {})[sname] = r
-        disagreements = []
         for path, smap in by_inst.items():
             verdicts = {r["status"] for r in smap.values() if r["status"] in ("SAT", "UNSAT")}
             if len(verdicts) > 1:
@@ -530,6 +565,14 @@ def print_summary(solver_names: list, all_results: dict, timeout: float):
             par2 = sum(r["par2"] for r in rows) / len(rows) if rows else 0.0
             tt = sum(r["seconds"] for r in rows)
             print(f"{sname[:24]:24s} {sat+unsat:8d} {sat:6d} {unsat:6d} {par2:11.3f} {tt:14.2f}")
+        base = solver_names[0]
+        print(f"\nPaired solves relative to {base}")
+        for name in solver_names[1:]:
+            groups = paired_counts(all_results[base], all_results[name])
+            gains = sum(g["gained"] for g in groups.values())
+            losses = sum(g["lost"] for g in groups.values())
+            print(f"{name:24s} gained {gains:4d}  lost {losses:4d}")
+    return disagreements
 
 
 def main():
@@ -561,6 +604,9 @@ def main():
     if not args.corpus and not args.dir and not args.manifest:
         p.error("Specify at least one of --corpus, --dir, or --manifest (e.g. --corpus synthetic-hard)")
 
+    if not math.isfinite(args.timeout) or args.timeout <= 0 or args.workers < 1:
+        p.error("Expected a positive finite timeout and at least one worker")
+
     solvers = []
     if not args.solver:
         if not DEFAULT_BSAT.exists():
@@ -571,6 +617,8 @@ def main():
             if "=" not in spec:
                 p.error(f"Solver spec must be NAME=COMMAND, got: {spec}")
             name, cmd = spec.split("=", 1)
+            if not name.strip() or any(name == previous for previous, _ in solvers):
+                p.error("Solver names must be nonempty and unique")
             toks = shlex.split(cmd)
             if not toks:
                 p.error(f"Empty command for solver {name}")
@@ -651,7 +699,7 @@ def main():
         all_results[sname] = results
 
     solver_names = [s[0] for s in solvers]
-    print_summary(solver_names, all_results, args.timeout)
+    disagreements = print_summary(solver_names, all_results, args.timeout)
 
     if args.output:
         try:
@@ -665,6 +713,11 @@ def main():
             "workers": args.workers,
             "instances": len(instances),
             "results": all_results,
+            "baseline": solver_names[0],
+            "paired_by_family": {
+                name: paired_counts(all_results[solver_names[0]], all_results[name])
+                for name in solver_names[1:]
+            },
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, indent=2) + "\n")
@@ -682,7 +735,7 @@ def main():
                     w.writerow({k: r.get(k) for k in fields})
         print(f"Saved CSV report  -> {args.csv}")
 
-    sys.exit(2 if any_bad else 0)
+    sys.exit(2 if any_bad or disagreements else 0)
 
 
 if __name__ == "__main__":

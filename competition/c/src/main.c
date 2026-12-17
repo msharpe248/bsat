@@ -183,7 +183,8 @@ static void print_usage(const char* program) {
     printf("  --elim-grow <n>           Max clause growth for BVE (default: 0)\n");
     printf("  --equiv                  Enable binary SCC substitution\n");
     printf("  --equiv-budget <n>       SCC preprocessing work budget (1000000)\n");
-    printf("  --congruence             Experimental AND/XOR/ITE gate congruence\n");
+    printf("  --no-congruence           Skip initial and periodic gate closure\n");
+    printf("  --congruence              Run explicit AND/XOR/ITE closure after probing\n");
     printf("  --congruence-budget <n>   Gate work budget (100000000)\n");
     printf("  --factor                 Experimental binary/ternary clause factoring\n");
     printf("  --factor-budget <n>       Factoring work budget (100000000)\n");
@@ -305,6 +306,7 @@ static struct option long_options[] = {
     {"elim-grow",       required_argument, 0, 0},
     {"equiv",           no_argument,       0, 0},
     {"equiv-budget",    required_argument, 0, 0},
+    {"no-congruence", no_argument, 0, 0},
     {"congruence", no_argument, 0, 0},
     {"congruence-budget", required_argument, 0, 0},
     {"factor", no_argument, 0, 0},
@@ -443,6 +445,8 @@ int main(int argc, char** argv) {
                     opts.alternating = false;
                 } else if (strcmp(long_options[option_index].name, "congruence") == 0) {
                     opts.congruence = true;
+                } else if (strcmp(long_options[option_index].name, "no-congruence") == 0) {
+                    opts.no_congruence = true;
                 } else if (strcmp(long_options[option_index].name, "factor") == 0) {
                     opts.factor = true;
                 } else if (strcmp(long_options[option_index].name, "factor-budget") == 0) {
@@ -688,7 +692,8 @@ int main(int argc, char** argv) {
     /* Validate modes before any constructor can truncate a proof file. */
     int queries = models_mode + backbone_mode + mus_mode;
     bool proof = opts.proof_path || opts.lrat_path;
-    if ((opts.no_gauss && opts.adaptive_gauss) || queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
+    if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
+        queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
         ((proof || num_threads > 1 || portfolio_seconds) && (queries || opb_mode || maxsat_mode)) ||
         (opts.lrat_path && portfolio_seconds) ||

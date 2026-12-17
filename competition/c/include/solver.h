@@ -31,6 +31,7 @@ typedef struct SolverOpts {
     double   max_time;           // Time limit in seconds (0 = unlimited)
     bool     equiv;              // Opt-in binary SCC substitution
     uint64_t equiv_budget;       // Independent preprocessing work budget
+    bool     no_congruence;      // Skip initial and periodic gate closure
     bool     congruence;         // Experimental AND/XOR/ITE gate congruence
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
     bool factor;                // Opt-in proof-producing binary/ternary BVA

@@ -4453,7 +4453,7 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     }
 
     /* 2b. Periodic inprocessing congruence closure (100% RUP-verified). */
-    if (!preprocessing && (s->inprocess_rounds & 3) == 2 &&
+    if (!s->opts.no_congruence && !preprocessing && (s->inprocess_rounds & 3) == 2 &&
         s->num_vars >= 300 && s->num_clauses <= 600000 && !solver_budget_exhausted_now(s)) {
         uint64_t cbud = MAX(base_budget / 4, (uint64_t)s->num_clauses * 40ULL);
         s->work_limit = s->work + MIN(cbud, 25000000ULL);
@@ -4464,7 +4464,8 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     }
 
     /* 2c. Iterative fixpoint N-ary AND + MAJ3 + XOR3 congruence closure (100% RUP-verified) */
-    if ((preprocessing || (s->inprocess_rounds & 3) == 1) && !solver_budget_exhausted_now(s)) {
+    if (!s->opts.no_congruence && (preprocessing || (s->inprocess_rounds & 3) == 1) &&
+        !solver_budget_exhausted_now(s)) {
         uint32_t ncong_merges = 0;
         RUN_PASS(ACCOUNT_PRE_NARY, inproc_nary_congruence(s, base_budget / 4, &ncong_merges));
         /* If multi-gate closure found new equivalences, feed them back into 2-input

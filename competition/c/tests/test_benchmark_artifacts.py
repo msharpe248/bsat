@@ -41,6 +41,40 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual((saved/'input.cnf').read_bytes(),self.input.read_bytes())
         return saved, metadata
 
+    def test_paired_counts(self):
+        def row(path, solved):
+            return dict(path=path, family="f", expected="SAT", verified=solved,
+                        status="SAT" if solved else "UNKNOWN")
+
+        left = [row("a", True), row("b", False), row("c", True), row("d", False)]
+        right = [row("d", False), row("c", True), row("b", True), row("a", False)]
+        self.assertEqual(suite_runner.paired_counts(left, right),
+                         {"f": dict(both=1, gained=1, lost=1, neither=1)})
+        for bad in (right[:-1], right + right[:1], [dict(r, family="g") for r in right]):
+            with self.assertRaises(ValueError):
+                suite_runner.paired_counts(left, bad)
+
+    def test_disagreement_fails_run_and_preserves_report(self):
+        self.input.write_text("p cnf 1 1\n1 0\n")
+        second = self.root / "other"
+        second.mkdir()
+        duplicate = second / self.input.name
+        duplicate.write_text(self.input.read_text())
+        items = suite_runner.load_instances([], [self.input, duplicate], [])
+        self.assertEqual(len({item["rel_path"] for item in items}), 2)
+
+        report = self.root / "report.json"
+        sat = "print('s SATISFIABLE');print('v 1 0');exit(10)"
+        unsat = "print('s UNSATISFIABLE');exit(20)"
+        cmd = [sys.executable, suite_runner.__file__, "--dir", str(self.input),
+               "--solver", "sat=" + shlex.join([sys.executable, "-c", sat]),
+               "--solver", "unsat=" + shlex.join([sys.executable, "-c", unsat]),
+               "--output", str(report)]
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("CROSS-SOLVER DISAGREEMENT", run.stdout)
+        self.assertEqual(json.loads(report.read_text())["baseline"], "sat")
+
     def test_frozen_competition_pack(self):
         sample = self.root / 'satcomp-2025'
         report_dir = self.root / 'benchmark_results'

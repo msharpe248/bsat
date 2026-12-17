@@ -20,7 +20,7 @@ BINARY = ('1a40d2d8', '29bab0de', '44b249f5', '14e4cfcf',
 PROFILES = {'default': [], 'no-sym': ['--no-sym'], 'no-sbva': ['--no-sbva'],
             'no-gauss': ['--no-gauss'], 'adaptive': ['--adaptive-gauss'],
             'no-inprocess': ['--no-inprocess'], 'accounting': ['--accounting'],
-            'congruence': ['--congruence'],
+            'congruence': ['--congruence'], 'no-congruence': ['--no-congruence'],
             'congruence-accounting': ['--congruence', '--accounting']}
 
 

@@ -473,7 +473,9 @@ void solver_configure_lrat(SolverOpts *opts) {
 }
 
 Solver* solver_new_with_opts(const SolverOpts* opts) {
-    if (!opts || (opts->proof_path && opts->lrat_path) || !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
+    if (!opts || (opts->proof_path && opts->lrat_path) ||
+        (opts->congruence && opts->no_congruence) || (opts->no_gauss && opts->adaptive_gauss) ||
+        !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
         !isfinite(opts->var_inc) || opts->var_inc <= 0 ||
         !isfinite(opts->clause_decay) || opts->clause_decay <= 0 || opts->clause_decay > 1 ||
         !isfinite(opts->restart_inc) || opts->restart_inc < 1 ||
@@ -3030,7 +3032,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
      * Scale work budget with formula size so large hardware miters (up to 800k clauses)
      * have enough ticks to index gates and close equivalences before BVE. */
     if (!n_assumps && !s->proof_journal && !s->lrat && !s->opts.reuse_learnts && s->opts.inprocess &&
-        s->opts.preprocess_budget && !s->opts.congruence && !s->opts.factor && !s->opts.local_search &&
+        s->opts.preprocess_budget && !s->opts.congruence && !s->opts.no_congruence &&
+        !s->opts.factor && !s->opts.local_search &&
         s->num_vars >= 300 && s->num_clauses >= 64 && s->num_clauses <= 800000 && !solver_budget_exhausted(s)) {
         uint64_t cong_budget = (uint64_t)s->num_clauses * 160ULL;
         if (cong_budget < 5000000ULL) cong_budget = 5000000ULL;

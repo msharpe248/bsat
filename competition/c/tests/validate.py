@@ -167,7 +167,7 @@ def check_cli(solver, directory):
                     ['--seed', '-1'], ['--time', 'nan'], ['--time', 'junk'],
                     ['--minimize-budget', '-1'], ['--minimize-budget', '4294967296'],
                     ['--equiv-budget', '-1'], ['--equiv-budget', '18446744073709551616'],
-                    ['--no-gauss', '--adaptive-gauss'], ['--models', 'all', '--mus'],
+                    ['--no-congruence', '--congruence'], ['--no-gauss', '--adaptive-gauss'], ['--models', 'all', '--mus'],
                     ['--threads', '2', '--models', 'all'], ['--portfolio', '1', '--backbone'],
                     ['--lrat', str(directory/'out'), '--proof', str(directory/'drat')],
                     ['--glucose-k', '2'], ['--proof', str(inp)],
@@ -272,7 +272,7 @@ def main():
                 ['--portfolio', '0.000000000001', '--binary-proof'],
                 ['--portfolio', '0.000000000001', '--elim', '--bce', '--equiv'],
                 ['--portfolio', '2']]
-    configs += [['--congruence', '--no-probing'],
+    configs += [['--no-congruence'], ['--congruence', '--no-probing'],
                 ['--congruence', '--binary-proof'],
                 ['--congruence', '--equiv', '--no-probing'],
                 ['--congruence', '--portfolio', '0.000000000001', '--bce', '--elim']]
