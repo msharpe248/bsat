@@ -61,6 +61,31 @@ The rerun took 2.72 seconds disabled and 2.74 enabled. The five SCPC
 instances retained identical flip counts across all 23 seeds. The walk
 remains opt-in because evidence of a gain is concentrated in one family.
 
+### Additional SCPC cases
+
+After fixing the noise, flip limit and overlap condition, the
+[additional sample](../benchmark_results/satcomp-scpc.json) used 15 other
+labelled SAT formulas from the 2023 main track. The selection searched
+the 2023–2025 SAT lists for SCPC files up to 2 MiB compressed and excluded
+the two existing packs. All matches returned by this search came from 2023.
+The [comparison](../benchmark_results/satcomp-scpc-15s.json) randomized
+case and solver order with seed 20261219. It ran one solver at a time
+alongside other benchmarks on macOS arm64. The references used the same
+builds as the original comparison. Each model passed an independent clause
+check. Each timeout cost 30 seconds in the mean PAR-2 score.
+
+| Solver | Solved in 15 s | Mean PAR-2 |
+|---|---:|---:|
+| BSAT with `--cover-walk 500000` | 15/15 | 0.137 s |
+| BSAT default | 1/15 | 28.670 s |
+| Kissat 4.0.4 | 1/15 | 28.849 s |
+| CaDiCaL 3.0.1 | 4/15 | 23.168 s |
+
+The slowest successful walk took 0.4232 wall seconds. A separate check
+at seeds 2–10 used a three-second CPU budget and solved 130/135 trials
+without conflicts. Five exhausted the walk budget and timed out in CDCL.
+All inputs in this additional set have the same structure and SAT label.
+
 ## Preprocessing and the first mode switch
 
 The [five-seed follow-up](../benchmark_results/satcomp-search-profiles.json)
@@ -89,6 +114,16 @@ The median preprocessing saving was about 0.42 seconds, and the faster
 seed-1 solve did not persist across seeds. These measurements support
 retaining the current preprocessing passes.
 
+In a [paired trial on all 150 inputs](../benchmark_results/satcomp-first-mode-5s.json),
+starting the first million-tick interval just before CDCL solved 37 cases
+at five seconds, matching the default's 19 SAT and 18 UNSAT. It gained
+both `brent_63` cases and `case9`, and lost one each from the Pyhäla,
+DLTM and WS inputs. Mean PAR-2 changed from 7.73 to 7.68 seconds with
+other jobs running. The solve tradeoff and small timing difference give
+little support for changing the schedule. To repeat the trial, apply the
+[experimental patch](../benchmark_results/satcomp-first-mode.patch) to a
+separate checkout and compare both binaries with the initial walk off.
+
 ## Reproduction
 
 Run from `competition/c`. The matrix command uses an external wall
@@ -97,9 +132,13 @@ the solver directly as described above.
 
 ```sh
 make all
-python3 scripts/fetch_corpora.py fetch satcomp-a89ca16 satcomp-large
+python3 scripts/fetch_corpora.py fetch satcomp-a89ca16 satcomp-large satcomp-scpc
 python3 scripts/competition_matrix.py --pinned --scpc --profiles cover-walk \
   --timeout 5 --seeds 1 2 3 4 5 --output /tmp/scpc.json
 python3 scripts/competition_matrix.py --pinned --full --profiles default cover-walk \
   --timeout 15 --output /tmp/cover-comparison.json
+python3 scripts/suite_runner.py --corpus satcomp-scpc --workers 1 --timeout 15 \
+  --solver default=bin/bsat --solver "cover=bin/bsat --cover-walk 500000" \
+  --solver kissat=/path/to/kissat --solver cadical=/path/to/cadical \
+  --output /tmp/scpc-references.json
 ```

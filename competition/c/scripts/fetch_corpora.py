@@ -341,6 +341,7 @@ def fetch_satlib_pack(pack_name: str, force: bool = False) -> Path:
 
 FROZEN_PACKS = {
     "satcomp-a89ca16": ("150", "SHA-256-pinned 2023–2025 sample from a89ca16"),
+    "satcomp-scpc": ("15", "Additional 2023 SCPC formulas outside the original sample"),
     "satcomp-large": ("30", "Disjoint 2023–2025 sample, 2–6 MiB compressed, five per year and verdict"),
 }
 

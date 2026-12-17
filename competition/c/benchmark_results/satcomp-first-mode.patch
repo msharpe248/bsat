@@ -1,0 +1,12 @@
+--- a/competition/c/src/solver.c
++++ b/competition/c/src/solver.c
+@@ -3174,6 +3174,9 @@
+         s->reduce_span = s->opts.reduce_interval;
+         s->reduce_limit = s->reduce_span;
+     }
++    /* Trial: charge only search work to the first focused interval. */
++    if (s->opts.alternating)
++        s->next_mode_ticks = s->work + MIN(s->mode_ticks_span, UINT64_MAX - s->work);
+     sync_lit_values(s);
+     for (;;) {
+         if (solver_budget_exhausted(s)) break;

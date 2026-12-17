@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/63159b6b10c3d6832bd5944e05d78b11-SCPC-700-80.cnf.xz",
+      "expected": "SAT",
+      "sha256": "53815ca8e4f550b23a15ed1acd268583d3c92fa1c8b97050bcb947c2052dd062"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/68649ac2830edad5d0dc7e3d13935132-SCPC-800-46.cnf.xz",
+      "expected": "SAT",
+      "sha256": "19ff6f24572e94e06b7b8f94f199749b7f764aba465b615e141feeccd099594d"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/71758ed7637888d4fd4593ec820677bc-SCPC-800-42.cnf.xz",
+      "expected": "SAT",
+      "sha256": "db0962089940be7cf71ab195ba4573fe9c8a287bca517993160771dfc69f7754"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/751402d0738e5622b599c651283cb48a-SCPC-800-43.cnf.xz",
+      "expected": "SAT",
+      "sha256": "7ee1aa2d144efdb04831d9bd8165c9ad1ee72c276588a155aebdee49e376145d"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/a4941208671f6ebfd118e4e563538c31-SCPC-1000-20.cnf.xz",
+      "expected": "SAT",
+      "sha256": "b30d38b9ae54a03cea5dc256fdc03a4b16944bf02fd528e6cbf133cc567de9f6"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/bca01a49805df3399a0438191019e417-SCPC-700-87.cnf.xz",
+      "expected": "SAT",
+      "sha256": "9fc67e175fa9ec126bcdf7c5bb8340c2cea0b0c14c8ed5416b544be2ec3c46eb"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/c0069efa0c924e416878d9426f1ef92e-SCPC-900-29.cnf.xz",
+      "expected": "SAT",
+      "sha256": "8a3a78dee0a75b2928a18b44817d2faa7890c47823bf9458a26805cf7e8e4a61"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/c1324a6876269ee93890e266fe214557-SCPC-800-50.cnf.xz",
+      "expected": "SAT",
+      "sha256": "c0b6822ba7a337c5d27d6421cdabd99b806503da82d7c74f69fb79c480327215"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/c1b5c3d1016de7baeb0ddb3a2ab2d891-SCPC-900-27.cnf.xz",
+      "expected": "SAT",
+      "sha256": "bd5076a86228100670490b39f89a3987a46a35c6e51bd711865a67b07eff1a96"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/cea96962ebd736646af54d950943d909-SCPC-800-41.cnf.xz",
+      "expected": "SAT",
+      "sha256": "d0f834d4994dc01fedd5357d5bddfd57244d513c4b7d4c7ec72e62819c512991"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/d84a89fb1bc1ff37dc4737867257b290-SCPC-800-49.cnf.xz",
+      "expected": "SAT",
+      "sha256": "371c0befaad0ac2b1b8a7ed8d1ccff063000b0f6b403a1f9b53f4127ded86709"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/ed76b075cdf07435c6e4f6203dd10cb7-SCPC-700-88.cnf.xz",
+      "expected": "SAT",
+      "sha256": "afcc34f203fb8908f9db5feb8ed93de1a49ef2ed3502250e45507e3788cf4f6f"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/eec821f866557886a5b0352332943fa2-SCPC-700-81.cnf.xz",
+      "expected": "SAT",
+      "sha256": "632770623e19f1f182972769d5f044daafc096f9b34131f3765b43f490acdacf"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/eecdcc36d35f06224cc972cbb08de804-SCPC-1000-18.cnf.xz",
+      "expected": "SAT",
+      "sha256": "4dd2bf3d91eb4e432940b94d3fc267088b2ed4d603ca5c88a8069718d85a0faf"
+    },
+    {
+      "path": "satcomp-2023/satcomp-2023-sat/f35ed23733431177436a1e7797c07dfe-SCPC-900-31.cnf.xz",
+      "expected": "SAT",
+      "sha256": "639c09b33c13a7aaa5564e654e515d8289b4e896cce09d213e24395a6d331f2f"
+    }
+  ]
+}

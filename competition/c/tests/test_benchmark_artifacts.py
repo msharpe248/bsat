@@ -92,6 +92,28 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn("CROSS-SOLVER DISAGREEMENT", run.stdout)
         self.assertEqual(json.loads(report.read_text())["baseline"], "sat")
 
+    def test_frozen_manifests_are_disjoint(self):
+        seen = set()
+        for name, (count, _) in fetch_corpora.FROZEN_PACKS.items():
+            report = fetch_corpora.SCRIPT_DIR.parent / 'benchmark_results' / (name + '.json')
+            cases = json.loads(report.read_text())['cases']
+            self.assertEqual(len(cases), int(count))
+            for case in cases:
+                key = Path(case['path']).name.split('-')[0]
+                self.assertNotIn(key, seen)
+                seen.add(key)
+                self.assertRegex(case['sha256'], r'^[a-f0-9]{64}$')
+                if name == 'satcomp-scpc':
+                    self.assertIn('-SCPC-', case['path'])
+                    self.assertEqual(case['expected'], 'SAT')
+            if name == 'satcomp-large':
+                for year in fetch_corpora.SATCOMP_TRACKS:
+                    for verdict in ('SAT', 'UNSAT'):
+                        group = [c for c in cases if c['path'].startswith(year + '/')
+                                 and c['expected'] == verdict]
+                        self.assertEqual(len(group), 5)
+                        self.assertTrue(all(2 << 20 <= c['compressed_bytes'] <= 6 << 20 for c in group))
+
     def test_frozen_competition_pack(self):
         sample = self.root / 'satcomp-2025'
         report_dir = self.root / 'benchmark_results'
