@@ -365,6 +365,10 @@ python3 scripts/competition_matrix.py --pinned --piccolo --seeds 1 2 3 4 5 --tim
 
 ### Fresh reference comparison at 15 seconds
 
+At 300 seconds on the same inputs, BSAT solved 72, CaDiCaL 78 and Kissat 86.
+See the [longer comparison](docs/COMPETITION_SEARCH.md#longer-comparisons-against-the-reference-solvers)
+and the separate [proof checks](docs/COMPETITION_SEARCH.md#proof-checks-after-the-gaussian-propagation-fix).
+
 [Results by instance and corpus group](benchmark_results/satcomp-references-15s.json)
 cover the same 150 pinned inputs. BSAT at `0253928` and fresh builds of the
 [CI-pinned reference solvers](../../.github/workflows/c-fresh-competitiveness.yml)

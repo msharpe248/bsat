@@ -1,0 +1,65 @@
+{
+  "binary_sha256": "4c2b0912d8ee013c83628a5d9364c734ffe82786ee8cc797eedfa0b7fcf76371",
+  "workers": 1,
+  "timeout": 300,
+  "order_seed": 20261220,
+  "seed": 1,
+  "options": "--cover-walk 500000",
+  "scores": {
+    "60": {
+      "default": {
+        "SAT": 0,
+        "UNSAT": 0,
+        "UNKNOWN": 8,
+        "failed": 0,
+        "mean_par2": 120.0
+      },
+      "cover": {
+        "SAT": 5,
+        "UNSAT": 0,
+        "UNKNOWN": 3,
+        "failed": 0,
+        "mean_par2": 45.0889
+      }
+    },
+    "300": {
+      "default": {
+        "SAT": 2,
+        "UNSAT": 0,
+        "UNKNOWN": 6,
+        "failed": 0,
+        "mean_par2": 471.9226
+      },
+      "cover": {
+        "SAT": 6,
+        "UNSAT": 0,
+        "UNKNOWN": 2,
+        "failed": 0,
+        "mean_par2": 159.8233
+      }
+    }
+  },
+  "fields": ["status", "seconds", "cover_flips"],
+  "runs": {
+    "default": {
+      "14e4cfcf0d83b2185fad41684d00d4dc": ["UNKNOWN", 300.0114, null],
+      "22df1827e3253fc824cc7ce806d75e0a": ["SAT", 77.1457, null],
+      "af05a6b68a1cff165b684d9ff0ae3b3b": ["UNKNOWN", 300.0171, null],
+      "af3d5273605b21b9d4c56dd46cbf366a": ["UNKNOWN", 300.0105, null],
+      "a18b6fbdfee43c007e07dedf15477797": ["UNKNOWN", 300.0143, null],
+      "1a40d2d8c589799a0d267cae03fcd4c5": ["SAT", 98.2353, null],
+      "faeb113864d97ea4cb3f01f95d2fe92f": ["UNKNOWN", 300.0092, null],
+      "9de6ddddf7fde06bf2efd955e2bd1a83": ["UNKNOWN", 300.0109, null]
+    },
+    "cover": {
+      "14e4cfcf0d83b2185fad41684d00d4dc": ["UNKNOWN", 300.0066, null],
+      "22df1827e3253fc824cc7ce806d75e0a": ["SAT", 77.8752, 500000],
+      "af05a6b68a1cff165b684d9ff0ae3b3b": ["UNKNOWN", 300.0211, null],
+      "af3d5273605b21b9d4c56dd46cbf366a": ["SAT", 0.0809, 49445],
+      "a18b6fbdfee43c007e07dedf15477797": ["SAT", 0.1959, 191197],
+      "1a40d2d8c589799a0d267cae03fcd4c5": ["SAT", 0.0806, 57580],
+      "faeb113864d97ea4cb3f01f95d2fe92f": ["SAT", 0.3118, 345218],
+      "9de6ddddf7fde06bf2efd955e2bd1a83": ["SAT", 0.0421, 13658]
+    }
+  }
+}

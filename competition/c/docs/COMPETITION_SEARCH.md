@@ -86,6 +86,27 @@ at seeds 2–10 used a three-second CPU budget and solved 130/135 trials
 without conflicts. Five exhausted the walk budget and timed out in CDCL.
 All inputs in this additional set have the same structure and SAT label.
 
+### Effect across the original competition sample
+
+The [final 15-second comparison](../benchmark_results/satcomp-cover-final-15s.json)
+used the same release binary for both profiles. Each of the 150 pinned
+inputs ran twice, at seed 1 in randomized profile order. The baseline solved
+24 SAT and 20 UNSAT cases. Enabling the walk solved 29 SAT and 20 UNSAT.
+It gained exactly the five SCPC inputs and lost none. Mean PAR-2 fell from
+21.8053 to 20.8189 seconds. The [earlier version before the disjoint-group
+filter](../benchmark_results/satcomp-cover-trial-15s.json) had the same
+five gains. The two comparisons overlapped other experiments. Use paired
+results within a run since machine load affects the absolute solve count.
+
+A one-flip check on the original and larger samples observed flips on
+eight inputs, all in the original sample. The [longer paired check](../benchmark_results/satcomp-cover-eligible-300s.json)
+ran these eight with the final build at seed 1. At 60 seconds the walk
+solved five and default solved zero. At 300 seconds the walk solved six and
+default solved two. Both solved `x9-10070` in about 77 seconds and timed out
+on the other two `x9` inputs. Default solved `SCPC-800-40` in 98 seconds.
+The walk solved all five SCPC inputs in under 0.32 seconds each. Timeouts
+can leave the final flip count unavailable in the report.
+
 ## Preprocessing and the first mode switch
 
 The [five-seed follow-up](../benchmark_results/satcomp-search-profiles.json)
@@ -124,6 +145,51 @@ little support for changing the schedule. To repeat the trial, apply the
 [experimental patch](../benchmark_results/satcomp-first-mode.patch) to a
 separate checkout and compare both binaries with the initial walk off.
 
+## Longer comparisons against the reference solvers
+
+The [long comparison](../benchmark_results/satcomp-references-300s.json)
+used the original 150 inputs, BSAT at `d286eca` with its defaults, and the
+same reference binaries as the [earlier 15-second comparison](../benchmark_results/satcomp-references-15s.json).
+Each binary ran once per input. The 60-second column counts answers returned
+by then in the 300-second run. PAR-2 assigns twice the respective cutoff
+to every timeout. The comparisons used nine workers, shuffled input and
+solver order, and single-threaded processes on macOS arm64. Other benchmarks
+ran concurrently. All completed SAT models passed independent checking.
+UNSAT was compared with the pinned labels here. Proof checks ran separately.
+
+| Solver | 60 s SAT | UNSAT | Total | Mean PAR-2 | 300 s SAT | UNSAT | Total | Mean PAR-2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BSAT default | 29 | 23 | 52 | 80.23 s | 41 | 31 | 72 | 332.23 s |
+| CaDiCaL 3.0.1 | 37 | 16 | 53 | 82.96 s | 48 | 30 | 78 | 322.91 s |
+| Kissat 4.0.4 | 32 | 20 | 52 | 81.89 s | 50 | 36 | 86 | 293.77 s |
+
+At 300 seconds all three solved 55 common cases. BSAT alone solved six.
+The references solved 24 cases that BSAT missed, including 19 solved by
+both references. Four of those 19 were SCPC. The measured gap to Kissat
+was nine SAT and five UNSAT cases in total solves. The separate eight-case
+walk experiment above uses different runs and cannot be added to these totals.
+
+## Proof checks after the Gaussian propagation fix
+
+The [proof report](../benchmark_results/satcomp-proof-checks.json) covers
+the 75 UNSAT inputs from the original sample and all 30 inputs from
+`satcomp-large`. With `a0189fc`, the checker verified all 31 UNSAT proofs
+from the first group and both UNSAT proofs from the second. All seven SAT
+models from the second group passed clause checks. The remaining 65 runs
+timed out. The solver had 300 seconds per input and the checker had a
+separate 900 seconds per proof.
+
+On `s38584.cnf.xz`, the solver kept scheduling a disabled Gaussian matrix
+after exhausting its proof budget. The fix lets the matrix retain reasons
+until a root backtrack without scheduling more work. The fixed solver
+returned UNSAT in 0.752 seconds. In six separate runs with seeds 1–3,
+both text and binary DRAT proofs verified in every case. Solver time
+stayed below 0.8 seconds in each run.
+
+The earlier run at `658b4bc` produced 30 verified proofs and seven checked
+models. It used three workers and the fixed run used nine. The difference
+in worker counts limits what we can attribute to the fix across the sample.
+
 ## Reproduction
 
 Run from `competition/c`. The matrix command uses an external wall
@@ -141,4 +207,22 @@ python3 scripts/suite_runner.py --corpus satcomp-scpc --workers 1 --timeout 15 \
   --solver default=bin/bsat --solver "cover=bin/bsat --cover-walk 500000" \
   --solver kissat=/path/to/kissat --solver cadical=/path/to/cadical \
   --output /tmp/scpc-references.json
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --workers 9 --timeout 300 \
+  --cutoff 60 --shuffle --seed 20261216 --solver bsat=bin/bsat \
+  --solver kissat=/path/to/kissat --solver cadical=/path/to/cadical \
+  --output /tmp/references-300.json
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --expected UNSAT \
+  --workers 9 --timeout 300 --shuffle --seed 20261217 --binary-proof \
+  --checker /path/to/drat-trim --check-timeout 900 \
+  --solver "cover=bin/bsat --cover-walk 500000" --output /tmp/proofs-original.json
+python3 scripts/suite_runner.py --corpus satcomp-large \
+  --workers 9 --timeout 300 --shuffle --seed 20261217 --binary-proof \
+  --checker /path/to/drat-trim --check-timeout 900 \
+  --solver "cover=bin/bsat --cover-walk 500000" --output /tmp/proofs-large.json
 ```
+
+The commands reproduce the profiles and cutoffs. The reference trials
+interleaved solver commands per instance using `suite_runner.run_one`.
+The stock CLI groups the runs by solver. For the exact original BSAT
+baseline, use the binary from `d286eca`. The recorded proof run shuffled
+both groups together. The commands above shuffle each group separately.
