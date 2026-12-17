@@ -68,6 +68,15 @@ with an objective), `0` UNKNOWN / resource limit, `1` input, I/O, or internal
 error. Every returned SAT model is verified against the
 retained original input before returning.
 
+**Pigeonhole check.** The CLI looks for disjoint positive clauses whose
+choices fit into fewer mutually exclusive groups than there are clauses.
+It checks binary implications for each exclusion. When logging DRAT it
+derives smaller pigeonhole instances by introducing fresh variables until
+unit propagation refutes the last row. Use `--no-matching` to disable
+this check. It skips LRAT, proof journals, assumptions, retained learning,
+explicit decision or conflict limits and zero preprocessing budgets.
+The library leaves the check disabled by default.
+
 **Weighted walk.** Before CDCL, the CLI tries up to three million flips
 on formulas with only three- and four-literal clauses, no root assignments,
 at most 16,384 variables and between 1,024 and three times the variable

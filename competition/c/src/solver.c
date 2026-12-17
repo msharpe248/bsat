@@ -3021,9 +3021,16 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
-    if ((s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
+    if ((s->opts.matching || s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
+        if (s->opts.matching) {
+            double started = solver_account_begin(s);
+            bool conflict = solver_matching_conflict(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (conflict) { s->base_unsat = true; return FALSE; }
+        }
         if (s->opts.cover_walk) {
             double started = solver_account_begin(s);
             bool found = try_cover_walk(s);

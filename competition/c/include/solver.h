@@ -35,6 +35,7 @@ typedef struct SolverOpts {
     bool     congruence;         // Experimental AND/XOR/ITE gate congruence
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
     bool factor;                // Opt-in proof-producing binary/ternary BVA
+    bool matching;              // Check positive clauses for a pigeonhole contradiction
     bool no_gauss, adaptive_gauss; /* experimental extraction policies */
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
     bool sym;                   // Exact syntactic symmetry breaking (non-proof mode)
@@ -515,6 +516,7 @@ lbool solver_solve_portfolio(Solver* s, double focused_seconds);
 bool solver_add_rup_clause(Solver* s, const Lit* lits, uint32_t size);
 uint32_t solver_congruence(Solver* s);
 uint32_t solver_congruence_inproc(Solver* s);
+bool solver_matching_conflict(Solver *s);
 uint32_t solver_factor(Solver* s);
 /* Internal conflict preparation for chronological search.
    False means a root conflict or a resource/error stop; inspect solver flags. */
