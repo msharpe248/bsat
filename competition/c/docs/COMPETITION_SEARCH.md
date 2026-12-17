@@ -1,5 +1,32 @@
 # Competition search experiments
 
+## Matching build against Kissat
+
+The [interleaved comparison](../benchmark_results/satcomp-matching-paired.json)
+used BSAT `13c1b63` and Kissat 4.0.4 with default single-threaded options.
+A seeded shuffle set the input order and the solver order within each
+input. Nine workers ran the 300 jobs. Both cutoffs use the same runs.
+The runner verified the input hashes, checked every SAT model against
+the formula and compared UNSAT verdicts with the pinned labels.
+
+| Cutoff | Solver | SAT | UNSAT | Solved | Only this solver | Mean PAR-2 |
+|---|---|---:|---:|---:|---:|---:|
+| 60 s | BSAT | 41 | 32 | 73 | 25 | 65.17 s |
+| 60 s | Kissat | 35 | 20 | 55 | 7 | 79.72 s |
+| 300 s | BSAT | 48 | 40 | 88 | 14 | 265.82 s |
+| 300 s | Kissat | 50 | 42 | 92 | 18 | 269.94 s |
+
+BSAT retained all 82 earlier solves and gained the six UNSAT cases below.
+Kissat gained six over its earlier 86. BSAT had lower PAR-2 at both cutoffs
+because its completed runs were faster in aggregate. Kissat solved four
+more at 300 seconds. The sample has been used for tuning. The long-run
+PAR-2 difference is small and machine load can affect close finishes.
+
+```sh
+python3 scripts/compare_pinned.py --kissat /path/to/kissat --workers 9 \
+  --seed 20261217 --timeout 300 --output /tmp/paired.json
+```
+
 ## Matching and proof checks
 
 The [proof trials](../benchmark_results/satcomp-matching-proofs.json)
