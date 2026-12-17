@@ -24,6 +24,15 @@ UNSAT cases (`pcmax-scheduling`, `constraints_18_0.3_2`, and `php17-mixed`)
 that finished in 237–254 seconds. The walk cannot account for these gains.
 Kissat solved 16 cases BSAT missed, while BSAT solved nine that Kissat missed.
 
+Of the 34 UNSAT inputs, 31 already had verified proofs in the
+[earlier fixed-build run](../benchmark_results/satcomp-proof-checks.json).
+Separate binary DRAT runs with `578f5a4` verified two more, including
+`php17-mixed`. All three new UNSAT gains therefore have proof coverage.
+The remaining input, `mdp-28-14`, matched its UNSAT label in 0.257 seconds
+without proof logging but timed out after 600 seconds with logging.
+The 79-solve score counts this label match. Proof coverage is per input
+across runs, not a certificate for each timed execution.
+
 To repeat the BSAT run from `competition/c` after fetching the pinned sample,
 use the release build and the following command.
 

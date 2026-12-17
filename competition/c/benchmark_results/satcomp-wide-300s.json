@@ -141,5 +141,31 @@
     "faeb113864d97ea4cb3f01f95d2fe92f": 0.3068,
     "fbdca334e6985cd2de8718b60695b5f6": 0.2381,
     "fee70cede2b5b55bfbdb6e48fbe7ce4f": 211.7171
+  },
+  "proof_followup": {
+    "prior_report": "satcomp-proof-checks.json",
+    "prior_verified_inputs": 31,
+    "workers": 3,
+    "timeout": 600,
+    "checker_timeout": 1200,
+    "checker_sha256": "6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1",
+    "options": "--binary-proof --proof FILE",
+    "runs": {
+      "1548977b4e27032fe07cda357782cd6a": {
+        "status": "UNKNOWN",
+        "seconds": 600.0032,
+        "proof_checked": false
+      },
+      "a6d7268b35eec18656a85ad91b0413e9": {
+        "status": "UNSAT",
+        "seconds": 220.2553,
+        "proof_checked": true
+      },
+      "a8dc92a9c0434576b47c82c94ab5c446": {
+        "status": "UNSAT",
+        "seconds": 520.5606,
+        "proof_checked": true
+      }
+    }
   }
 }
