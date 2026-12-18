@@ -28,7 +28,43 @@ static int stop(void *state) {
     return s->stats.choice_moves > 0;
 }
 
+/* Seven pinned rows constrain the last row with tuples of every supported
+ * width. Rotate the only valid choice through all eight positions. */
+static void wide_rows(void) {
+    for (unsigned allowed = 0; allowed < 8; ++allowed) {
+        SolverOpts opts = default_opts();
+        opts.seed = allowed + 1;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s);
+        Lit tuple[8];
+        Var last = 0;
+        for (unsigned i = 0; i < 8; ++i) {
+            Lit row[8];
+            unsigned size = i < 5 ? i + 3 : 8;
+            for (unsigned j = 0; j < size; ++j)
+                row[j] = mkLit(solver_new_var(s), false);
+            assert(solver_add_clause(s, row, size));
+            if (i == 7) last = var(row[0]);
+            else tuple[i + 1] = mkLit(var(row[i]), true);
+        }
+        for (unsigned j = 0; j < 8; ++j) {
+            if (j == allowed) continue;
+            tuple[0] = mkLit(last + j, true);
+            assert(solver_add_clause(s, tuple, 3 + j % 6));
+        }
+        for (unsigned i = 1; i < 8; ++i) {
+            Lit fixed = mkLit(var(tuple[i]), false);
+            assert(solver_add_clause(s, &fixed, 1));
+        }
+        assert(solver_choice_walk(s) && solver_check_model(s));
+        for (unsigned j = 0; j < 8; ++j)
+            assert(s->values[last + j] == (j == allowed ? TRUE : FALSE));
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    wide_rows();
     /* Leave exactly one color tuple available. The tenth variable appears
      * only as a unit. Pin one option and remove another at the root. */
     for (unsigned i = 0; i < 27; ++i) {

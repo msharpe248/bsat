@@ -68,13 +68,20 @@ stops both solvers. Only worker zero tries this in parallel mode.
 | [Disjoint choices](../src/choice_walk.c) | Positive rows and negative forbidden tuples of width 3–8, plus optional units. At least 1,024 clauses. | Up to 2 million moves and 400 million work units. Disable with `--no-choice-walk`. |
 | [Weighted](../src/weighted_walk.c) | Only clauses of width three or four, no root assignments, at least 1,024 clauses and at most three clauses per variable. | 3 million flips with a 200 million work threshold. Positive `--weighted-walk N` also allows smaller clause counts. |
 
-Both walks require at most 16,384 variables. The cover walk also limits the
-input to 100,000 clauses and one million entries including terminators. Its
+The disjoint choice walk selects one option from each positive row. Each
+negative tuple must involve distinct rows. A move changes one row and
+updates only tuples involving the old or new option. The walk respects
+root assignments and skips inputs above 4,096 variables or 200,000 entries
+including clause terminators. Only worker zero runs it in parallel mode.
+
+The cover and weighted walks require at most 16,384 variables. The cover
+walk limits the input to 100,000 clauses and one million entries including
+terminators. Its
 overlap test skips disjoint groups such as ordinary graph coloring. The
 weighted walk scores flips by the change in unsatisfied clause weight. At a
 local minimum it adjusts weights and chooses from an unsatisfied clause.
 Counting scanned entries as well as flips bounds the cost of high-degree
-variables. Zero disables either walk.
+variables. Zero disables the cover or weighted walk.
 
 Only a complete satisfying assignment can end the search here. Discard the
 temporary occurrence index before any database rewrite. The separate periodic
