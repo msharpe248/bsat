@@ -35,6 +35,19 @@ int main(void) {
         for(Var v=1;v<=s->num_vars;++v) s->values[v]=TRUE;
         assert(solver_check_model(s));solver_free(s);
     }
+    for (unsigned budget = 64; budget <= 81; ++budget) {
+        Solver *s = fixture(65);
+        assert(s->arena->records == 2 && s->arena->deleted_records == 1);
+        s->uniform_gc = true;
+        s->work_limit = s->work + budget;
+        solver_collect_garbage(s);
+        /* Two header visits, 12 logical header words, 65 literals. */
+        assert(s->work == 23 + (budget < 79 ? budget : 79));
+        assert(s->garbage_collections == (budget > 79));
+        assert(s->arena->records == (budget > 79 ? 1 : 2));
+        assert(s->arena->deleted_records == (budget > 79 ? 0 : 1));
+        solver_free(s);
+    }
     unsigned limits[]={1,1023,1024,1025,2048,4096,large_work-1,large_work,large_work+1};
     for(unsigned i=0;i<sizeof limits/sizeof *limits;++i) {
         Solver *s=fixture(4097);Arena *old=s->arena;

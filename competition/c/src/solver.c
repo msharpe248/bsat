@@ -2232,7 +2232,15 @@ void solver_delete_clause(Solver *s, CRef cr) {
 }
 
 static void solver_collect_garbage_account_impl(Solver *s) {
-    if (!s->arena->wasted || s->arena->wasted * 4 < s->arena->size) return;
+    /* Use the diagnostic header footprint for both builds when every
+     * input clause uses long watches. The collection trigger and work
+     * clock then agree despite the extra per-clause counters. Keep byte
+     * capacities and physical offsets in the actual arena layout. */
+    const unsigned header = sizeof(ClauseHeader) / sizeof(uint32_t);
+    const unsigned extra = s->uniform_gc && header < 12 ? 12 - header : 0;
+    const uint64_t dead = s->arena->wasted + (uint64_t)extra * s->arena->deleted_records;
+    const uint64_t total = s->arena->size + (uint64_t)extra * s->arena->records;
+    if (!dead || dead * 4 < total) return;
     if (solver_budget_exhausted_now(s)) return;
     Arena *old = s->arena;
     Arena *fresh = arena_init(MAX((size_t)1024, old->size - old->wasted + 1));
@@ -2255,7 +2263,12 @@ static void solver_collect_garbage_account_impl(Solver *s) {
                 copied += chunk;s->work += chunk;
                 if (solver_budget_exhausted(s)) { arena_free(fresh); return; }
             }
+            ++fresh->records;
             fresh->size += words;
+            if (extra) {
+                s->work += s->work_limit ? MIN(extra, s->work_limit - s->work) : extra;
+                if (solver_budget_exhausted(s)) { arena_free(fresh); return; }
+            }
         }
         at += words;
     }
@@ -3024,6 +3037,15 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         if (s->lrat && s->lrat_root_conflict != INVALID_CLAUSE)
             lrat_emit_empty_from_conflict(s, s->lrat_root_conflict);
         s->base_unsat=true; return FALSE;
+    }
+    s->uniform_gc = s->input_size && s->input_size <= 100000;
+    if (s->uniform_gc) {
+        size_t begin = 0;
+        for (size_t i = 0; i < s->input_size; ++i) {
+            if (s->input[i]) continue;
+            if (i - begin < 3) { s->uniform_gc = false; break; }
+            begin = i + 1;
+        }
     }
     uint32_t root_prev = s->trail_size;
     CRef root_confl = solver_propagate(s);

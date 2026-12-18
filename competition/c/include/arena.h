@@ -17,6 +17,7 @@
  *********************************************************************/
 
 typedef struct Arena {
+    uint32_t records, deleted_records; // Include tombstones until collection
     bool verbose;
     uint32_t* memory;      // Contiguous memory block
     size_t    size;        // Current size in uint32_t units

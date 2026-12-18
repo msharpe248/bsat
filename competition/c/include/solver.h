@@ -446,6 +446,7 @@ typedef struct Solver {
     Lit *input;
     size_t input_size, input_capacity;
     uint32_t input_clauses, clauses_capacity;
+    bool uniform_gc;  // Charge a fixed header cost on long-clause inputs
     uint32_t last_assumptions;
     uint32_t lbd_assumption_levels; /* Transient boundary, zero between queries. */
     Var factor_original_vars; // Auxiliary variables are discarded on rebuild

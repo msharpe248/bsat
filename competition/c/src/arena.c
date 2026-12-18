@@ -64,6 +64,7 @@ Arena* arena_init(size_t initial_capacity) {
 
     arena->size = 1;  // Reserve index 0 as invalid
     arena->capacity = initial_capacity;
+    arena->records = arena->deleted_records = 0;
     arena->wasted = 0;
     arena->num_growths = 0;
     arena->verbose = false;
@@ -204,6 +205,7 @@ CRef arena_alloc(Arena* arena, const Lit* lits, uint32_t size, bool learned) {
     if (size) memcpy(dest, lits, size * sizeof(Lit));
 
     // Update arena size
+    ++arena->records;
     arena->size += total_words;
 
     // Track peak size
@@ -228,6 +230,7 @@ void arena_delete(Arena* arena, CRef cref) {
 
     // Track wasted space
     size_t header_words = (sizeof(ClauseHeader) + sizeof(uint32_t) - 1) / sizeof(uint32_t);
+    ++arena->deleted_records;
     arena->wasted += header_words + header->size;
 }
 

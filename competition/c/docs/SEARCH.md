@@ -110,6 +110,12 @@ checks metadata as well as the assignment.
 
 ## Reduction and garbage collection
 
+For inputs of at most 100,000 words with no binary or shorter clauses,
+collection uses a fixed cost of 12 words per clause header, including on
+release builds. This keeps the collection trigger and search schedule
+consistent when diagnostic counters change the record size. Actual memory
+usage and relocation still use the physical record layout.
+
 Keep units, binaries, low-LBD clauses and active reasons. Recent use gives
 middle-tier clauses temporary protection. With default settings the two LBD
 thresholds start at 2 and 6. On formulas with at least 300 variables and
