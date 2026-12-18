@@ -41,6 +41,61 @@ class HoldoutTests(unittest.TestCase):
             self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
 
 
+class CompetitionEvidenceTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[1] / 'benchmark_results'
+
+    def load(self, name):
+        return json.loads((self.root / name).read_text())
+
+    def sha(self, name):
+        return hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+
+    def test_samples(self):
+        traces = self.load('satcomp-search-samples.json')
+        baseline = self.load('satcomp-support-paired.json')
+        self.assertEqual(set(traces['by_gbd']), set(baseline['paired']['300']['kissat_only']))
+        self.assertEqual(traces['manifest_sha256'], self.sha('satcomp-a89ca16.json'))
+        for trace in traces['by_gbd'].values():
+            previous = 0
+            for sample in trace['samples']:
+                self.assertEqual(len(sample), len(traces['columns']))
+                row = dict(zip(traces['columns'], sample))
+                self.assertGreaterEqual(row['cpu'], previous)
+                previous = row['cpu']
+                for stable, total in [('decisions', 'decisions'), ('restarts', 'restarts'),
+                                      ('learned', 'learned_clauses'), ('glue', 'glue_clauses')]:
+                    self.assertLessEqual(row['stable_' + stable], row[total])
+            self.assertEqual(row['final'], 1)
+
+    def test_independent_coverage(self):
+        for filename in ('satcomp-competition-checks.json',):
+            checks = self.load(filename)
+            report = self.load(checks['report'])
+            self.assertEqual(checks['report_sha256'], self.sha(checks['report']))
+            self.assertEqual(report['manifest_sha256'], self.sha(checks['manifest']))
+            self.assertEqual(checks['manifest_sha256'], report['manifest_sha256'])
+            expected = {Path(r['path']).name[:32]: r['expected']
+                        for r in self.load(checks['manifest'])['cases']}
+            times = report['solved_seconds']
+            if 'bsat' in times:
+                times = times['bsat']
+            required = {k for k in times if expected[k] == 'UNSAT'}
+            self.assertEqual(required, set(checks['by_gbd']))
+            self.assertEqual(checks['checked'], len(required))
+            drat = 0
+            for entry in checks['by_gbd'].values():
+                if entry['method'] == 'binary DRAT':
+                    drat += 1
+                    self.assertRegex(entry['proof_sha256'], r'^[a-f0-9]{64}$')
+                    self.assertGreater(entry['proof_bytes'], 0)
+                else:
+                    self.assertEqual(entry['method'], 'exhaustive unit propagation')
+                    self.assertIn(entry['split_variables'], range(33))
+                    self.assertRegex(entry['kernel_input_sha256'], r'^[a-f0-9]{64}$')
+            self.assertEqual(drat, checks['binary_drat'])
+            self.assertEqual(len(required) - drat, checks['exhaustive'])
+
+
 class ArtifactTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)

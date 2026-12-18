@@ -47,19 +47,26 @@ default options. The report derives the 60-second and 300-second cutoffs
 from the same executions. PAR-2 charges twice the cutoff for each timeout.
 Inspect the cases solved by only one solver alongside totals and mean PAR-2.
 
-The [pinned comparison](../benchmark_results/satcomp-support-paired.json)
-records BSAT `db2260e` and Kissat 4.0.4 on macOS arm64. BSAT solved 78
-versus 55 at 60 seconds and 93 versus 92 at 300 seconds. This single run
-used tuning inputs. A one-case margin needs replication on independent data.
+The [development run](../benchmark_results/satcomp-competition-300s.json)
+uses the same inputs as the [paired reference](../benchmark_results/satcomp-support-paired.json).
+On macOS arm64, BSAT `350b5f1` solved 86 at 60 seconds and 104 at 300
+seconds. It gained 12 cases and lost one compared with BSAT `db2260e`.
+The older paired run solved 93 with BSAT and 92 with Kissat 4.0.4 at 300
+seconds. These are tuning inputs. The development run used nine timed
+workers alongside background checks and did not rerun Kissat.
 
-At 300 seconds BSAT returned 48 checked models and 45 UNSAT label matches.
-Separate checks across builds cover 44 of those UNSAT inputs. See the
-[base checks](../benchmark_results/satcomp-proof-checks.json),
-[additional checks](../benchmark_results/satcomp-wide-300s.json),
-[matching proofs](../benchmark_results/satcomp-matching-proofs.json) and
-[support proofs](../benchmark_results/satcomp-support-proofs.json).
-`mdp-28-14` timed out during proof generation. A label match counts toward
-this comparison but cannot certify an UNSAT answer.
+```sh
+python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --shuffle --seed 20261217 \
+  --solver bsat=bin/bsat --timeout 300 --cutoff 60 --workers 9 --output /tmp/run.json
+```
+
+All 52 SAT models were checked against the original clauses. The
+[independent UNSAT checks](../benchmark_results/satcomp-competition-checks.json)
+cover all 52 other answers. They include 44 binary DRAT proofs checked by
+drat-trim and eight [exhaustive checks](PROOFS.md#independent-exhaustive-checks),
+including `mdp-28-14`. The report identifies proofs regenerated with the
+support replay fix in `030e71b`. Proof generation and checking have separate
+budgets. These measurements do not establish proof-track performance.
 
 ## Evaluate a frozen candidate
 
