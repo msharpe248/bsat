@@ -1,0 +1,144 @@
+# Preprocessing and inprocessing
+
+BSAT keeps the original input for model validation and later queries. The
+working clause database can change throughout a solve. The main dispatch is
+in [solver.c](../src/solver.c). Each pass has its own eligibility checks, so
+enabling a pass does not guarantee it will run.
+
+## Before simplification
+
+[DIMACS parsing](../src/dimacs.c) checks the header, literal range, clause
+count and terminators. Clause insertion removes duplicate literals and skips
+tautologies. An empty clause establishes a contradiction. The solver propagates
+root assignments before trying any of the four shortcuts below.
+
+[The CLI](../src/main.c) enables these in order. Library defaults leave them
+off. All four require a nonzero preprocessing budget, no assumptions, no
+retained learning, no certificate journal, no LRAT or elimination state, and
+no explicit decision or conflict limit. They can run under DRAT. Hitting a
+pass's own work limit lets the solver continue. An exhausted query deadline
+or cancellation stops the query.
+
+### Refutations
+
+**Pigeonhole matching** looks for disjoint positive clauses. Each clause
+needs a choice. If choices can be partitioned into fewer mutually exclusive
+columns than there are clauses, the formula is UNSAT. [matching.c](../src/matching.c)
+checks direct binary exclusions, then implication paths. On small formulas it
+also looks for first choices that force a second layer of choices into too
+few slots. A DRAT refutation introduces fresh variables to reduce the table
+until propagation finds a contradiction. Use `--no-matching` to skip it.
+
+**Conditional support** uses a weaker formula. For example, `¬g ∨ a ∨ b`
+requires a choice when `g` is true. Together with `g ∨ x` it implies
+`a ∨ b ∨ x`. [support.c](../src/support.c) branches on a required row with
+the fewest available choices, removes exclusions and activates new rows.
+Each failed branch can justify a clause blocking its decisions. Child clauses
+can be deleted once the parent clause has been derived.
+
+This pass requires root assignments. It handles up to 512 choices, 512 guards
+and 64 branching decisions. `--support-budget` defaults to 60 million nodes,
+with zero disabling the pass. Both refutation passes can ignore constraints.
+A surviving branch therefore says nothing about satisfiability.
+
+### Model searches
+
+| Walk | Automatic selection | Budget and override |
+|---|---|---|
+| [Cover](../src/local_search.c) | Only positive groups of width 16–128 and negative binary exclusions. Both must occur. Positive occurrences must exceed the variable count. | 500,000 flips at noise 0.4. Positive `--cover-walk N` allows groups as short as three. |
+| [Weighted](../src/weighted_walk.c) | Only clauses of width three or four, no root assignments, at least 1,024 clauses and at most three clauses per variable. | 3 million flips with a 200 million work threshold. Positive `--weighted-walk N` also allows smaller clause counts. |
+
+Both walks require at most 16,384 variables. The cover walk also limits the
+input to 100,000 clauses and one million entries including terminators. Its
+overlap test skips disjoint groups such as ordinary graph coloring. The
+weighted walk scores flips by the change in unsatisfied clause weight. At a
+local minimum it adjusts weights and chooses from an unsatisfied clause.
+Counting scanned entries as well as flips bounds the cost of high-degree
+variables. Zero disables either walk.
+
+Only a complete satisfying assignment can end the search here. Discard the
+temporary occurrence index before any database rewrite. The separate periodic
+`--local-search` option and [phase seeding](SEARCH.md#phases-and-walks) serve
+different purposes.
+
+## Structural passes
+
+After bounded failed-literal probing and any explicitly requested standalone
+passes, the default one-shot path can test simple phase assignments and close
+gate equivalences. It processes these structures before general elimination.
+
+1. [Symmetry breaking](../src/symmetry.c) checks candidate permutations against
+   the reduced clauses. It can impose an order on interchangeable variables or
+   rows. Check symmetry before rewriting cliques or adding variables, while the
+   original structure is visible.
+2. [At-most-one detection](../src/inprocess.c) can replace cliques of binary
+   exclusions with Sinz sequential counters on binary-heavy inputs.
+3. [Structured bounded variable addition](../src/sbva.c) factors repeated
+   clause patterns through fresh variables. The automatic pass targets
+   binary-heavy or dense formulas with 500–250,000 clauses.
+
+Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
+this full structural path. Explicit [factoring](../src/factor.c) has its own
+work, gain and fresh-variable bounds. See [proof modes](PROOFS.md) for why
+the available transformations differ.
+
+## Simplification rounds
+
+[solver_inprocess](../src/inprocess.c) runs at level zero, initially and then
+on a growing work schedule. The following order preserves information needed
+by later passes. Some steps run only in selected rounds.
+
+1. Clean up root assignments. [GF(2) elimination](../src/gauss.c) extracts
+   parity constraints, joins XOR chains and reduces connected components.
+   Live matrices can propagate during CDCL. Refresh them after substitutions,
+   eliminations and new units. If the proof budget expires, stop scheduling
+   the matrix immediately. Keep outstanding reasons alive until a root
+   backtrack makes it safe to release them.
+2. Probe literals and derive binary implications. Use these edges for
+   [gate congruence](../src/congruence.c) and strongly connected components
+   (SCCs). Gate closure handles AND, XOR, ITE, majority and three-input parity.
+   Backbone probes derive forced literals. SCC substitution merges equivalent
+   literals and records how to restore their values.
+3. Simulate gates to find candidates for SAT sweeping. The embedded CDCL
+   solver checks candidate implications before they can change the database.
+   Agreement on simulated assignments alone cannot establish equivalence.
+4. Remove subsumed clauses and strengthen others by self-subsuming resolution.
+   Bounded variable elimination (BVE) uses syntactic gates and bounded
+   semantic definition checks to reduce the required resolvents. Delay
+   transitive reduction of binary implications until BVE has used the gates.
+5. Vivify clauses by reusing common assumption prefixes. Seed phases with a
+   bounded walk when eligible, synchronize matrices and collect arena garbage.
+
+## Controls that are easy to confuse
+
+- `--no-inprocess` skips the full rounds. Initial probing and the four
+  shortcuts have independent controls. `--preprocess-budget 0` disables the
+  initial default passes. Periodic rounds can still run. Use both flags to
+  skip both stages. Explicit SCC, congruence and factoring passes have their
+  own budgets.
+- `--inprocess-interval` controls the lighter conflict-based simplification
+  path when enabled for assumptions, reuse, factoring or local search. The
+  full rounds use work ticks. `--factor` still allows the initial round.
+  Certified handles disable inprocessing.
+- `--elim` and `--equiv` request standalone passes. The default pipeline
+  already includes its own BVE and SCC passes. `--no-elim` controls only the
+  standalone one. `--no-congruence` skips automatic gate closure.
+
+When [standalone SCC substitution](../src/equiv.c) replaces a solver,
+transfer the `level_seen` scratch array **and its capacity** together with
+input and proof ownership. Losing that capacity can silently give every
+learned clause an LBD of zero, disabling useful reduction and restart signals.
+
+## Restoring models
+
+Every eliminated variable needs enough information for reverse reconstruction.
+For parents `x ∨ Aᵢ` and `¬x ∨ Bⱼ`, a model of the resolvents satisfies every
+`Aᵢ ∨ Bⱼ`. Start with `x` false and retain the positive parents. If any `Aᵢ`
+is false, set `x` true. Every `Bⱼ` must then be true. The symmetric choice
+works too. [Standalone elimination](../src/elim.c) keeps the cheaper polarity
+by serialized size. Replay eliminations in reverse dependency order.
+
+Protect interface variables with `bsat_freeze`. After reconstruction, check
+the assignment against the original input and current assumptions. See
+[model transfer](../tests/test_model_transfer.c) and the
+[preprocessing tests](../tests/FEATURE_COVERAGE.md).

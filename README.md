@@ -421,7 +421,7 @@ See [research/README.md](research/README.md) for the solvers. [research/BENCHMAR
 
 ### Competition Solver (`competition/`)
 
-`competition/c/` contains a separate, standalone CDCL solver written in C11. It is meant to be competitive and educational at once: it implements what the [competition-solver documents](docs/competition_solvers.md) describe, such as inprocessing, proof logging, and cache-conscious data structures, and its design decisions and experiments are written up alongside the code. The core techniques it shares with `solve_modern_cdcl()` are easiest to learn from the Python version first. It is also where to turn when a formula is too large for the Python solvers.
+`competition/c/` contains a separate, standalone CDCL solver written in C11. It is meant to be competitive and educational at once: it implements what the [competition-solver documents](docs/competition_solvers.md) describe, such as inprocessing, proof logging, and cache-conscious data structures, and the [C solver guides](competition/c/docs/README.md) explain its design decisions. The core techniques it shares with `solve_modern_cdcl()` are easiest to learn from the Python version first. It is also where to turn when a formula is too large for the Python solvers.
 
 If its shared library is built (`make -C competition/c shared`), the Python package can call it directly:
 

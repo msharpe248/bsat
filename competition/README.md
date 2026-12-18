@@ -2,9 +2,8 @@
 
 A CDCL SAT solver written in C11, aimed at SAT Competition-style workloads.
 
-The competition solver has two goals: to be genuinely competitive, and to stay
-educational. The techniques it uses, and the experiments that shaped it
-(including the ones that were rejected), are written up alongside the code.
+The [C solver guides](c/docs/README.md) explain the implementation,
+its design choices and the checks that protect solver correctness.
 
 The solver grew out of a Python prototype. That prototype has been retired: its
 core algorithms (two-watched literals, clause minimization, LBD clause
@@ -46,7 +45,7 @@ competition/
 │   ├── tests/                  # C unit tests, validation and benchmark scripts
 │   ├── scripts/                # Corpus fetch/suite runner, acceptance gate
 │   ├── examples/               # Embedding / service examples
-│   ├── docs/                   # C design notes, experiment and milestone reports
+│   ├── docs/                   # Implementation and operating guides
 │   ├── README.md               # Build, run, architecture overview
 │   ├── FEATURES.md             # Feature list and full CLI reference
 │   ├── PRODUCTION_READINESS.md # Capability matrix & release gates
@@ -79,9 +78,8 @@ For readable Python versions of the core techniques, see
 
 ## Performance
 
-For current C solver measurements (SAT Competition subsets, SATLIB corpora,
-proof-checked runs) see
-[c/PRODUCTION_READINESS.md](c/PRODUCTION_READINESS.md#current-verification--benchmark-evidence).
+See [benchmarking](c/docs/BENCHMARKING.md) for corpus setup, the pinned
+Kissat comparison, verification limits and timing guidance.
 
 ---
 
@@ -105,6 +103,7 @@ cross-validation tests.
 | Document | Description |
 |----------|-------------|
 | [C Solver README](c/README.md) | Build, run, architecture, embedding |
+| [C solver guides](c/docs/README.md) | Implementation, proofs, services and benchmarks |
 | [C Solver Features](c/FEATURES.md) | Feature summary and CLI reference |
 | [C Production Readiness](c/PRODUCTION_READINESS.md) | Capability matrix, evidence, release gates |
 | [Testing Guide](TESTING.md) | Running the test suites |
@@ -121,7 +120,3 @@ cross-validation tests.
 - **MapleSat**: Liang et al. (2016) - LRB/CHB branching heuristic
 - **Kissat**: Biere et al. (2020) - State-of-the-art techniques
 - **SatELite**: Eén & Biere (2005) - Variable elimination
-
----
-
-**Last updated**: November 2026

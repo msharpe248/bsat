@@ -1,0 +1,132 @@
+# CDCL search
+
+Follow `solve_internal_account_impl` in [solver.c](../src/solver.c) after
+[preprocessing](PREPROCESSING.md). At each step BSAT propagates to a fixed
+point, analyzes a conflict if one occurs, or picks another decision. A root
+conflict proves UNSAT. Before returning SAT, BSAT reconstructs eliminated
+variables and checks the original formula and assumptions.
+
+## Propagation and reasons
+
+[Watch lists](../src/watch.c) put binary implications first. A tagged binary
+watch supplies the other literal directly. For a longer clause, a true blocker
+avoids loading the clause. Otherwise the solver looks for a replacement watch,
+scanning from its saved position and wrapping around. If none is available,
+the remaining watch determines whether the clause propagates or conflicts.
+
+Keep these invariants when changing the hot loop.
+
+- Preserve the unread tail of a watch list when propagation stops early.
+  A conflict can interrupt traversal before a later watch is processed.
+- The authoritative variable values and the literal-indexed `lit_values`
+  cache must agree while the cache is live. Resynchronize after code that
+  updates assignments with the cache disabled, including portfolio imports.
+- An active long-clause reason keeps its implied literal first. This lets
+  `clause_locked` test one variable. Never delete or strengthen a locked
+  reason. Implicit binary reasons must also be visible to conflict analysis.
+
+## Learning and backtracking
+
+First-UIP analysis resolves the conflict backwards through reasons until
+one literal remains at the highest conflicting level. BSAT minimizes the
+clause using a bounded, binary-aware traversal, block-level shrinking and
+[binary resolution](../src/minimize.c). For example, `a ∨ b ∨ R` and
+`a ∨ ¬b` imply `a ∨ R`. Keep the asserting literal `a`. If a redundancy
+check exhausts its budget, retain the unproved literal.
+
+Chronological backtracking separates a literal's **logical level** from its
+position on the trail. An implication inherits the highest level among all
+its antecedents, including unwatched ones. If the ordinary backjump would
+skip more than `--chrono-levels` levels, BSAT keeps the preceding decision
+level. The learned assertion keeps its logical jump level. A unit remains
+a root fact.
+
+This makes a simple trail truncation unsafe. During backtracking, filter the
+suffix by logical level, preserve order, repair trail positions and repropagate
+the retained suffix. Invalidate saved phase prefixes if their contents moved.
+Normalize the conflict to its actual highest level and repair long-clause
+watches before analysis. [test_chrono.c](../tests/test_chrono.c) exercises
+these interactions.
+
+## Decisions and restarts
+
+By default BSAT alternates modes on a growing work schedule. Literal block
+distance (LBD) counts distinct non-root levels represented in a clause.
+
+| Mode | Decision order | Phase and restart policy |
+|---|---|---|
+| Focused | [Variable move-to-front](../src/vmtf.c) queue | Saved polarity, fast and slow LBD averages, priority-based trail reuse |
+| Stable | VSIDS activity on an indexed 4-ary heap | Target polarity and reluctant doubling restarts |
+
+Focused search restarts when the fast LBD average rises above the slow
+average by the configured margin. A surge in trail length can postpone the
+restart. A mode switch also triggers a restart, so `--no-restarts` disables
+these scheduled switches too.
+
+Move variables involved in the same conflict as a batch, oldest first. This
+preserves their previous relative priority regardless of graph traversal
+order. When a variable becomes unassigned, make it reachable by the queue
+scan again. After any restart finish pending propagation before deciding.
+[Certified queries](INCREMENTAL.md#certified-queries) can keep an assumption
+prefix across restarts.
+
+## Phases and walks
+
+Level-zero rephasing cycles through best trail, walk, positive, best trail,
+walk and negative. Refresh the stable target array when saved polarities
+change during rephasing. Otherwise the next decision can restore a stale
+target. The bounded ProbSAT walk weights choices by `(1 + break)^(-2.3)`.
+A promising partial assignment can guide later decisions.
+
+The optional periodic [WalkSAT search](../src/local_search.c) uses its own
+assignment and respects root facts. A Fenwick tree selects an unsatisfied
+clause by rank in logarithmic time while preserving clause order for a given
+random draw. The walk's `break_count` represents clauses
+broken minus clauses made by a flip. Update all affected neighbors when a
+clause gains or loses its sole true literal. A failed walk preserves the
+CDCL trail. `--ls-save-phases` can retain improved polarity hints.
+
+A successful walk installs a complete model. Update values, levels and trail
+positions together, clear arena and binary reasons, invalidate cached prefixes
+and set `qhead == trail_size`. The [transfer test](../tests/test_model_transfer.c)
+checks metadata as well as the assignment.
+
+## Reduction and garbage collection
+
+Keep units, binaries, low-LBD clauses and active reasons. Recent use gives
+middle-tier clauses temporary protection. With default settings the two LBD
+thresholds start at 2 and 6. On formulas with at least 300 variables and
+1,000 usage samples they adapt to the median and 90th percentile, bounded
+to 2–3 and 5–8. The remaining candidates compete on LBD and activity.
+
+[Portable sorting](../src/reduction_sort.c) fixes the order at ties. Even a
+single tie at the retention cutoff can change later propagation and search.
+Mark deletions, then sweep watches in a batch.
+
+The [arena](../include/arena.h) stores literals immediately after a 16-byte
+release header. Diagnostic counters enlarge the header. Use the layout
+helpers to traverse records and preserve four-byte alignment. Grow variable
+arrays geometrically and resize watch storage with them. Pointers into
+resizable arrays must be reacquired after growth.
+
+Arena references can move. During garbage collection copy
+live records and full headers into fresh storage before writing forwarding
+references into old headers. Poll budgets during the copy and just before
+commit. After forwarding starts, finish remapping references, watches and
+reasons before releasing the old arena. See [copy budgets](../tests/test_gc_budget.c)
+and [forwarding](../tests/test_gc_forwarding.c).
+
+## Parallel search
+
+`-j N` uses the [threaded portfolio](../src/portfolio.c) for ordinary
+decision queries without proof output. Worker zero can transform the formula
+and only imports clauses. Other workers use diversified profiles restricted
+to sharing consequences of the permanent input over original variables.
+Satisfiability-preserving transformations alone cannot justify sharing.
+
+Units have a dedicated broadcast ring. The clause ring carries binaries and
+short learned clauses (up to eight literals and LBD at most three for longer
+clauses). Workers import at level zero and stop cooperatively after a winner.
+The time limit is wall time, while conflict and decision caps apply per worker.
+`--portfolio SEC` selects a separate sequential strategy that can start a
+fresh alternating search after a focused CPU slice.

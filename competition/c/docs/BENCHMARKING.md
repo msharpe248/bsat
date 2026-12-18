@@ -1,0 +1,92 @@
+# Benchmarking
+
+Build with `make all`. Record the revision, compiler, flags, binary hashes,
+host, thread counts, inputs and time limits. Use separate runs for speed,
+profiling and proof checking. Logging a proof can change which passes run.
+
+## Run a corpus
+
+```sh
+make wide-list
+make wide-fetch PACK="synthetic-hard satlib-core"
+make wide-test CORPUS=satlib-core TIMEOUT=10 WORKERS=4
+python3 scripts/suite_runner.py --corpus synthetic-hard --timeout 15 --workers 2 \
+  --solver bsat=bin/bsat --solver "bsat-j4=bin/bsat -j 4" --output /tmp/wide.json
+```
+
+[fetch_corpora.py](../scripts/fetch_corpora.py) caches inputs under
+`dataset/corpora/` at the repository root. [suite_runner.py](../scripts/suite_runner.py) checks SAT
+assignments against the input and compares results with available labels.
+`--workers` controls concurrent jobs. `-j` controls threads inside one BSAT
+process. Avoid oversubscribing the host.
+
+To check UNSAT answers run a single-threaded proof-capable configuration.
+
+```sh
+python3 scripts/suite_runner.py --corpus synthetic-hard --timeout 15 \
+  --solver bsat=bin/bsat --binary-proof --checker /path/to/drat-trim \
+  --check-timeout 120 --output /tmp/checked.json
+```
+
+Use [benchmark.py](../tests/benchmark.py) for serial, hash-pinned workloads.
+`--retain-unverified DIR` saves failed verification artifacts for diagnosis.
+Keep the original outcome when retrying with a higher checker limit.
+
+## Compare with Kissat
+
+```sh
+python3 scripts/fetch_corpora.py fetch satcomp-a89ca16
+python3 scripts/compare_pinned.py --kissat /path/to/kissat --workers 9 \
+  --seed 20261217 --timeout 300 --output /tmp/support-paired.json
+```
+
+[compare_pinned.py](../scripts/compare_pinned.py) checks the 150 input
+hashes and labels, shuffles cases and solver order, and checks binary hashes
+again at the end. The seed here controls scheduling. Both solvers run with
+default options. The report derives the 60-second and 300-second cutoffs
+from the same executions. PAR-2 charges twice the cutoff for each timeout.
+Inspect the cases solved by only one solver alongside totals and mean PAR-2.
+
+The [pinned comparison](../benchmark_results/satcomp-support-paired.json)
+records BSAT `db2260e` and Kissat 4.0.4 on macOS arm64. BSAT solved 78
+versus 55 at 60 seconds and 93 versus 92 at 300 seconds. This single run
+used tuning inputs. A one-case margin needs replication on independent data.
+
+At 300 seconds BSAT returned 48 checked models and 45 UNSAT label matches.
+Separate checks across builds cover 44 of those UNSAT inputs. See the
+[base checks](../benchmark_results/satcomp-proof-checks.json),
+[additional checks](../benchmark_results/satcomp-wide-300s.json),
+[matching proofs](../benchmark_results/satcomp-matching-proofs.json) and
+[support proofs](../benchmark_results/satcomp-support-proofs.json).
+`mdp-28-14` timed out during proof generation. A label match counts toward
+this comparison but cannot certify an UNSAT answer.
+
+## Isolate a change
+
+```sh
+python3 scripts/competition_matrix.py --pinned --full --timeout 60 \
+  --profiles default no-support --seeds 1 2 --output /tmp/profiles.json
+```
+
+The [matrix runner](../scripts/competition_matrix.py) pairs profiles on the
+same cases and solver seeds. The default pilot favors previously solved
+cases. Use `--full` to check for losses outside a target family. Freeze a
+separate holdout before tuning. Repeat close comparisons under matched
+host load. For incremental use replay the same ordered additions, assumptions,
+limits and checkpoints. A fresh process per query misses reuse and replay costs.
+
+## Interpret diagnostics
+
+- `--accounting` enables [inclusive phase timers](../src/accounting.c).
+  Search includes preprocessing and propagation. Adding nested times double
+  counts work. Compare speed with accounting off.
+- Parsed and final capacities measure requested storage for watches, arena,
+  input, variables and other owned structures. Check temporary congruence
+  storage and overlapping old and new cores during rebuilds separately.
+  Measure process peak RSS for deployment sizing.
+- For a hot-loop change compare work counters and proof prefixes at a fixed
+  conflict limit, then repeat with normal deadlines. Matching counters can
+  hide different trails. A conflict cap also disables the initial CLI
+  shortcuts, so exercise those separately.
+- Report solver, export and checker costs separately. A fast solve can
+  still produce a proof that exceeds the checker's time or memory budget.
