@@ -35,7 +35,8 @@ class CompetitionEvidenceTests(unittest.TestCase):
         for name in ('a89ca16', 'large', 'scpc'):
             records = self.load(f'satcomp-{name}.json')['cases']
             seen.update(Path(r['path']).name[:32] for r in records)
-        for name, per_class in [('satcomp-holdout', 5), ('satcomp-validation', 10)]:
+        for name, per_class in [('satcomp-holdout', 5), ('satcomp-validation', 10),
+                                ('satcomp-multiseed', 15)]:
             with self.subTest(name=name):
                 records = self.load(name + '.json')['cases']
                 self.assertEqual(len(records), compare_pinned.PACKS[name])
