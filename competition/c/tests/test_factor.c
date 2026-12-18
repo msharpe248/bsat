@@ -74,7 +74,33 @@ static void two_columns(void) {
         assert(solver_solve_with_assumptions(s,a,7)==(expected?TRUE:FALSE));solver_free(s);
     }
 }
+/* Avoid both uniform lucky assignments without forcing a root unit.
+ * The remaining complete bipartite graph lies just above the SBVA cap. */
+static void automatic_factoring(void) {
+    SolverOpts opts = default_opts();
+    assert(!opts.auto_factor);
+    opts.auto_factor = true;
+    opts.sym = opts.probing = false;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    for (Var v = 1; v <= 1004; ++v) assert(solver_new_var(s) == v);
+    for (int sign = 0; sign < 2; ++sign) {
+        Lit a[] = {mkLit(1, false), mkLit(2, sign)};
+        Lit b[] = {mkLit(3, true), mkLit(4, sign)};
+        assert(solver_add_clause(s, a, 2) && solver_add_clause(s, b, 2));
+    }
+    for (Var x = 5; x < 505; ++x)
+        for (Var y = 505; y <= 1004; ++y) {
+            Lit pair[] = {mkLit(x, false), mkLit(y, false)};
+            assert(solver_add_clause(s, pair, 2));
+        }
+    assert(solver_solve(s) == TRUE && solver_check_model(s));
+    assert(s->stats.factor_deleted == 250000 && s->factor_original_vars == 1004);
+    solver_free(s);
+}
+
 int main(void) {
+    automatic_factoring();
     two_columns();
     auxiliary_growth();
     unsigned cases=2048; /* two-column projection and gain-boundary cases */

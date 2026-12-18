@@ -103,6 +103,12 @@ gate equivalences. It processes these structures before general elimination.
 3. [Structured bounded variable addition](../src/sbva.c) factors repeated
    clause patterns through fresh variables. The automatic pass targets
    binary-heavy or dense formulas with 500–250,000 clauses.
+4. On larger formulas the CLI tries [binary and ternary factoring](../src/factor.c)
+   when at least three quarters of clauses are short (size two or three),
+   the formula has at least 32 clauses per variable and the database
+   contains at most 1.5 million clauses. This preserves periodic simplification.
+   Use `--no-auto-factor` to skip it. The existing factoring budget and
+   fresh-variable limits apply. Worker zero handles it in a portfolio.
 
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own

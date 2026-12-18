@@ -229,6 +229,7 @@ static SolverOpts make_worker_opts(const SolverOpts *base, uint32_t id, bool *ca
     o.sbva = false;
     o.sym = false;
     o.factor = false;
+    o.auto_factor = false;
     *can_export = true;
 
     switch (id % 8u) {

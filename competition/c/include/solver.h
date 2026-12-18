@@ -34,6 +34,7 @@ typedef struct SolverOpts {
     bool     no_congruence;      // Skip initial and periodic gate closure
     bool     congruence;         // Experimental AND/XOR/ITE gate congruence
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
+    bool auto_factor;           // CLI only, dense short clauses beyond the SBVA limit
     bool factor;                // Opt-in proof-producing binary/ternary BVA
     uint32_t support_budget;    // Node limit on conditional support search
     bool circuit;               // Exhaust small functional circuits after a CDCL warmup

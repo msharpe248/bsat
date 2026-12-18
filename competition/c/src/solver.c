@@ -469,6 +469,7 @@ void solver_configure_lrat(SolverOpts *opts) {
     opts->congruence = false;
     opts->equiv = false;
     opts->factor = false;
+    opts->auto_factor = false;
     opts->probing = false;
 }
 
@@ -1025,7 +1026,7 @@ void solver_print_stats(const Solver* s) {
     printf("c CPU time          : %.3f s\n", cpu_time);
     if (s->opts.adaptive_gauss)
         printf("c Adaptive Gauss skips: %llu\n", (unsigned long long)s->stats.gauss_skips);
-    if(s->opts.factor) {
+    if (s->opts.factor || s->stats.factor_work) {
         printf("c Factoring work: %llu\n",(unsigned long long)s->stats.factor_work);
         printf("c Factoring candidates: %llu\n",(unsigned long long)s->stats.factor_candidates);
         printf("c Factoring pruned: %llu\n",(unsigned long long)s->stats.factor_pruned);
@@ -3032,6 +3033,26 @@ static bool try_cover_walk(Solver *s) {
     return found;
 }
 
+/* Above the SBVA size limit, index only dense short-clause formulas.
+ * Bound the incidence graph before allocating it. Other inputs keep their
+ * usual simplification schedule, including all periodic rounds. */
+static bool dense_factor_candidate(Solver *s) {
+    if (!s->opts.auto_factor || !s->opts.inprocess || !s->opts.preprocess_budget ||
+        s->opts.local_search || s->opts.reuse_learnts || s->proof_journal ||
+        s->opts.max_conflicts || s->opts.max_decisions || s->has_solved ||
+        s->num_clauses <= 250000 || s->num_clauses > 1500000 ||
+        s->num_clauses < 32ULL * s->num_vars) return false;
+    uint32_t short_count = 0;
+    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
+        uint32_t size = CLAUSE_SIZE(s->arena, cr);
+        if (size == 2 || size == 3) ++short_count;
+    }
+    return short_count * 4 >= s->num_clauses * 3;
+}
+
 static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps);
 static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     if (s->lrat) lrat_sync_level0_units(s, 0);
@@ -3191,7 +3212,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         }
     }
     /* Explicit or adaptive bounded clause factoring (BVA) BEFORE inprocess/elim. */
-    if (!n_assumps && !s->lrat && s->opts.factor && s->opts.factor_budget && s->opts.factor_max_variables) {
+    if (!n_assumps && !s->lrat && s->opts.factor_budget && s->opts.factor_max_variables &&
+        (s->opts.factor || dense_factor_candidate(s))) {
         s->work_limit = s->work + MIN(s->opts.factor_budget, UINT64_MAX - s->work);
         double started = solver_account_begin(s);
         solver_factor(s);

@@ -230,6 +230,7 @@ static void print_usage(const char* program) {
     printf("  --no-congruence           Skip initial and periodic gate closure\n");
     printf("  --congruence              Run explicit AND/XOR/ITE closure after probing\n");
     printf("  --congruence-budget <n>   Gate work budget (100000000)\n");
+    printf("  --no-auto-factor          Skip automatic large-input factoring\n");
     printf("  --factor                 Experimental binary/ternary clause factoring\n");
     printf("  --factor-budget <n>       Factoring work budget (100000000)\n");
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
@@ -360,6 +361,7 @@ static struct option long_options[] = {
     {"no-congruence", no_argument, 0, 0},
     {"congruence", no_argument, 0, 0},
     {"congruence-budget", required_argument, 0, 0},
+    {"no-auto-factor", no_argument, 0, 0},
     {"factor", no_argument, 0, 0},
     {"factor-budget", required_argument, 0, 0},
     {"factor-max-variables", required_argument, 0, 0},
@@ -411,6 +413,7 @@ int main(int argc, char** argv) {
     opts.matching = true;
     opts.support_budget = 60000000;
     opts.choice_walk = true;
+    opts.auto_factor = true;
     opts.exact_cover = 1500000;
     opts.cover_walk = 500000;
     opts.wide_cover_only = true;
@@ -516,6 +519,8 @@ int main(int argc, char** argv) {
                     opts.no_congruence = true;
                 } else if (strcmp(long_options[option_index].name, "factor") == 0) {
                     opts.factor = true;
+                } else if (strcmp(long_options[option_index].name, "no-auto-factor") == 0) {
+                    opts.auto_factor = false;
                 } else if (strcmp(long_options[option_index].name, "factor-budget") == 0) {
                     opts.factor_budget = strtoull(optarg,NULL,10);
                 } else if (strcmp(long_options[option_index].name, "factor-max-variables") == 0) {
