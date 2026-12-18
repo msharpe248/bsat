@@ -1471,7 +1471,14 @@ static bool inproc_elim(Solver *s, uint64_t tick_budget, uint32_t grow_bound) {
             }
         }
         bool has_gate = (gate_kind != 0u);
-        if (!has_gate && (np > MAX_OCC_PLAIN || nn > MAX_OCC_PLAIN)) continue;
+        /* One binary occurrence on the smaller side gives at most one
+         * resolvent per opposite occurrence, with no length increase.
+         * Admit these substitutions up to the gate cap in every round. */
+        if (!has_gate && (np > MAX_OCC_PLAIN || nn > MAX_OCC_PLAIN)) {
+            if (np != 1 && nn != 1) continue;
+            CRef single = (np == 1 ? po : no)->clauses[0];
+            if (CLAUSE_SIZE(s->arena, single) != 2) continue;
+        }
 
         /* Stage all resolvents into flat buffer, checking clause budget. */
         uint32_t max_res = np + nn + grow_bound;

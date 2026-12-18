@@ -887,7 +887,34 @@ static void test_gauss_insearch_drat_proof(void) {
     }
 }
 
+static void test_binary_substitution(void) {
+    /* Only the pivot may be eliminated. Its single occurrence lets BVE
+     * replace it in 40 clauses without growing any of them. */
+    for (int sign = 0; sign < 2; ++sign) {
+        Solver *s = solver_new();
+        assert(s);
+        s->opts.probing = false;
+        for (Var v = 1; v <= 42; ++v) {
+            assert(solver_new_var(s) == v);
+            if (v > 1) solver_freeze(s, v);
+        }
+        Lit pivot = mkLit(1, sign);
+        Lit single[] = {pivot, mkLit(2, false)};
+        assert(solver_add_clause(s, single, 2));
+        for (Var v = 3; v <= 42; ++v) {
+            Lit pair[] = {neg(pivot), mkLit(v, false)};
+            assert(solver_add_clause(s, pair, 2));
+        }
+        assert(solver_inprocess(s, true));
+        assert(elim_is_eliminated(s, 1));
+        assert(s->elim->resolvents_added == 40);
+        assert(solver_solve(s) == TRUE && solver_check_model(s));
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    test_binary_substitution();
     test_adaptive_gauss();
     test_gauss_mixed_sat_and_unsat();
     test_gauss_chain_stitching_and_subsumed_xor();

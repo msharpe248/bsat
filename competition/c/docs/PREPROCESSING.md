@@ -137,7 +137,11 @@ by later passes. Some steps run only in selected rounds.
    Agreement on simulated assignments alone cannot establish equivalence.
 4. Remove subsumed clauses and strengthen others by self-subsuming resolution.
    Bounded variable elimination (BVE) uses syntactic gates and bounded
-   semantic definition checks to reduce the required resolvents. Delay
+   semantic definition checks to reduce the required resolvents. The ordinary
+   limit is 20 occurrences per polarity. When one polarity has a single
+   binary clause, allow up to 100 opposite occurrences in each round.
+   Each resolution replaces the pivot with at most one literal, so the
+   clauses cannot grow. Delay
    transitive reduction of binary implications until BVE has used the gates.
 5. Vivify clauses by reusing common assumption prefixes. Seed phases with a
    bounded walk when eligible, synchronize matrices and collect arena garbage.
