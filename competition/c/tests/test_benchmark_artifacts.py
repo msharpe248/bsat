@@ -16,8 +16,29 @@ from validate import checker_verified
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from suite_runner import run_one, checker_verified as wide_verified
 from acceptance_gate import checker_verified as gate_verified
+import compare_pinned
 import fetch_corpora
 import suite_runner
+
+
+class HoldoutTests(unittest.TestCase):
+    def test_disjoint_and_balanced(self):
+        root = Path(__file__).resolve().parents[1] / 'benchmark_results'
+        seen = set()
+        for pack in ('satcomp-a89ca16', 'satcomp-large', 'satcomp-scpc'):
+            records = json.loads((root / (pack + '.json')).read_text())['cases']
+            seen.update(Path(row['path']).name[:32] for row in records)
+        records = json.loads((root / 'satcomp-holdout.json').read_text())['cases']
+        self.assertEqual(len(records), compare_pinned.PACKS['satcomp-holdout'])
+        for track in fetch_corpora.SATCOMP_TRACKS:
+            for verdict in ('SAT', 'UNSAT'):
+                self.assertEqual(sum(row['path'].startswith(track + '/') and
+                                     row['expected'] == verdict for row in records), 5)
+        for row in records:
+            key = Path(row['path']).name[:32]
+            self.assertNotIn(key, seen)
+            seen.add(key)
+            self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
 
 
 class ArtifactTests(unittest.TestCase):

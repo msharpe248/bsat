@@ -11,19 +11,26 @@ from competition_matrix import digest
 from suite_runner import DEFAULT_BSAT, load_instances, run_one, score_cutoff
 
 
-def pinned():
-    path = Path(__file__).resolve().parents[1]/'benchmark_results/satcomp-a89ca16.json'
+PACKS = {'satcomp-a89ca16': 150, 'satcomp-holdout': 30}
+
+
+def pinned(pack='satcomp-a89ca16'):
+    count = PACKS[pack]
+    path = Path(__file__).resolve().parents[1] / 'benchmark_results' / (pack + '.json')
+    records = json.loads(path.read_text())['cases']
     expected = {Path(c['path']).name: (c['sha256'], c['expected'])
-                for c in json.loads(path.read_text())['cases']}
-    cases = load_instances(['satcomp-a89ca16'], [], [])
+                for c in records}
+    cases = load_instances([pack], [], [])
     actual = {Path(c['abs_path']).name: (digest(c['abs_path']), c['expected']) for c in cases}
-    if actual != expected or len(cases) != 150 or len({name[:32] for name in actual}) != 150:
+    if (actual != expected or len(records) != count or len(cases) != count
+            or len({name[:32] for name in actual}) != count):
         raise SystemExit('Missing, duplicate or mismatched pinned input')
     return path, sorted(cases, key=lambda c: Path(c['abs_path']).name)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--corpus', choices=PACKS, default='satcomp-a89ca16')
     parser.add_argument('--bsat', type=Path, default=DEFAULT_BSAT)
     parser.add_argument('--kissat', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=9)
@@ -35,7 +42,7 @@ def main():
         parser.error('timeout and workers must be positive')
     solvers = {'bsat': args.bsat.resolve(), 'kissat': args.kissat.resolve()}
     hashes = {name: digest(path) for name, path in solvers.items()}
-    manifest, cases = pinned()
+    manifest, cases = pinned(args.corpus)
     rng = random.Random(args.seed)
     rng.shuffle(cases)
     tasks = []

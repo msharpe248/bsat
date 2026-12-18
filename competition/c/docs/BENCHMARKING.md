@@ -61,6 +61,20 @@ Separate checks across builds cover 44 of those UNSAT inputs. See the
 `mdp-28-14` timed out during proof generation. A label match counts toward
 this comparison but cannot certify an UNSAT answer.
 
+## Evaluate a frozen candidate
+
+The [30-case holdout](../benchmark_results/satcomp-holdout.json) contains
+five SAT and five UNSAT inputs per year from 2023 through 2025. Its GBD IDs
+are disjoint from the development, large and SCPC packs. Freeze the binary
+and settings before the first comparison. Once results guide tuning, reserve
+a new sample for independent evaluation.
+
+```sh
+python3 scripts/fetch_corpora.py fetch satcomp-holdout
+python3 scripts/compare_pinned.py --corpus satcomp-holdout --kissat /path/to/kissat \
+  --seed 20261218 --timeout 300 --workers 9 --output /tmp/holdout.json
+```
+
 ## Isolate a change
 
 ```sh
