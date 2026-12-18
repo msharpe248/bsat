@@ -54,6 +54,7 @@ bin/bsat --list-profiles
 bin/bsat --profile structured --no-factor --show-profile
 bin/bsat --profile timed --show-profile --features example.cnf
 bin/bsat --profile coloring --ai-reuse example.cnf
+bin/bsat --profile online --stats example.cnf
 bin/bsat --profile neural --no-ai-order example.cnf
 bin/bsat --profile adaptive --ai-rank example.cnf
 make test-ai
@@ -68,6 +69,7 @@ make test-ai
 | `random` | Disable alternating modes, probing and symmetry |
 | `auto` | Select one of the five conventional configurations after DIMACS parsing |
 | `timed` | Select from the same five options using a policy fitted to CPU time |
+| `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
 
@@ -78,6 +80,24 @@ for predicted use in the next interval. An explicit burst switch
 overrides the adaptive profile. The last named profile wins. Inspect
 `auto` or `timed` with an input file to see the chosen profile. Proof restrictions
 take precedence. These are CLI presets. The public library ABI is unchanged.
+
+For a single CNF, `--profile online` keeps the trail, learned clauses and
+proof stream. It skips inference if search ends early. Use `--stats` to see
+the 12 counters in `c prefix` and the action in `c continuation`. The final
+summary reports `off` if the threshold was never reached. Use
+`--continuation learned` (the default) or force one of these actions.
+
+| Action | Effect on the rest of search |
+| --- | --- |
+| `keep` | Continue unchanged |
+| `vsids` | Switch to VSIDS and stop alternating modes |
+| `lrb` | Start recency-weighted VSIDS with a fresh conflict history |
+| `bursts` | Enable short randomized bursts at eligible restarts |
+| `reuse` | Enable the future-use clause ranker |
+
+The policy skips actions that conflict with explicit options. A conflicting
+forced action is an error. Nonfinite scores or a failed LRB allocation
+leave the search unchanged. Multi-query and parallel modes are excluded.
 
 ## Reproducing training
 
@@ -124,7 +144,26 @@ exports `timed.h` and the 3090 exports `reuse.h`. Their manifests record the
 SHA-256 of the training data. The header and manifest naming convention is
 the same as for the first round.
 
+For the continuation policy, run `ai/host ai01 prefix` and
+`ai/host ai02 prefix`. Both run eight generators with seeds 1 and 2, a
+0.4 s CPU limit per action and binary proof logging. Keep a formula and
+seed only when all actions reached identical prefix features. Train with
+`ai/host ai01 fit-online` on indices 0–119. The checkpoint contains both
+the search model and a control trained on the original ten formula features.
+Only the search model ships in `online.h`. To replay on ai02 indices 120–239,
+copy that run's `weights.pt` into a local temporary directory and pass
+its absolute path as `BSAT_MODEL_DIR` to `ai/host ai02 score-online`.
+Replay looks up forced-action costs. It does not time inference or validate
+UNSAT proofs. Some generators can repeat the same structure in a new order.
+
 ## What the models learn
+
+The continuation model reads two size features and ten measurements
+of decisions, propagations, clause lengths, LBD, glue, restarts, trail
+coverage, work and minimization. See `ai_continue` for scaling. Both
+continuation networks have a 12-unit tanh hidden layer. Each output
+predicts the difference between mean log cost within a matched block
+and that action's log cost. Cost is CPU PAR-2 plus 2 ms.
 
 The selector uses ten features from the original clauses. In order they
 encode log variable count, log clause count, log clause density, proportions

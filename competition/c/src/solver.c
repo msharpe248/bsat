@@ -1074,12 +1074,14 @@ void solver_print_stats(const Solver* s) {
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
     if (s->opts.ai_phase || s->opts.ai_order)
         printf("c Guided variables   : %llu\n", (unsigned long long)s->stats.guided);
-    if (s->opts.ai_rank || s->opts.ai_reuse)
+    if (s->opts.continuation)
+        printf("c Continuation       : %s\n", continuation_name(s->stats.chosen));
+    if (s->opts.ai_rank || s->opts.ai_reuse || s->stats.chosen == CONTINUE_REUSE)
         printf("c Ranked clauses     : %llu\n", (unsigned long long)s->stats.ranked);
     if (s->opts.ai_bandit)
         printf("c Bandit windows     : %llu plain %llu burst\n",
                (unsigned long long)s->policy.count[0], (unsigned long long)s->policy.count[1]);
-    if (s->opts.random_bursts || s->opts.ai_bandit)
+    if (s->opts.random_bursts || s->opts.ai_bandit || s->stats.chosen == CONTINUE_BURSTS)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
@@ -3578,6 +3580,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             s->stats.max_lbd=MAX(s->stats.max_lbd,lbd);
             if (lbd<=s->opts.glue_lbd) s->stats.glue_clauses++;
             decay_var_inc(s);
+            if (s->opts.continuation && s->stats.learned_clauses == PREFIX_CLAUSES)
+                ai_continue(s);
             if (solver_should_reduce(s)) solver_reduce_db(s);
         } else {
 #ifdef BSAT_SEARCH_DIAGNOSTICS
@@ -3859,7 +3863,19 @@ static uint32_t solver_eliminate_blocked_clauses(Solver *s) {
 
 static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     double started=solver_account_begin(s);
+    bool alternating = s->opts.alternating, lrb = s->opts.lrb;
+    bool bursts = s->opts.random_bursts, reuse = s->opts.ai_reuse;
     lbool result = solve_internal_account_impl(s, assumps, n_assumps);
+    if (s->opts.continuation) {
+        if (!lrb && s->opts.lrb) {
+            free(s->lrb_last_conflict);
+            s->lrb_last_conflict = NULL;
+        }
+        s->opts.alternating = alternating;
+        s->opts.lrb = lrb;
+        s->opts.random_bursts = bursts;
+        s->opts.ai_reuse = reuse;
+    }
     solver_account_end(s, ACCOUNT_SEARCH, started);
     return result;
 }

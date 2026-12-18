@@ -1,4 +1,5 @@
 """Run with python3 -B ai/test_ai.py from competition/c."""
+from itertools import combinations
 import os
 import random
 import sys
@@ -9,7 +10,8 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from validate import run_case
+from validate import run_case, verify_proof, checker_verified
+from online import ACTIONS
 from cooling import Cooling
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
@@ -85,6 +87,45 @@ class Tests(unittest.TestCase):
                 out = cli("--profile", name, cnf, code=10)
                 check_model(3, [[1, -2], [1, 2, 3]], out)
 
+    def test_online(self):
+        args = ["--profile", "online"]
+        cli("--continuation", "lrb", "--show-profile", code=1)
+        cli(*args, "--continuation", "invalid", "--show-profile", code=1)
+        for flag, action in [("--no-random-bursts", "bursts"), ("--ai-rank", "reuse"),
+                             ("--random-bursts", "vsids"), ("--vmtf", "lrb")]:
+            cli(flag, *args, "--continuation", action, "--show-profile", code=1)
+            cli(*args, "--continuation", action, flag, "--show-profile", code=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"input.cnf", Path(tmp)/"proof.drat"
+            path.write_text(dimacs(1, [[1]]))
+            cli(*args, "--threads", "2", path, code=1)
+            self.assertNotIn("c prefix", cli(*args, "--stats", path, code=10))
+            # Six pigeons, five holes. Check a proof across every transition.
+            rows = [list(range(i, i+5)) for i in range(1, 31, 5)]
+            clauses = rows + [[-a, -b] for col in zip(*rows) for a, b in combinations(col, 2)]
+            path.write_text(dimacs(30, clauses))
+            prefixes = set()
+            for name in (*ACTIONS, "learned", "masked"):
+                flags = (["--no-random-bursts", "--no-ai-reuse", "--alternating"]
+                         if name == "masked" else ["--continuation", name])
+                out = cli(*args, *flags, "--stats", "--preprocess-budget", "0",
+                          "--binary-proof", "--proof", proof, path, code=20)
+                lines = [s for s in out.splitlines() if s.startswith("c prefix ")]
+                self.assertEqual(len(lines), 1)
+                self.assertEqual(len(lines[0].split()), 14)
+                prefixes.add(lines[0])
+                selected = [s.split()[2] for s in out.splitlines() if s.startswith("c continuation ")]
+                self.assertEqual(len(selected), 1)
+                self.assertIn(selected[0], ACTIONS)
+                if name != "learned":
+                    self.assertEqual(selected[0], "keep" if name == "masked" else name)
+                verify_proof(clauses, proof.read_bytes(), binary=True)
+                if checker := os.getenv("BSAT_AI_CHECKER"):
+                    checked = subprocess.run([checker, path, proof], capture_output=True,
+                                             text=True, timeout=20)
+                    self.assertTrue(checker_verified(checked))
+            self.assertEqual(len(prefixes), 1)
+
     def test_small_proofs(self):
         rng = random.Random(142)
         with tempfile.TemporaryDirectory() as tmp:
@@ -92,7 +133,7 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if i % 2:

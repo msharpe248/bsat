@@ -2,7 +2,7 @@
  * Unit Tests for Native Text & Binary LRAT Proof Emission & Verification
  *********************************************************************/
 
-#include "../include/solver.h"
+#include "../include/profiles.h"
 #include "../include/dimacs.h"
 #include "../include/lrat.h"
 #include <assert.h>
@@ -16,8 +16,8 @@ static uint32_t lcg(uint32_t *st) {
     return *st;
 }
 
-static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono,
-                                  uint32_t reduce_interval) {
+static void verify_lrat_run(const char *cnf_text, bool binary, bool chrono,
+                            uint32_t reduce_interval, Continuation action) {
     char cnf_path[128], lrat_path[128];
     snprintf(cnf_path, sizeof cnf_path, "/tmp/bsat_test_lrat_%d.cnf", (int)getpid());
     snprintf(lrat_path, sizeof lrat_path, "/tmp/bsat_test_lrat_%d.lrat", (int)getpid());
@@ -28,6 +28,12 @@ static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono
     fclose(f);
 
     SolverOpts opts = default_opts();
+    if (action) {
+        opts.stats = false;
+        opts.continuation = action;
+        opts.preprocess_budget = 0;
+        profile_apply(ONLINE, &opts, (Overrides){0});
+    }
     opts.lrat_path = lrat_path;
     opts.binary_lrat = binary;
     opts.chrono = chrono;
@@ -42,6 +48,12 @@ static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono
     lbool r = solver_solve(s);
     assert(r == FALSE && !s->error);
     assert(lrat_emitted_empty(s->lrat));
+    if (action) {
+        assert(s->stats.chosen != CONTINUE_OFF);
+        assert(action == CONTINUE_LEARNED || s->stats.chosen == action);
+        assert(s->opts.lrb == opts.lrb && s->opts.alternating == opts.alternating);
+        assert(s->opts.ai_reuse == opts.ai_reuse && s->opts.random_bursts == opts.random_bursts);
+    }
     if (s->num_vars) {
         Lit unit = mkLit(1, false);
         assert(solver_solve_with_assumptions(s, &unit, 1) == UNDEF);
@@ -55,6 +67,11 @@ static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono
 
     unlink(cnf_path);
     unlink(lrat_path);
+}
+
+static void solve_and_verify_lrat(const char *cnf_text, bool binary, bool chrono,
+                                  uint32_t reduce_interval) {
+    verify_lrat_run(cnf_text, binary, chrono, reduce_interval, CONTINUE_OFF);
 }
 
 static void test_root_and_unit_contradictions(void) {
@@ -107,6 +124,8 @@ static void test_pigeonhole_and_gc_lrat(void) {
              * LRAT deletion buffering + GC CRef relocation! */
             solve_and_verify_lrat(buf, bin != 0, chrono != 0, 30);
         }
+        for (int a = CONTINUE_KEEP; a <= CONTINUE_LEARNED; ++a)
+            verify_lrat_run(buf, bin != 0, true, 30, (Continuation)a);
     }
 }
 

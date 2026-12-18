@@ -1,0 +1,8 @@
+{
+  "task": "online",
+  "examples": 733,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3080 Ti",
+  "data": "6a746733958ad60e64426efaa52cc862566a8bfaf6c83d769b517aa35ad5e016"
+}

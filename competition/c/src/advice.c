@@ -4,8 +4,10 @@
 #include "../ai/models/selector.h"
 #include "../ai/models/timed.h"
 #include "../ai/models/reuse.h"
+#include "../ai/models/online.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void dense(unsigned n, unsigned m, const float *x, const float *w,
                   const float *b, float *y, bool squash) {
@@ -137,4 +139,85 @@ bool ai_burst(Solver *s) {
         p->arm = score[1] > score[0];
     }
     return p->arm != 0;
+}
+
+static const char *continuations[] = {
+    "off", "keep", "vsids", "lrb", "bursts", "reuse", "learned"
+};
+
+const char *continuation_name(Continuation action) {
+    return continuations[action];
+}
+
+Continuation continuation_find(const char *name) {
+    for (int a = CONTINUE_KEEP; a <= CONTINUE_LEARNED; ++a)
+        if (!strcmp(name, continuations[a])) return (Continuation)a;
+    return CONTINUE_OFF;
+}
+
+Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned excluded,
+                                    float scores[ACTIONS]) {
+    float h[12];
+    for (unsigned i = 0; i < PREFIX_FEATURES; ++i)
+        if (!isfinite(x[i])) return CONTINUE_KEEP;
+    dense(PREFIX_FEATURES, 12, x, ai_online_0_weight, ai_online_0_bias, h, true);
+    dense(12, ACTIONS, h, ai_online_2_weight, ai_online_2_bias, scores, false);
+    unsigned best = 0; /* KEEP is always eligible. */
+    for (unsigned i = 0; i < ACTIONS; ++i) {
+        if (!isfinite(scores[i])) return CONTINUE_KEEP;
+        if (!(excluded & (1u << (i+1))) && scores[i] > scores[best]) best = i;
+    }
+    return (Continuation)(best+1);
+}
+
+/* Read existing counters once. No extra CNF scan, solver or proof stream. */
+void ai_continue(Solver *s) {
+    const double learned = s->stats.learned_clauses;
+    const double vars = s->num_vars ? s->num_vars : 1;
+    float x[PREFIX_FEATURES] = {
+        log1p(vars)/10, log1p(s->num_clauses)/10,
+        log1p(s->stats.decisions/learned)/5,
+        log1p(s->stats.propagations/learned)/10,
+        log1p(s->stats.learned_literals/learned)/5,
+        log1p(s->restart.slow_ma)/5,
+        s->stats.glue_clauses/learned,
+        s->stats.restarts/learned,
+        s->restart.trail_ma/vars,
+        s->rephase.best_trail_size/vars,
+        log1p(s->work/learned)/12,
+        log1p(s->stats.minimized_literals/learned)/5
+    };
+    Continuation action = s->opts.continuation;
+    if (action == CONTINUE_LEARNED) {
+        float scores[ACTIONS];
+        action = ai_choose_continuation(x, s->opts.excluded_actions, scores);
+    }
+    if (s->opts.stats && !s->opts.quiet) {
+        printf("c prefix");
+        for (int i = 0; i < PREFIX_FEATURES; ++i) printf(" %.9g", x[i]);
+        puts("");
+    }
+    if (action == CONTINUE_LRB) {
+        /* The ordinary LRB path allocates this array during DIMACS loading.
+           Delay that cost until needed and start with no recency history. */
+        uint64_t *last = calloc((size_t)s->var_capacity + 1, sizeof *last);
+        if (last) {
+            free(s->lrb_last_conflict);
+            s->lrb_last_conflict = last;
+            s->opts.lrb = true;
+        } else action = CONTINUE_KEEP;
+    } else if (action == CONTINUE_VSIDS) {
+        s->opts.alternating = false;
+        s->stable_mode = false;
+        s->restart.burst_left = 0;
+    } else if (action == CONTINUE_BURSTS) {
+        s->opts.random_bursts = true;
+    } else if (action == CONTINUE_REUSE) {
+        s->opts.ai_reuse = true;
+    }
+    s->stats.chosen = action;
+    if (s->opts.stats && !s->opts.quiet) {
+        printf("c continuation %s\n", continuation_name(action));
+        fflush(stdout); /* Preserve the choice even on an external timeout. */
+    }
 }

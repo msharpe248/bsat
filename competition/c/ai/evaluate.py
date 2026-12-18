@@ -18,7 +18,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from validate import checker_verified, parse_cnf
 
 
-def trial(cfg, name, flags, seed, path, n, clauses):
+def record_choice(metadata, output):
+    if metadata is not None:
+        metadata["selected"] = next((s.split()[2] for s in output.splitlines()
+                                     if s.startswith("c continuation ")), "off")
+
+
+def trial(cfg, name, flags, seed, path, n, clauses, metadata=None):
     proof = path.with_suffix(".drat")
     proof.unlink(missing_ok=True)
     if name == "kissat":
@@ -28,9 +34,11 @@ def trial(cfg, name, flags, seed, path, n, clauses):
     start = time.monotonic()
     try:
         p = subprocess.run(args, timeout=cfg.seconds, capture_output=True, text=True)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
+        record_choice(metadata, (exc.stdout or b"").decode())
         return 0, 2*cfg.seconds
     elapsed = time.monotonic() - start
+    record_choice(metadata, p.stdout)
     if p.returncode == 10:
         check_model(n, clauses, p.stdout)
     elif p.returncode == 20:
@@ -50,13 +58,16 @@ def competition_cases(cfg, modes):
     selection = {"satcomp-validation": [0, 2, 37, 53, 58],
                  "satcomp-holdout": [0, 6, 13, 29],
                  "satcomp-a89ca16": [2, 5, 31, 55, 105, 112]}
-    if cfg.extended:
+    if cfg.extended or cfg.online:
         # Two prior motion-planning cases plus 16 additional formulas, fixed
         # before evaluation. Keep repeats separate in the analysis.
         selection = {"satcomp-validation": [0, 8, 49],
                      "satcomp-holdout": [5],
                      "satcomp-a89ca16": [2, 16, 26, 34, 42, 52, 56, 93, 113],
                      "satcomp-multiseed": [18, 51, 67, 76, 83]}
+        if cfg.online:
+            # Omit the slowest proof check from this follow-up.
+            selection["satcomp-a89ca16"].remove(56)
     if cfg.ablate:
         # Exploratory only. These two wins were identified in the extended run.
         selection = {"satcomp-validation": [0], "satcomp-multiseed": [51]}
@@ -93,11 +104,12 @@ def competition_cases(cfg, modes):
                     raise ValueError(output)
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
-                    status, score = trial(cfg, name, modes[name], seed, path, n, clauses)
+                    info = {} if name == "online" else None
+                    status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                     if status and case["expected"] != ("SAT" if status == 10 else "UNSAT"):
                         raise RuntimeError(f"wrong result on {source.name}")
                     results.append(dict(family=pack, index=i, seed=seed, mode=name,
-                                        status=status, par2=score))
+                                        status=status, par2=score, **(info or {})))
                     if name == "timed":
                         results[-1]["selected"] = chosen
                     with write_lock:
@@ -112,8 +124,13 @@ def competition_cases(cfg, modes):
 def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
-    if cfg.competition or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
-        if cfg.misses:
+    if cfg.competition or cfg.online or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
+        if cfg.online:
+            modes.update(online=["--profile", "online", "--stats"])
+            for action in ("keep", "lrb"):
+                modes[action] = ["--profile", "online", "--continuation", action, "--stats"]
+            keep = ("competition", "coloring", "keep", "lrb", "online", "kissat")
+        elif cfg.misses:
             keep = (*ARMS, "neural", "adaptive", "phase", "order", "kissat")
         elif cfg.timetables:
             modes.update(reuse=["--ai-reuse"], combined=["--profile", "coloring", "--ai-reuse"])
@@ -180,6 +197,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", type=int, default=10)
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--competition", action="store_true")
+    suite.add_argument("--online", action="store_true")
     suite.add_argument("--extended", action="store_true")
     suite.add_argument("--ablate", action="store_true")
     suite.add_argument("--timetables", action="store_true")

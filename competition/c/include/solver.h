@@ -24,7 +24,14 @@
  * Solver Options
  *********************************************************************/
 
+typedef enum {
+    CONTINUE_OFF, CONTINUE_KEEP, CONTINUE_VSIDS, CONTINUE_LRB, CONTINUE_BURSTS,
+    CONTINUE_REUSE, CONTINUE_LEARNED
+} Continuation;
+
 typedef struct SolverOpts {
+    Continuation continuation;
+    unsigned excluded_actions;
     bool training_trace;
     bool ai_phase, ai_order, ai_rank, ai_reuse, ai_bandit;
     // Core parameters
@@ -338,6 +345,7 @@ typedef struct Solver {
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
         uint64_t burst_decisions, guided, ranked;
+        Continuation chosen;
         uint64_t choice_moves;
         uint64_t cover_conflicts;
         uint64_t support_nodes;

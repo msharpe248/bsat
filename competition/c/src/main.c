@@ -138,6 +138,8 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --continuation NAME       Online action after 128 learned clauses\n"
+           "                            learned (default), keep, vsids, lrb, bursts, reuse\n");
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
@@ -310,6 +312,7 @@ static struct option long_options[] = {
     {"no-ai-reuse", no_argument, 0, 0},
     {"ai-bandit", no_argument, 0, 0},
     {"no-ai-bandit", no_argument, 0, 0},
+    {"continuation", required_argument, 0, 'C'},
     {"profile", required_argument, 0, 'P'},
     {"list-profiles", no_argument, 0, 'L'},
     {"show-profile", no_argument, 0, 'S'},
@@ -480,7 +483,7 @@ int main(int argc, char** argv) {
     bool show_profile = false, features = false;
 
     while ((c = getopt_long(argc, argv, "hvqsc:d:t:j:", long_options, &option_index)) != -1) {
-        if (optarg && c != 'P' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
+        if (optarg && c != 'P' && c != 'C' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
                                    !strcmp(long_options[option_index].name, "lrat") ||
                                    !strcmp(long_options[option_index].name, "models") ||
                                    !strcmp(long_options[option_index].name, "project")))) {
@@ -501,6 +504,13 @@ int main(int argc, char** argv) {
             if (!valid) { fprintf(stderr,"Error: invalid numeric argument: %s\n",optarg);return 1; }
         }
         switch (c) {
+            case 'C':
+                opts.continuation = continuation_find(optarg);
+                if (!opts.continuation) {
+                    fprintf(stderr, "Error: unknown continuation '%s'\n", optarg);
+                    return 1;
+                }
+                break;
             case 'P':
                 profile = profile_find(optarg);
                 if (profile < 0) {
@@ -557,6 +567,9 @@ int main(int argc, char** argv) {
                 // Record explicit switches so profile order is immaterial.
                 const char *flag = long_options[option_index].name;
                 const char *key = !strncmp(flag, "no-", 3) ? flag + 3 : flag;
+                if (!strcmp(key, "ai-reuse")) overrides.reuse = true;
+                if (!strcmp(key, "lrb") || !strcmp(key, "vsids") || !strcmp(key, "vmtf"))
+                    overrides.branching = true;
                 if (!strcmp(key, "alternating")) overrides.alternating = true;
                 if (!strcmp(key, "sym")) overrides.sym = true;
                 if (!strcmp(key, "probing")) overrides.probing = true;
@@ -821,6 +834,11 @@ int main(int argc, char** argv) {
     }
     bool select_profile = profile == AUTOMATIC || profile == TIMED;
     profile_apply(profile, &opts, overrides);
+    if ((opts.continuation && profile != ONLINE) ||
+        (opts.excluded_actions & (1u << opts.continuation))) {
+        fprintf(stderr, "Error: continuation requires a compatible online profile\n");
+        return 1;
+    }
     if (show_profile && optind == argc && !features) {
         if (opts.lrat_path) solver_configure_lrat(&opts);
         profile_show(profile, &opts);
@@ -863,6 +881,7 @@ int main(int argc, char** argv) {
     int queries = models_mode + backbone_mode + mus_mode;
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
+        (profile == ONLINE && (queries || opb_mode || maxsat_mode || num_threads > 1 || portfolio_seconds)) ||
         ((features || opts.training_trace || show_profile || select_profile) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||

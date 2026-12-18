@@ -1,10 +1,10 @@
-#include "../include/profiles.h"
+#include "../include/advice.h"
 #include <math.h>
 #include <string.h>
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed"
+    "neural", "adaptive", "auto", "timed", "online"
 };
 
 int profile_find(const char *name) {
@@ -32,10 +32,20 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             if (!set.factor) o->factor = true;
             if (!set.stable) o->stable_conflicts = true;
             break;
+        case ONLINE:
+            if (!o->continuation) o->continuation = CONTINUE_LEARNED;
+            if (set.branching || set.alternating || o->vmtf || o->lrb ||
+                o->random_bursts || o->ai_bandit)
+                o->excluded_actions |= (1u << CONTINUE_VSIDS) | (1u << CONTINUE_LRB);
+            if (set.bursts || set.bandit || !o->alternating || o->lrb)
+                o->excluded_actions |= 1u << CONTINUE_BURSTS;
+            if (set.reuse || o->ai_rank)
+                o->excluded_actions |= 1u << CONTINUE_REUSE;
+            /* fall through */
         case COLORING:
             if (!set.probing) o->probing = false;
             if (!set.sym) o->sym = false;
-            if (!set.bursts) o->random_bursts = true;
+            if (p == COLORING && !set.bursts) o->random_bursts = true;
             if (!set.stable) o->stable_conflicts = true;
             break;
         case RANDOM_CNF:
@@ -53,10 +63,12 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
 void profile_show(Profile p, const SolverOpts *o) {
     printf("c profile %s alternating=%d sym=%d probing=%d factor=%d "
            "stable-conflicts=%d random-bursts=%d "
-           "ai-phase=%d ai-order=%d ai-rank=%d ai-reuse=%d ai-bandit=%d\n",
+           "ai-phase=%d ai-order=%d ai-rank=%d ai-reuse=%d ai-bandit=%d",
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));
+    putchar('\n');
 }
 
 /* All counts refer to the immutable input, before root simplification. */

@@ -3,6 +3,13 @@
 
 #include "profiles.h"
 
+enum { PREFIX_CLAUSES = 128, PREFIX_FEATURES = 12, ACTIONS = CONTINUE_LEARNED - 1 };
+const char *continuation_name(Continuation action);
+Continuation continuation_find(const char *name);
+Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned excluded,
+                                    float scores[ACTIONS]);
+void ai_continue(Solver *s);
+
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);
 void ai_guide(Solver *s);
 float ai_rank(unsigned width, unsigned lbd, float activity);
