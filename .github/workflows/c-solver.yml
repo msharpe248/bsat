@@ -40,6 +40,7 @@ jobs:
         run: python3 competition/c/tests/build_verified_checker.py --directory "$RUNNER_TEMP/cake-lpr"
       - name: Benchmark input regressions
         run: |
+          CC=${{ matrix.compiler }} python3 competition/c/tests/test_exhaustive.py
           python3 competition/c/tests/test_select_corpus.py
           python3 competition/c/tests/test_benchmark_manifest.py
           python3 competition/c/tests/test_profile_linux.py

@@ -56,6 +56,25 @@ The build script verifies upstream source hashes and compiles the distributed
 runtime and assembly. See the [checker project](https://github.com/tanyongkiam/cake_lpr)
 for its assurance scope.
 
+## Independent exhaustive checks
+
+For a small CNF with few independent variables, a second decision procedure
+can check UNSAT when certificate generation is impractical.
+
+```sh
+cc -O3 -march=native -std=c11 tests/exhaustive.c -o /tmp/split-check
+python3 tests/exhaustive.py --kernel /tmp/split-check input.cnf
+```
+
+[The driver](../tests/exhaustive.py) checks DIMACS and applies a permutation
+of variable IDs to the original clauses. [The kernel](../tests/exhaustive.c)
+splits on at most 32 variables and scans clauses in order of their last
+variable. Every remaining variable must be forced by an actual unit clause
+on every surviving branch. Only a conflict on every branch yields exit 0
+and `s VERIFIED UNSAT`. Any other outcome leaves the claim unverified.
+The kernel has no dependency on BSAT. This is a separate UNSAT decision
+and supplies no DRAT or LRAT certificate for proof-required tracks.
+
 ## Fresh queries with assumptions
 
 To certify a query without a persistent solver, use a new artifact directory.
