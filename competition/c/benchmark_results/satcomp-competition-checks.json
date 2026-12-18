@@ -7,8 +7,8 @@
   "binary_sha256": "99417f3f46be21b8c4bd99e3318982ddfbe82a031882783aaafb97f1fd58897f",
   "checker_sha256": "6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1",
   "proof_args": "--proof FILE --binary-proof",
-  "checked": 52,
-  "binary_drat": 44,
+  "checked": 53,
+  "binary_drat": 45,
   "exhaustive": 8,
   "proof-fix": {
     "revision": "030e71b42563bb006c1cfc047e7d97e7af542074",
@@ -143,6 +143,13 @@
       "solve_seconds": 2.483,
       "check_seconds": 82.219,
       "build": "proof-fix"
+    },
+    "61069e0e3339af80000b774a041b7d96": {
+      "method": "binary DRAT",
+      "proof_bytes": 1204898896,
+      "proof_sha256": "710866314c031f057a30c24461916d4b7fb9a2c1c7cd896ac56d71893e223ee8",
+      "solve_seconds": 300.446,
+      "check_seconds": 309.298
     },
     "68e33d998466bbdd4bfb7249a5790e4f": {
       "method": "binary DRAT",
@@ -384,5 +391,7 @@
       "kernel_input_sha256": "a0fef768bfaa4ed771ebcd1665dfe29b918626f2686a63ea507c0fbec0dc2259",
       "check_seconds": 529.255
     }
-  }
+  },
+  "repeat_report": "satcomp-competition-repeat.json",
+  "repeat_sha256": "4da5ffcee5440015bd0c868ba4d6f9d8f9b71d51ae057f5268a99deb845528eb"
 }

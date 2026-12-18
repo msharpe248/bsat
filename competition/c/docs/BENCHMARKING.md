@@ -47,25 +47,32 @@ default options. The report derives the 60-second and 300-second cutoffs
 from the same executions. PAR-2 charges twice the cutoff for each timeout.
 Inspect the cases solved by only one solver alongside totals and mean PAR-2.
 
-The [development run](../benchmark_results/satcomp-competition-300s.json)
-uses the same inputs as the [paired reference](../benchmark_results/satcomp-support-paired.json).
-On macOS arm64, BSAT `350b5f1` solved 86 at 60 seconds and 104 at 300
-seconds. It gained 12 cases and lost one compared with BSAT `db2260e`.
-The older paired run solved 93 with BSAT and 92 with Kissat 4.0.4 at 300
-seconds. These are tuning inputs. The development run used nine timed
-workers alongside background checks and did not rerun Kissat.
+The 150 development cases are tuning inputs. These macOS arm64 runs used
+nine timed workers and the same 300-second cutoff.
+
+| Run | Solved by 60 s | Solved by 300 s | Mean PAR-2 at 300 s |
+|---|---:|---:|---:|
+| [BSAT `030e71b`, isolated repeat](../benchmark_results/satcomp-competition-repeat.json) | 91 | 106 | 197.60 s |
+| [BSAT `350b5f1`, concurrent checks](../benchmark_results/satcomp-competition-300s.json) | 86 | 104 | 206.99 s |
+| [BSAT `db2260e`, paired reference](../benchmark_results/satcomp-support-paired.json) | 78 | 93 | 246.16 s |
+| [Kissat 4.0.4, paired reference](../benchmark_results/satcomp-support-paired.json) | 55 | 92 | 269.99 s |
+
+Only the reference rows ran as a pair. The isolated repeat kept all 104
+solves and added two at 250 and 290 seconds. The build and background load
+both changed. Allow for timing variation near the cutoff.
 
 ```sh
 python3 scripts/suite_runner.py --corpus satcomp-a89ca16 --shuffle --seed 20261217 \
   --solver bsat=bin/bsat --timeout 300 --cutoff 60 --workers 9 --output /tmp/run.json
 ```
 
-All 52 SAT models were checked against the original clauses. The
+All 53 SAT models in the repeat passed original-clause checks. The
 [independent UNSAT checks](../benchmark_results/satcomp-competition-checks.json)
-cover all 52 other answers. They include 44 binary DRAT proofs checked by
-drat-trim and eight [exhaustive checks](PROOFS.md#independent-exhaustive-checks),
-including `mdp-28-14`. The report identifies proofs regenerated with the
-support replay fix in `030e71b`. Proof generation and checking have separate
+cover every UNSAT input solved in either development run. They include
+45 binary DRAT proofs checked by drat-trim and eight
+[exhaustive checks](PROOFS.md#independent-exhaustive-checks), including
+`mdp-28-14`. The report identifies proofs regenerated with the support
+replay fix in `030e71b`. Proof generation and checking have separate
 budgets. These measurements do not establish proof-track performance.
 
 ## Evaluate a frozen candidate

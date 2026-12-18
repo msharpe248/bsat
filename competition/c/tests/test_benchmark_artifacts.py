@@ -96,6 +96,22 @@ class CompetitionEvidenceTests(unittest.TestCase):
             times = report['solved_seconds']
             if 'bsat' in times:
                 times = times['bsat']
+            if 'repeat_report' in checks:
+                self.assertEqual(checks['repeat_sha256'], self.sha(checks['repeat_report']))
+                repeat = self.load(checks['repeat_report'])
+                self.assertEqual(repeat['manifest_sha256'], report['manifest_sha256'])
+                self.assertEqual(repeat['binary_sha256'], checks['proof-fix']['binary_sha256'])
+                more = repeat['solved_seconds']
+                self.assertEqual(repeat['gained'], sorted(more.keys() - times.keys()))
+                self.assertEqual(repeat['lost'], sorted(times.keys() - more.keys()))
+                for run in (report, repeat):
+                    measured = run['solved_seconds']
+                    self.assertTrue(set(measured) <= expected.keys())
+                    rows = [dict(verified=k in measured, status=v if k in measured else 'UNKNOWN',
+                                 seconds=measured.get(k, run['timeout'])) for k, v in expected.items()]
+                    for cutoff, score in run['scores'].items():
+                        self.assertEqual(suite_runner.score_cutoff(rows, int(cutoff)), score)
+                times = {**times, **more}
             required = {k for k in times if expected[k] == 'UNSAT'}
             self.assertEqual(required, set(checks['by_gbd']))
             self.assertEqual(checks['checked'], len(required))
