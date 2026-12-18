@@ -370,6 +370,50 @@ In a [paired repeat](results/lrb.csv) on ai02, `--lrb` solved seeds 1 and
 development machine for seeds 1 through 3. This result is sensitive to the
 environment and seed.
 
+### Choosing after 128 learned clauses
+
+The [CPU replay](results/online-replay.csv) used 733 matched training
+decisions on ai01 and 785 separate decisions on ai02. The search model
+solved 632/785. The formula-only model and fixed LRB each solved 633.
+Leaving search unchanged solved 598. The five actions together covered
+655 decisions. Replay sums CPU PAR-2 in seconds and excludes early solves.
+
+Live trials below include early solves, inference and proof production.
+Every answer passed a model or DRAT check. Counts are formula and seed
+pairs. All `online` results in this section use `--continuation learned`.
+
+| Configuration | [New generated cases](results/online.csv) | [Repeated competition formulas](results/online-pinned.csv) |
+| --- | ---: | ---: |
+| Competition | 303/320 | 18/34 |
+| Coloring | 290/320 | 22/34 |
+| Timed | 304/320 | — |
+| Online | 295/320 | 20/34 |
+| Keep | 292/320 | 22/34 |
+| LRB after prefix | 293/320 | 20/34 |
+| VSIDS after prefix | 296/320 | — |
+| Kissat | — | 14/34 |
+
+* **Generated.** Five transfer families, indices 32–63, two seeds and a
+  one-second wall limit. Online made 99 decisions. Its eight losses to
+  competition all came from independent sets. Even choosing the best
+  of the five measured actions per run would cover only 299 pairs.
+* **Starting options.** On [32 more independent sets](results/starts.csv)
+  with two seeds, online solved 53/64. Restoring probing gave 56, symmetry
+  alone gave 52 and both gave 56. Also restoring the default restart
+  settings gave 58 versus 57 for competition and timed. One extra solve
+  took 0.994 s with action `keep`. The apparent lead is within timing noise.
+* **Competition.** Seeds 4 and 5 on 17 extended formulas with a 12 s
+  limit. We omitted a89ca16 index 56 due to proof-checking cost. Online
+  beat Kissat on ten runs and lost four. All ten wins finished before
+  inference. The two wins over default BSAT also occurred with `keep`.
+  Switching to VSIDS lost both seeds of timetable multiseed 51 against
+  `keep`. This sample gives no evidence that the network beat the fixed
+  alternatives. Several tools shared the development machine.
+
+To repeat the two Linux tests, set `DRAT_TRIM_DIR` and run
+`ai/host HOST online-test` and `ai/host HOST starts` on each host. Combine
+the two logs per test with `ai/paired.py` and expect 320 and 64 pairs.
+
 ### Reproduction
 
 Pass `--checker "$CHECKER" --kissat "$KISSAT" --out FILE.jsonl` to
@@ -378,6 +422,7 @@ a separate output file. The pinned inputs must be installed locally.
 
 | Output | Options |
 | --- | --- |
+| Online | `--online --seconds 12 --jobs 6 --seeds 4 5` |
 | Extended | `--extended --seconds 12 --jobs 9 --seeds 1 2 3` |
 | Feedback | `--extended --feedback --seconds 12 --jobs 9 --seeds 1 2 3` |
 | Switches | `--ablate --seconds 15 --jobs 2 --seeds 1 2 3` |

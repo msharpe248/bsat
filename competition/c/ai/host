@@ -5,23 +5,23 @@ cd "$(dirname "$0")/.." >/dev/null
 case ${1:-} in
     ai01) root=/opt1/msharpe/bsat-ai ;;
     ai02) root=/opt/msharpe/bsat-ai ;;
-    *) echo "Usage: ai/host ai01|ai02 setup|status|verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|transfer|replicate|explore|clean" >&2; exit 2 ;;
+    *) echo "Usage: ai/host ai01|ai02 setup|status|verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|starts|transfer|replicate|explore|clean" >&2; exit 2 ;;
 esac
 case ${2:-} in
-    setup|status|verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|transfer|replicate|explore|clean) ;;
-    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, fit-online, score-online, online-test, transfer, replicate, explore or clean" >&2; exit 2 ;;
+    setup|status|verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|starts|transfer|replicate|explore|clean) ;;
+    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, fit-online, score-online, online-test, starts, transfer, replicate, explore or clean" >&2; exit 2 ;;
 esac
 remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")
 # Only fixed paths and the allowlisted action enter the remote command.
 command="bash -c '$(sed "s/'/'\\\\''/g" ai/workspace.sh)' bsat $root $2 $1"
 case $2 in
-    verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|transfer|replicate|explore)
+    verify|collect|train|measure|fit|prefix|fit-online|score-online|online-test|starts|transfer|replicate|explore)
         paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c)
         if [[ $2 == score-online ]]; then
             : "${BSAT_MODEL_DIR:?Set BSAT_MODEL_DIR to the directory containing weights.pt}"
             paths+=(-C "$BSAT_MODEL_DIR" weights.pt)
         fi
-        if [[ $2 == online-test || $2 == transfer || $2 == replicate || $2 == explore ]]; then
+        if [[ $2 == starts || $2 == online-test || $2 == transfer || $2 == replicate || $2 == explore ]]; then
             : "${DRAT_TRIM_DIR:?Set DRAT_TRIM_DIR to a directory containing drat-trim.c}"
             paths+=(-C "$DRAT_TRIM_DIR" drat-trim.c)
         fi

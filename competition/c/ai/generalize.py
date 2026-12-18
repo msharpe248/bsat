@@ -100,11 +100,18 @@ def run(cfg):
         modes["skip-probes"] = ["--no-probing"]
     modes.update(rank=["--ai-rank"], reuse=["--ai-reuse"])
 
-    if cfg.online:
+    if cfg.online or cfg.starts:
         modes = {p: ["--profile", p] for p in ("competition", "coloring", "timed")}
         modes["online"] = ["--profile", "online", "--stats"]
-        for action in ACTIONS:
-            modes[action] = [*modes["online"], "--continuation", action]
+        if cfg.starts:
+            del modes["coloring"]
+            modes["sym"] = [*modes["online"], "--sym"]
+            modes["probe"] = [*modes["online"], "--probing"]
+            modes["both"] = [*modes["sym"], "--probing"]
+            modes["default-start"] = [*modes["both"], "--no-stable-conflicts"]
+        else:
+            for action in ACTIONS:
+                modes[action] = [*modes["online"], "--continuation", action]
 
     def one(key):
         family, i = key
@@ -123,7 +130,7 @@ def run(cfg):
                 routing[p] = text.splitlines()[0].split()[2]
             for seed in ((3, 4) if cfg.replicate else (1, 2)):
                 for name in rng.sample(list(modes), len(modes)):
-                    info = {} if name == "online" else None
+                    info = {} if "online" in modes[name] and "--continuation" not in modes[name] else None
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                     if info:
                         routing[name] = info["selected"]
@@ -133,7 +140,8 @@ def run(cfg):
             raise ValueError(key)
         return results
 
-    keys = [(f, i) for i in range(cfg.start, cfg.start+cfg.count) for f in FAMILIES]
+    families = ("independent",) if cfg.starts else FAMILIES
+    keys = [(f, i) for i in range(cfg.start, cfg.start+cfg.count) for f in families]
     results = []
     with ThreadPoolExecutor(cfg.jobs) as pool, cfg.out.open("w") as log:
         for i, group in enumerate(pool.map(one, keys), 1):
@@ -154,6 +162,7 @@ if __name__ == "__main__":
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--replicate", action="store_true")
     suite.add_argument("--online", action="store_true")
+    suite.add_argument("--starts", action="store_true")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=16)
     parser.add_argument("--jobs", type=int, default=6)
