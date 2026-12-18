@@ -1,0 +1,8 @@
+{
+  "task": "reuse",
+  "examples": 800,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "data": "3dfc44783e49ae43fb4095754d9d78d5bbfeebb1da99b6aef06664f8b9ac482e"
+}

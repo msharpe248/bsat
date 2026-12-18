@@ -144,6 +144,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]ai-phase           Graph-guided initial phases\n");
     printf("  --[no-]ai-order           Graph-guided initial priorities\n");
     printf("  --[no-]ai-rank            Rank eligible clauses within LBD groups\n");
+    printf("  --[no-]ai-reuse           Predict next-interval use within LBD groups\n");
     printf("  --[no-]ai-bandit          Adapt bursts at focused restarts\n");
     printf("  --training-trace          Emit training observations as comments\n");
     printf("Options:\n");
@@ -305,6 +306,8 @@ static struct option long_options[] = {
     {"no-ai-order", no_argument, 0, 0},
     {"ai-rank", no_argument, 0, 0},
     {"no-ai-rank", no_argument, 0, 0},
+    {"ai-reuse", no_argument, 0, 0},
+    {"no-ai-reuse", no_argument, 0, 0},
     {"ai-bandit", no_argument, 0, 0},
     {"no-ai-bandit", no_argument, 0, 0},
     {"profile", required_argument, 0, 'P'},
@@ -564,6 +567,7 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
                 else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
                 else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
+                else if (!strcmp(key, "ai-reuse")) opts.ai_reuse = on;
                 else if (!strcmp(key, "ai-bandit")) { overrides.bandit = true; opts.ai_bandit = on; }
                 else if (!strcmp(flag, "no-factor")) opts.factor = opts.auto_factor = false;
                 else if (!strcmp(flag, "probing")) opts.probing = true;
@@ -811,6 +815,11 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (opts.ai_rank && opts.ai_reuse) {
+        fprintf(stderr, "Error: select only one of --ai-rank and --ai-reuse\n");
+        return 1;
+    }
+    bool select_profile = profile == AUTOMATIC || profile == TIMED;
     profile_apply(profile, &opts, overrides);
     if (show_profile && optind == argc && !features) {
         if (opts.lrat_path) solver_configure_lrat(&opts);
@@ -854,7 +863,7 @@ int main(int argc, char** argv) {
     int queries = models_mode + backbone_mode + mus_mode;
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
-        ((features || opts.training_trace || show_profile || profile == AUTOMATIC) && (opb_mode || maxsat_mode)) ||
+        ((features || opts.training_trace || show_profile || select_profile) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
@@ -955,11 +964,11 @@ int main(int argc, char** argv) {
     }
 
     float x[FEATURE_COUNT];
-    if (features || opts.training_trace || profile == AUTOMATIC)
+    if (features || opts.training_trace || select_profile)
         formula_features(solver, x);
-    if (profile == AUTOMATIC) {
+    if (select_profile) {
         float scores[PROFILE_COUNT];
-        profile = ai_select(x, scores);
+        profile = ai_select(profile, x, scores);
         profile_apply(profile, &solver->opts, overrides);
         if (opts.lrat_path) solver_configure_lrat(&solver->opts);
         if (opts.training_trace) {

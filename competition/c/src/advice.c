@@ -2,6 +2,8 @@
 #include "../include/elim.h"
 #include "../ai/models/graph.h"
 #include "../ai/models/selector.h"
+#include "../ai/models/timed.h"
+#include "../ai/models/reuse.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -14,10 +16,15 @@ static void dense(unsigned n, unsigned m, const float *x, const float *w,
     }
 }
 
-Profile ai_select(const float *x, float scores[PROFILE_COUNT]) {
+Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]) {
     float h[12];
-    dense(FEATURE_COUNT, 12, x, ai_policy_0_weight, ai_policy_0_bias, h, true);
-    dense(12, PROFILE_COUNT, h, ai_policy_2_weight, ai_policy_2_bias, scores, false);
+    if (policy == TIMED) {
+        dense(FEATURE_COUNT, 12, x, ai_timed_0_weight, ai_timed_0_bias, h, true);
+        dense(12, PROFILE_COUNT, h, ai_timed_2_weight, ai_timed_2_bias, scores, false);
+    } else {
+        dense(FEATURE_COUNT, 12, x, ai_policy_0_weight, ai_policy_0_bias, h, true);
+        dense(12, PROFILE_COUNT, h, ai_policy_2_weight, ai_policy_2_bias, scores, false);
+    }
     unsigned best = 0;
     for (unsigned i = 0; i < PROFILE_COUNT; ++i) {
         if (!isfinite(scores[i])) return PROFILE_DEFAULT;
@@ -29,6 +36,12 @@ Profile ai_select(const float *x, float scores[PROFILE_COUNT]) {
 float ai_rank(unsigned width, unsigned lbd, float activity) {
     float x[] = {log1pf(width), log1pf(lbd), log1pf(activity)}, score;
     dense(3, 1, x, ai_rank_weight, ai_rank_bias, &score, false);
+    return isfinite(score) ? score : activity;
+}
+
+float ai_reuse(unsigned width, unsigned lbd, float activity, unsigned used) {
+    float x[] = {log1pf(width), log1pf(lbd), log1pf(activity), used}, score;
+    dense(4, 1, x, ai_reuse_weight, ai_reuse_bias, &score, false);
     return isfinite(score) ? score : activity;
 }
 

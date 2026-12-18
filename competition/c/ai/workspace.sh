@@ -36,10 +36,10 @@ run=keep/$(date -u +%Y%m%dT%H%M%SZ)-$action
 mkdir "$run"
 source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
-tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py
+tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c
 make -s -C "$source_dir" -j6 all
 if [[ $action == verify ]]; then
-    (cd "$source_dir" && python3 -B ai/test_ai.py) 2>&1 | tee "$run/log"
+    make -s -C "$source_dir" test-ai 2>&1 | tee "$run/log"
     exit
 fi
 task=selector

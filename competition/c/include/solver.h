@@ -26,7 +26,7 @@
 
 typedef struct SolverOpts {
     bool training_trace;
-    bool ai_phase, ai_order, ai_rank, ai_bandit;
+    bool ai_phase, ai_order, ai_rank, ai_reuse, ai_bandit;
     // Core parameters
     uint32_t max_conflicts;      // Conflict limit (0 = unlimited)
     uint32_t max_decisions;      // Decision limit (0 = unlimited)

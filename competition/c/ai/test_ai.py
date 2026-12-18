@@ -33,6 +33,8 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(1 <= abs(v) <= n for c in clauses for v in c))
 
     def test_profiles(self):
+        cli("--ai-rank", "--ai-reuse", "--show-profile", code=1)
+        self.assertIn("ai-reuse=0", cli("--ai-reuse", "--no-ai-reuse", "--show-profile"))
         cli("--profile", "unknown", "--show-profile", code=1)
         baseline = cli("--show-profile")
         self.assertEqual(baseline, cli("--profile=default", "--show-profile"))
@@ -71,8 +73,9 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural"]:
-                    flags = ["--profile", profile, "--ai-rank", "--reduce-interval", "2"]
+                for profile in ["auto", "adaptive", "neural", "timed"]:
+                    scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
+                    flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if i % 2:
                         flags.extend(["--preprocess-budget", "0", "--binary-proof"])
                     failure = run_case(SOLVER, n, clauses, flags, Path(tmp),

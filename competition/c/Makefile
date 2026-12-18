@@ -427,5 +427,6 @@ wide-test: $(TARGET)
 	python3 scripts/suite_runner.py --corpus $(CORPUS) --timeout $(TIMEOUT) --workers $(WORKERS) --solver bsat=$(TARGET)
 
 .PHONY: test-ai
-test-ai: all
+test-ai: all $(TEST_BINDIR)/test_feedback
+	$(TEST_BINDIR)/test_feedback
 	BSAT_AI_SOLVER=$(TARGET) python3 -B ai/test_ai.py

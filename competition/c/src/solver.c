@@ -1074,7 +1074,7 @@ void solver_print_stats(const Solver* s) {
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
     if (s->opts.ai_phase || s->opts.ai_order)
         printf("c Guided variables   : %llu\n", (unsigned long long)s->stats.guided);
-    if (s->opts.ai_rank)
+    if (s->opts.ai_rank || s->opts.ai_reuse)
         printf("c Ranked clauses     : %llu\n", (unsigned long long)s->stats.ranked);
     if (s->opts.ai_bandit)
         printf("c Bandit windows     : %llu plain %llu burst\n",
@@ -2500,8 +2500,9 @@ static void solver_reduce_db_account_impl(Solver* s) {
             continue;
         }
         float rank = h->activity;
-        if (s->opts.ai_rank) {
-            rank = ai_rank(h->size, h->lbd, h->activity);
+        if (s->opts.ai_rank || s->opts.ai_reuse) {
+            rank = s->opts.ai_reuse ? ai_reuse(h->size, h->lbd, h->activity, h->used)
+                                    : ai_rank(h->size, h->lbd, h->activity);
             ++s->stats.ranked;
         }
         scores[n++] = (ClauseScore){cr, h->lbd, rank};

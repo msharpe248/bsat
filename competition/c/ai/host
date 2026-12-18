@@ -16,7 +16,7 @@ remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")
 command="bash -c '$(sed "s/'/'\\\\''/g" ai/workspace.sh)' bsat $root $2 $1"
 case $2 in
     verify|collect|train|measure|fit)
-        COPYFILE_DISABLE=1 tar --no-xattrs --exclude='__pycache__' -cf - Makefile VERSION src include ai tests/validate.py |
+        COPYFILE_DISABLE=1 tar --no-xattrs --exclude='__pycache__' -cf - Makefile VERSION src include ai tests/validate.py tests/test_feedback.c |
             "${remote[@]}" "$command" ;;
     *) "${remote[@]}" "$command" </dev/null ;;
 esac

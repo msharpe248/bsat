@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto"
+    "neural", "adaptive", "auto", "timed"
 };
 
 int profile_find(const char *name) {
@@ -53,10 +53,10 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
 void profile_show(Profile p, const SolverOpts *o) {
     printf("c profile %s alternating=%d sym=%d probing=%d factor=%d "
            "stable-conflicts=%d random-bursts=%d "
-           "ai-phase=%d ai-order=%d ai-rank=%d ai-bandit=%d\n",
+           "ai-phase=%d ai-order=%d ai-rank=%d ai-reuse=%d ai-bandit=%d\n",
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
-           o->ai_phase, o->ai_order, o->ai_rank, o->ai_bandit);
+           o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
 }
 
 /* All counts refer to the immutable input, before root simplification. */
