@@ -94,15 +94,23 @@ used BSAT `350b5f1` and Kissat 4.0.4 on macOS arm64. Each solver used
 one thread per case. Nine workers ran the shuffled pairs while independent
 checks ran in the background.
 
-| Cutoff | BSAT solved | Kissat solved | BSAT mean PAR-2 | Kissat mean PAR-2 |
-|---|---:|---:|---:|---:|
-| 60 s | 17 | 10 | 62.83 s | 86.48 s |
-| 300 s | 19 | 16 | 239.62 s | 314.30 s |
+Each solver faced 15 satisfiable (SAT) and 15 unsatisfiable (UNSAT)
+instances. The total counts both kinds of answers.
 
-At 300 seconds both solved 12 cases. BSAT alone solved seven and Kissat
-alone solved four. BSAT returned nine checked SAT models and ten
+| Cutoff | Solver | SAT | UNSAT | Total | Mean PAR-2 |
+|---|---|---:|---:|---:|---:|
+| 60 s | BSAT | 7 | 10 | **17** | 62.83 s |
+| 60 s | Kissat | 6 | 4 | 10 | 86.48 s |
+| 300 s | BSAT | 9 | 10 | **19** | 239.62 s |
+| 300 s | Kissat | 11 | 5 | 16 | 314.30 s |
+
+At 300 seconds BSAT solved five more UNSAT cases and two fewer SAT
+cases, for a lead of three overall. Both solvers finished 12 of the same
+cases. BSAT alone solved seven and Kissat alone solved four. BSAT returned
+nine checked models and ten
 [independently checked UNSAT answers](../benchmark_results/satcomp-holdout-checks.json)
-(seven DRAT and three exhaustive). Kissat solved 11 SAT and five UNSAT.
+(seven DRAT and three exhaustive).
+
 The pack contains small compressed inputs and only 30 cases. Treat it as
 a measured sample and reserve new inputs for future independent comparisons.
 

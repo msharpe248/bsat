@@ -28,6 +28,17 @@ def pinned(pack='satcomp-a89ca16'):
     return path, sorted(cases, key=lambda c: Path(c['abs_path']).name)
 
 
+def summary(scores):
+    lines = ['Cutoff  Solver     SAT  UNSAT  Solved  Unknown  Failed  Mean PAR-2']
+    for cutoff, solvers in scores.items():
+        for name, row in solvers.items():
+            total = row['SAT'] + row['UNSAT']
+            lines.append(f"{int(cutoff):5d}s  {name:<9} {row['SAT']:3d}  {row['UNSAT']:5d}"
+                         f"  {total:6d}  {row['UNKNOWN']:7d}  {row['failed']:6d}"
+                         f"  {row['mean_par2']:9.2f}s")
+    return '\n'.join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--corpus', choices=PACKS, default='satcomp-a89ca16')
@@ -81,7 +92,7 @@ def main():
         report['paired'][cutoff] = dict(common=len(a & b), bsat_only=sorted(a-b), kissat_only=sorted(b-a))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n')
-    print(report['scores'])
+    print(summary(report['scores']))
 
 
 if __name__ == '__main__':

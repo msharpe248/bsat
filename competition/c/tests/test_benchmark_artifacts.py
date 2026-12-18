@@ -67,6 +67,13 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     self.assertLessEqual(row['stable_' + stable], row[total])
             self.assertEqual(row['final'], 1)
 
+    def test_paired_summary(self):
+        scores = self.load('satcomp-holdout-paired.json')['scores']
+        rows = [line.split() for line in compare_pinned.summary(scores).splitlines()[1:]]
+        self.assertEqual([row[:5] for row in rows], [
+            ['60s', 'bsat', '7', '10', '17'], ['60s', 'kissat', '6', '4', '10'],
+            ['300s', 'bsat', '9', '10', '19'], ['300s', 'kissat', '11', '5', '16']])
+
     def test_holdout_scores(self):
         report = self.load('satcomp-holdout-paired.json')
         expected = {Path(r['path']).name[:32]: r['expected']
