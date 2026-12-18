@@ -3,6 +3,7 @@
  *********************************************************************/
 
 #include "../include/solver.h"
+#include "../include/profiles.h"
 #include "../include/dimacs.h"
 #include "../include/pb_enc.h"
 #include "../include/maxsat.h"
@@ -136,6 +137,11 @@ static int cli_progress(void *state) {
 static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
+    printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --list-profiles           List profile names and exit\n");
+    printf("  --show-profile            Print effective profile switches\n");
+    printf("  --features                Emit formula features and exit\n");
+    printf("  --training-trace          Emit training observations as comments\n");
     printf("Options:\n");
     printf("  -h, --help                Show this help message\n");
     printf("  -v, --verbose             Verbose runtime diagnostics (same as BSAT_VERBOSE=1)\n");
@@ -289,6 +295,15 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"profile", required_argument, 0, 'P'},
+    {"list-profiles", no_argument, 0, 'L'},
+    {"show-profile", no_argument, 0, 'S'},
+    {"features", no_argument, 0, 'F'},
+    {"training-trace", no_argument, 0, 'T'},
+    {"no-random-bursts", no_argument, 0, 0},
+    {"no-stable-conflicts", no_argument, 0, 0},
+    {"no-factor", no_argument, 0, 0},
+    {"probing", no_argument, 0, 0},
     {"help",            no_argument,       0, 'h'},
     {"verbose",         no_argument,       0, 'v'},
     {"debug",           no_argument,       0, 0},
@@ -445,9 +460,12 @@ int main(int argc, char** argv) {
     // Parse command line options
     int c;
     int option_index = 0;
+    int profile = PROFILE_DEFAULT;
+    Overrides overrides = {0};
+    bool show_profile = false, features = false;
 
     while ((c = getopt_long(argc, argv, "hvqsc:d:t:j:", long_options, &option_index)) != -1) {
-        if (optarg && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
+        if (optarg && c != 'P' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
                                    !strcmp(long_options[option_index].name, "lrat") ||
                                    !strcmp(long_options[option_index].name, "models") ||
                                    !strcmp(long_options[option_index].name, "project")))) {
@@ -468,6 +486,17 @@ int main(int argc, char** argv) {
             if (!valid) { fprintf(stderr,"Error: invalid numeric argument: %s\n",optarg);return 1; }
         }
         switch (c) {
+            case 'P':
+                profile = profile_find(optarg);
+                if (profile < 0) {
+                    fprintf(stderr, "Error: unknown profile '%s'\n", optarg);
+                    return 1;
+                }
+                break;
+            case 'L': profile_list(); return 0;
+            case 'S': show_profile = true; break;
+            case 'F': features = true; break;
+            case 'T': opts.training_trace = true; break;
             case 'h':
                 print_usage(argv[0]);
                 return 0;
@@ -509,9 +538,21 @@ int main(int argc, char** argv) {
                 break;
             }
 
-            case 0:
-                // Long option
-                if (strcmp(long_options[option_index].name, "bce") == 0) {
+            case 0: {
+                // Record explicit switches so profile order is immaterial.
+                const char *flag = long_options[option_index].name;
+                const char *key = !strncmp(flag, "no-", 3) ? flag + 3 : flag;
+                if (!strcmp(key, "alternating")) overrides.alternating = true;
+                if (!strcmp(key, "sym")) overrides.sym = true;
+                if (!strcmp(key, "probing")) overrides.probing = true;
+                if (!strcmp(key, "factor")) overrides.factor = true;
+                if (!strcmp(key, "random-bursts")) overrides.bursts = true;
+                if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
+                if (!strcmp(flag, "no-factor")) opts.factor = opts.auto_factor = false;
+                else if (!strcmp(flag, "probing")) opts.probing = true;
+                else if (!strcmp(flag, "no-random-bursts")) opts.random_bursts = false;
+                else if (!strcmp(flag, "no-stable-conflicts")) opts.stable_conflicts = false;
+                else if (strcmp(long_options[option_index].name, "bce") == 0) {
                     opts.bce = true;
                 } else if (strcmp(long_options[option_index].name, "alternating") == 0) {
                     opts.alternating = true;
@@ -746,12 +787,19 @@ int main(int argc, char** argv) {
                 }
                 break;
 
+            }
             case '?':
                 // Unknown option
                 return 1;
         }
     }
 
+    profile_apply(profile, &opts, overrides);
+    if (show_profile && optind == argc && !features) {
+        if (opts.lrat_path) solver_configure_lrat(&opts);
+        profile_show(profile, &opts);
+        return 0;
+    }
     // Check for input file
     if (optind >= argc) {
         fprintf(stderr, "Error: No input file specified\n");
@@ -789,6 +837,8 @@ int main(int argc, char** argv) {
     int queries = models_mode + backbone_mode + mus_mode;
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
+        ((features || opts.training_trace || show_profile) && (opb_mode || maxsat_mode)) ||
+        (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
         ((proof || num_threads > 1 || portfolio_seconds) && (queries || opb_mode || maxsat_mode)) ||
@@ -887,6 +937,15 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    if (show_profile) profile_show(profile, &solver->opts);
+    if (features || opts.training_trace) {
+        float x[FEATURE_COUNT];
+        formula_features(solver, x);
+        printf("c features");
+        for (unsigned i = 0; i < FEATURE_COUNT; ++i) printf(" %.9g", x[i]);
+        puts("");
+        if (features) { solver_free(solver); return 0; }
+    }
     if (!opts.quiet) {
         printf("c Variables: %u\n", solver->num_vars);
         printf("c Clauses:   %u\n", solver->num_clauses);
@@ -1043,6 +1102,11 @@ int main(int argc, char** argv) {
     }
 
     // Print statistics
+    if (opts.training_trace) {
+        printf("c activity");
+        for (Var v = 1; v <= solver->num_vars; ++v) printf(" %.8g", (double)solver->vars[v].activity);
+        puts("");
+    }
     if (opts.stats && !opts.quiet) {
         printf("c\n");
         printf("c CPU time:         %.3f s\n", solve_time);

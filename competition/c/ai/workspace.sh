@@ -1,0 +1,42 @@
+set -euo pipefail
+umask 077
+root=$1 action=$2 host=$3
+case $root in /opt1/msharpe/bsat-ai|/opt/msharpe/bsat-ai) ;; *) exit 2 ;; esac
+if [[ $action == setup && ! -e $root ]]; then
+    mkdir "$root"
+    mkdir "$root/keep"
+    touch "$root/keep/.bsat-ai"
+fi
+cd "$root"
+[[ $(pwd -P) == "$root" && ! -L keep && -f keep/.bsat-ai && ! -L scratch ]]
+if [[ $action == status ]]; then
+    du -sh keep
+    if [[ -d scratch ]]; then du -sh scratch; fi
+    nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu --format=csv
+    exit
+fi
+exec 9>keep/job.lock
+flock -n 9 || { echo "BSAT job active" >&2; exit 1; }
+if [[ $action == clean ]]; then
+    rm -rf --one-file-system -- "$root/scratch"
+    exit
+fi
+export TMPDIR=$root/scratch/tmp XDG_CACHE_HOME=$root/scratch/cache
+export CUDA_CACHE_PATH=$XDG_CACHE_HOME/cuda TORCH_HOME=$XDG_CACHE_HOME/torch
+export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" scratch/src
+tar -xf - -C scratch/src
+if [[ $action == setup ]]; then
+    python3 -m venv scratch/env
+    scratch/env/bin/pip install --disable-pip-version-check --progress-bar off \
+        --index-url https://download.pytorch.org/whl/cu130 numpy==2.5.5 torch==2.14.1
+    scratch/env/bin/pip freeze >keep/requirements.txt
+    exit
+fi
+run=keep/$(date -u +%Y%m%dT%H%M%SZ)-$action
+mkdir "$run"
+cp -r scratch/src/ai "$run/"
+make -s -C scratch/src -j6 all
+task=selector
+if [[ $host == ai02 ]]; then task=graph; fi
+scratch/env/bin/python -u scratch/src/ai/train.py "$action" "$task" "$run" 2>&1 | tee "$run/log"

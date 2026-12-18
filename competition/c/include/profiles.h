@@ -1,0 +1,22 @@
+#ifndef BSAT_PROFILES_H
+#define BSAT_PROFILES_H
+
+#include "solver.h"
+
+typedef enum {
+    PROFILE_DEFAULT, STRUCTURED, COLORING, SCHEDULING, RANDOM_CNF, PROFILE_COUNT
+} Profile;
+
+typedef struct {
+    bool alternating, sym, bursts, probing, stable, factor;
+} Overrides;
+
+int profile_find(const char *name);
+void profile_apply(Profile p, SolverOpts *opts, Overrides overrides);
+void profile_show(Profile p, const SolverOpts *opts);
+void profile_list(void);
+
+enum { FEATURE_COUNT = 10 };
+void formula_features(const Solver *solver, float *out);
+
+#endif

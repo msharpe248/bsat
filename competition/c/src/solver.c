@@ -2458,6 +2458,9 @@ static void solver_reduce_db_account_impl(Solver* s) {
             continue;
         }
         bool locked = clause_locked(s, cr);
+        if (s->opts.training_trace && !locked && i % 8 == 0)
+            printf("c sample %u %u %.8g %u\n", (unsigned)h->size, (unsigned)h->lbd,
+                   (double)h->activity, (unsigned)(h->used != 0));
         if (s->opts.protect_used) {
             bool frozen = (h->flags & CLAUSE_FROZEN) != 0;
             h->flags &= ~CLAUSE_FROZEN;

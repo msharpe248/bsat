@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run from any checkout. The remote entry point holds the lock even during setup.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case ${1:-} in
+    ai01) root=/opt1/msharpe/bsat-ai ;;
+    ai02) root=/opt/msharpe/bsat-ai ;;
+    *) echo "Usage: ai/host ai01|ai02 setup|status|collect|train|clean" >&2; exit 2 ;;
+esac
+case ${2:-} in
+    setup|status|collect|train|clean) ;;
+    *) echo "Expected setup, status, collect, train or clean" >&2; exit 2 ;;
+esac
+remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")
+# Only fixed paths and the allowlisted action enter the remote command.
+command="bash -c '$(sed "s/'/'\\\\''/g" ai/workspace.sh)' bsat $root $2 $1"
+case $2 in
+    setup|collect|train)
+        COPYFILE_DISABLE=1 tar --exclude='__pycache__' -cf - Makefile VERSION src include ai |
+            "${remote[@]}" "$command" ;;
+    *) "${remote[@]}" "$command" </dev/null ;;
+esac

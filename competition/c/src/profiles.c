@@ -1,0 +1,83 @@
+#include "../include/profiles.h"
+#include <math.h>
+#include <string.h>
+
+static const char *names[PROFILE_COUNT] = {
+    "competition", "structured", "coloring", "scheduling", "random"
+};
+
+int profile_find(const char *name) {
+    if (!strcmp(name, "default")) return PROFILE_DEFAULT;
+    for (int i = 0; i < PROFILE_COUNT; ++i)
+        if (!strcmp(name, names[i])) return i;
+    return -1;
+}
+
+void profile_list(void) {
+    puts("default");
+    for (int i = 0; i < PROFILE_COUNT; ++i) puts(names[i]);
+}
+
+void profile_apply(Profile p, SolverOpts *o, Overrides set) {
+    switch (p) {
+        case STRUCTURED:
+            if (!set.factor) o->factor = true;
+            if (!set.stable) o->stable_conflicts = true;
+            break;
+        case COLORING:
+            if (!set.bursts) o->random_bursts = true;
+            if (!set.stable) o->stable_conflicts = true;
+            break;
+        case RANDOM_CNF:
+            if (!set.sym) o->sym = false;
+            if (!set.probing) o->probing = false;
+            if (!set.alternating) o->alternating = false;
+            break;
+        case SCHEDULING:
+            if (!set.alternating) o->alternating = false;
+            break;
+        default: break;
+    }
+}
+
+void profile_show(Profile p, const SolverOpts *o) {
+    printf("c profile %s alternating=%d sym=%d probing=%d factor=%d "
+           "stable-conflicts=%d random-bursts=%d\n", names[p], o->alternating,
+           o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts);
+}
+
+/* All counts refer to the immutable input, before root simplification. */
+void formula_features(const Solver *s, float *x) {
+    double m = 0, literals = 0, binary = 0, ternary = 0, units = 0;
+    double positive = 0, horn = 0, wide = 0, squares = 0;
+    size_t width = 0, pos = 0;
+    for (size_t i = 0; i < s->input_size; ++i) {
+        Lit l = s->input[i];
+        if (l) {
+            ++width;
+            pos += !sign(l);
+        } else {
+            ++m;
+            literals += width;
+            positive += pos;
+            binary += width == 2;
+            ternary += width == 3;
+            units += width == 1;
+            horn += pos <= 1;
+            wide += width > 6;
+            squares += (double)width * width;
+            width = pos = 0;
+        }
+    }
+    double count = m ? m : 1;
+    x[0] = log1p(s->num_vars) / 10;
+    x[1] = log1p(m) / 10;
+    x[2] = log1p(m / (s->num_vars ? s->num_vars : 1)) / 4;
+    x[3] = units / count;
+    x[4] = binary / count;
+    x[5] = ternary / count;
+    x[6] = wide / count;
+    x[7] = positive / (literals ? literals : 1);
+    x[8] = horn / count;
+    x[9] = log1p(squares / count) / 10;
+}
