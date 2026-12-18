@@ -3212,9 +3212,22 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->reduce_span = s->opts.reduce_interval;
         s->reduce_limit = s->reduce_span;
     }
+    /* Leave easy instances to propagation and short CDCL runs. The circuit
+       check reads only the original input, independent of the current trail. */
+    bool try_circuit = s->opts.circuit && s->opts.preprocess_budget && !n_assumps &&
+        !s->opts.reuse_learnts && !s->opts.max_conflicts && !s->opts.max_decisions &&
+        !s->proof_file && !s->proof_journal && !s->lrat;
     sync_lit_values(s);
     for (;;) {
         if (solver_budget_exhausted(s)) break;
+        if (try_circuit && s->stats.conflicts >= 4096) {
+            try_circuit = false;
+            double started = solver_account_begin(s);
+            bool refuted = solver_circuit_conflict(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) break;
+            if (refuted) { s->base_unsat = true; result = FALSE; break; }
+        }
         uint32_t prop_prev = s->trail_size;
         CRef conflict=solver_propagate(s);
         if (s->lrat) lrat_sync_level0_units(s, prop_prev);

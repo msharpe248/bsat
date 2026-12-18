@@ -6,6 +6,23 @@ point, analyzes a conflict if one occurs, or picks another decision. A root
 conflict proves UNSAT. Before returning SAT, BSAT reconstructs eliminated
 variables and checks the original formula and assumptions.
 
+## Bounded circuit check
+
+After 4,096 conflicts the CLI tries [circuit.c](../src/circuit.c) once. It
+groups short clauses by highest variable. Each group must leave its output
+free or allow at most one value for each pattern of up to three earlier
+variables. A pattern that permits neither output eliminates that assignment.
+The check evaluates all free inputs in batches of 2,048 assignments and
+tests any longer clauses directly. Only an empty set of surviving assignments
+proves UNSAT. A survivor or an unsupported formula resumes CDCL.
+
+Limits are 32 free inputs, 4,096 variables, 100,000 input words and 256
+literals across longer clauses. Enumeration can be expensive near the input
+limit. Use `--no-circuit` to disable it. Proof modes, assumption queries,
+retained learning, zero preprocessing budget and explicit decision or
+conflict limits bypass it. Only worker zero tries it in parallel search.
+Library defaults leave it off.
+
 ## Propagation and reasons
 
 [Watch lists](../src/watch.c) put binary implications first. A tagged binary

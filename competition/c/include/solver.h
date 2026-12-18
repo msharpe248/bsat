@@ -36,6 +36,7 @@ typedef struct SolverOpts {
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
     bool factor;                // Opt-in proof-producing binary/ternary BVA
     uint32_t support_budget;    // Node limit on conditional support search
+    bool circuit;               // Exhaust small functional circuits after a CDCL warmup
     bool matching;              // Check positive clauses for a pigeonhole contradiction
     bool no_gauss, adaptive_gauss; /* experimental extraction policies */
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
@@ -520,6 +521,7 @@ lbool solver_solve_portfolio(Solver* s, double focused_seconds);
 bool solver_add_rup_clause(Solver* s, const Lit* lits, uint32_t size);
 uint32_t solver_congruence(Solver* s);
 uint32_t solver_congruence_inproc(Solver* s);
+bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_support_conflict(Solver *s);
 uint32_t solver_factor(Solver* s);
