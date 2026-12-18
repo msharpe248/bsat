@@ -2392,6 +2392,14 @@ static void account_reduction_use(Solver *s, CRef cr, bool deleted) {
     if(!SEARCH_DIAGNOSTICS(s)) return;
     ClauseHeader *h=CLAUSE_HEADER(s->arena,cr);
     SolverAccounting *a=&s->accounting;
+#ifdef BSAT_TRAIN_REUSE
+    /* Emit only completed intervals, before clearing their use bits. */
+    if (h->sample_size) {
+        printf("c future %u %u %.9g %u %u\n", h->sample_size, h->sample_lbd,
+               (double)h->sample_activity, h->sample_used, (unsigned)(h->recent_use != 0));
+        h->sample_size = 0;
+    }
+#endif
     bool unused=!h->units && !h->analyses && !h->conflicts;
     bool analyzed=(h->recent_use&6)!=0;
     ++a->use_reduction_visits;
@@ -2517,7 +2525,23 @@ static void solver_reduce_db_account_impl(Solver* s) {
     for (uint32_t i = 0; i < n; ++i) {
         CRef cr = scores[i].cref;
         bool drop = (i >= keep || scores[i].lbd > s->opts.max_lbd);
+#if defined(BSAT_TRAIN_REUSE) && defined(BSAT_SEARCH_DIAGNOSTICS)
+        /* Keep one sixteenth of eligible candidates for observation, including
+           low-ranked ones. A separate deterministic hash leaves search RNG alone. */
+        uint32_t hash = (cr ^ (uint32_t)s->stats.reduces * 0x9e3779b9u) * 0x85ebca6bu;
+        bool sample = s->opts.training_trace && SEARCH_DIAGNOSTICS(s) && !(hash >> 28);
+        if (sample) drop = false;
+#endif
         account_reduction_use(s, cr, drop);
+#if defined(BSAT_TRAIN_REUSE) && defined(BSAT_SEARCH_DIAGNOSTICS)
+        if (sample) {
+            ClauseHeader *h = CLAUSE_HEADER(s->arena, cr);
+            h->sample_size = h->size;
+            h->sample_lbd = h->lbd;
+            h->sample_used = h->used;
+            h->sample_activity = h->activity;
+        }
+#endif
         if (drop) {
             if (SEARCH_DIAGNOSTICS(s) && scores[i].activity == 0)
                 s->accounting.deleted_without_analysis_use++;

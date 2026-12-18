@@ -6,11 +6,14 @@ TRAIN = ("uniform", "planted", "coloring", "timetable", "queens", "latin")
 HELD_OUT = ("pigeonhole", "cover", "nae")
 
 
-def generate(family, index):
-    rng = random.Random(f"bsat-v1/{family}/{index}")
+def generate(family, index, *, large=False):
+    version = "v2" if large else "v1"
+    rng = random.Random(f"bsat-{version}/{family}/{index}")
     clauses = []
     if family in ("uniform", "planted", "nae"):
-        n = rng.randrange(75, 151)
+        n = rng.randrange(145, 231) if large else rng.randrange(75, 151)
+        if large and family == "planted":
+            n = rng.randrange(225, 701)
         planted = [rng.choice([-1, 1]) for _ in range(n)]
         ratio = rng.uniform(1.8, 2.25) if family == "nae" else rng.uniform(3.8, 4.6)
         for _ in range(round(ratio * n)):
@@ -24,6 +27,8 @@ def generate(family, index):
     elif family in ("queens", "latin"):
         # Permutation groups with pairwise exclusions.
         side = rng.randrange(9, 23) if family == "queens" else rng.randrange(5, 10)
+        if large:
+            side = rng.randrange(21, 48) if family == "queens" else rng.randrange(9, 19)
         n = side ** (2 if family == "queens" else 3)
         groups = {}
         for i, j in itertools.product(range(side), repeat=2):
@@ -54,7 +59,7 @@ def generate(family, index):
             edges = list(itertools.combinations(range(jobs), 2))
         elif family in ("coloring", "timetable"):
             slots = 3 if family == "coloring" else rng.randrange(4, 7)
-            jobs = rng.randrange(24, 61)
+            jobs = rng.randrange(58, 140) if large else rng.randrange(24, 61)
             edges = rng.sample(list(itertools.combinations(range(jobs), 2)),
                                int(jobs * rng.uniform(1.9, 2.45) * (slots-2)))
         else:

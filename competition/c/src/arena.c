@@ -194,6 +194,9 @@ CRef arena_alloc(Arena* arena, const Lit* lits, uint32_t size, bool learned) {
     header->hyper = 0;
     header->activity = 0.0f;
 #ifdef BSAT_SEARCH_DIAGNOSTICS
+#ifdef BSAT_TRAIN_REUSE
+    header->sample_size = 0;
+#endif
     header->born_lo = header->born_hi = 0;
     header->scans = header->units = header->analyses = 0;
     header->strengthened = 0;

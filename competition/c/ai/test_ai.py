@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from validate import run_case
 from cooling import Cooling
+from measure import instance, FAMILIES
 from corpus import check_model, generate, dimacs
 
 
@@ -25,6 +26,12 @@ def cli(*args, code=0):
 
 
 class Tests(unittest.TestCase):
+    def test_training_corpus(self):
+        for family in FAMILIES:
+            n, clauses = instance(family, 7)
+            self.assertEqual((n, clauses), instance(family, 7))
+            self.assertTrue(all(1 <= abs(v) <= n for c in clauses for v in c))
+
     def test_profiles(self):
         cli("--profile", "unknown", "--show-profile", code=1)
         baseline = cli("--show-profile")

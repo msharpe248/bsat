@@ -136,7 +136,10 @@ def train(task, output):
         metadata = dict(task=task, examples=len(rows), seed=seed, torch=torch.__version__,
                         gpu=torch.cuda.get_device_name(), data=hashlib.sha256(data).hexdigest())
         print(metadata)
-        models = (fit_graph if task == "graph" else fit_selector)(rows, guard)
+        from feedback import fit_reuse, fit_timed
+        fit = {"selector": fit_selector, "graph": fit_graph,
+               "timed": fit_timed, "reuse": fit_reuse}
+        models = fit[task](rows, guard)
         export(models, output / (task + ".h"))
         torch.save({k: v.state_dict() for k, v in models.items()}, output / "weights.pt")
         (output / "manifest.json").write_text(json.dumps(metadata, indent=2) + "\n")

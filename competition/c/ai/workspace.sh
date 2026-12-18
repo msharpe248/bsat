@@ -44,4 +44,13 @@ if [[ $action == verify ]]; then
 fi
 task=selector
 if [[ $host == ai02 ]]; then task=graph; fi
+if [[ $action == measure || $action == fit ]]; then
+    task=timed
+    if [[ $host == ai02 ]]; then
+        task=reuse
+        if [[ $action == measure ]]; then
+            make -s -C "$source_dir" -j6 MODE=diagnostic CC="cc -DBSAT_TRAIN_REUSE" all
+        fi
+    fi
+fi
 scratch/env/bin/python -u "$source_dir/ai/train.py" "$action" "$task" "$run" 2>&1 | tee "$run/log"

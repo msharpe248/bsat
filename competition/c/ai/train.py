@@ -3,7 +3,10 @@ from pathlib import Path
 
 if __name__ == "__main__":
     action, task, output = sys.argv[1:]
-    if action == "collect":
+    if action == "measure":
+        from measure import measure
+        measure(task)
+    elif action == "collect":
         from collect import collect
         collect(task)
     else:

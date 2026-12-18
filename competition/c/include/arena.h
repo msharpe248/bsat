@@ -45,6 +45,11 @@ typedef struct ClauseHeader {
     float    activity;       // Clause activity for deletion
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     /* Arena records are only 4-byte aligned: do not put uint64_t here. */
+#ifdef BSAT_TRAIN_REUSE
+    /* A snapshot travels with its clause through arena compaction. */
+    uint32_t sample_size, sample_lbd, sample_used;
+    float sample_activity;
+#endif
     uint32_t born_lo, born_hi;
     uint32_t scans, units, analyses;
     uint32_t conflicts, recent_use; /* Bits: propagation=1, analysis=2, conflict=4. */
