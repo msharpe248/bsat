@@ -82,6 +82,23 @@ python3 scripts/compare_pinned.py --corpus satcomp-holdout --kissat /path/to/kis
   --seed 20261218 --timeout 300 --workers 9 --output /tmp/holdout.json
 ```
 
+The [first paired run](../benchmark_results/satcomp-holdout-paired.json)
+used BSAT `350b5f1` and Kissat 4.0.4 on macOS arm64. Each solver used
+one thread per case. Nine workers ran the shuffled pairs while independent
+checks ran in the background.
+
+| Cutoff | BSAT solved | Kissat solved | BSAT mean PAR-2 | Kissat mean PAR-2 |
+|---|---:|---:|---:|---:|
+| 60 s | 17 | 10 | 62.83 s | 86.48 s |
+| 300 s | 19 | 16 | 239.62 s | 314.30 s |
+
+At 300 seconds both solved 12 cases. BSAT alone solved seven and Kissat
+alone solved four. BSAT returned nine checked SAT models and ten
+[independently checked UNSAT answers](../benchmark_results/satcomp-holdout-checks.json)
+(seven DRAT and three exhaustive). Kissat solved 11 SAT and five UNSAT.
+The pack contains small compressed inputs and only 30 cases. Treat it as
+a measured sample and reserve new inputs for future independent comparisons.
+
 ## Isolate a change
 
 ```sh

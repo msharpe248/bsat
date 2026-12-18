@@ -67,8 +67,25 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     self.assertLessEqual(row['stable_' + stable], row[total])
             self.assertEqual(row['final'], 1)
 
+    def test_holdout_scores(self):
+        report = self.load('satcomp-holdout-paired.json')
+        expected = {Path(r['path']).name[:32]: r['expected']
+                    for r in self.load(report['manifest'])['cases']}
+        for cutoff, scores in report['scores'].items():
+            solved = {}
+            for name, score in scores.items():
+                times = report['solved_seconds'][name]
+                self.assertTrue(set(times) <= expected.keys())
+                rows = [dict(verified=k in times, status=label if k in times else 'UNKNOWN',
+                             seconds=times.get(k, report['timeout'])) for k, label in expected.items()]
+                self.assertEqual(suite_runner.score_cutoff(rows, int(cutoff)), score)
+                solved[name] = {k for k, seconds in times.items() if seconds <= int(cutoff)}
+            a, b = solved['bsat'], solved['kissat']
+            self.assertEqual(report['paired'][cutoff], dict(
+                common=len(a & b), bsat_only=sorted(a-b), kissat_only=sorted(b-a)))
+
     def test_independent_coverage(self):
-        for filename in ('satcomp-competition-checks.json',):
+        for filename in ('satcomp-competition-checks.json', 'satcomp-holdout-checks.json'):
             checks = self.load(filename)
             report = self.load(checks['report'])
             self.assertEqual(checks['report_sha256'], self.sha(checks['report']))

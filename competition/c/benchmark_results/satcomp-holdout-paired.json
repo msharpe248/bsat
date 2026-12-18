@@ -1,0 +1,128 @@
+{
+  "machine": "arm64",
+  "system": "Darwin",
+  "sha256": {
+    "bsat": "99417f3f46be21b8c4bd99e3318982ddfbe82a031882783aaafb97f1fd58897f",
+    "kissat": "12eedffe5f846a3771a03bf4d6ce069a47c9d9adb7bdb377370d71340d6f9cc6"
+  },
+  "manifest": "satcomp-holdout.json",
+  "manifest_sha256": "a1db7ba94f5e1745f6fe10a5a6366b588950bfab9d3fc21f451d08f95415ae28",
+  "workers": 9,
+  "shuffle_seed": 20261218,
+  "timeout": 300,
+  "instances": 30,
+  "scores": {
+    "60": {
+      "bsat": {
+        "SAT": 7,
+        "UNSAT": 10,
+        "UNKNOWN": 13,
+        "failed": 0,
+        "mean_par2": 62.8302
+      },
+      "kissat": {
+        "SAT": 6,
+        "UNSAT": 4,
+        "UNKNOWN": 20,
+        "failed": 0,
+        "mean_par2": 86.4844
+      }
+    },
+    "300": {
+      "bsat": {
+        "SAT": 9,
+        "UNSAT": 10,
+        "UNKNOWN": 11,
+        "failed": 0,
+        "mean_par2": 239.6231
+      },
+      "kissat": {
+        "SAT": 11,
+        "UNSAT": 5,
+        "UNKNOWN": 14,
+        "failed": 0,
+        "mean_par2": 314.3041
+      }
+    }
+  },
+  "paired": {
+    "60": {
+      "common": 8,
+      "bsat_only": [
+        "01966a0fc52b2200a13f5f835275a919",
+        "07b476c83150d3cb7e08f5d045e255ab",
+        "24bdfb34654b1aa703fae31ea91e7c7f",
+        "4f2d6659b5c9bf594ea12e3e1a85799f",
+        "5d7bc1fb0f3269d88f732d3fb81abe59",
+        "a5dc6226e4c0bebb06926efe55640995",
+        "b3d3680b3287a989ce61a6db1054efd2",
+        "b68ae7866df5e852c3acb97a46da2faf",
+        "de8c42d50f1dbf43a731f1916dc6bf01"
+      ],
+      "kissat_only": [
+        "2537f10a45d7ab430334dc1de6bfbdf0",
+        "f17dfbed8c18716a41b231702e127524"
+      ]
+    },
+    "300": {
+      "common": 12,
+      "bsat_only": [
+        "01966a0fc52b2200a13f5f835275a919",
+        "07b476c83150d3cb7e08f5d045e255ab",
+        "24bdfb34654b1aa703fae31ea91e7c7f",
+        "4f2d6659b5c9bf594ea12e3e1a85799f",
+        "5d7bc1fb0f3269d88f732d3fb81abe59",
+        "a5dc6226e4c0bebb06926efe55640995",
+        "de8c42d50f1dbf43a731f1916dc6bf01"
+      ],
+      "kissat_only": [
+        "0a27eb7c16c1e69ff4d087d217ac89cb",
+        "52aaf653a79ca14fa1127cda32aa94ce",
+        "a58b8a5eb61d3110d9fa36a03de588d2",
+        "f02379d63678798e38dcc52b043cc51d"
+      ]
+    }
+  },
+  "solved_seconds": {
+    "bsat": {
+      "01966a0fc52b2200a13f5f835275a919": 3.3098,
+      "07b476c83150d3cb7e08f5d045e255ab": 0.0064,
+      "24bdfb34654b1aa703fae31ea91e7c7f": 0.0261,
+      "2537f10a45d7ab430334dc1de6bfbdf0": 151.3545,
+      "3663000b31a5c80922afc6e48322accb": 0.9165,
+      "4f2d6659b5c9bf594ea12e3e1a85799f": 1.4189,
+      "571a2f223784fb92a53b4cc8cc8b569e": 3.7086,
+      "5d7bc1fb0f3269d88f732d3fb81abe59": 47.5003,
+      "75cc1f02ed4b8c06553ef579b163e1be": 25.1805,
+      "84282cd481f7614f444951064c707030": 0.0235,
+      "918d9e7c2e197312517736421d728958": 47.8298,
+      "a5dc6226e4c0bebb06926efe55640995": 5.7885,
+      "b3d3680b3287a989ce61a6db1054efd2": 54.8159,
+      "b5cede38496a803dcfa155a5f4295c47": 52.6494,
+      "b68ae7866df5e852c3acb97a46da2faf": 24.3327,
+      "d89718e39ff99638c2882b47988120cd": 1.829,
+      "de8c42d50f1dbf43a731f1916dc6bf01": 55.2059,
+      "ed9f304b537a768f462bd1c723c5396e": 0.3651,
+      "f17dfbed8c18716a41b231702e127524": 112.4327
+    },
+    "kissat": {
+      "0a27eb7c16c1e69ff4d087d217ac89cb": 294.5996,
+      "2537f10a45d7ab430334dc1de6bfbdf0": 44.7338,
+      "3663000b31a5c80922afc6e48322accb": 0.4803,
+      "52aaf653a79ca14fa1127cda32aa94ce": 136.6742,
+      "571a2f223784fb92a53b4cc8cc8b569e": 0.6578,
+      "75cc1f02ed4b8c06553ef579b163e1be": 22.3429,
+      "84282cd481f7614f444951064c707030": 0.0266,
+      "918d9e7c2e197312517736421d728958": 43.1109,
+      "a58b8a5eb61d3110d9fa36a03de588d2": 138.6523,
+      "b3d3680b3287a989ce61a6db1054efd2": 130.3762,
+      "b5cede38496a803dcfa155a5f4295c47": 56.9129,
+      "b68ae7866df5e852c3acb97a46da2faf": 68.3982,
+      "d89718e39ff99638c2882b47988120cd": 1.1321,
+      "ed9f304b537a768f462bd1c723c5396e": 0.7764,
+      "f02379d63678798e38dcc52b043cc51d": 65.8913,
+      "f17dfbed8c18716a41b231702e127524": 24.3585
+    }
+  },
+  "revision": "350b5f150d2153b52929e0208b188458d977feb4"
+}
