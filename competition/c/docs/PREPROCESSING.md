@@ -10,12 +10,12 @@ enabling a pass does not guarantee it will run.
 [DIMACS parsing](../src/dimacs.c) checks the header, literal range, clause
 count and terminators. Clause insertion removes duplicate literals and skips
 tautologies. An empty clause establishes a contradiction. The solver propagates
-root assignments before trying any of the four shortcuts below.
+root assignments before trying any of the shortcuts below.
 
 [The CLI](../src/main.c) enables these in order. Library defaults leave them
-off. All four require a nonzero preprocessing budget, no assumptions, no
+off. All require a nonzero preprocessing budget, no assumptions, no
 retained learning, no certificate journal, no LRAT or elimination state, and
-no explicit decision or conflict limit. They can run under DRAT. Hitting a
+no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. Hitting a
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
@@ -48,8 +48,16 @@ A surviving branch therefore says nothing about satisfiability.
 
 ### Model searches
 
+The exact-cover trial uses a fresh solver to choose exactly one option per
+positive row. Stable restarts count conflicts in this trial. The private
+formula can add exclusions and omit negative clauses, so a candidate must
+satisfy every original clause. An inconsistent trial, invalid model or local
+conflict limit resumes ordinary search. A query timeout or cancellation
+stops both solvers. Only worker zero tries this in parallel mode.
+
 | Walk | Automatic selection | Budget and override |
 |---|---|---|
+| [Exact cover](../src/exact_cover.c) | Uniform positive occurrences, at least two per variable, positive rows of width 3–16 and negative exclusions. | 1.5 million private conflicts. Disable with `--no-exact-cover`. |
 | [Cover](../src/local_search.c) | Only positive groups of width 16–128 and negative binary exclusions. Both must occur. Positive occurrences must exceed the variable count. | 500,000 flips at noise 0.4. Positive `--cover-walk N` allows groups as short as three. |
 | [Weighted](../src/weighted_walk.c) | Only clauses of width three or four, no root assignments, at least 1,024 clauses and at most three clauses per variable. | 3 million flips with a 200 million work threshold. Positive `--weighted-walk N` also allows smaller clause counts. |
 

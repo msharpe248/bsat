@@ -124,6 +124,8 @@ typedef struct SolverOpts {
 
     // Local search hybridization
     uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)
+    uint32_t exact_cover;       // Conflict limit for the private exact-cover trial
+    bool cover_trial;     // Count stable intervals in conflicts in the trial
     uint32_t cover_walk;        // Initial walk flip limit for covers with exclusions (0 disables)
     bool     auto_weighted_walk; // Skip small formulas in the CLI default
     bool     wide_cover_only;   // Restrict the initial walk to positive clauses of width >= 16
@@ -321,6 +323,7 @@ typedef struct Solver {
         uint64_t decisions;
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
+        uint64_t cover_conflicts;
         uint64_t support_nodes;
         uint64_t conflicts;
         uint64_t restarts;
@@ -371,7 +374,7 @@ typedef struct Solver {
         double   trail_ma;           // Slow moving average of trail size (blocking restarts)
         uint64_t reluctant_u;        // Reluctant doubling state u
         uint64_t reluctant_v;        // Reluctant doubling state v
-        uint64_t reluctant_countdown; // Conflicts left in current reluctant interval
+        uint64_t reluctant_countdown; // Remaining polls or conflict interval in a cover trial
 
         // Glucose sliding window state
         uint32_t *recent_lbds;       // Circular buffer of recent LBDs
@@ -523,6 +526,7 @@ uint32_t solver_congruence(Solver* s);
 uint32_t solver_congruence_inproc(Solver* s);
 bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
+bool solver_try_exact_cover(Solver *s);
 bool solver_support_conflict(Solver *s);
 uint32_t solver_factor(Solver* s);
 /* Internal conflict preparation for chronological search.

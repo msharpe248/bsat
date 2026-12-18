@@ -252,6 +252,7 @@ static void print_usage(const char* program) {
     printf("\n");
     printf("Local search hybridization:\n");
     printf("  --weighted-walk <n>       Sparse 3/4-CNF flips (default: 3000000 at 1024+ clauses)\n");
+    printf("  --no-exact-cover         Skip the regular cover model trial\n");
     printf("  --cover-walk <n>          Override initial walk (default: 500000 on wide covers, 0 disables)\n");
     printf("  --local-search            Enable WalkSAT-style local search\n");
     printf("  --ls-interval <n>         Conflicts between local search calls (default: 5000)\n");
@@ -376,6 +377,7 @@ static struct option long_options[] = {
     {"no-inprocess",    no_argument,       0, 0},
     {"inprocess-interval", required_argument, 0, 0},
     {"weighted-walk", required_argument, 0, 0},
+    {"no-exact-cover", no_argument, 0, 0},
     {"cover-walk",      required_argument, 0, 0},
     {"local-search",    no_argument,       0, 0},
     {"ls-interval",     required_argument, 0, 0},
@@ -406,6 +408,7 @@ int main(int argc, char** argv) {
     opts.circuit = true;
     opts.matching = true;
     opts.support_budget = 60000000;
+    opts.exact_cover = 1500000;
     opts.cover_walk = 500000;
     opts.wide_cover_only = true;
     opts.weighted_walk = 3000000;
@@ -674,6 +677,8 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "weighted-walk") == 0) {
                     opts.auto_weighted_walk = false;
                     opts.weighted_walk = (uint32_t)strtoul(optarg, NULL, 10);
+                } else if (strcmp(long_options[option_index].name, "no-exact-cover") == 0) {
+                    opts.exact_cover = 0;
                 } else if (strcmp(long_options[option_index].name, "cover-walk") == 0) {
                     opts.wide_cover_only = false;
                     opts.cover_walk = (uint32_t)strtoul(optarg, NULL, 10);

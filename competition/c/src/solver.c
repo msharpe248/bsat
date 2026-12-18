@@ -1064,6 +1064,8 @@ void solver_print_stats(const Solver* s) {
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
     if (s->opts.weighted_walk)
         printf("c Weighted walk flips: %llu\n", (unsigned long long)s->local_search.weighted_flips);
+    if (s->opts.exact_cover)
+        printf("c Cover conflicts   : %llu\n", (unsigned long long)s->stats.cover_conflicts);
     if (s->opts.cover_walk)
         printf("c Cover walk flips  : %llu\n", (unsigned long long)s->local_search.cover_flips);
     printf("c Local search calls: %u\n", s->local_search.calls);
@@ -2125,7 +2127,9 @@ bool solver_should_restart(Solver* s) {
     bool restart = false;
     if (s->opts.alternating && s->stable_mode) {
         /* Reluctant doubling (Luby * 1024) for long stable-mode dives. */
-        if (s->restart.reluctant_countdown <= 1) {
+        if (s->opts.cover_trial ?
+            s->restart.conflicts_since >= s->restart.reluctant_countdown :
+            s->restart.reluctant_countdown <= 1) {
             uint64_t u = s->restart.reluctant_u;
             uint64_t v = s->restart.reluctant_v;
             if ((u & (~u + 1)) == v) { u++; v = 1; }
@@ -2134,7 +2138,7 @@ bool solver_should_restart(Solver* s) {
             s->restart.reluctant_v = v;
             s->restart.reluctant_countdown = v * 1024ULL;
             restart = true;
-        } else {
+        } else if (!s->opts.cover_trial) {
             s->restart.reluctant_countdown--;
         }
     } else if (s->opts.luby_restart) {
@@ -3029,7 +3033,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
-    if ((s->opts.matching || s->opts.support_budget || s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
+    if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget || s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
         if (s->opts.matching) {
@@ -3045,6 +3049,13 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             solver_account_end(s, ACCOUNT_PREPROCESS, started);
             if (s->error || s->interrupted) return UNDEF;
             if (conflict) { s->base_unsat = true; return FALSE; }
+        }
+        if (s->opts.exact_cover && !s->proof_file) {
+            double started = solver_account_begin(s);
+            bool found = solver_try_exact_cover(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (found) return TRUE;
         }
         if (s->opts.cover_walk) {
             double started = solver_account_begin(s);
@@ -3104,7 +3115,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     if (s->result == FALSE) {s->base_unsat=true;return FALSE;}
     /* Fast lucky-phase check before heavy preprocessing: solves Horn/monotone SAT in <1ms. */
     if (!n_assumps && !s->proof_journal && !s->lrat && !s->opts.reuse_learnts && s->opts.inprocess &&
-        s->opts.preprocess_budget && !s->opts.factor && !s->opts.local_search && !s->opts.max_conflicts &&
+        s->opts.preprocess_budget && !s->opts.factor && !s->opts.local_search &&
+        (!s->opts.max_conflicts || s->opts.cover_trial) &&
         s->num_clauses >= 64 && !solver_budget_exhausted(s)) {
         if (solver_try_lucky(s)) return TRUE;
         if (s->error || s->interrupted) return UNDEF;
