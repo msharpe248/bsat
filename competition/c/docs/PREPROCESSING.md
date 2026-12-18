@@ -36,8 +36,13 @@ the fewest available choices, removes exclusions and activates new rows.
 Each failed branch can justify a clause blocking its decisions. Child clauses
 can be deleted once the parent clause has been derived.
 
-This pass requires root assignments. It handles up to 512 choices, 512 guards
-and 64 branching decisions. `--support-budget` defaults to 60 million nodes,
+With root assignments this handles up to 512 choices, 512 guards and 64
+branching decisions. Without root assignments it tries a separate form
+of the same search for up to 64 variable-disjoint clauses of width 3–64
+with arbitrary signs. It intersects a 64-bit mask per clause with the
+choices permitted by binary exclusions. The smallest remaining clause
+goes first, breaking ties by the number of exclusions.
+`--support-budget` defaults to 60 million nodes,
 with zero disabling the pass. Both refutation passes can ignore constraints.
 A surviving branch therefore says nothing about satisfiability.
 

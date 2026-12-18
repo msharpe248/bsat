@@ -43,6 +43,23 @@ def main():
                 if err is not None:
                     raise RuntimeError((trial, options, err))
                 count += 1
+        # Signed rows with disjoint variables and random cross-row bans.
+        for trial in range(80):
+            rows = [[x if rng.getrandbits(1) else -x for x in range(i, i+3)]
+                    for i in (1, 4, 7)]
+            pairs = [[-x, -y] for a, b in itertools.combinations(rows, 2)
+                     for x in a for y in b if rng.random() < 0.3 + 0.07 * (trial % 10)]
+            clauses = rows + pairs
+            rng.shuffle(clauses)
+            for budget in (2, 1000):
+                options = ['--support-budget', str(budget), '--no-matching']
+                if (trial + budget//2) % 2:
+                    options.append('--binary-proof')
+                err = run_case(str(args.solver.resolve()), 9, clauses, options,
+                               Path(tmp), str(args.checker.resolve()))
+                if err is not None:
+                    raise RuntimeError((trial, options, err))
+                count += 1
     print(f'PASS: {count} support truth-table, model and proof checks')
 
 

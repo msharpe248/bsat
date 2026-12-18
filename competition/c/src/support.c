@@ -164,9 +164,137 @@ conflict:
     return !s->error;
 }
 
+/* Disjoint signed rows need no guards. A model must satisfy at least one
+ * literal in each row, and no two selected literals can violate a binary
+ * clause. Ignore binaries outside this projection, including within a row. */
+enum { ROWS = 64, WIDTH = 64, OPTIONS = ROWS * WIDTH };
+typedef struct {
+    Solver *s;
+    unsigned count, degree[ROWS];
+    unsigned row[2 * OPTIONS + 2], index[2 * OPTIONS + 2];
+    Lit choices[ROWS][WIDTH], path[ROWS];
+    uint64_t compatible[OPTIONS + 1][ROWS];
+} Rows;
+
+static bool extract_rows(Rows *p, uint64_t *available) {
+    Solver *s = p->s;
+    unsigned total = 0;
+    for (size_t i = 0; i < s->input_size; ) {
+        if (!(i & 1023) && solver_budget_exhausted_now(s)) return false;
+        size_t first = i;
+        while (s->input[i]) ++i;
+        size_t width = i++ - first;
+        if (width == 2) continue;
+        if (width < 3 || width > WIDTH || p->count == ROWS) return false;
+        unsigned row = p->count++;
+        available[row] = UINT64_MAX >> (WIDTH - width);
+        for (unsigned k = 0; k < width; ++k) {
+            Lit x = s->input[first + k];
+            if (p->row[x] || p->row[neg(x)]) return false;
+            p->row[x] = row + 1;
+            p->index[x] = k;
+            p->choices[row][k] = x;
+            ++total;
+        }
+    }
+    if (p->count < 2) return false;
+    for (unsigned i = 0; i < p->count; ++i)
+        for (uint64_t m = available[i]; m; m &= m - 1) {
+            Var v = var(p->choices[i][__builtin_ctzll(m)]);
+            memset(p->compatible[v], 255, p->count * sizeof(uint64_t));
+        }
+    unsigned edges = 0;
+    for (size_t i = 0; i < s->input_size; ) {
+        if (!(i & 1023) && solver_budget_exhausted_now(s)) return false;
+        size_t first = i;
+        while (s->input[i]) ++i;
+        if (i++ - first != 2) continue;
+        Lit x = neg(s->input[first]), y = neg(s->input[first + 1]);
+        if (!p->row[x] || !p->row[y] || p->row[x] == p->row[y]) continue;
+        unsigned a = p->row[x] - 1, b = p->row[y] - 1;
+        uint64_t bit = UINT64_C(1) << p->index[y];
+        if (!(p->compatible[var(x)][b] & bit)) continue;
+        p->compatible[var(x)][b] &= ~bit;
+        p->compatible[var(y)][a] &= ~(UINT64_C(1) << p->index[x]);
+        ++p->degree[a];
+        ++p->degree[b];
+        ++edges;
+    }
+    return edges >= total;
+}
+
+/* Zero denotes an already satisfied row. Reject a choice immediately if
+ * intersecting its compatibility masks empties any outstanding row. */
+static bool search_rows(Rows *p, const uint64_t *available, unsigned depth) {
+    Solver *s = p->s;
+    if (s->stats.support_nodes >= s->opts.support_budget) return false;
+    if (!(s->stats.support_nodes++ & 1023) && solver_budget_exhausted_now(s)) return false;
+    unsigned pivot = ROWS, best = WIDTH + 1;
+    for (unsigned i = 0; i < p->count; ++i) {
+        if (!available[i]) continue;
+        unsigned size = (unsigned)__builtin_popcountll(available[i]);
+        if (size < best || (size == best && p->degree[i] > p->degree[pivot])) {
+            best = size;
+            pivot = i;
+        }
+    }
+    if (pivot == ROWS) return false;
+    uint64_t children = 0;
+    bool derived = false;
+    for (uint64_t todo = available[pivot]; todo; todo &= todo - 1) {
+        unsigned k = (unsigned)__builtin_ctzll(todo);
+        Lit x = p->choices[pivot][k];
+        const uint64_t *mask = p->compatible[var(x)];
+        uint64_t next[ROWS];
+        unsigned i = 0;
+        for (; i < p->count; ++i) {
+            next[i] = available[i] & mask[i];
+            if (available[i] && !next[i]) break;
+        }
+        /* Each previous sibling is excluded by a blocking clause under
+         * this prefix, so the final alternative follows by propagation.
+         * Keep its ancestors until the entire prefix has been refuted. */
+        bool branch = (todo & (todo - 1)) != 0;
+        if (branch) p->path[depth] = neg(x);
+        if (i == p->count) {
+            next[pivot] = 0;
+            if (!search_rows(p, next, depth + branch)) return false;
+            derived = !branch;  /* The last child proves this same prefix. */
+        } else if (branch && s->proof_file) {
+            proof_add_clause(s, p->path, depth + 1);
+            if (s->error) return false;
+        }
+        if (s->proof_file && branch) children |= UINT64_C(1) << k;
+    }
+    if (s->proof_file && depth) {
+        if (!derived) proof_add_clause(s, p->path, depth);
+        while (children) {
+            unsigned k = (unsigned)__builtin_ctzll(children);
+            p->path[depth] = neg(p->choices[pivot][k]);
+            proof_delete_clause(s, p->path, depth + 1);
+            children &= children - 1;
+        }
+    }
+    return !s->error;
+}
+
+static bool disjoint_rows(Solver *s) {
+    if (s->num_vars > OPTIONS || s->input_size > 400000 || s->input_clauses < 4)
+        return false;
+    Rows *p = calloc(1, sizeof *p);
+    if (!p) { s->error = true; return false; }
+    p->s = s;
+    uint64_t available[ROWS];
+    bool conflict = extract_rows(p, available) && search_rows(p, available, 0);
+    free(p);
+    return conflict;
+}
+
 bool solver_support_conflict(Solver *s) {
+    if (s->has_solved || s->num_learnts) return false;
+    if (!s->trail_size) return disjoint_rows(s);
     if (s->num_vars > 2*LIMIT || s->num_clauses > 65536 ||
-        s->num_clauses < 64 || !s->trail_size || s->has_solved || s->num_learnts) return false;
+        s->num_clauses < 64) return false;
     Supports *p = calloc(1, sizeof *p);
     if (!p) { s->error = true; return false; }
     p->s = s;
