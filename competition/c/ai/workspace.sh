@@ -24,8 +24,7 @@ fi
 export TMPDIR=$root/scratch/tmp XDG_CACHE_HOME=$root/scratch/cache
 export CUDA_CACHE_PATH=$XDG_CACHE_HOME/cuda TORCH_HOME=$XDG_CACHE_HOME/torch
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2
-mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" scratch/src
-tar -xf - -C scratch/src
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
 if [[ $action == setup ]]; then
     python3 -m venv scratch/env
     scratch/env/bin/pip install --disable-pip-version-check --progress-bar off \
@@ -35,8 +34,14 @@ if [[ $action == setup ]]; then
 fi
 run=keep/$(date -u +%Y%m%dT%H%M%SZ)-$action
 mkdir "$run"
-cp -r scratch/src/ai "$run/"
-make -s -C scratch/src -j6 all
+source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
+tar -xf - -C "$source_dir"
+tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py
+make -s -C "$source_dir" -j6 all
+if [[ $action == verify ]]; then
+    (cd "$source_dir" && python3 -B ai/test_ai.py) 2>&1 | tee "$run/log"
+    exit
+fi
 task=selector
 if [[ $host == ai02 ]]; then task=graph; fi
-scratch/env/bin/python -u scratch/src/ai/train.py "$action" "$task" "$run" 2>&1 | tee "$run/log"
+scratch/env/bin/python -u "$source_dir/ai/train.py" "$action" "$task" "$run" 2>&1 | tee "$run/log"

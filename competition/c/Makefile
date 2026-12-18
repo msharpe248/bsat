@@ -425,3 +425,7 @@ wide-fetch:
 	python3 scripts/fetch_corpora.py fetch $(PACK)
 wide-test: $(TARGET)
 	python3 scripts/suite_runner.py --corpus $(CORPUS) --timeout $(TIMEOUT) --workers $(WORKERS) --solver bsat=$(TARGET)
+
+.PHONY: test-ai
+test-ai: all
+	BSAT_AI_SOLVER=$(TARGET) python3 -B ai/test_ai.py

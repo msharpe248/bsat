@@ -8,7 +8,7 @@ from pathlib import Path
 from corpus import TRAIN, check_model, dimacs, generate
 
 ARMS = ("competition", "structured", "coloring", "scheduling", "random")
-SOLVER = Path("scratch/src/bin/bsat").resolve()
+SOLVER = Path(__file__).resolve().parents[1] / "bin" / "bsat"
 
 
 def run(path, n, clauses, profile, trace):

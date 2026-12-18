@@ -1,16 +1,24 @@
 """Run with python3 -B ai/test_ai.py from competition/c."""
+import os
+import random
+import sys
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+from validate import run_case
 from cooling import Cooling
 from corpus import check_model, generate, dimacs
 
 
+SOLVER = os.getenv("BSAT_AI_SOLVER", "bin/bsat")
+
+
 def cli(*args, code=0):
-    p = subprocess.run(["bin/bsat", *args], text=True, capture_output=True)
+    p = subprocess.run([SOLVER, *args], text=True, capture_output=True)
     if p.returncode != code:
         raise AssertionError((p.returncode, p.stdout, p.stderr))
     return p.stdout
@@ -49,6 +57,21 @@ class Tests(unittest.TestCase):
                 out = cli("--profile", name, cnf, code=10)
                 check_model(3, [[1, -2], [1, 2, 3]], out)
 
+    def test_small_proofs(self):
+        rng = random.Random(142)
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(32):
+                n = rng.randrange(4, 9)
+                clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
+                           for _ in range(rng.randrange(3*n, 7*n))]
+                for profile in ["auto", "adaptive", "neural"]:
+                    flags = ["--profile", profile, "--ai-rank", "--reduce-interval", "2"]
+                    if i % 2:
+                        flags.extend(["--preprocess-budget", "0", "--binary-proof"])
+                    failure = run_case(SOLVER, n, clauses, flags, Path(tmp),
+                                       checker=os.getenv("BSAT_AI_CHECKER"))
+                    self.assertIsNone(failure, (profile, i, failure))
+
     def test_torch_reference(self):
         # CPU PyTorch projections of the two saved checkpoints on a signed graph.
         with tempfile.TemporaryDirectory() as tmp:
@@ -77,7 +100,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "search.cnf"
             path.write_text(dimacs(*generate("uniform", 3)))
-            p = subprocess.run(["bin/bsat", "--profile", "adaptive", "--ai-rank",
+            p = subprocess.run([SOLVER, "--profile", "adaptive", "--ai-rank",
                                 "--preprocess-budget", "0", "--reduce-interval", "80",
                                 "--luby-restart", "--luby-unit", "16", "-c", "3600", path],
                                text=True, capture_output=True)
