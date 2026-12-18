@@ -1,0 +1,127 @@
+#include "../include/advice.h"
+#include "../include/elim.h"
+#include "../ai/models/graph.h"
+#include "../ai/models/selector.h"
+#include <math.h>
+#include <stdlib.h>
+
+static void dense(unsigned n, unsigned m, const float *x, const float *w,
+                  const float *b, float *y, bool squash) {
+    for (unsigned j = 0; j < m; ++j) {
+        float sum = b[j];
+        for (unsigned i = 0; i < n; ++i) sum += *w++ * x[i];
+        y[j] = squash ? tanhf(sum) : sum;
+    }
+}
+
+Profile ai_select(const float *x, float scores[PROFILE_COUNT]) {
+    float h[12];
+    dense(FEATURE_COUNT, 12, x, ai_policy_0_weight, ai_policy_0_bias, h, true);
+    dense(12, PROFILE_COUNT, h, ai_policy_2_weight, ai_policy_2_bias, scores, false);
+    unsigned best = 0;
+    for (unsigned i = 0; i < PROFILE_COUNT; ++i) {
+        if (!isfinite(scores[i])) return PROFILE_DEFAULT;
+        if (scores[i] > scores[best]) best = i;
+    }
+    return (Profile)best;
+}
+
+float ai_rank(unsigned width, unsigned lbd, float activity) {
+    float x[] = {log1pf(width), log1pf(lbd), log1pf(activity)}, score;
+    dense(3, 1, x, ai_rank_weight, ai_rank_bias, &score, false);
+    return isfinite(score) ? score : activity;
+}
+
+typedef struct {
+    float x[10];
+    unsigned occurrences, positive;
+    Var next;
+} Node;
+
+/* One learned clause-to-variable pass. Separate positive/negative channels,
+   normalized by total degree. Commit hints only after the pass succeeds. */
+void ai_guide(Solver *s) {
+    if (!s->input_size || s->input_size > 4000000 || s->num_vars > 1000000) return;
+    Node *nodes = calloc((size_t)s->num_vars + 1, sizeof *nodes);
+    if (!nodes) return;
+    size_t begin = 0, pos = 0;
+    for (size_t i = 0; i < s->input_size; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted(s)) goto done;
+        Lit l = s->input[i];
+        if (l) {
+            if (var(l) > s->num_vars) goto done;
+            pos += !sign(l);
+            continue;
+        }
+        float size = i - begin;
+        if (size) {
+            float x[] = {1/size, pos/size, log1pf(size)/3}, message[4];
+            dense(3, 4, x, ai_message_0_weight, ai_message_0_bias, message, true);
+            for (size_t j = begin; j < i; ++j) {
+                Lit p = s->input[j];
+                Node *node = &nodes[var(p)];
+                ++node->occurrences;
+                node->positive += !sign(p);
+                for (unsigned k = 0; k < 4; ++k)
+                    node->x[2 + 4*sign(p) + k] += message[k];
+            }
+        }
+        begin = i+1;
+        pos = 0;
+    }
+    Var buckets[64] = {0};
+    for (Var v = 1; v <= s->num_vars; ++v) {
+        if (!(v & 1023) && solver_budget_exhausted(s)) goto done;
+        Node *node = &nodes[v];
+        if (!node->occurrences || s->values[v] != UNDEF ||
+            (s->elim && s->elim->eliminated[v])) continue;
+        float *x = node->x, h[12], y[2];
+        x[0] = log1pf(node->occurrences)/3;
+        x[1] = (float)node->positive/node->occurrences;
+        for (unsigned k = 2; k < 10; ++k) x[k] /= node->occurrences;
+        dense(10, 12, x, ai_heads_0_weight, ai_heads_0_bias, h, true);
+        dense(12, 2, h, ai_heads_2_weight, ai_heads_2_bias, y, false);
+        if (!isfinite(y[0]) || !isfinite(y[1])) continue;
+        if (s->opts.training_trace) printf("c hint %u %.9g %.9g\n", v, y[0], y[1]);
+        if (s->opts.ai_phase && s->opts.phase_saving) s->vars[v].polarity = y[0] > 0;
+        if (s->opts.ai_order) {
+            x[0] = 1/(1+expf(-y[1]));
+            unsigned bucket = (unsigned)(63*x[0]);
+            node->next = buckets[bucket];
+            buckets[bucket] = v;
+        }
+        ++s->stats.guided;
+    }
+    for (unsigned i = 0; i < 64; ++i)
+        for (Var v = buckets[i]; v; v = nodes[v].next) {
+            if (s->error || s->interrupted) goto done;
+            solver_seed_priority(s, v, nodes[v].x[0]);
+        }
+done:
+    free(nodes);
+}
+
+/* UCB1 over focused restart windows. Reward glue discoveries per unit
+   of solver work, bounded to keep exploration on the same scale. */
+bool ai_burst(Solver *s) {
+    BurstPolicy *p = &s->policy;
+    if (p->active) {
+        double work = s->work - p->work;
+        double glue = s->stats.glue_clauses - p->glue;
+        p->reward[p->arm] += glue / (glue + 1 + work/1000);
+        ++p->count[p->arm];
+    }
+    p->active = true;
+    p->work = s->work;
+    p->glue = s->stats.glue_clauses;
+    if (!p->count[0]) p->arm = 0;
+    else if (!p->count[1]) p->arm = 1;
+    else {
+        double bonus = 2 * log((double)p->count[0] + p->count[1]);
+        double score[2];
+        for (unsigned i = 0; i < 2; ++i)
+            score[i] = p->reward[i]/p->count[i] + sqrt(bonus/p->count[i]);
+        p->arm = score[1] > score[0];
+    }
+    return p->arm != 0;
+}

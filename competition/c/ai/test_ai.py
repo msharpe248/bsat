@@ -6,7 +6,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from cooling import Cooling
-from corpus import check_model
+from corpus import check_model, generate, dimacs
 
 
 def cli(*args, code=0):
@@ -22,6 +22,10 @@ class Tests(unittest.TestCase):
         baseline = cli("--show-profile")
         self.assertEqual(baseline, cli("--profile=default", "--show-profile"))
         for name, flag, setting in [
+                ("neural", "--no-ai-phase", "ai-phase=0"),
+                ("neural", "--no-ai-order", "ai-order=0"),
+                ("adaptive", "--no-ai-bandit", "ai-bandit=0"),
+                ("adaptive", "--random-bursts", "ai-bandit=0"),
                 ("structured", "--no-factor", "factor=0"),
                 ("random", "--alternating", "alternating=1"),
                 ("random", "--sym", "sym=1"),
@@ -44,6 +48,43 @@ class Tests(unittest.TestCase):
             for name in cli("--list-profiles").split():
                 out = cli("--profile", name, cnf, code=10)
                 check_model(3, [[1, -2], [1, 2, 3]], out)
+
+    def test_torch_reference(self):
+        # CPU PyTorch projections of the two saved checkpoints on a signed graph.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "graph.cnf"
+            clauses = [[1, -2], [1, 2, 3], [-3, 2, -4], [4, -2, 1]]
+            path.write_text(dimacs(4, clauses))
+            out = cli("--profile", "auto", "--training-trace", "--ai-phase",
+                      "--ai-order", "--preprocess-budget", "0", path, code=10)
+            check_model(4, clauses, out)
+            scores = [float(x) for line in out.splitlines() if line.startswith("c logits ")
+                      for x in line.split()[2:]]
+            hints = [float(x) for line in out.splitlines() if line.startswith("c hint ")
+                     for x in line.split()[3:]]
+            expected = [-.80039543, -1.08638453, 1.12430704, -1.17023635, 1.27702117,
+                        2.06550527, -.52897561, -.21050003, -.61075383,
+                        -.27068591, -1.94071150, -.30749804, -1.87411487]
+            self.assertEqual(len(scores+hints), len(expected))
+            for actual, ref in zip(scores+hints, expected):
+                self.assertAlmostEqual(actual, ref, delta=1e-5)
+            flags = ["-q", "--profile=auto", "--features", "--show-profile"]
+            self.assertIn("alternating=1", cli("--alternating", *flags, path))
+            self.assertEqual(cli("--alternating", *flags, path),
+                             cli(*flags, "--alternating", path))
+
+    def test_adaptation_and_ranking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "search.cnf"
+            path.write_text(dimacs(*generate("uniform", 3)))
+            p = subprocess.run(["bin/bsat", "--profile", "adaptive", "--ai-rank",
+                                "--preprocess-budget", "0", "--reduce-interval", "80",
+                                "--luby-restart", "--luby-unit", "16", "-c", "3600", path],
+                               text=True, capture_output=True)
+            self.assertIn(p.returncode, (0, 10, 20))
+            self.assertRegex(p.stdout, r"Ranked clauses +: [1-9]")
+            self.assertRegex(p.stdout, r"Burst decisions +: [1-9]")
+            self.assertRegex(p.stdout, r"Bandit windows +: [1-9]")
 
     @patch("cooling.time.sleep")
     @patch("cooling.temperature", side_effect=[40, 78, 69, 65, 42, 42, 43])

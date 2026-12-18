@@ -3,7 +3,7 @@
  *********************************************************************/
 
 #include "../include/solver.h"
-#include "../include/profiles.h"
+#include "../include/advice.h"
 #include "../include/dimacs.h"
 #include "../include/pb_enc.h"
 #include "../include/maxsat.h"
@@ -141,6 +141,10 @@ static void print_usage(const char* program) {
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
+    printf("  --[no-]ai-phase           Graph-guided initial phases\n");
+    printf("  --[no-]ai-order           Graph-guided initial priorities\n");
+    printf("  --[no-]ai-rank            Rank eligible clauses within LBD groups\n");
+    printf("  --[no-]ai-bandit          Adapt bursts at focused restarts\n");
     printf("  --training-trace          Emit training observations as comments\n");
     printf("Options:\n");
     printf("  -h, --help                Show this help message\n");
@@ -295,6 +299,14 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"ai-phase", no_argument, 0, 0},
+    {"no-ai-phase", no_argument, 0, 0},
+    {"ai-order", no_argument, 0, 0},
+    {"no-ai-order", no_argument, 0, 0},
+    {"ai-rank", no_argument, 0, 0},
+    {"no-ai-rank", no_argument, 0, 0},
+    {"ai-bandit", no_argument, 0, 0},
+    {"no-ai-bandit", no_argument, 0, 0},
     {"profile", required_argument, 0, 'P'},
     {"list-profiles", no_argument, 0, 'L'},
     {"show-profile", no_argument, 0, 'S'},
@@ -548,7 +560,12 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "factor")) overrides.factor = true;
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
-                if (!strcmp(flag, "no-factor")) opts.factor = opts.auto_factor = false;
+                bool on = key == flag;
+                if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
+                else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
+                else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
+                else if (!strcmp(key, "ai-bandit")) { overrides.bandit = true; opts.ai_bandit = on; }
+                else if (!strcmp(flag, "no-factor")) opts.factor = opts.auto_factor = false;
                 else if (!strcmp(flag, "probing")) opts.probing = true;
                 else if (!strcmp(flag, "no-random-bursts")) opts.random_bursts = false;
                 else if (!strcmp(flag, "no-stable-conflicts")) opts.stable_conflicts = false;
@@ -837,7 +854,7 @@ int main(int argc, char** argv) {
     int queries = models_mode + backbone_mode + mus_mode;
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
-        ((features || opts.training_trace || show_profile) && (opb_mode || maxsat_mode)) ||
+        ((features || opts.training_trace || show_profile || profile == AUTOMATIC) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
@@ -937,10 +954,22 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    float x[FEATURE_COUNT];
+    if (features || opts.training_trace || profile == AUTOMATIC)
+        formula_features(solver, x);
+    if (profile == AUTOMATIC) {
+        float scores[PROFILE_COUNT];
+        profile = ai_select(x, scores);
+        profile_apply(profile, &solver->opts, overrides);
+        if (opts.lrat_path) solver_configure_lrat(&solver->opts);
+        if (opts.training_trace) {
+            printf("c logits");
+            for (unsigned i = 0; i < PROFILE_COUNT; ++i) printf(" %.9g", scores[i]);
+            puts("");
+        }
+    }
     if (show_profile) profile_show(profile, &solver->opts);
     if (features || opts.training_trace) {
-        float x[FEATURE_COUNT];
-        formula_features(solver, x);
         printf("c features");
         for (unsigned i = 0; i < FEATURE_COUNT; ++i) printf(" %.9g", x[i]);
         puts("");

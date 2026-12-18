@@ -54,8 +54,9 @@ def example(key):
         return dict(family=family, index=index, **trace)
 
 
-def collect(task, output):
-    keys = [(f, i, task) for i in range(180) for f in TRAIN]
+def collect(task):
+    keys = [(f, i, task) for i in range(180) for f in TRAIN
+            if f not in ("queens", "latin") or (task == "selector" and i < 60)]
     path = Path("scratch") / (task + ".jsonl")
     with concurrent.futures.ThreadPoolExecutor(6) as pool, path.with_suffix(".tmp").open("w") as fp:
         for i, row in enumerate(pool.map(example, keys)):

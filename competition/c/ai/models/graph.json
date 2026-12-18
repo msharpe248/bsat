@@ -1,0 +1,8 @@
+{
+  "task": "graph",
+  "examples": 720,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "data": "8151f315aef32ef47b91f20b4a0479609a3a66ea320e63148954188209e601e2"
+}

@@ -3,6 +3,7 @@
  *********************************************************************/
 
 #include "../include/solver.h"
+#include "../include/advice.h"
 #include "../include/inprocess.h"
 #include "../include/reduction_sort.h"
 #include <stdlib.h>
@@ -422,6 +423,14 @@ static void bump_var_activity(Solver* s, Var v, double inc) {
     if (s->vars[v].heap_pos != UINT32_MAX) {
         heap_percolate_up(s, s->vars[v].heap_pos);
     }
+}
+
+void solver_seed_priority(Solver *s, Var v, float priority) {
+    if (track_vmtf(s)) solver_vmtf_bump(s, v);
+    if (s->opts.vmtf || s->opts.lrb) return;
+    s->vars[v].activity += priority;
+    if (s->vars[v].heap_pos != UINT32_MAX)
+        heap_percolate_up(s, s->vars[v].heap_pos);
 }
 
 static void bump_learned_clause_activity(Solver *s, CRef cr) {
@@ -1063,7 +1072,14 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
-    if (s->opts.random_bursts)
+    if (s->opts.ai_phase || s->opts.ai_order)
+        printf("c Guided variables   : %llu\n", (unsigned long long)s->stats.guided);
+    if (s->opts.ai_rank)
+        printf("c Ranked clauses     : %llu\n", (unsigned long long)s->stats.ranked);
+    if (s->opts.ai_bandit)
+        printf("c Bandit windows     : %llu plain %llu burst\n",
+               (unsigned long long)s->policy.count[0], (unsigned long long)s->policy.count[1]);
+    if (s->opts.random_bursts || s->opts.ai_bandit)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
@@ -2135,6 +2151,7 @@ bool solver_should_restart(Solver* s) {
         if (SEARCH_DIAGNOSTICS(s)) ++s->accounting.mode_switches;
 #endif
         s->stable_mode = !s->stable_mode;
+        s->policy.active = false;
         s->restart.burst_left = 0;
         uint64_t next_span = s->mode_ticks_span + (s->mode_ticks_span >> 1);
         if (next_span > 100000000ULL) next_span = 100000000ULL;
@@ -2189,9 +2206,9 @@ bool solver_should_restart(Solver* s) {
         }
     }
     if (restart) {
-        if (s->opts.random_bursts && !s->stable_mode && use_vmtf_order(s) &&
+        if ((s->opts.random_bursts || s->opts.ai_bandit) && !s->stable_mode && use_vmtf_order(s) &&
             s->stats.conflicts >= 512 && s->stats.conflicts >= s->restart.next_burst) {
-            s->restart.burst_left = 8;
+            if (!s->opts.ai_bandit || ai_burst(s)) s->restart.burst_left = 8;
             s->restart.next_burst = s->stats.conflicts + 512;
         }
         s->restart.conflicts_since = 0;
@@ -2474,7 +2491,12 @@ static void solver_reduce_db_account_impl(Solver* s) {
             account_reduction_use(s, cr, false);
             continue;
         }
-        scores[n++] = (ClauseScore){cr, h->lbd, h->activity};
+        float rank = h->activity;
+        if (s->opts.ai_rank) {
+            rank = ai_rank(h->size, h->lbd, h->activity);
+            ++s->stats.ranked;
+        }
+        scores[n++] = (ClauseScore){cr, h->lbd, rank};
     }
     if (SEARCH_DIAGNOSTICS(s)) s->accounting.reduced_candidates += n;
 #ifdef BSAT_REDUCTION_TRACE
@@ -3298,6 +3320,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     if (s->error || s->interrupted) return UNDEF;
     if (s->result == FALSE) {s->base_unsat=true;return FALSE;}
+    if (s->opts.ai_phase || s->opts.ai_order) {
+        ai_guide(s);
+        if (s->error || s->interrupted) return UNDEF;
+    }
     Lit *learnt = malloc((s->num_vars+1)*sizeof *learnt);
     if (!learnt) { s->error=true; return UNDEF; }
     lbool result=UNDEF;

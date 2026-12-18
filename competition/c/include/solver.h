@@ -26,6 +26,7 @@
 
 typedef struct SolverOpts {
     bool training_trace;
+    bool ai_phase, ai_order, ai_rank, ai_bandit;
     // Core parameters
     uint32_t max_conflicts;      // Conflict limit (0 = unlimited)
     uint32_t max_decisions;      // Decision limit (0 = unlimited)
@@ -264,6 +265,13 @@ typedef struct SolverMemory {
     bool complete; /* False for partial allocation failures; excludes transient/allocator costs. */
 } SolverMemory;
 
+typedef struct {
+    double reward[2];
+    uint64_t count[2], work, glue;
+    unsigned arm;
+    bool active;
+} BurstPolicy;
+
 typedef struct Solver {
     // Problem size
     uint32_t num_vars;
@@ -322,13 +330,14 @@ typedef struct Solver {
     uint32_t otfs_count;      // Number of pending OTFS strengthenings
 
     SolverAccounting accounting;
+    BurstPolicy policy;
     size_t trail_limits_capacity;
     // Statistics
     struct {
         uint64_t decisions;
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
-        uint64_t burst_decisions;
+        uint64_t burst_decisions, guided, ranked;
         uint64_t choice_moves;
         uint64_t cover_conflicts;
         uint64_t support_nodes;

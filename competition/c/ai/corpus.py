@@ -2,7 +2,7 @@
 import itertools
 import random
 
-TRAIN = ("uniform", "planted", "coloring", "timetable")
+TRAIN = ("uniform", "planted", "coloring", "timetable", "queens", "latin")
 HELD_OUT = ("pigeonhole", "cover", "nae")
 
 
@@ -21,6 +21,25 @@ def generate(family, index):
             clauses.append(c)
             if family == "nae":
                 clauses.append([-v for v in c])
+    elif family in ("queens", "latin"):
+        # Permutation groups with pairwise exclusions.
+        side = rng.randrange(9, 23) if family == "queens" else rng.randrange(5, 10)
+        n = side ** (2 if family == "queens" else 3)
+        groups = {}
+        for i, j in itertools.product(range(side), repeat=2):
+            if family == "queens":
+                cell = 1 + i*side + j
+                for key in [(0, i), (1, j), (2, i-j), (3, i+j)]:
+                    groups.setdefault(key, []).append(cell)
+            else:
+                for k in range(side):
+                    cell = 1 + (i*side+j)*side + k
+                    for key in [(0, i, j), (1, i, k), (2, j, k)]:
+                        groups.setdefault(key, []).append(cell)
+        for key, group in groups.items():
+            if family == "latin" or key[0] < 2:
+                clauses.append(group)
+            clauses.extend([[-a, -b] for a, b in itertools.combinations(group, 2)])
     elif family == "cover":
         # Choose one of three vertices in each group to cover all edges.
         n = rng.randrange(15, 35) * 3

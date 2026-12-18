@@ -132,6 +132,7 @@ bool solver_begin_query(Solver *s, double start, bool parallel) {
             return false;
         }
     }
+    s->policy = (BurstPolicy){0};
     s->stats.start_time = start;
     s->work_limit = 0;
     s->interrupted = s->cancelled = false;

@@ -4,11 +4,12 @@
 #include "solver.h"
 
 typedef enum {
-    PROFILE_DEFAULT, STRUCTURED, COLORING, SCHEDULING, RANDOM_CNF, PROFILE_COUNT
+    PROFILE_DEFAULT, STRUCTURED, COLORING, SCHEDULING, RANDOM_CNF, PROFILE_COUNT,
+    NEURAL = PROFILE_COUNT, ADAPTIVE, AUTOMATIC, ALL_PROFILES
 } Profile;
 
 typedef struct {
-    bool alternating, sym, bursts, probing, stable, factor;
+    bool alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
 } Overrides;
 
 int profile_find(const char *name);
