@@ -91,3 +91,5 @@ with CSATSolver() as solver:
 
 See [binding tests](../../tests/test_c_solver.py) for failed assumptions,
 native constraints, limits, statistics and certificate export.
+
+See [Optional learning for BSAT](ai/README.md) for the experimental roadmap and training workspace.
