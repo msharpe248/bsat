@@ -167,6 +167,45 @@ took 0.098 seconds with default settings and 33.78 seconds with
 within 60 seconds. The later `fe5b579` build also solved this case in the
 control run. Its time is excluded from the paired table.
 
+### Three seeds on 90 fresh cases
+
+The [multiseed sample](../benchmark_results/satcomp-multiseed.json)
+reserves 15 SAT and 15 UNSAT cases per year from 2023–2025. It excludes
+the previous packs by GBD ID and caps compressed size at 5 MiB. Each
+solver ran 90 cases at seeds 0, 1 and 2 with 20 wall seconds per trial.
+The [runner](../scripts/compare_seeds.py) shuffles case and seed pairs,
+then shuffles solver order within each pair. Nine workers ran on macOS
+arm64 with background validation and proof checking.
+
+```sh
+python3 scripts/fetch_corpora.py fetch satcomp-multiseed
+python3 scripts/compare_seeds.py --baseline /path/to/previous-bsat \
+  --bsat bin/bsat --kissat /path/to/kissat --workers 9 --output /tmp/seeds.json
+```
+
+The [results](../benchmark_results/satcomp-multiseed-results.json) count
+each case and seed as one trial. The last two columns count distinct inputs.
+
+| Solver | SAT | UNSAT | Trials out of 270 | Mean PAR-2 | All seeds | Any seed |
+|---|---:|---:|---:|---:|---:|---:|
+| BSAT `ef655e5` | 44 | 48 | 92 | 27.84 s | 27 | 37 |
+| BSAT `73ed1b8` | 47 | 48 | **95** | 27.55 s | 28 | 38 |
+| Kissat 4.0.4 | 40 | 26 | 66 | 31.67 s | 16 | 28 |
+
+BSAT `73ed1b8` solved 30, 32 and 33 cases by seed. Kissat solved 19,
+24 and 23. The updated BSAT retained every baseline solve and added three
+SAT trials across two cases. All 47 SAT assignments passed original-clause
+checks. The [independent checks](../benchmark_results/satcomp-multiseed-checks.json)
+cover all 16 distinct UNSAT results with 12 verified binary DRAT proofs
+and four exhaustive checks. Repeated seeds share the same inputs. These
+measurements apply to the 20-second cutoff, and the earlier 300-second
+comparison used different cases.
+
+A separate repeat of the three gains ran six jobs without concurrent
+proof checks. The updated build solved all three again. The baseline
+solved one in 18.61 seconds and timed out on the other two. The repeat
+is recorded in `gain_repeat` and excluded from the table.
+
 ## Development controls
 
 The [development measurements](../benchmark_results/satcomp-development-controls.json)
