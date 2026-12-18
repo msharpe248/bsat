@@ -22,6 +22,23 @@ import suite_runner
 
 
 class HoldoutTests(unittest.TestCase):
+    def test_validation_sample(self):
+        root = Path(__file__).resolve().parents[1] / 'benchmark_results'
+        seen = set()
+        for name in ('a89ca16', 'large', 'scpc', 'holdout'):
+            old = json.loads((root / f'satcomp-{name}.json').read_text())['cases']
+            seen.update(Path(r['path']).name[:32] for r in old)
+        records = json.loads((root / 'satcomp-validation.json').read_text())['cases']
+        self.assertEqual(len(records), compare_pinned.PACKS['satcomp-validation'])
+        for track in fetch_corpora.SATCOMP_TRACKS:
+            for verdict in ('SAT', 'UNSAT'):
+                self.assertEqual(sum(r['path'].startswith(track + '/') and r['expected'] == verdict
+                                     for r in records), 10)
+        for row in records:
+            key = Path(row['path']).name[:32]
+            self.assertNotIn(key, seen)
+            seen.add(key)
+
     def test_disjoint_and_balanced(self):
         root = Path(__file__).resolve().parents[1] / 'benchmark_results'
         seen = set()

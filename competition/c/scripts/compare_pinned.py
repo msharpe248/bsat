@@ -11,7 +11,7 @@ from competition_matrix import digest
 from suite_runner import DEFAULT_BSAT, load_instances, run_one, score_cutoff
 
 
-PACKS = {'satcomp-a89ca16': 150, 'satcomp-holdout': 30}
+PACKS = {'satcomp-a89ca16': 150, 'satcomp-holdout': 30, 'satcomp-validation': 60}
 
 
 def pinned(pack='satcomp-a89ca16'):
