@@ -1222,8 +1222,10 @@ static CRef solver_propagate_account_impl(Solver* s) {
                         conflict = (binary_reason != INVALID_CLAUSE) ? binary_reason : BINARY_CONFLICT;
                         goto done;
                     }
-                    watches[j++] = w;
-                    i++;
+                    /* Until a watch moves, the input prefix is already in place. */
+                    if (j != i) watches[j] = w;
+                    ++j;
+                    ++i;
                     continue;
                 }
 
@@ -1236,8 +1238,9 @@ static CRef solver_propagate_account_impl(Solver* s) {
 
                 CRef cref = w.cref;
                 if (ignore_cr != INVALID_CLAUSE && cref == ignore_cr) {
-                    watches[j++] = w;
-                    i++;
+                    if (j != i) watches[j] = w;
+                    ++j;
+                    ++i;
                     continue;
                 }
                 if (i + 1 < ws_size && (int32_t)watches[i + 1].cref >= 0) {
@@ -1247,13 +1250,11 @@ static CRef solver_propagate_account_impl(Solver* s) {
                 uint32_t size = h->size;
                 Lit *lits = (Lit *)&mem[cref + sizeof(ClauseHeader) / sizeof(uint32_t)];
 
-                if (lits[0] == neg_p) {
-                    lits[0] = lits[1];
-                    lits[1] = neg_p;
-                }
-                ASSERT(lits[1] == neg_p);
-
-                Lit first = lits[0];
+                ASSERT(lits[0] == neg_p || lits[1] == neg_p);
+                /* One watch is neg_p. Recover the other without a swap branch. */
+                Lit first = lits[0] ^ lits[1] ^ neg_p;
+                lits[0] = first;
+                lits[1] = neg_p;
                 uint8_t fval = lval[first];
                 if (fval == TRUE) {
                     watches[j++] = (Watch){cref, first};

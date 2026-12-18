@@ -67,14 +67,27 @@ void solver_vmtf_bump_batch(Solver *s, Var *vars, uint32_t count) {
         if (!vars[i] || vars[i] > s->num_vars) { s->error = true;return; }
     /* Sort by old age before moving anything, preserving the relative order
        of the conflict's variables. Reuse analysis scratch without allocating. */
-    for (uint32_t i = count/2; i; --i) {
-        if (!(i & 127) && solver_budget_exhausted(s)) return;
-        sift(s->vmtf.nodes, vars, count, i-1);
-    }
-    for (uint32_t size = count; size > 1; --size) {
-        if (!(size & 127) && solver_budget_exhausted(s)) return;
-        Var tmp = vars[0];vars[0] = vars[size-1];vars[size-1] = tmp;
-        sift(s->vmtf.nodes, vars, size-1, 0);
+    if (count <= 16) {
+        /* Most small reason sets fit in a short insertion sort. */
+        for (uint32_t i = 1; i < count; ++i) {
+            Var v = vars[i];
+            uint32_t j = i;
+            while (j && s->vmtf.nodes[vars[j-1]].stamp > s->vmtf.nodes[v].stamp) {
+                vars[j] = vars[j-1];
+                --j;
+            }
+            vars[j] = v;
+        }
+    } else {
+        for (uint32_t i = count/2; i; --i) {
+            if (!(i & 127) && solver_budget_exhausted(s)) return;
+            sift(s->vmtf.nodes, vars, count, i-1);
+        }
+        for (uint32_t size = count; size > 1; --size) {
+            if (!(size & 127) && solver_budget_exhausted(s)) return;
+            Var tmp = vars[0];vars[0] = vars[size-1];vars[size-1] = tmp;
+            sift(s->vmtf.nodes, vars, size-1, 0);
+        }
     }
     for (uint32_t i = 0; i < count; ++i) {
         if (!(i & 127) && solver_budget_exhausted(s)) return;
