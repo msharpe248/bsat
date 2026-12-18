@@ -19,7 +19,7 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
-### Refutations
+### Matching and support
 
 **Pigeonhole matching** looks for disjoint positive clauses. Each clause
 needs a choice. If choices can be partitioned into fewer mutually exclusive
@@ -46,8 +46,11 @@ with arbitrary signs. It intersects a 64-bit mask per clause with the
 choices permitted by binary exclusions. The smallest remaining clause
 goes first, breaking ties by the number of exclusions.
 `--support-budget` defaults to 60 million nodes,
-with zero disabling the pass. Both refutation passes can ignore constraints.
-A surviving branch therefore says nothing about satisfiability.
+with zero disabling the pass. The projection can omit constraints. When
+a conditional support branch covers every required row, BSAT reconstructs
+the selected options, forced choices and guards required by binary clauses.
+It accepts SAT only after checking all root values and every original clause.
+An invalid candidate leaves the trail untouched for CDCL.
 
 ### Model searches
 

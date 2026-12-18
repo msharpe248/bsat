@@ -3071,10 +3071,11 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         }
         if (s->opts.support_budget) {
             double started = solver_account_begin(s);
-            bool conflict = solver_support_conflict(s);
+            lbool support = solver_support_search(s);
             solver_account_end(s, ACCOUNT_PREPROCESS, started);
             if (s->error || s->interrupted) return UNDEF;
-            if (conflict) { s->base_unsat = true; return FALSE; }
+            if (support == TRUE) return TRUE;
+            if (support == FALSE) { s->base_unsat = true; return FALSE; }
         }
         if (s->opts.exact_cover && !s->proof_file) {
             double started = solver_account_begin(s);

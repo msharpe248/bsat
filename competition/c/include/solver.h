@@ -531,7 +531,7 @@ bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
-bool solver_support_conflict(Solver *s);
+lbool solver_support_search(Solver *s);
 uint32_t solver_factor(Solver* s);
 /* Internal conflict preparation for chronological search.
    False means a root conflict or a resource/error stop; inspect solver flags. */

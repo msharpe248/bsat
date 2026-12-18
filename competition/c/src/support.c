@@ -3,9 +3,10 @@
  * A clause (!g | a | b | ...) requires a choice when g is true.
  * With (g | x), the weaker row (x | a | b | ...) is unconditional.
  * With (!x | g), choosing x activates the row. Ignoring other constraints
- * is sound for refutation only. A surviving branch returns to CDCL.
+ * is sound for refutation only. Validate surviving choices on the input.
  */
 #include "../include/solver.h"
+#include "../include/local_search.h"
 
 enum { LIMIT = 512, WORDS = LIMIT/64, DEPTH = 64 };
 typedef struct { uint64_t w[WORDS]; } Bits;
@@ -20,6 +21,8 @@ typedef struct {
     unsigned index[2*LIMIT+1], row[2*LIMIT+1];
     Bits choices[LIMIT], covers[LIMIT], activates[LIMIT], bans[LIMIT];
     Lit path[DEPTH+1];
+    Var selected[LIMIT];
+    bool model;
 } Supports;
 
 static void insert(Bits *b, unsigned i) {
@@ -112,7 +115,30 @@ static bool extract(Supports *p, State *st) {
     return true;
 }
 
-static bool search(Supports *p, State st, unsigned depth) {
+/* Construct a candidate on the first complete branch of the projection.
+ * Include forced choices as well as decisions. Guards default to false
+ * unless a binary clause requires them. Any omitted constraint can still
+ * reject the candidate, in which case CDCL receives the untouched query. */
+static bool try_support_model(Supports *p, unsigned count) {
+    Solver *s = p->s;
+    bool model[2 * LIMIT + 1] = {false};
+    for (Var v = 1; v <= s->num_vars; ++v) model[v] = s->values[v] == TRUE;
+    for (unsigned i = 0; i < count; ++i) model[p->selected[i]] = true;
+    for (unsigned i = 0; i < s->num_clauses; ++i) {
+        if (!(i & 1023) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[i];
+        if (CLAUSE_SIZE(s->arena, cr) != 2) continue;
+        const Lit *l = CLAUSE_LITS(s->arena, cr);
+        for (unsigned k = 0; k < 2; ++k) {
+            Lit x = l[k], g = l[1 - k];
+            if (p->index[var(x)] && !sign(g) && p->row[var(g)] &&
+                model[var(x)] == sign(x)) model[var(g)] = true;
+        }
+    }
+    return solver_try_model(s, model);
+}
+
+static bool search(Supports *p, State st, unsigned depth, unsigned count) {
     Bits children = {0};
     Solver *s = p->s;
     for (;;) {
@@ -129,7 +155,11 @@ static bool search(Supports *p, State st, unsigned depth) {
                 if (size < best) { best = size; pivot = r; }
             }
         }
-        if (best == LIMIT+1 || depth >= DEPTH) return false;
+        if (best == LIMIT+1) {
+            if (!p->emit) p->model = try_support_model(p, count);
+            return false;
+        }
+        if (depth >= DEPTH || count >= LIMIT) return false;
         /* A forced choice follows by propagation. Only branching choices
            need to be included in the blocking clause for this prefix. */
         for (unsigned j = 0; j < WORDS; j++) {
@@ -137,14 +167,16 @@ static bool search(Supports *p, State st, unsigned depth) {
             for (; todo; todo &= todo-1) {
                 unsigned v = 64*j + __builtin_ctzll(todo);
                 st.available.w[j] &= ~(UINT64_C(1) << (v%64));
+                p->selected[count] = p->variable[v];
                 if (--best == 0) {
+                    ++count;
                     select_option(p, &st, v);
                     break;
                 }
                 State child = st;
                 select_option(p, &child, v);
                 p->path[depth] = mkLit(p->variable[v], true);
-                if (!search(p, child, depth+1)) return false;
+                if (!search(p, child, depth+1, count+1)) return false;
                 if (p->emit) insert(&children, v);
             }
             if (!best) break; /* The last alternative is now forced. */
@@ -302,23 +334,24 @@ static bool disjoint_rows(Solver *s) {
     return conflict;
 }
 
-bool solver_support_conflict(Solver *s) {
-    if (s->has_solved || s->num_learnts) return false;
-    if (!s->trail_size) return disjoint_rows(s);
+lbool solver_support_search(Solver *s) {
+    if (s->has_solved || s->num_learnts) return UNDEF;
+    if (!s->trail_size) return disjoint_rows(s) ? FALSE : UNDEF;
     if (s->num_vars > 2*LIMIT || s->num_clauses > 65536 ||
-        s->num_clauses < 64) return false;
+        s->num_clauses < 64) return UNDEF;
     Supports *p = calloc(1, sizeof *p);
-    if (!p) { s->error = true; return false; }
+    if (!p) { s->error = true; return UNDEF; }
     p->s = s;
     State st = {0};
     uint64_t start = s->stats.support_nodes;
-    bool conflict = extract(p, &st) && search(p, st, 0);
+    bool conflict = extract(p, &st) && search(p, st, 0, 0);
     if (conflict && s->proof_file) {
         p->emit = true;
         s->stats.support_nodes = start;
-        conflict = search(p, st, 0);
+        conflict = search(p, st, 0, 0);
         if (!conflict && !s->interrupted) s->error = true;
     }
+    bool found = p->model;
     free(p);
-    return conflict;
+    return conflict ? FALSE : found ? TRUE : UNDEF;
 }

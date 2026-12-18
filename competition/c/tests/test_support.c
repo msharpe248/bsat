@@ -67,14 +67,53 @@ static void no_partial_proof(unsigned budget, bool unsat) {
         }
     s->proof_file = tmpfile();
     assert(s->proof_file);
-    assert(solver_support_conflict(s) == unsat);
+    assert(solver_support_search(s) == (unsat ? FALSE : UNDEF));
     assert((ftell(s->proof_file) > 0) == unsat);
     assert(s->stats.support_nodes == (unsat || budget == 1 ? 1u : 3u));
     assert(!s->error);
     solver_free(s);
 }
 
+/* The reduced problem picks 1, activates 8 and must then choose 6.
+ * A positive variable outside the projection can invalidate that model. */
+static void witness(bool omitted) {
+    SolverOpts opts = default_opts();
+    opts.support_budget = 100;
+    Solver *s = solver_new_with_opts(&opts);
+    for (Var v = 1; v <= 9; ++v) assert(solver_new_var(s) == v);
+    Lit a[] = {mkLit(7,true), mkLit(1,false), mkLit(2,false), mkLit(3,false)};
+    Lit b[] = {mkLit(8,true), mkLit(4,false), mkLit(5,false), mkLit(6,false)};
+    assert(solver_add_clause(s, a, 4));
+    assert(solver_add_clause(s, b, 4));
+    Lit root = mkLit(7, false);
+    assert(solver_add_clause(s, &root, 1));
+    Lit activate[] = {mkLit(1,true), mkLit(8,false)};
+    assert(solver_add_clause(s, activate, 2));
+    for (unsigned k = 0; k < 64; ++k) {
+        Lit ban[] = {mkLit(1,true), mkLit(4 + k % 2,true)};
+        assert(solver_add_clause(s, ban, 2));
+    }
+    if (omitted) {
+        Lit imply[] = {mkLit(1,true), mkLit(9,false)};
+        assert(solver_add_clause(s, imply, 2));
+    }
+    unsigned trail = s->trail_size;
+    assert(solver_support_search(s) == (omitted ? UNDEF : TRUE));
+    assert(!s->error && s->stats.support_nodes > 1);
+    if (omitted) {
+        assert(s->trail_size == trail && s->values[1] == UNDEF);
+        assert(solver_solve(s) == TRUE);
+    } else {
+        assert(s->values[1] == TRUE && s->values[6] == TRUE && s->values[8] == TRUE);
+        assert(s->qhead == 9 && s->trail_size == 9);
+    }
+    assert(solver_check_model(s));
+    solver_free(s);
+}
+
 int main(void) {
+    witness(false);
+    witness(true);
     no_partial_proof(1, false);
     no_partial_proof(100, false);
     no_partial_proof(100, true);
