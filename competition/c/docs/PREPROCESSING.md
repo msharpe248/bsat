@@ -62,6 +62,7 @@ stops both solvers. Only worker zero tries this in parallel mode.
 |---|---|---|
 | [Exact cover](../src/exact_cover.c) | Uniform positive occurrences, at least two per variable, positive rows of width 3–16 and negative exclusions. | 1.5 million private conflicts. Disable with `--no-exact-cover`. |
 | [Cover](../src/local_search.c) | Only positive groups of width 16–128 and negative binary exclusions. Both must occur. Positive occurrences must exceed the variable count. | 500,000 flips at noise 0.4. Positive `--cover-walk N` allows groups as short as three. |
+| [Disjoint choices](../src/choice_walk.c) | Positive rows and negative forbidden tuples of width 3–8, plus optional units. At least 1,024 clauses. | Up to 2 million moves and 400 million work units. Disable with `--no-choice-walk`. |
 | [Weighted](../src/weighted_walk.c) | Only clauses of width three or four, no root assignments, at least 1,024 clauses and at most three clauses per variable. | 3 million flips with a 200 million work threshold. Positive `--weighted-walk N` also allows smaller clause counts. |
 
 Both walks require at most 16,384 variables. The cover walk also limits the

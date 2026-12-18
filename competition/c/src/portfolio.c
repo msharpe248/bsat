@@ -220,6 +220,7 @@ static SolverOpts make_worker_opts(const SolverOpts *base, uint32_t id, bool *ca
 
     /* Workers 1..N-1: 100% logically-equivalent solvers (no BVE/BCE/SBVA/Sym) so every
      * learned clause is globally entailed by the original formula and safe to share! */
+    o.choice_walk = false;
     o.exact_cover = 0;
     o.circuit = false;  /* Only worker zero enumerates the original inputs. */
     o.var_elim = false;

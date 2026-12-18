@@ -1062,6 +1062,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.choice_walk)
+        printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
     if (s->opts.weighted_walk)
         printf("c Weighted walk flips: %llu\n", (unsigned long long)s->local_search.weighted_flips);
     if (s->opts.exact_cover)
@@ -3055,7 +3057,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
-    if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget || s->opts.cover_walk || s->opts.weighted_walk) && !n_assumps && !s->opts.reuse_learnts &&
+    if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
+         s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk) &&
+        !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
         if (s->opts.matching) {
@@ -3083,6 +3087,13 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             double started = solver_account_begin(s);
             bool found = try_cover_walk(s);
             solver_account_end(s, ACCOUNT_PRE_COVER_WALK, started);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (found) return TRUE;
+        }
+        if (s->opts.choice_walk && s->input_clauses >= 1024) {
+            double started = solver_account_begin(s);
+            bool found = solver_choice_walk(s);
             solver_account_end(s, ACCOUNT_PREPROCESS, started);
             if (s->error || s->interrupted) return UNDEF;
             if (found) return TRUE;

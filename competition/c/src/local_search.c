@@ -408,3 +408,23 @@ void local_search_copy_solution(Solver* s, LocalSearchState* ls) {
     s->decision_level = 0;
     s->rephase.best_prefix_valid = false;
 }
+
+/* Only publish a complete model after checking roots and the original
+ * input. A failed heuristic must leave the CDCL assignment untouched. */
+bool solver_try_model(Solver *s, bool *model) {
+    if (s->decision_level || solver_budget_exhausted_now(s)) return false;
+    for (Var x = 1; x <= s->num_vars; ++x)
+        if (s->values[x] != UNDEF && (s->values[x] == TRUE) != model[x]) return false;
+    bool satisfied = false;
+    for (size_t i = 0; i < s->input_size; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted(s)) return false;
+        Lit x = s->input[i];
+        if (!x) {
+            if (!satisfied) return false;
+            satisfied = false;
+        } else if (model[var(x)] != sign(x)) satisfied = true;
+    }
+    LocalSearchState result = {.assignment = model, .num_vars = s->num_vars};
+    local_search_copy_solution(s, &result);
+    return true;
+}
