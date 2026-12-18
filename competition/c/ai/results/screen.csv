@@ -1,0 +1,49 @@
+flags,block-puzzle-ai01,graceful-graph-ai02
+default,timeout,timeout
+--stable-conflicts,timeout,timeout
+--no-alternating,timeout,timeout
+--lrb,timeout,4.259281
+--luby-restart,timeout,timeout
+--ai-reuse,timeout,timeout
+--ai-order --ai-phase,timeout,timeout
+--no-chrono,timeout,timeout
+--no-probing,timeout,timeout
+--no-probing --stable-conflicts,timeout,timeout
+--no-probing --no-alternating,timeout,timeout
+--no-probing --lrb,timeout,timeout
+--no-probing --luby-restart,timeout,timeout
+--no-probing --ai-reuse,timeout,timeout
+--no-probing --ai-order --ai-phase,timeout,timeout
+--no-probing --no-chrono,timeout,timeout
+--equiv --equiv-budget 10000000,timeout,timeout
+--equiv --equiv-budget 10000000 --stable-conflicts,timeout,timeout
+--equiv --equiv-budget 10000000 --no-alternating,timeout,timeout
+--equiv --equiv-budget 10000000 --lrb,timeout,4.307739
+--equiv --equiv-budget 10000000 --luby-restart,timeout,timeout
+--equiv --equiv-budget 10000000 --ai-reuse,timeout,timeout
+--equiv --equiv-budget 10000000 --ai-order --ai-phase,timeout,timeout
+--equiv --equiv-budget 10000000 --no-chrono,timeout,timeout
+--elim --elim-max-occ 32,timeout,timeout
+--elim --elim-max-occ 32 --stable-conflicts,timeout,timeout
+--elim --elim-max-occ 32 --no-alternating,timeout,timeout
+--elim --elim-max-occ 32 --lrb,timeout,8.876157
+--elim --elim-max-occ 32 --luby-restart,timeout,timeout
+--elim --elim-max-occ 32 --ai-reuse,timeout,timeout
+--elim --elim-max-occ 32 --ai-order --ai-phase,timeout,timeout
+--elim --elim-max-occ 32 --no-chrono,timeout,timeout
+--preprocess-budget 0,timeout,11.954976
+--preprocess-budget 0 --stable-conflicts,timeout,timeout
+--preprocess-budget 0 --no-alternating,timeout,timeout
+--preprocess-budget 0 --lrb,timeout,timeout
+--preprocess-budget 0 --luby-restart,timeout,timeout
+--preprocess-budget 0 --ai-reuse,timeout,timeout
+--preprocess-budget 0 --ai-order --ai-phase,timeout,timeout
+--preprocess-budget 0 --no-chrono,timeout,timeout
+--no-sym --no-sbva,timeout,timeout
+--no-sym --no-sbva --stable-conflicts,timeout,timeout
+--no-sym --no-sbva --no-alternating,timeout,timeout
+--no-sym --no-sbva --lrb,timeout,timeout
+--no-sym --no-sbva --luby-restart,timeout,timeout
+--no-sym --no-sbva --ai-reuse,timeout,timeout
+--no-sym --no-sbva --ai-order --ai-phase,timeout,timeout
+--no-sym --no-sbva --no-chrono,timeout,timeout

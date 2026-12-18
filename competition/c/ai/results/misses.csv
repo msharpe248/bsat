@@ -1,0 +1,5 @@
+family,index,seed,verified,adaptive,coloring,competition,kissat,neural,order,phase,random,scheduling,structured
+satcomp-multiseed,67,1,UNSAT,timeout,timeout,timeout,7.806046,timeout,timeout,timeout,timeout,timeout,timeout
+satcomp-multiseed,67,2,UNSAT,timeout,timeout,timeout,6.028759,timeout,timeout,timeout,timeout,timeout,timeout
+satcomp-multiseed,83,1,SAT,timeout,timeout,timeout,7.280554,timeout,timeout,timeout,timeout,timeout,timeout
+satcomp-multiseed,83,2,SAT,timeout,timeout,timeout,4.546663,timeout,timeout,timeout,timeout,timeout,timeout

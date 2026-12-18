@@ -1,0 +1,7 @@
+family,index,seed,verified,coloring,competition,except-bursts,except-probing,except-stable,except-sym,only-bursts,only-probing,only-stable,only-sym
+satcomp-multiseed,51,1,SAT,10.325771,timeout,4.806294,14.174793,timeout,8.569538,timeout,14.496115,timeout,timeout
+satcomp-multiseed,51,2,SAT,10.379621,timeout,4.779363,13.524168,4.347787,8.260890,timeout,timeout,timeout,timeout
+satcomp-multiseed,51,3,SAT,12.323089,timeout,6.309226,8.901881,timeout,11.476784,12.703563,timeout,timeout,timeout
+satcomp-validation,0,1,UNSAT,3.781407,timeout,4.306626,timeout,3.564550,5.660461,timeout,3.593322,timeout,timeout
+satcomp-validation,0,2,UNSAT,3.782928,timeout,6.576323,timeout,2.878466,4.440552,timeout,4.405351,timeout,timeout
+satcomp-validation,0,3,UNSAT,3.357098,timeout,3.187818,timeout,3.747391,3.412568,timeout,2.741269,timeout,timeout

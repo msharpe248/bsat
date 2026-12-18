@@ -52,7 +52,8 @@ arrays. Building and running BSAT requires no GPU, Python or model download.
 make -j6 all
 bin/bsat --list-profiles
 bin/bsat --profile structured --no-factor --show-profile
-bin/bsat --profile auto --show-profile --features example.cnf
+bin/bsat --profile timed --show-profile --features example.cnf
+bin/bsat --profile coloring --ai-reuse example.cnf
 bin/bsat --profile neural --no-ai-order example.cnf
 bin/bsat --profile adaptive --ai-rank example.cnf
 make test-ai
@@ -66,13 +67,16 @@ make test-ai
 | `scheduling` | Disable alternating search modes |
 | `random` | Disable alternating modes, probing and symmetry |
 | `auto` | Select one of the five conventional configurations after DIMACS parsing |
+| `timed` | Select from the same five options using a policy fitted to CPU time |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
 
-Use `--ai-phase`, `--ai-order`, `--ai-bandit` or `--ai-rank` independently,
-or prefix the name with `no-` to disable it. An explicit burst switch
+Use `--ai-phase`, `--ai-order`, `--ai-bandit`, `--ai-rank` or `--ai-reuse`
+independently, or prefix a name with `no-` to disable it. Only one clause
+ranker can be active. Choose `--ai-rank` for recent use or `--ai-reuse`
+for predicted use in the next interval. An explicit burst switch
 overrides the adaptive profile. The last named profile wins. Inspect
-`auto` with an input file to see the chosen profile. Proof restrictions
+`auto` or `timed` with an input file to see the chosen profile. Proof restrictions
 take precedence. These are CLI presets. The public library ABI is unchanged.
 
 ## Reproducing training
@@ -106,13 +110,19 @@ ai/host ai01 train
   archive. The embedded pilot headers and manifests live in `ai/models/`.
   To promote a new checkpoint, copy its header and manifest into that
   directory, renaming the manifest to `graph.json` or `selector.json`.
-  Regenerate the PyTorch reference values in `test_ai.py`, verify C parity
+  Refresh the PyTorch references in `test_ai.py` or `tests/test_feedback.c`, verify C parity
   and repeat the paired evaluation. GPU reductions can vary across runs.
 * **Reclaim space** with `ai/host ai01 clean` or `ai/host ai02 clean`.
   The command deletes just that workspace's `scratch/`, including the
   virtual environment, caches, builds and raw data. A workspace marker and
   exclusive job lock protect cleanup. Save any hand-edited files in `keep/`.
   No background services are installed.
+
+For the second round, use `measure` instead of `collect` and `fit` instead of
+`train` on each host. The two rounds write separate raw files. The 3080 Ti
+exports `timed.h` and the 3090 exports `reuse.h`. Their manifests record the
+SHA-256 of the training data. The header and manifest naming convention is
+the same as for the first round.
 
 ## What the models learn
 
@@ -202,7 +212,148 @@ from learned selection over the best fixed configuration. The two graph
 heads together lost one run. Keep learning opt-in.
 
 The pilots cover AI-1 through AI-9. AI-10 remains open at competition scale.
-For the next iteration, collect more varied and larger instances, measure
-end-to-end costs including preprocessing, and compare a new selector with
-the best fixed profile on fresh families. Test the clause ranker separately
-at longer cutoffs. Reserve a new untouched set for the full evaluation.
+See the follow-up below for larger instances, measured costs and longer
+cutoffs. Reserve a new untouched set for the full evaluation.
+
+## Second round
+
+The models in solver revision `5e07d13` are optional. Training used 100 larger
+formulas in each of eight families. Uniform and planted 3-SAT, coloring,
+timetabling, queens and Latin squares are joined by exact cover with triples
+and balanced graph partitioning. The two new commands for each host are
+
+```sh
+ai/host ai01 measure
+ai/host ai01 fit
+ai/host ai02 measure
+ai/host ai02 fit
+```
+
+* **Timed selector.** We measured the five fixed profiles on seeds 1 and 2
+  with proof writing and a 0.35 s solver CPU limit. Each worker had one
+  child and recorded both child CPU time and elapsed wall time. The objective
+  uses mean CPU cost with a 0.70 s penalty for unknown. It downweights near
+  ties and ignores all-timeout rows. Feature normalization is folded into
+  the exported first layer. Leaving out each family in turn gave a mean
+  cost of 0.116 s, compared with 0.129 s for competition and 0.103 s for
+  random. A second fit to the same data produced an identical C header.
+* **Future clause use.** The dedicated diagnostic training build samples
+  about 1 in 16 eligible candidates before deletion. It retains the sample
+  until the next reduction to observe propagation, analysis or conflict use.
+  Incomplete intervals contribute no label. Of 121,748 completed observations,
+  7.8% recorded use. Logistic regression uses log width, log LBD, log activity
+  and the solver's recent-use counter. With timetabling and queens held out,
+  mean squared probability error was 0.0701 versus 0.0714 for the training
+  base rate. The exported model was refit to all observations. Ordinary
+  builds have no sampling fields and do not force retention.
+
+### Transfer to new families
+
+Each run used a one-second wall limit with DRAT production. The five
+families were independent sets, agent routing, signed exactly-one constraints,
+sum-free partitions and hypergraph two-coloring. Each host handled 16
+formulas per family. The repeat swapped hosts, used seeds 3 and 4 in place
+of 1 and 2, and added the remaining fixed profiles and a no-probing control.
+
+| Mode | [First run](results/transfer.csv) | [Repeat](results/replicate.csv) |
+| --- | ---: | ---: |
+| Competition | 302/320 | 299/320 |
+| Auto | 288/320 | 287/320 |
+| Timed | 304/320 | 302/320 |
+| Rank | 302/320 | 299/320 |
+| Reuse | 301/320 | 301/320 |
+| Coloring | 289/320 | 287/320 |
+| Random | 302/320 | 296/320 |
+| Scheduling | — | 302/320 |
+| Structured | — | 303/320 |
+
+Both extra solves for timed in the first run came from one independent-set
+formula. On the repeat it gained three runs on three formulas. The fixed
+structured profile did better overall in the repeat. Keep all options
+available for experiments. To repeat on both hosts, set `DRAT_TRIM_DIR`
+to the absolute local directory containing `drat-trim.c`. Run
+`ai/host ai01 transfer` and `ai/host ai02 transfer`, then replace `transfer`
+with `replicate`. The verified logs are in `keep/*-transfer/results.jsonl`
+and `keep/*-replicate/results.jsonl`.
+
+### Longer competition tests
+
+All counts refer to formula and seed pairs. The CSV files record elapsed
+wall seconds or timeout. A blank verified field means no arm answered for
+that pair. Independent checking of witnesses and proofs is outside the
+timeout. Jobs shared a development machine, so near-cutoff timing and
+small differences between passes should be treated as approximate.
+
+The [extended comparison](results/extended.csv) used 12 seconds and seeds
+1, 2 and 3. We kept the first pilot's two motion-planning cases separate
+from the 16 additional cases.
+
+| Configuration | Additional cases | Repeated cases | Total | Mean PAR-2 |
+| --- | ---: | ---: | ---: | ---: |
+| Competition | 27/48 | 3/6 | 30/54 | 11.054 s |
+| Coloring | 30/48 | 6/6 | 36/54 | 9.098 s |
+| Rank | 27/48 | 3/6 | 30/54 | 10.980 s |
+| Kissat | 16/48 | 6/6 | 22/54 | 15.844 s |
+
+A [separate pass](results/feedback.csv) over the same 54 pairs repeated
+the baseline alongside the new models. Both learned improvements came
+entirely from a single timetable, multiseed index 51. Timed picked coloring
+on 11 formulas, scheduling and random on three each, and competition on one.
+
+| Mode | Solved | Mean PAR-2 |
+| --- | ---: | ---: |
+| Competition | 30/54 | 11.089 s |
+| Random | 32/54 | 10.379 s |
+| Timed | 32/54 | 10.588 s |
+| Reuse | 33/54 | 10.277 s |
+
+The [switch experiment](results/ablation.csv) tested just the two
+formulas where coloring gained runs. In these columns, `only-probing`
+means change probing alone by disabling it, and `except-probing` means
+turn it back on in coloring. On the motion-planning case, disabling probing
+alone gave 3/3 and restoring it lost all three. On the timetable case,
+disabling probing alone gave 1/3. Coloring without bursts solved all six
+pairs and averaged 4.99 s versus 7.33 s with bursts. Selection of those
+cases makes this an exploratory result.
+
+On [12 other timetables](results/timetables.csv) at 20 seconds, coloring
+and Kissat each solved 4/24, competition 3/24, coloring plus reuse 1/24
+and reuse alone 0/24. This follow-up does not support general adoption of
+the learned ranker.
+
+Kissat solved the [two consistent misses](results/misses.csv), block
+packing and graceful graph labeling, on both seeds. None of the nine BSAT
+arms did. A [48-configuration screen](results/screen.csv) used seed 1 on
+Linux with one host per input. Nothing solved the block puzzle on ai01.
+Four configurations solved graph labeling on ai02. Three used `--lrb`.
+In a [paired repeat](results/lrb.csv) on ai02, `--lrb` solved seeds 1 and
+4 of six while competition solved none. The same flag timed out on the
+development machine for seeds 1 through 3. This result is sensitive to the
+environment and seed.
+
+### Reproduction
+
+Pass `--checker "$CHECKER" --kissat "$KISSAT" --out FILE.jsonl` to
+`python3 -B ai/evaluate.py` with one row's options. Each command requires
+a separate output file. The pinned inputs must be installed locally.
+
+| Output | Options |
+| --- | --- |
+| Extended | `--extended --seconds 12 --jobs 9 --seeds 1 2 3` |
+| Feedback | `--extended --feedback --seconds 12 --jobs 9 --seeds 1 2 3` |
+| Switches | `--ablate --seconds 15 --jobs 2 --seeds 1 2 3` |
+| Timetables | `--timetables --seconds 20 --jobs 6` |
+| Misses | `--misses --seconds 12 --jobs 2` |
+
+Use `python3 -B ai/paired.py --expected 54 --csv summary.csv FILE.jsonl`
+for either 18-formula run. The report rejects missing arms, duplicates
+and conflicting answers. For the two-host experiments, pass both hosts'
+JSONL files for one experiment and use `--expected 320`. The last two
+columns in the text report count distinct formulas with a net increase
+or decrease in solved seeds relative to the reference.
+
+For an exploratory screen use `python3 -B ai/explore.py input.cnf --checker
+"$CHECKER" --out screen.jsonl`. To run it remotely, set `DRAT_TRIM_DIR`
+as above and `BSAT_INSTANCE_DIR` to the absolute directory containing
+`input.cnf`, then use `ai/host ai02 explore`. Only use development data
+for choosing new configurations. Keep the final test set separate.
