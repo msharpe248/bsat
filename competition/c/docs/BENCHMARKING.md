@@ -167,6 +167,22 @@ took 0.098 seconds with default settings and 33.78 seconds with
 within 60 seconds. The later `fe5b579` build also solved this case in the
 control run. Its time is excluded from the paired table.
 
+## Development controls
+
+The [development measurements](../benchmark_results/satcomp-development-controls.json)
+use inputs from the earlier samples. On `REGRandom-K4-L1-Seed5`, BSAT
+`73ed1b8` took 1.37 seconds by default and timed out at 15 seconds with
+`--no-auto-factor`. A separate DRAT proof verified. This input guided
+the automatic factoring policy.
+
+On 17 development cases at seeds 1 and 2 with 12 CPU seconds per trial,
+the same build solved 30 of 34 trials by default, 27 with `--random-bursts`,
+26 with `--stable-conflicts` and 29 with both. Keep the controls opt-in.
+At fixed conflict limits, the propagation and VMTF changes preserved
+the recorded search counters across 18 paired trials. Total CPU time
+changed from 28.84 to 28.56 seconds. A difference this small needs
+additional measurements before claiming a speedup.
+
 ## Isolate a change
 
 ```sh

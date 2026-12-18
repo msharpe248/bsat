@@ -1,0 +1,109 @@
+{
+  "factoring": {
+    "manifest": "satcomp-validation.json",
+    "manifest_sha256": "ad019402b019f83af4b50c9b487c3666d282e5a056924c1816a0ebdcac95e22e",
+    "gbd": "4ffb80a0ad8b753fee1492101ffcbdbb",
+    "binary_sha256": "453c7a8760286c1dd2c5db5f1f2363458ef262b54c4150930a145e25831ac690",
+    "revision": "73ed1b85d07701faedd04f67eb123289131c1624",
+    "timeout": 15,
+    "runs": {
+      "default": {
+        "options": [],
+        "status": "UNSAT",
+        "seconds": 1.3706
+      },
+      "disabled": {
+        "options": [
+          "--no-auto-factor"
+        ],
+        "status": "UNKNOWN",
+        "seconds": 15.0225
+      }
+    },
+    "proof": {
+      "method": "binary DRAT",
+      "checker_sha256": "6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1",
+      "solve_seconds": 1.471,
+      "check_seconds": 57.1386,
+      "proof_sha256": "67c115232901519fa5b0d42075602edac1997ed000a28c15029d7a04312a0d91",
+      "proof_bytes": 19015092
+    }
+  },
+  "restarts": {
+    "description": "Development cases. CPU seconds for each profile in order, seeds 1 and 2 per profile. Null means timeout.",
+    "profiles": [
+      "",
+      "--random-bursts",
+      "--stable-conflicts",
+      "--random-bursts --stable-conflicts"
+    ],
+    "seeds": [1, 2],
+    "timeout": 12,
+    "by_gbd": {
+      "01966a0fc52b2200a13f5f835275a919": [3.067, 3.301, 3.269, 2.826, 3.249, 2.789, 2.82, 3.263],
+      "303480ca7e8322d771c94caf4ebd4e95": [2.403, 1.156, 1.535, 2.447, 1.277, 2.341, 2.495, 2.341],
+      "3197b65ef50328394a0c9e73281d7122": [11.205, 10.984, 10.262, 9.38, null, 10.251, 11.836, 9.134],
+      "3663000b31a5c80922afc6e48322accb": [0.788, 0.745, 1.032, 0.7, 0.977, 0.803, 0.465, 2.834],
+      "571a2f223784fb92a53b4cc8cc8b569e": [3.011, 3.256, 2.697, 2.858, 2.899, 3.127, 2.924, 2.657],
+      "602c8a200227ab9d64d855164d35b5cf": [9.178, null, null, 3.151, null, null, 2.893, 5.086],
+      "663bb5659e42c2c75f74354f48895302": [8.284, 6.919, 7.26, 6.921, 7.468, 6.955, 8.242, 7.266],
+      "695d8f6a2ee6e89e5a4f5d94abc3aca6": [0.346, 0.065, 0.17, 0.678, 0.328, 0.063, 0.16, 0.722],
+      "71dbf7ab78ef93c3d491c67752f03fd1": [0.796, 0.792, 0.716, 0.866, 0.762, 0.766, 0.907, 0.794],
+      "81d2158d506ea1049708837460b9387e": [7.656, 8.53, 8.168, 7.682, 8.354, 8.138, 8.715, 9.284],
+      "82fe0a5b2467d6e5299c315da8b16ec5": [5.581, 5.578, 4.868, 9.627, 5.199, 1.704, 6.14, 0.979],
+      "92387c29e87aa857e84feb301f3d6aff": [11.744, 7.614, null, null, null, null, null, 2.881],
+      "b361efe85442bd535849708e2b7ac639": [null, null, null, null, null, null, null, null],
+      "d89718e39ff99638c2882b47988120cd": [1.556, 1.482, 2.138, 6.096, 1.342, 1.138, 1.848, 1.538],
+      "e318e2ac78b473091c3c2197afd7fc98": [11.118, null, null, null, 6.314, null, 3.565, null],
+      "e4ac15cf2373fe0a3601065225178916": [4.729, 7.561, 3.913, 10.69, 3.347, 5.641, null, 7.089],
+      "fdfcd52a21824b7181d66672f283ba04": [1.015, 0.339, 1.104, 0.608, 0.688, 0.759, 0.388, 0.37]
+    }
+  },
+  "fixed_work": {
+    "description": "Three CPU times per build in seconds at a fixed conflict limit. Same counters in all six runs per input.",
+    "seed": 1,
+    "before_sha256": "0b715aedab2ef54603c868ab3d99c3483c38ff453eda452402b6255b0481eaea",
+    "after_sha256": "66ab1908a49b89538f06943a1db7434fed1b400d9a5ef5f45f13a2eafeaa3025",
+    "before_revision": "7f70be0900b2ef9a1db4edc47de5218800806647",
+    "after_revision": "859e9daab006b07b9252e97782995edd73a703a6",
+    "columns": [
+      "conflicts",
+      "decisions",
+      "eliminated",
+      "restarts",
+      "propagations"
+    ],
+    "by_gbd": {
+      "571a2f223784fb92a53b4cc8cc8b569e": {
+        "counts": [100000, 214521, 15, 2586, 2459190],
+        "before": [1.06, 1.06, 1.06],
+        "after": [1.043, 1.043, 1.038]
+      },
+      "5dbe7b31f9b8d8e56045493439adb949": {
+        "counts": [15000, 95050, 813, 433, 49262227],
+        "before": [1.889, 1.898, 1.804],
+        "after": [1.893, 1.898, 1.9]
+      },
+      "02066c116dbacc40ec5cca2067db26c0": {
+        "counts": [80000, 174081, 688, 1067, 4699283],
+        "before": [1.243, 1.238, 1.241],
+        "after": [1.198, 1.2, 1.206]
+      },
+      "3197b65ef50328394a0c9e73281d7122": {
+        "counts": [80000, 450365, 16672, 392, 12120285],
+        "before": [1.287, 1.301, 1.303],
+        "after": [1.265, 1.293, 1.282]
+      },
+      "e4ac15cf2373fe0a3601065225178916": {
+        "counts": [40000, 58421, 1065, 215, 18453139],
+        "before": [2.088, 2.084, 2.07],
+        "after": [2.055, 2.046, 1.982]
+      },
+      "2b7e863462991fd008f9898eca63ebf4": {
+        "counts": [30000, 4921893, 116457, 537, 31015899],
+        "before": [2.05, 2.11, 2.051],
+        "after": [2.101, 2.054, 2.063]
+      }
+    }
+  }
+}
