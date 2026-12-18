@@ -15,6 +15,7 @@ typedef struct {
 typedef struct {
     Var option[WIDTH];
     unsigned size, selected, weight, position;
+    Var missing;  /* XOR of unselected options. Identifies the last one. */
 } Tuple;
 
 typedef struct {
@@ -43,13 +44,7 @@ static void charge(Walk *w, const Tuple *t, int64_t delta) {
         for (unsigned i = 0; i < t->size; ++i)
             w->options[t->option[i]].cost += delta;
     } else if (t->selected + 1 == t->size) {
-        for (unsigned i = 0; i < t->size; ++i) {
-            Var x = t->option[i];
-            if (!chosen(w, x)) {
-                w->options[x].cost += delta;
-                break;
-            }
-        }
+        w->options[t->missing].cost += delta;
     }
 }
 
@@ -105,7 +100,8 @@ static bool extract(Solver *s, Walk *w) {
             for (unsigned k = 0; k < j; ++k)
                 if (o->row == w->options[t->option[k]].row) return false;
             ++o->end;
-            t->selected += chosen(w, t->option[j]);
+            if (chosen(w, t->option[j])) ++t->selected;
+            else t->missing ^= t->option[j];
         }
         if (t->selected == t->size) violate(w, t);
         charge(w, t, 1);
@@ -133,26 +129,24 @@ static void move(Walk *w, Var x, unsigned step) {
     for (unsigned i = out->start; i < out->end; ++i) {
         Tuple *t = &w->tuples[w->incident[i]];
         charge(w, t, -(int64_t)t->weight);
+        t->missing ^= r->selected;
         if (t->selected-- == t->size) {
             unsigned last = w->bad[--w->violations];
             w->bad[t->position] = last;
             w->tuples[last].position = t->position;
         }
+        charge(w, t, t->weight);
     }
     for (unsigned i = in->start; i < in->end; ++i) {
         Tuple *t = &w->tuples[w->incident[i]];
         charge(w, t, -(int64_t)t->weight);
+        t->missing ^= x;
         if (++t->selected == t->size) violate(w, t);
+        charge(w, t, t->weight);
     }
     r->selected = x;
-    for (unsigned side = 0; side < 2; ++side) {
-        Option *o = side ? in : out;
-        w->work += 2 * (o->end - o->start);
-        for (unsigned i = o->start; i < o->end; ++i) {
-            Tuple *t = &w->tuples[w->incident[i]];
-            charge(w, t, t->weight);
-        }
-    }
+    /* Count both cost updates per tuple against the same work limit. */
+    w->work += 2 * ((out->end - out->start) + (in->end - in->start));
 }
 
 /* Raise the cost of current violations at a local minimum. Occasionally
