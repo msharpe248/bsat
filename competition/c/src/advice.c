@@ -142,7 +142,7 @@ bool ai_burst(Solver *s) {
 }
 
 static const char *continuations[] = {
-    "off", "keep", "vsids", "lrb", "bursts", "reuse", "learned"
+    "off", "keep", "vsids", "lrb", "bursts", "reuse", "learned", "guarded"
 };
 
 const char *continuation_name(Continuation action) {
@@ -150,7 +150,7 @@ const char *continuation_name(Continuation action) {
 }
 
 Continuation continuation_find(const char *name) {
-    for (int a = CONTINUE_KEEP; a <= CONTINUE_LEARNED; ++a)
+    for (int a = CONTINUE_KEEP; a <= CONTINUE_GUARDED; ++a)
         if (!strcmp(name, continuations[a])) return (Continuation)a;
     return CONTINUE_OFF;
 }
@@ -168,6 +168,12 @@ Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned exc
         if (!(excluded & (1u << (i+1))) && scores[i] > scores[best]) best = i;
     }
     return (Continuation)(best+1);
+}
+
+bool ai_in_range(const float x[PREFIX_FEATURES]) {
+    for (unsigned i = 0; i < PREFIX_FEATURES; ++i)
+        if (!(x[i] >= ai_online_min[i] && x[i] <= ai_online_max[i])) return false;
+    return true;
 }
 
 /* Read existing counters once. No extra CNF scan, solver or proof stream. */
@@ -188,6 +194,11 @@ void ai_continue(Solver *s) {
         log1p(s->stats.minimized_literals/learned)/5
     };
     Continuation action = s->opts.continuation;
+    if (action == CONTINUE_GUARDED) {
+        action = ai_in_range(x) ? CONTINUE_LEARNED : CONTINUE_KEEP;
+        if (action == CONTINUE_KEEP && s->opts.stats && !s->opts.quiet)
+            puts("c prefix-outside-training-range");
+    }
     if (action == CONTINUE_LEARNED) {
         float scores[ACTIONS];
         action = ai_choose_continuation(x, s->opts.excluded_actions, scores);

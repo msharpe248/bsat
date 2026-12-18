@@ -105,7 +105,7 @@ class Tests(unittest.TestCase):
             clauses = rows + [[-a, -b] for col in zip(*rows) for a, b in combinations(col, 2)]
             path.write_text(dimacs(30, clauses))
             prefixes = set()
-            for name in (*ACTIONS, "learned", "masked"):
+            for name in (*ACTIONS, "learned", "guarded", "masked"):
                 flags = (["--no-random-bursts", "--no-ai-reuse", "--alternating"]
                          if name == "masked" else ["--continuation", name])
                 out = cli(*args, *flags, "--stats", "--preprocess-budget", "0",
@@ -117,7 +117,10 @@ class Tests(unittest.TestCase):
                 selected = [s.split()[2] for s in out.splitlines() if s.startswith("c continuation ")]
                 self.assertEqual(len(selected), 1)
                 self.assertIn(selected[0], ACTIONS)
-                if name != "learned":
+                if name == "guarded":
+                    self.assertIn("c prefix-outside-training-range", out)
+                    self.assertEqual(selected, ["keep"])
+                elif name != "learned":
                     self.assertEqual(selected[0], "keep" if name == "masked" else name)
                 verify_proof(clauses, proof.read_bytes(), binary=True)
                 if checker := os.getenv("BSAT_AI_CHECKER"):
@@ -125,6 +128,18 @@ class Tests(unittest.TestCase):
                                              text=True, timeout=20)
                     self.assertTrue(checker_verified(checked))
             self.assertEqual(len(prefixes), 1)
+
+    def test_guarded_in_range(self):
+        n, clauses = instance("uniform", 38)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(n, clauses))
+            args = ["--profile", "online", "--seed", "2", "--stats", path]
+            for policy in ("learned", "guarded"):
+                out = cli("--continuation", policy, *args, code=10)
+                self.assertIn("c continuation lrb", out)
+                self.assertNotIn("c prefix-outside-training-range", out)
+                check_model(n, clauses, out)
 
     def test_small_proofs(self):
         rng = random.Random(142)

@@ -94,6 +94,19 @@ def features(rows, start):
             "static": [cache[r["family"], r["index"]] for r in rows]}
 
 
+def export_bounds(rows, path):
+    """Append coordinate ranges from training only, in prefix feature order."""
+    columns = list(zip(*(r["prefix"] for r in rows)))
+    if len(columns) != 12 or any(len(r["prefix"]) != 12 for r in rows):
+        raise ValueError("unexpected prefix dimensions")
+    with path.open("a") as fp:
+        for name, bound in [("min", min), ("max", max)]:
+            print(f"static const float ai_online_{name}[12] = {{", file=fp)
+            for j in range(0, 12, 4):
+                print("    " + ", ".join(f"{bound(c):.9e}f" for c in columns[j:j+4]) + ",", file=fp)
+            print("};", file=fp)
+
+
 def costs(rows):
     return [[r["runs"][a][1] if r["runs"][a][0] else 2*r["limit"]
              for a in ACTIONS] for r in rows]

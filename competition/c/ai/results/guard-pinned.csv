@@ -1,0 +1,9 @@
+family,index,seed,verified,guarded,keep,kissat,online,guarded-selected,online-selected
+satcomp-multiseed,51,6,SAT,5.074262,5.154062,timeout,timeout,abstain,vsids
+satcomp-multiseed,51,7,SAT,5.174399,5.158258,timeout,timeout,abstain,vsids
+satcomp-multiseed,67,6,UNSAT,timeout,timeout,7.562722,timeout,abstain,vsids
+satcomp-multiseed,67,7,UNSAT,timeout,timeout,6.251087,timeout,abstain,reuse
+satcomp-multiseed,83,6,SAT,timeout,timeout,timeout,11.957268,abstain,reuse
+satcomp-multiseed,83,7,,timeout,timeout,timeout,timeout,abstain,reuse
+satcomp-validation,0,6,UNSAT,4.953283,2.642250,3.715877,4.998333,bursts,bursts
+satcomp-validation,0,7,UNSAT,4.246007,4.912377,4.377650,4.036767,bursts,bursts

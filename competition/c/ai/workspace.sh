@@ -38,7 +38,7 @@ source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c
 make -s -C "$source_dir" -j6 all
-if [[ $action == starts || $action == online-test || $action == transfer || $action == replicate || $action == explore ]]; then
+if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
     if [[ $action == explore ]]; then
@@ -48,10 +48,14 @@ if [[ $action == starts || $action == online-test || $action == transfer || $act
     fi
     start=0
     if [[ $host == ai02 ]]; then start=16; fi
-    options=(--start "$start")
-    if [[ $action == online-test ]]; then options=(--start "$((32+start))" --online); fi
-    if [[ $action == starts ]]; then options=(--start "$((64+start))" --starts); fi
-    if [[ $action == replicate ]]; then options=(--start "$((16-start))" --replicate); fi
+    case $action in
+        transfer) options=(--start "$start") ;;
+        replicate) options=(--start "$((16-start))" --replicate) ;;
+        online-test) options=(--start "$((32+start))" --online) ;;
+        starts) options=(--start "$((64+start))" --starts) ;;
+        guard) options=(--start "$((96+start))" --guard) ;;
+        *) exit 2 ;;
+    esac
     python3 -u "$source_dir/ai/generalize.py" "${options[@]}" --solver "$source_dir/bin/bsat" \
         --checker "$source_dir/checker" --out "$run/results.jsonl" 2>&1 | tee "$run/log"
     exit

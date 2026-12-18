@@ -23,6 +23,12 @@ int main(void) {
         assert(fabsf(actions[i] - reference[i]) < 1e-5f);
     assert(ai_choose_continuation(prefix, 1u << CONTINUE_VSIDS, actions) == CONTINUE_BURSTS);
     assert(ai_choose_continuation(prefix, ~0u, actions) == CONTINUE_KEEP);
+    float typical[PREFIX_FEATURES] = {.6f, .7f, .2f, .5f, .6f, .4f, .1f, .01f, .3f, .4f, .8f, .3f};
+    assert(ai_in_range(typical));
+    typical[0] = 1.2f;
+    assert(!ai_in_range(typical));
+    typical[0] = NAN;
+    assert(!ai_in_range(typical));
     prefix[0] = NAN;
     assert(ai_choose_continuation(prefix, 0, actions) == CONTINUE_KEEP);
     return 0;

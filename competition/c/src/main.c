@@ -139,7 +139,7 @@ static void print_usage(const char* program) {
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --continuation NAME       Online action after 128 learned clauses\n"
-           "                            learned (default), keep, vsids, lrb, bursts, reuse\n");
+           "                            learned (default), guarded, keep, vsids, lrb, bursts, reuse\n");
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");

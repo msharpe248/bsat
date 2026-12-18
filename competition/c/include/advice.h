@@ -8,6 +8,7 @@ const char *continuation_name(Continuation action);
 Continuation continuation_find(const char *name);
 Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned excluded,
                                     float scores[ACTIONS]);
+bool ai_in_range(const float x[PREFIX_FEATURES]);
 void ai_continue(Solver *s);
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);

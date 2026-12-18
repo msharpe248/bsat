@@ -20,6 +20,9 @@ from validate import checker_verified, parse_cnf
 
 def record_choice(metadata, output):
     if metadata is not None:
+        if "c prefix-outside-training-range" in output:
+            metadata["selected"] = "abstain"
+            return
         metadata["selected"] = next((s.split()[2] for s in output.splitlines()
                                      if s.startswith("c continuation ")), "off")
 
@@ -68,6 +71,9 @@ def competition_cases(cfg, modes):
         if cfg.online:
             # Omit the slowest proof check from this follow-up.
             selection["satcomp-a89ca16"].remove(56)
+    if cfg.guard:
+        # Fresh seeds on two previously sensitive cases and two Kissat wins.
+        selection = {"satcomp-validation": [0], "satcomp-multiseed": [51, 67, 83]}
     if cfg.ablate:
         # Exploratory only. These two wins were identified in the extended run.
         selection = {"satcomp-validation": [0], "satcomp-multiseed": [51]}
@@ -104,7 +110,7 @@ def competition_cases(cfg, modes):
                     raise ValueError(output)
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
-                    info = {} if name == "online" else None
+                    info = {} if name in ("online", "guarded") else None
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                     if status and case["expected"] != ("SAT" if status == 10 else "UNSAT"):
                         raise RuntimeError(f"wrong result on {source.name}")
@@ -124,8 +130,13 @@ def competition_cases(cfg, modes):
 def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
-    if cfg.competition or cfg.online or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
-        if cfg.online:
+    if cfg.competition or cfg.guard or cfg.online or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
+        if cfg.guard:
+            modes["online"] = ["--profile", "online", "--stats"]
+            for action in ("guarded", "keep"):
+                modes[action] = [*modes["online"], "--continuation", action]
+            keep = ("online", "guarded", "keep", "kissat")
+        elif cfg.online:
             modes.update(online=["--profile", "online", "--stats"])
             for action in ("keep", "lrb"):
                 modes[action] = ["--profile", "online", "--continuation", action, "--stats"]
@@ -197,6 +208,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", type=int, default=10)
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--competition", action="store_true")
+    suite.add_argument("--guard", action="store_true")
     suite.add_argument("--online", action="store_true")
     suite.add_argument("--extended", action="store_true")
     suite.add_argument("--ablate", action="store_true")

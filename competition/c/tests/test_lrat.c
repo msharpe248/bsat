@@ -50,7 +50,7 @@ static void verify_lrat_run(const char *cnf_text, bool binary, bool chrono,
     assert(lrat_emitted_empty(s->lrat));
     if (action) {
         assert(s->stats.chosen != CONTINUE_OFF);
-        assert(action == CONTINUE_LEARNED || s->stats.chosen == action);
+        assert(action >= CONTINUE_LEARNED || s->stats.chosen == action);
         assert(s->opts.lrb == opts.lrb && s->opts.alternating == opts.alternating);
         assert(s->opts.ai_reuse == opts.ai_reuse && s->opts.random_bursts == opts.random_bursts);
     }
@@ -124,7 +124,7 @@ static void test_pigeonhole_and_gc_lrat(void) {
              * LRAT deletion buffering + GC CRef relocation! */
             solve_and_verify_lrat(buf, bin != 0, chrono != 0, 30);
         }
-        for (int a = CONTINUE_KEEP; a <= CONTINUE_LEARNED; ++a)
+        for (int a = CONTINUE_KEEP; a <= CONTINUE_GUARDED; ++a)
             verify_lrat_run(buf, bin != 0, true, 30, (Continuation)a);
     }
 }

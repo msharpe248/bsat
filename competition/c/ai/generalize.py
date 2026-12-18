@@ -100,10 +100,17 @@ def run(cfg):
         modes["skip-probes"] = ["--no-probing"]
     modes.update(rank=["--ai-rank"], reuse=["--ai-reuse"])
 
-    if cfg.online or cfg.starts:
+    if cfg.kissat:
+        modes = {p: ["--profile", p] for p in ("competition", "scheduling", "structured", "timed")}
+        modes["kissat"] = []
+    elif cfg.online or cfg.starts or cfg.guard:
         modes = {p: ["--profile", p] for p in ("competition", "coloring", "timed")}
         modes["online"] = ["--profile", "online", "--stats"]
-        if cfg.starts:
+        if cfg.guard:
+            del modes["coloring"]
+            for action in ("guarded", "keep"):
+                modes[action] = [*modes["online"], "--continuation", action]
+        elif cfg.starts:
             del modes["coloring"]
             modes["sym"] = [*modes["online"], "--sym"]
             modes["probe"] = [*modes["online"], "--probing"]
@@ -130,7 +137,8 @@ def run(cfg):
                 routing[p] = text.splitlines()[0].split()[2]
             for seed in ((3, 4) if cfg.replicate else (1, 2)):
                 for name in rng.sample(list(modes), len(modes)):
-                    info = {} if "online" in modes[name] and "--continuation" not in modes[name] else None
+                    trace = name in ("online", "guarded") or (cfg.starts and "online" in modes[name])
+                    info = {} if trace else None
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                     if info:
                         routing[name] = info["selected"]
@@ -160,8 +168,10 @@ if __name__ == "__main__":
     parser.add_argument("--checker", required=True)
     parser.add_argument("--out", type=Path, required=True)
     suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--kissat", help="compare timed with fixed controls and this Kissat binary")
     suite.add_argument("--replicate", action="store_true")
     suite.add_argument("--online", action="store_true")
+    suite.add_argument("--guard", action="store_true")
     suite.add_argument("--starts", action="store_true")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=16)

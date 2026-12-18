@@ -83,7 +83,7 @@ take precedence. These are CLI presets. The public library ABI is unchanged.
 
 For a single CNF, `--profile online` keeps the trail, learned clauses and
 proof stream. It skips inference if search ends early. Use `--stats` to see
-the 12 counters in `c prefix` and the action in `c continuation`. The final
+the 12 scaled features in `c prefix` and the action in `c continuation`. The final
 summary reports `off` if the threshold was never reached. Use
 `--continuation learned` (the default) or force one of these actions.
 
@@ -94,6 +94,12 @@ summary reports `off` if the threshold was never reached. Use
 | `lrb` | Start recency-weighted VSIDS with a fresh conflict history |
 | `bursts` | Enable short randomized bursts at eligible restarts |
 | `reuse` | Enable the future-use clause ranker |
+
+Use `--continuation guarded` to run the same model only when all 12
+features lie within their individual training minima and maxima. A value
+outside that range produces `c prefix-outside-training-range` and `keep`.
+The evaluation CSV records this as `abstain`. The range check is a
+heuristic and cannot detect every unfamiliar combination.
 
 The policy skips actions that conflict with explicit options. A conflicting
 forced action is an error. Nonfinite scores or a failed LRB allocation
@@ -414,6 +420,25 @@ To repeat the two Linux tests, set `DRAT_TRIM_DIR` and run
 `ai/host HOST online-test` and `ai/host HOST starts` on each host. Combine
 the two logs per test with `ai/paired.py` and expect 320 and 64 pairs.
 
+### When to leave search unchanged
+
+On the 17 repeated competition formulas, 14 of 34 runs ended before a
+decision. All 20 remaining prefixes had at least one feature outside
+the training range in a replay stopped after 129 conflicts. The optional
+guard uses extrema from the same 733 training records as the network.
+
+* On [four selected formulas with fresh seeds](results/guard-pinned.csv),
+  guarded, keep and Kissat solved 4/8 each. Unrestricted online solved 3/8.
+  Guarded preserved both timetable solves in about 5.1 s each and missed
+  a graph labeling solve that online finished in 11.96 s. Kissat alone
+  solved the block puzzle on both seeds.
+* On [five generated families](results/guard.csv), guarded abstained 20
+  times, ran the model 73 times and never reached a decision 227 times.
+  It solved 300/320, compared with 301 for online, 297 for keep, 303 for
+  competition and 305 for timed. The guard lost two runs on independent
+  set 123 and gained one near the cutoff. Leave it optional. Use
+  `ai/host HOST guard` on both machines for indices 96–127.
+
 ### Reproduction
 
 Pass `--checker "$CHECKER" --kissat "$KISSAT" --out FILE.jsonl` to
@@ -422,6 +447,7 @@ a separate output file. The pinned inputs must be installed locally.
 
 | Output | Options |
 | --- | --- |
+| Guard | `--guard --seconds 12 --jobs 4 --seeds 6 7` |
 | Online | `--online --seconds 12 --jobs 6 --seeds 4 5` |
 | Extended | `--extended --seconds 12 --jobs 9 --seeds 1 2 3` |
 | Feedback | `--extended --feedback --seconds 12 --jobs 9 --seeds 1 2 3` |
@@ -430,7 +456,8 @@ a separate output file. The pinned inputs must be installed locally.
 | Misses | `--misses --seconds 12 --jobs 2` |
 
 Use `python3 -B ai/paired.py --expected 54 --csv summary.csv FILE.jsonl`
-for either 18-formula run. The report rejects missing arms, duplicates
+for either 18-formula run. Use `--reference keep --expected 8` for the
+guard follow-up and `--expected 34` for online. The report rejects missing arms, duplicates
 and conflicting answers. For the two-host experiments, pass both hosts'
 JSONL files for one experiment and use `--expected 320`. The last two
 columns in the text report count distinct formulas with a net increase
