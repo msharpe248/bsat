@@ -80,7 +80,51 @@ static bool cli_print_model_cb(void *ctx, const lbool *model, uint32_t num_vars,
     return true;
 }
 
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+/* Sample a single CLI solve without restarting it at each CPU cutoff. */
+static bool trace_search;
+static void trace_sample(const Solver *s, bool final) {
+    static const unsigned cutoffs[] = {5, 30, 60, 120, 300};
+    static unsigned next, polls;
+    if (!final && (++polls & 1023u)) return;
+    double cpu = solver_cpu_time() - s->stats.start_time;
+    if (!final && (next == sizeof cutoffs / sizeof *cutoffs || cpu < cutoffs[next])) return;
+    fprintf(stderr, "c search-sample cpu=%.6f final=%u", cpu, (unsigned)final);
+#define FIELD(group, name) fprintf(stderr, " " #name "=%llu", (unsigned long long)s->group.name)
+    FIELD(stats, conflicts);
+    FIELD(stats, decisions);
+    FIELD(stats, propagations);
+    FIELD(stats, restarts);
+    FIELD(stats, reused_levels);
+    FIELD(stats, learned_clauses);
+    FIELD(stats, learned_literals);
+    FIELD(stats, glue_clauses);
+    FIELD(stats, reduces);
+    FIELD(accounting, stable_decisions);
+    FIELD(accounting, stable_learned);
+    FIELD(accounting, stable_glue);
+    FIELD(accounting, stable_restarts);
+    FIELD(accounting, stable_lbd);
+    FIELD(accounting, focused_lbd);
+    FIELD(accounting, mode_switches);
+    FIELD(accounting, learned_reason_uses);
+    FIELD(accounting, use_deleted);
+    FIELD(accounting, use_deleted_never);
+    FIELD(accounting, use_deleted_recent_analysis);
+    FIELD(rephase, rephase_count);
+#undef FIELD
+    fprintf(stderr, " owned=%llu propagation=%.6f simplify=%.6f preprocess=%.6f\n",
+            (unsigned long long)solver_memory(s).total,
+            s->accounting.seconds[ACCOUNT_PROPAGATE], s->accounting.seconds[ACCOUNT_SIMPLIFY],
+            s->accounting.seconds[ACCOUNT_PREPROCESS]);
+    if (!final) ++next;
+}
+#endif
+
 static int cli_progress(void *state) {
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+    if (trace_search) trace_sample(state, false);
+#endif
     if(print_stats_requested) {print_stats_requested=0;print_progress_stats(state);}
     return 0;
 }
@@ -920,6 +964,10 @@ int main(int argc, char** argv) {
     }
 
     // The executable owns its progress signal; the library never installs it.
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+    trace_search = opts.accounting && num_threads == 1 && !portfolio_seconds &&
+                   getenv("BSAT_TRACE_SEARCH") != NULL;
+#endif
     install_signal_handlers();
     solver_set_terminate(solver,solver,cli_progress);
     // Solve
@@ -929,6 +977,9 @@ int main(int argc, char** argv) {
         : (portfolio_seconds ? solver_solve_portfolio(solver, portfolio_seconds) : solver_solve(solver));
     double solve_time = (double)clock() / CLOCKS_PER_SEC - start_time;
 
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+    if (trace_search && !solver->error) trace_sample(solver, true);
+#endif
     if (solver->error) fprintf(stderr, "Error: solver allocation, certificate, or model validation failure\n");
     // Print result
     if (result == TRUE) {

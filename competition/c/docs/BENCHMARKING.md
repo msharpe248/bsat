@@ -104,3 +104,19 @@ limits and checkpoints. A fresh process per query misses reuse and replay costs.
   shortcuts, so exercise those separately.
 - Report solver, export and checker costs separately. A fast solve can
   still produce a proof that exceeds the checker's time or memory budget.
+
+## Trace a long search
+
+```sh
+make MODE=diagnostic all
+BSAT_TRACE_SEARCH=1 bin/bsat_diagnostic --accounting --time 300 input.cnf 2>trace.log
+```
+
+For one single-threaded decision query, the diagnostic executable emits
+`c search-sample` records to stderr near 5, 30, 60, 120 and 300 CPU seconds
+and at termination. Use the recorded CPU times. Subtract consecutive counts
+to measure interval rates. Focused decisions, learned clauses, glue clauses
+and restarts are totals minus their stable counts. A mode transition counts
+as a restart in the mode being left. Owned bytes are capacity estimates.
+The diagnostic build changes clause layout and instrumentation cost and can
+follow a different search path. Confirm any gains with a release build.

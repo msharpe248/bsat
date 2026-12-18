@@ -70,7 +70,30 @@ static void initial_pass_counters(void) {
     }
 }
 
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+static void mode_counters(void) {
+    for (int enabled = 0; enabled < 2; ++enabled) {
+        SolverOpts o = default_opts();
+        o.accounting = enabled;
+        o.preprocess_budget = 0;
+        Solver *s = solver_new_with_opts(&o);
+        assert(s && dimacs_parse_string(s, "p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n") == DIMACS_OK);
+        s->next_mode_ticks = 0;
+        assert(solver_solve(s) == FALSE);
+        assert(s->accounting.mode_switches == (unsigned)enabled);
+        assert(s->accounting.stable_decisions == (unsigned)enabled);
+        assert(s->accounting.stable_learned == (unsigned)enabled);
+        assert(s->accounting.stable_glue == (unsigned)enabled);
+        assert(!s->accounting.focused_lbd && !s->accounting.stable_restarts);
+        solver_free(s);
+    }
+}
+#endif
+
 int main(void) {
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+    mode_counters();
+#endif
     initial_pass_counters();
     blocker_denominator();propagation_counters();
     for(unsigned enabled=0;enabled<2;++enabled) {

@@ -1893,6 +1893,9 @@ bool solver_decide(Solver* s) {
     push_trail(s, dec);
 
     s->stats.decisions++;
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+    if (SEARCH_DIAGNOSTICS(s) && s->stable_mode) ++s->accounting.stable_decisions;
+#endif
 
     return true;
 }
@@ -2106,6 +2109,9 @@ Level solver_restart_level(Solver *s) {
 bool solver_should_restart(Solver* s) {
     if (s->opts.restart_first == UINT32_MAX) return false;
     if (s->opts.alternating && s->work >= s->next_mode_ticks) {
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+        if (SEARCH_DIAGNOSTICS(s)) ++s->accounting.mode_switches;
+#endif
         s->stable_mode = !s->stable_mode;
         uint64_t next_span = s->mode_ticks_span + (s->mode_ticks_span >> 1);
         if (next_span > 100000000ULL) next_span = 100000000ULL;
@@ -3256,6 +3262,15 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             uint64_t lrat_learnt_id = s->lrat ? lrat_emit_learned(s, conflict, learnt, n) : 0;
             if (s->error) break;
             if (s->lrat && n == 1) lrat_set_unit_id(s, var(learnt[0]), lrat_learnt_id);
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+            if (SEARCH_DIAGNOSTICS(s)) {
+                if (s->stable_mode) {
+                    ++s->accounting.stable_learned;
+                    s->accounting.stable_lbd += lbd;
+                    s->accounting.stable_glue += lbd <= s->opts.glue_lbd;
+                } else s->accounting.focused_lbd += lbd;
+            }
+#endif
             record_lbd(s,lbd);
             bump_reason_side_literals(s, learnt, n);
             /* Put the highest remaining decision level in watch position 1. */
@@ -3406,7 +3421,13 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             decay_var_inc(s);
             if (solver_should_reduce(s)) solver_reduce_db(s);
         } else {
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+            bool was_stable = s->stable_mode;
+#endif
             if (solver_should_restart(s)) {
+#ifdef BSAT_SEARCH_DIAGNOSTICS
+                if (SEARCH_DIAGNOSTICS(s) && was_stable) ++s->accounting.stable_restarts;
+#endif
                 Level level = n_assumps ? 0 : solver_restart_level(s);
                 /* Keep only established assumptions, never ordinary decisions.
                    Conflict backjumps remain unrestricted; new queries remove the

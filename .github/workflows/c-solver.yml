@@ -89,6 +89,8 @@ jobs:
           if [ '${{ matrix.mode }}' = debug ]; then binary="${binary}_debug"; fi
           python3 competition/c/tests/validate.py --solver "$binary" --cases 100 --checker "$RUNNER_TEMP/drat-trim"
           python3 competition/c/tests/validate_local_search.py --solver "$binary" --checker "$RUNNER_TEMP/drat-trim"
+          python3 competition/c/tests/validate_support.py --solver "$binary" --checker "$RUNNER_TEMP/drat-trim"
+          python3 competition/c/tests/validate_matching.py --solver "$binary" --checker "$RUNNER_TEMP/drat-trim"
           python3 competition/c/tests/check_deadlines.py --solver "$binary"
           python3 competition/c/tests/check_process_failures.py --solver "$binary"
           python3 competition/c/tests/check_long_search.py --solver "$binary" --checker "$RUNNER_TEMP/drat-trim" --output "$RUNNER_TEMP/long-search.json"
