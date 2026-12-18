@@ -146,3 +146,63 @@ use from log width, LBD and activity. Recent use is a proxy for future value.
 Ranking affects the activity tie-break within an LBD group only after lock,
 core and protection checks. None of these predictors can assert a literal,
 add a constraint or declare a result.
+
+## Pilot evaluation
+
+Run locally with the repository corpora and external Kissat and drat-trim
+binaries. Set `KISSAT` and `CHECKER` to their paths. The timing includes
+process launch, parsing, inference, search and proof production. Witness and
+proof checks run separately. A timeout costs twice the wall-clock limit.
+
+```sh
+python3 -B ai/evaluate.py --kissat "$KISSAT" --checker "$CHECKER" --out /tmp/generated.jsonl
+python3 -B ai/evaluate.py --kissat "$KISSAT" --checker "$CHECKER" --competition --seconds 4 --jobs 4 --out /tmp/profiles.jsonl
+python3 -B ai/evaluate.py --kissat "$KISSAT" --checker "$CHECKER" --competition --controls --seconds 4 --jobs 5 --out /tmp/controls.jsonl
+```
+
+[Per-run results](pilot.csv) give wall seconds or `timeout`. Generated rows
+use the generator index. Competition rows use a zero-based index into each
+SHA-verified pack sorted by filename. We used solver revision `8c6f076`,
+Kissat 4.0.4 and seeds 1 and 2. Conventional alternatives and single graph
+heads ran in a separate control pass with five workers versus four in the
+main comparison. Small timing differences can reflect machine load.
+
+The one-second synthetic holdout contains ten formulas each for pigeonhole,
+constrained vertex cover and not-all-equal SAT. Every BSAT configuration
+solved 60/60 runs. Kissat solved 58/60. The harder pilot uses 15 competition
+formulas selected for graph, placement and scheduling tasks. Each solved
+run has a checked model or DRAT proof.
+
+For a startup check, we limited the 247,375-variable timetable at
+`satcomp-validation` index 2 to one decision with `--preprocess-budget 0`.
+Across seven interleaved runs per mode on macOS, median wall time and
+peak RSS were 88 ms and 83 MiB for competition, 89 ms and 91 MiB for
+auto, and 116 ms and 104 MiB for neural. The graph pass guided 243,947
+variables. These measurements include loading the formula.
+
+| Four-second competition pilot | Solved runs / 30 | Mean PAR-2 (s) |
+| --- | ---: | ---: |
+| Competition baseline | 11 | 5.375 |
+| Structured | 10 | 5.807 |
+| Coloring | 13 | 5.170 |
+| Scheduling | 10 | 5.523 |
+| Random | 12 | 5.178 |
+| Auto | 13 | 5.168 |
+| Neural | 10 | 5.592 |
+| Adaptive | 11 | 5.434 |
+| AI phase alone | 11 | 5.408 |
+| AI order alone | 11 | 5.411 |
+| AI rank alone | 12 | 5.266 |
+| Kissat | 7 | 6.487 |
+
+Auto chose coloring on every competition formula. Both solved the same 13
+runs. Their two additional solves over baseline came from one path-planning
+formula, `mrpp_4x4_12_12`, under both seeds. This sample shows no advantage
+from learned selection over the best fixed configuration. The two graph
+heads together lost one run. Keep learning opt-in.
+
+The pilots cover AI-1 through AI-9. AI-10 remains open at competition scale.
+For the next iteration, collect more varied and larger instances, measure
+end-to-end costs including preprocessing, and compare a new selector with
+the best fixed profile on fresh families. Test the clause ranker separately
+at longer cutoffs. Reserve a new untouched set for the full evaluation.
