@@ -14,6 +14,7 @@ typedef struct {
 } State;
 typedef struct {
     Solver *s;
+    bool emit;
     unsigned cols, rows;
     Var variable[LIMIT];
     unsigned index[2*LIMIT+1], row[2*LIMIT+1];
@@ -144,13 +145,13 @@ static bool search(Supports *p, State st, unsigned depth) {
                 select_option(p, &child, v);
                 p->path[depth] = mkLit(p->variable[v], true);
                 if (!search(p, child, depth+1)) return false;
-                if (s->proof_file) insert(&children, v);
+                if (p->emit) insert(&children, v);
             }
             if (!best) break; /* The last alternative is now forced. */
         }
     }
 conflict:
-    if (s->proof_file && depth) {
+    if (p->emit && depth) {
         /* Prior siblings are excluded under this prefix. Once the parent
            clause is available its child clauses can be dropped. */
         proof_add_clause(s, p->path, depth);
@@ -170,6 +171,7 @@ conflict:
 enum { ROWS = 64, WIDTH = 64, OPTIONS = ROWS * WIDTH };
 typedef struct {
     Solver *s;
+    bool emit;
     unsigned count, degree[ROWS];
     unsigned row[2 * OPTIONS + 2], index[2 * OPTIONS + 2];
     Lit choices[ROWS][WIDTH], path[ROWS];
@@ -260,13 +262,13 @@ static bool search_rows(Rows *p, const uint64_t *available, unsigned depth) {
             next[pivot] = 0;
             if (!search_rows(p, next, depth + branch)) return false;
             derived = !branch;  /* The last child proves this same prefix. */
-        } else if (branch && s->proof_file) {
+        } else if (branch && p->emit) {
             proof_add_clause(s, p->path, depth + 1);
             if (s->error) return false;
         }
-        if (s->proof_file && branch) children |= UINT64_C(1) << k;
+        if (p->emit && branch) children |= UINT64_C(1) << k;
     }
-    if (s->proof_file && depth) {
+    if (p->emit && depth) {
         if (!derived) proof_add_clause(s, p->path, depth);
         while (children) {
             unsigned k = (unsigned)__builtin_ctzll(children);
@@ -285,7 +287,17 @@ static bool disjoint_rows(Solver *s) {
     if (!p) { s->error = true; return false; }
     p->s = s;
     uint64_t available[ROWS];
+    uint64_t start = s->stats.support_nodes;
     bool conflict = extract_rows(p, available) && search_rows(p, available, 0);
+    /* A partial tree can leave blocking clauses in the checker that are
+     * absent from CDCL. In particular a later RAT step can then fail.
+     * Replay only a complete refutation, charging the node limit once. */
+    if (conflict && s->proof_file) {
+        p->emit = true;
+        s->stats.support_nodes = start;
+        conflict = search_rows(p, available, 0);
+        if (!conflict && !s->interrupted) s->error = true;
+    }
     free(p);
     return conflict;
 }
@@ -299,7 +311,14 @@ bool solver_support_conflict(Solver *s) {
     if (!p) { s->error = true; return false; }
     p->s = s;
     State st = {0};
+    uint64_t start = s->stats.support_nodes;
     bool conflict = extract(p, &st) && search(p, st, 0);
+    if (conflict && s->proof_file) {
+        p->emit = true;
+        s->stats.support_nodes = start;
+        conflict = search(p, st, 0);
+        if (!conflict && !s->interrupted) s->error = true;
+    }
     free(p);
     return conflict;
 }

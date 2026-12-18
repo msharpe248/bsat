@@ -49,7 +49,35 @@ static void trial(unsigned mask, bool conditional, unsigned budget) {
     solver_free(s);
 }
 
+/* The first two alternatives conflict immediately. The third can survive
+ * or the node budget can end the search. Neither can leave proof clauses. */
+static void no_partial_proof(unsigned budget, bool unsat) {
+    SolverOpts opts = default_opts();
+    opts.support_budget = budget;
+    Solver *s = solver_new_with_opts(&opts);
+    for (Var v = 1; v <= 6; ++v) assert(solver_new_var(s) == v);
+    for (Var a = 1; a <= 4; a += 3) {
+        Lit row[] = {mkLit(a, false), mkLit(a + 1, false), mkLit(a + 2, false)};
+        assert(solver_add_clause(s, row, 3));
+    }
+    for (Var a = 1; a <= (unsat ? 3u : 2u); ++a)
+        for (Var b = 4; b <= 6; ++b) {
+            Lit pair[] = {mkLit(a, true), mkLit(b, true)};
+            assert(solver_add_clause(s, pair, 2));
+        }
+    s->proof_file = tmpfile();
+    assert(s->proof_file);
+    assert(solver_support_conflict(s) == unsat);
+    assert((ftell(s->proof_file) > 0) == unsat);
+    assert(s->stats.support_nodes == (unsat || budget == 1 ? 1u : 3u));
+    assert(!s->error);
+    solver_free(s);
+}
+
 int main(void) {
+    no_partial_proof(1, false);
+    no_partial_proof(100, false);
+    no_partial_proof(100, true);
     for (unsigned mask = 0; mask <= 511; ++mask) {
         trial(mask, false, 100);
         trial(mask, true, 100);

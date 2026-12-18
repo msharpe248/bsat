@@ -34,7 +34,10 @@ requires a choice when `g` is true. Together with `g ∨ x` it implies
 `a ∨ b ∨ x`. [support.c](../src/support.c) branches on a required row with
 the fewest available choices, removes exclusions and activates new rows.
 Each failed branch can justify a clause blocking its decisions. Child clauses
-can be deleted once the parent clause has been derived.
+can be deleted once the parent clause has been derived. In proof mode,
+both support searches first find a complete refutation, then replay it to
+emit clauses. A partial search leaves the proof unchanged so later RAT
+checks see the same clauses as the solver.
 
 With root assignments this handles up to 512 choices, 512 guards and 64
 branching decisions. Without root assignments it tries a separate form
