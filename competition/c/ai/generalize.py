@@ -135,7 +135,7 @@ def run(cfg):
                 text = subprocess.check_output([cfg.solver, "--profile", p, "--show-profile",
                                                 "-q", "--features", path], text=True)
                 routing[p] = text.splitlines()[0].split()[2]
-            for seed in ((3, 4) if cfg.replicate else (1, 2)):
+            for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
                     trace = name in ("online", "guarded") or (cfg.starts and "online" in modes[name])
                     info = {} if trace else None
@@ -177,4 +177,12 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=16)
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--seconds", type=float, default=1)
-    run(parser.parse_args())
+    parser.add_argument("--seeds", type=int, nargs="+")
+    cfg = parser.parse_args()
+    if cfg.seeds is None:
+        cfg.seeds = (3, 4) if cfg.replicate else (1, 2)
+    if len(set(cfg.seeds)) != len(cfg.seeds):
+        parser.error("seeds must be distinct")
+    if cfg.jobs < 1 or cfg.count < 1 or cfg.seconds <= 0:
+        parser.error("jobs, count and seconds must be positive")
+    run(cfg)

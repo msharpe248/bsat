@@ -439,6 +439,39 @@ guard uses extrema from the same 733 training records as the network.
   set 123 and gained one near the cutoff. Leave it optional. Use
   `ai/host HOST guard` on both machines for indices 96–127.
 
+### Does learned selection beat a fixed profile?
+
+The [first batch](results/controls.csv) and [repeat](results/controls-repeat.csv)
+each used 160 fresh generated formulas, two seeds, a one-second wall limit,
+six workers and Kissat 4.0.4. Each family contributed 32 formulas per batch.
+These are short generated tests. The competition results above use separate
+inputs and cutoffs.
+
+| Solver | Seeds 1 and 2 | Seeds 3 and 4 | Total | Mean PAR-2 |
+| --- | ---: | ---: | ---: | ---: |
+| Competition | 296 | 306 | 602/640 | 0.1639 s |
+| Structured | 295 | 308 | 603/640 | 0.1649 s |
+| Scheduling | 302 | 307 | 609/640 | 0.1501 s |
+| Timed | 302 | 307 | 609/640 | 0.1512 s |
+| Kissat | 290 | 307 | 597/640 | 0.1764 s |
+
+Timed and scheduling solved exactly the same runs. All 12 extra solves
+over Kissat came from seven independent-set formulas in the first batch.
+Timed selected scheduling for all 128 independent-set runs. The repeat
+changed both formulas and seeds, so their effects cannot be separated.
+The results favor testing scheduling directly on this family. Keep the
+competition defaults and require a gain over fixed profiles before adding
+further decisions to the model. Future training should include larger
+examples with search statistics representative of the target workloads.
+
+Run from `competition/c` with the same external checker and Kissat binaries.
+
+```sh
+python3 -B ai/generalize.py --start 128 --count 32 --seeds 1 2 --kissat "$KISSAT" --checker "$CHECKER" --out /tmp/controls.jsonl
+python3 -B ai/generalize.py --start 160 --count 32 --seeds 3 4 --kissat "$KISSAT" --checker "$CHECKER" --out /tmp/repeat.jsonl
+python3 -B ai/paired.py --expected 640 --by-family --reference kissat /tmp/controls.jsonl /tmp/repeat.jsonl
+```
+
 ### Reproduction
 
 Pass `--checker "$CHECKER" --kissat "$KISSAT" --out FILE.jsonl` to

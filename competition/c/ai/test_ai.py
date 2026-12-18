@@ -15,7 +15,7 @@ from online import ACTIONS
 from cooling import Cooling
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
-from paired import pair, summary
+from paired import by_family, pair, summary
 from corpus import check_model, generate, dimacs
 
 
@@ -52,6 +52,16 @@ class Tests(unittest.TestCase):
         for broken in (rows[:-1], rows + [win], [*rows[:-1], dict(win, seed=2, status=20)]):
             with self.assertRaises(ValueError):
                 pair(broken)
+
+    def test_family_comparison(self):
+        rows = [dict(family=f, index=0, seed=1, mode=m, status=10 if f == m else 0, par2=1.)
+                for f in ("a", "b") for m in ("a", "b")]
+        grouped, modes = pair(rows, reference="b")
+        groups = by_family(grouped)
+        total, a, b = [next(summary(g, modes, "b")) for g in (grouped, groups["a"], groups["b"])]
+        self.assertEqual((total["gains"], total["losses"]), (1, 1))
+        self.assertEqual((a["gains"], a["losses"]), (1, 0))
+        self.assertEqual((b["gains"], b["losses"]), (0, 1))
 
     def test_profiles(self):
         cli("--ai-rank", "--ai-reuse", "--show-profile", code=1)

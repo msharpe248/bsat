@@ -49,6 +49,20 @@ def summary(grouped, modes, reference="competition"):
                    regressed=sum(v < 0 for v in per_formula.values()))
 
 
+def by_family(grouped):
+    families = defaultdict(dict)
+    for key, group in grouped.items():
+        families[key[0]][key] = group
+    return families
+
+
+def report(grouped, modes, reference, title):
+    print(f"{title} ({len(grouped)} pairs, gains and losses relative to {reference})")
+    for row in summary(grouped, modes, reference):
+        print("{mode:16s} {solved:3d}/{runs} PAR-2 {par2:8.4f} "
+              "runs +{gains} -{losses} formulas +{improved} -{regressed}".format(**row))
+
+
 def save_csv(path, grouped, modes):
     routed = [m for m in modes if any(g[m].get("selected") for g in grouped.values())]
     with path.open("w") as fp:
@@ -67,6 +81,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("logs", nargs="+", type=Path)
     parser.add_argument("--reference", default="competition")
+    parser.add_argument("--by-family", action="store_true", help="also report each family separately")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--expected", type=int, help="number of formula/seed pairs")
     args = parser.parse_args()
@@ -74,8 +89,9 @@ if __name__ == "__main__":
     grouped, modes = pair(rows, args.reference)
     if args.expected is not None and len(grouped) != args.expected:
         parser.error(f"found {len(grouped)} pairs, expected {args.expected}")
-    for row in summary(grouped, modes, args.reference):
-        print("{mode:16s} {solved:3d}/{runs} PAR-2 {par2:8.4f} "
-              "runs +{gains} -{losses} formulas +{improved} -{regressed}".format(**row))
+    report(grouped, modes, args.reference, "Overall")
+    if args.by_family:
+        for family, subset in by_family(grouped).items():
+            report(subset, modes, args.reference, family)
     if args.csv:
         save_csv(args.csv, grouped, modes)
