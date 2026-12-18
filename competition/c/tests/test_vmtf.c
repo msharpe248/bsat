@@ -177,7 +177,45 @@ static void deadline_polls(void) {
     solver_free(s);
 }
 
+static void restart_choices(void) {
+    SolverOpts o = default_opts();
+    o.random_bursts = o.stable_conflicts = o.alternating = true;
+    o.glucose_restart = o.luby_restart = false;
+    o.restart_first = 10;
+    Lit first[8];
+    for (unsigned trial = 0; trial < 2; ++trial) {
+        Solver *s = solver_new_with_opts(&o);
+        assert(s);
+        for (Var v = 1; v <= 64; ++v) assert(solver_new_var(s) == v);
+        s->random_state = 42;
+        s->stats.conflicts = 512;
+        s->restart.conflicts_since = 10;
+        assert(solver_should_restart(s) && s->restart.burst_left == 8);
+        for (unsigned j = 0; j < 8; ++j) {
+            assert(solver_decide(s));
+            if (!trial) first[j] = s->trail[j].lit;
+            else assert(first[j] == s->trail[j].lit);
+        }
+        assert(s->stats.burst_decisions == 8 && !s->restart.burst_left);
+        solver_backtrack(s, 0);
+        s->restart.conflicts_since = s->restart.threshold;
+        assert(solver_should_restart(s) && !s->restart.burst_left);
+        s->stats.conflicts = 1024;
+        s->restart.conflicts_since = s->restart.threshold;
+        assert(solver_should_restart(s) && s->restart.burst_left == 8);
+        s->work = s->next_mode_ticks;
+        assert(solver_should_restart(s) && s->stable_mode && !s->restart.burst_left);
+        s->restart.reluctant_countdown = 2;
+        s->restart.conflicts_since = 1;
+        for (unsigned i = 0; i < 5; ++i) assert(!solver_should_restart(s));
+        s->restart.conflicts_since = 2;
+        assert(solver_should_restart(s) && !s->restart.burst_left);
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    restart_choices();
     randomized_queue();ordered_batch();integration();score_independence();allocation_growth();deadline_polls();
     puts("PASS: VMTF order, assignment cursor, growth, stamp rollover, conflict use and API rebuild");
     return 0;

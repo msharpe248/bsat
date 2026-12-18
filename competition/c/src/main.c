@@ -186,6 +186,8 @@ static void print_usage(const char* program) {
     printf("\n");
     printf("Phase saving:\n");
     printf("  --no-phase-saving         Disable phase saving\n");
+    printf("  --random-bursts           Sample variables after focused restarts\n");
+    printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
     printf("  --no-random-phase         Disable random phase selection\n");
     printf("  --random-prob <f>         Probability when random phases are enabled (0.01)\n");
@@ -321,6 +323,8 @@ static struct option long_options[] = {
     {"lrb",             no_argument,       0, 0},
     {"vsids",           no_argument,       0, 0},
     {"no-phase-saving", no_argument,       0, 0},
+    {"random-bursts",   no_argument,       0, 0},
+    {"stable-conflicts",no_argument,       0, 0},
     {"random-phase",    no_argument,       0, 0},
     {"no-random-phase", no_argument,       0, 0},
     {"random-prob",     required_argument, 0, 0},
@@ -598,6 +602,10 @@ int main(int argc, char** argv) {
                     opts.lrb = false;
                 } else if (strcmp(long_options[option_index].name, "no-phase-saving") == 0) {
                     opts.phase_saving = false;
+                } else if (strcmp(long_options[option_index].name, "random-bursts") == 0) {
+                    opts.random_bursts = true;
+                } else if (strcmp(long_options[option_index].name, "stable-conflicts") == 0) {
+                    opts.stable_conflicts = true;
                 } else if (strcmp(long_options[option_index].name, "random-phase") == 0) {
                     opts.random_phase = true;
                 } else if (strcmp(long_options[option_index].name, "no-random-phase") == 0) {

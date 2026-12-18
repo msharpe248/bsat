@@ -1063,6 +1063,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.random_bursts)
+        printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
     if (s->opts.weighted_walk)
@@ -1862,7 +1864,21 @@ bool solver_decide(Solver* s) {
     Var next = INVALID_VAR;
 
     // Focused mode uses VMTF queue; stable mode uses VSIDS heap.
-    if (use_vmtf_order(s)) next = solver_vmtf_pick(s);
+    if (use_vmtf_order(s)) {
+        /* Sample without changing the queue. A sparse set of free variables
+         * must not turn one random decision into a full scan. */
+        if (s->restart.burst_left && s->num_vars) {
+            --s->restart.burst_left;
+            for (unsigned attempt = 0; attempt < 16; ++attempt) {
+                Var v = 1 + bsat_random(&s->random_state) % s->num_vars;
+                if (s->values[v] != UNDEF || (s->elim && s->elim->eliminated[v])) continue;
+                next = v;
+                ++s->stats.burst_decisions;
+                break;
+            }
+        }
+        if (next == INVALID_VAR) next = solver_vmtf_pick(s);
+    }
     else while (s->order.size > 0) {
         next = heap_extract_max(s);
         // Skip assigned variables
@@ -2119,6 +2135,7 @@ bool solver_should_restart(Solver* s) {
         if (SEARCH_DIAGNOSTICS(s)) ++s->accounting.mode_switches;
 #endif
         s->stable_mode = !s->stable_mode;
+        s->restart.burst_left = 0;
         uint64_t next_span = s->mode_ticks_span + (s->mode_ticks_span >> 1);
         if (next_span > 100000000ULL) next_span = 100000000ULL;
         s->mode_ticks_span = next_span;
@@ -2131,7 +2148,8 @@ bool solver_should_restart(Solver* s) {
     bool restart = false;
     if (s->opts.alternating && s->stable_mode) {
         /* Reluctant doubling (Luby * 1024) for long stable-mode dives. */
-        if (s->opts.cover_trial ?
+        bool by_conflict = s->opts.cover_trial || s->opts.stable_conflicts;
+        if (by_conflict ?
             s->restart.conflicts_since >= s->restart.reluctant_countdown :
             s->restart.reluctant_countdown <= 1) {
             uint64_t u = s->restart.reluctant_u;
@@ -2142,7 +2160,7 @@ bool solver_should_restart(Solver* s) {
             s->restart.reluctant_v = v;
             s->restart.reluctant_countdown = v * 1024ULL;
             restart = true;
-        } else if (!s->opts.cover_trial) {
+        } else if (!by_conflict) {
             s->restart.reluctant_countdown--;
         }
     } else if (s->opts.luby_restart) {
@@ -2171,6 +2189,11 @@ bool solver_should_restart(Solver* s) {
         }
     }
     if (restart) {
+        if (s->opts.random_bursts && !s->stable_mode && use_vmtf_order(s) &&
+            s->stats.conflicts >= 512 && s->stats.conflicts >= s->restart.next_burst) {
+            s->restart.burst_left = 8;
+            s->restart.next_burst = s->stats.conflicts + 512;
+        }
         s->restart.conflicts_since = 0;
         s->restart.recent_lbds_count = s->restart.recent_lbds_head = 0;
         s->recent_lbd_sum = 0;

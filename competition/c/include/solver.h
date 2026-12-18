@@ -80,6 +80,8 @@ typedef struct SolverOpts {
     // Phase saving parameters
     bool     phase_saving;       // Enable phase saving (true)
     uint32_t phase_reset_period; // Reset saved phases periodically (10000)
+    bool     random_bursts;      // Diversify variable order after focused restarts
+    bool     stable_conflicts;   // Count conflicts for stable restart intervals
     bool     random_phase;       // Use random phase selection (false)
     double   random_phase_prob;  // Probability of random phase (0.01)
     bool     adaptive_random;    // Enable when stuck (true)
@@ -325,6 +327,7 @@ typedef struct Solver {
         uint64_t decisions;
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
+        uint64_t burst_decisions;
         uint64_t choice_moves;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
@@ -375,6 +378,8 @@ typedef struct Solver {
         double   slow_ma;            // Slow moving average (Glucose EMA)
         double   fast_ma;            // Fast moving average (Glucose EMA)
         double   trail_ma;           // Slow moving average of trail size (blocking restarts)
+        uint64_t next_burst;
+        unsigned burst_left;
         uint64_t reluctant_u;        // Reluctant doubling state u
         uint64_t reluctant_v;        // Reluctant doubling state v
         uint64_t reluctant_countdown; // Remaining polls or conflict interval in a cover trial

@@ -80,6 +80,15 @@ average by the configured margin. A surge in trail length can postpone the
 restart. A mode switch also triggers a restart, so `--no-restarts` disables
 these scheduled switches too.
 
+Two opt-in controls isolate restart behavior. `--random-bursts` samples
+variables for up to eight decisions following a focused VMTF restart,
+starting after 512 conflicts and spacing bursts at least 512 conflicts apart.
+Each decision tries at most 16 samples before using normal queue order.
+The chosen variable still uses the usual phase policy. A mode switch ends
+a burst. `--stable-conflicts` counts conflicts for the stable reluctant
+doubling interval. The default counts restart checks. The exact-cover
+trial always counts conflicts.
+
 Move variables involved in the same conflict as a batch, oldest first. This
 preserves their previous relative priority regardless of graph traversal
 order. When a variable becomes unassigned, make it reachable by the queue
