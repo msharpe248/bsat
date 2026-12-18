@@ -1,0 +1,54 @@
+{
+  "selection": "Three SAT timeouts used for tuning on the original holdout. Default settings, one job at a time during validation.",
+  "manifest": "satcomp-holdout.json",
+  "manifest_sha256": "a1db7ba94f5e1745f6fe10a5a6366b588950bfab9d3fc21f451d08f95415ae28",
+  "machine": "arm64",
+  "system": "Darwin",
+  "timeout": 60,
+  "revision": {
+    "before": "9fa858fe42de4159d6e78997384c12646571d675",
+    "candidate": "90ac588898c5ba140a81a9598a772dddaa8463bd"
+  },
+  "sha256": {
+    "before": "b7173e6f37812ea9f4bc7ca376bbb5e0c4ba7067d94dfbe3b55047d5d0bf5998",
+    "candidate": "2efc03a085549192d9bb780afa57d827bd332e2b03a09b969f45dfc589c489bc"
+  },
+  "by_gbd": {
+    "52aaf653a79ca14fa1127cda32aa94ce": {
+      "before": {
+        "status": "UNKNOWN",
+        "seconds": 60.0099,
+        "verified": false
+      },
+      "candidate": {
+        "status": "SAT",
+        "seconds": 3.0103,
+        "verified": true
+      }
+    },
+    "0a27eb7c16c1e69ff4d087d217ac89cb": {
+      "candidate": {
+        "status": "SAT",
+        "seconds": 1.539,
+        "verified": true
+      },
+      "before": {
+        "status": "UNKNOWN",
+        "seconds": 60.0068,
+        "verified": false
+      }
+    },
+    "43fbacb24ea30054dece1de179c4ca7e": {
+      "before": {
+        "status": "UNKNOWN",
+        "seconds": 60.0083,
+        "verified": false
+      },
+      "candidate": {
+        "status": "SAT",
+        "seconds": 0.8885,
+        "verified": true
+      }
+    }
+  }
+}

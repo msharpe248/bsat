@@ -21,43 +21,6 @@ import fetch_corpora
 import suite_runner
 
 
-class HoldoutTests(unittest.TestCase):
-    def test_validation_sample(self):
-        root = Path(__file__).resolve().parents[1] / 'benchmark_results'
-        seen = set()
-        for name in ('a89ca16', 'large', 'scpc', 'holdout'):
-            old = json.loads((root / f'satcomp-{name}.json').read_text())['cases']
-            seen.update(Path(r['path']).name[:32] for r in old)
-        records = json.loads((root / 'satcomp-validation.json').read_text())['cases']
-        self.assertEqual(len(records), compare_pinned.PACKS['satcomp-validation'])
-        for track in fetch_corpora.SATCOMP_TRACKS:
-            for verdict in ('SAT', 'UNSAT'):
-                self.assertEqual(sum(r['path'].startswith(track + '/') and r['expected'] == verdict
-                                     for r in records), 10)
-        for row in records:
-            key = Path(row['path']).name[:32]
-            self.assertNotIn(key, seen)
-            seen.add(key)
-
-    def test_disjoint_and_balanced(self):
-        root = Path(__file__).resolve().parents[1] / 'benchmark_results'
-        seen = set()
-        for pack in ('satcomp-a89ca16', 'satcomp-large', 'satcomp-scpc'):
-            records = json.loads((root / (pack + '.json')).read_text())['cases']
-            seen.update(Path(row['path']).name[:32] for row in records)
-        records = json.loads((root / 'satcomp-holdout.json').read_text())['cases']
-        self.assertEqual(len(records), compare_pinned.PACKS['satcomp-holdout'])
-        for track in fetch_corpora.SATCOMP_TRACKS:
-            for verdict in ('SAT', 'UNSAT'):
-                self.assertEqual(sum(row['path'].startswith(track + '/') and
-                                     row['expected'] == verdict for row in records), 5)
-        for row in records:
-            key = Path(row['path']).name[:32]
-            self.assertNotIn(key, seen)
-            seen.add(key)
-            self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
-
-
 class CompetitionEvidenceTests(unittest.TestCase):
     root = Path(__file__).resolve().parents[1] / 'benchmark_results'
 
@@ -66,6 +29,25 @@ class CompetitionEvidenceTests(unittest.TestCase):
 
     def sha(self, name):
         return hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+
+    def test_disjoint_and_balanced(self):
+        seen = set()
+        for name in ('a89ca16', 'large', 'scpc'):
+            records = self.load(f'satcomp-{name}.json')['cases']
+            seen.update(Path(r['path']).name[:32] for r in records)
+        for name, per_class in [('satcomp-holdout', 5), ('satcomp-validation', 10)]:
+            with self.subTest(name=name):
+                records = self.load(name + '.json')['cases']
+                self.assertEqual(len(records), compare_pinned.PACKS[name])
+                for track in fetch_corpora.SATCOMP_TRACKS:
+                    for verdict in ('SAT', 'UNSAT'):
+                        self.assertEqual(sum(r['path'].startswith(track + '/') and
+                                             r['expected'] == verdict for r in records), per_class)
+                for row in records:
+                    key = Path(row['path']).name[:32]
+                    self.assertNotIn(key, seen)
+                    seen.add(key)
+                    self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
 
     def test_samples(self):
         traces = self.load('satcomp-search-samples.json')
@@ -90,6 +72,25 @@ class CompetitionEvidenceTests(unittest.TestCase):
         self.assertEqual([row[:5] for row in rows], [
             ['60s', 'bsat', '7', '10', '17'], ['60s', 'kissat', '6', '4', '10'],
             ['300s', 'bsat', '9', '10', '19'], ['300s', 'kissat', '11', '5', '16']])
+
+    def test_model_recovery(self):
+        report = self.load('satcomp-model-recovery.json')
+        original = self.load('satcomp-holdout-paired.json')
+        self.assertEqual(report['manifest_sha256'], self.sha(original['manifest']))
+        repeat = self.load('satcomp-competition-repeat.json')
+        self.assertEqual(report['sha256']['before'], repeat['binary_sha256'])
+        sat = {Path(r['path']).name[:32] for r in self.load(original['manifest'])['cases']
+               if r['expected'] == 'SAT'}
+        selected = report['by_gbd']
+        self.assertEqual(len(selected), 3)
+        self.assertTrue(selected.keys() <= sat - original['solved_seconds']['bsat'].keys())
+        self.assertEqual(len(selected.keys() & original['solved_seconds']['kissat'].keys()), 2)
+        for pair in selected.values():
+            self.assertEqual(pair['before']['status'], 'UNKNOWN')
+            self.assertGreaterEqual(pair['before']['seconds'], report['timeout'])
+            self.assertEqual(pair['candidate']['status'], 'SAT')
+            self.assertTrue(pair['candidate']['verified'])
+            self.assertLessEqual(pair['candidate']['seconds'], report['timeout'])
 
     def test_holdout_scores(self):
         report = self.load('satcomp-holdout-paired.json')

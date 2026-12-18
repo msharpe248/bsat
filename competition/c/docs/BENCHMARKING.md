@@ -111,8 +111,16 @@ nine checked models and ten
 [independently checked UNSAT answers](../benchmark_results/satcomp-holdout-checks.json)
 (seven DRAT and three exhaustive).
 
-The pack contains small compressed inputs and only 30 cases. Treat it as
-a measured sample and reserve new inputs for future independent comparisons.
+### SAT tuning on the original holdout
+
+Three SAT timeouts from this pack guided the model searches. In a
+[60-second rerun](../benchmark_results/satcomp-model-recovery.json) with
+default options, BSAT `9fa858f` timed out on all three. BSAT `90ac588`
+solved two disjoint choice instances in 3.01 and 1.54 seconds and one
+conditional support instance in 0.89 seconds. All three models passed
+original-clause checks. Kissat solved the first two in the original
+300-second run. These selected cases measure the effect of tuning.
+Keep the original paired score and use fresh inputs to assess generalization.
 
 ## Isolate a change
 
