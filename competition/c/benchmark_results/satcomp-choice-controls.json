@@ -1,0 +1,126 @@
+{
+  "revision": {
+    "candidate": "90ac588898c5ba140a81a9598a772dddaa8463bd",
+    "optimized": "fe5b579da264cf25b3fd3661c68e41161bcbb68a"
+  },
+  "sha256": {
+    "candidate": "2efc03a085549192d9bb780afa57d827bd332e2b03a09b969f45dfc589c489bc",
+    "optimized": "cd782b7b7bf9531458d3ca201497114c3c46bd088232534f99a943152590d55a"
+  },
+  "tuning": {
+    "manifest": "satcomp-holdout.json",
+    "manifest_sha256": "a1db7ba94f5e1745f6fe10a5a6366b588950bfab9d3fc21f451d08f95415ae28",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "timeout": 10,
+    "description": "Verified SAT wall times in seed order. Null indicates a timeout.",
+    "by_gbd": {
+      "52aaf653a79ca14fa1127cda32aa94ce": {
+        "candidate": [
+          2.933,
+          0.0804,
+          0.3441,
+          0.615,
+          0.9256,
+          0.5642,
+          0.9889,
+          0.2979
+        ],
+        "optimized": [
+          2.6669,
+          0.0823,
+          0.3239,
+          0.5122,
+          0.794,
+          0.4216,
+          0.9194,
+          0.2486
+        ]
+      },
+      "0a27eb7c16c1e69ff4d087d217ac89cb": {
+        "candidate": [
+          1.5017,
+          null,
+          null,
+          null,
+          null,
+          2.9887,
+          null,
+          0.9852
+        ],
+        "optimized": [
+          1.3606,
+          null,
+          null,
+          null,
+          null,
+          2.7144,
+          null,
+          0.8033
+        ]
+      },
+      "43fbacb24ea30054dece1de179c4ca7e": {
+        "candidate": [
+          0.8188,
+          0.8956,
+          0.8814,
+          0.8773,
+          0.8319,
+          0.8721,
+          0.8343,
+          0.8818
+        ],
+        "optimized": [
+          0.8851,
+          0.8952,
+          0.8865,
+          0.8695,
+          0.8932,
+          0.8247,
+          0.8288,
+          0.8701
+        ]
+      }
+    }
+  },
+  "validation": {
+    "manifest": "satcomp-validation.json",
+    "manifest_sha256": "ad019402b019f83af4b50c9b487c3666d282e5a056924c1816a0ebdcac95e22e",
+    "gbd": "50019e4419d48196bb4b95933a8b5030",
+    "timeout": 300,
+    "runs": {
+      "default": {
+        "sha256": "2efc03a085549192d9bb780afa57d827bd332e2b03a09b969f45dfc589c489bc",
+        "options": [],
+        "status": "SAT",
+        "seconds": 0.0976,
+        "verified": true
+      },
+      "optimized": {
+        "sha256": "cd782b7b7bf9531458d3ca201497114c3c46bd088232534f99a943152590d55a",
+        "options": [],
+        "status": "SAT",
+        "seconds": 0.0526,
+        "verified": true
+      },
+      "disabled": {
+        "sha256": "2efc03a085549192d9bb780afa57d827bd332e2b03a09b969f45dfc589c489bc",
+        "options": [
+          "--no-choice-walk"
+        ],
+        "status": "SAT",
+        "seconds": 33.7805,
+        "verified": true
+      }
+    },
+    "description": "Rerun of the validation case solved by the choice walk. The disabled run uses the original candidate with the walk switched off."
+  }
+}

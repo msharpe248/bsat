@@ -92,10 +92,45 @@ class CompetitionEvidenceTests(unittest.TestCase):
             self.assertTrue(pair['candidate']['verified'])
             self.assertLessEqual(pair['candidate']['seconds'], report['timeout'])
 
-    def test_holdout_scores(self):
-        report = self.load('satcomp-holdout-paired.json')
+    def test_choice_controls(self):
+        controls = self.load('satcomp-choice-controls.json')
+        recovery = self.load('satcomp-model-recovery.json')
+        tuning = controls['tuning']
+        self.assertEqual(tuning['manifest_sha256'], recovery['manifest_sha256'])
+        self.assertEqual(controls['sha256']['candidate'], recovery['sha256']['candidate'])
+        self.assertEqual(tuning['by_gbd'].keys(), recovery['by_gbd'].keys())
+        for pair in tuning['by_gbd'].values():
+            for times in pair.values():
+                self.assertEqual(len(times), len(tuning['seeds']))
+                self.assertTrue(all(t is None or 0 <= t <= tuning['timeout'] for t in times))
+            self.assertEqual([t is None for t in pair['candidate']],
+                             [t is None for t in pair['optimized']])
+        control = controls['validation']
+        self.assertEqual(control['manifest_sha256'], self.sha('satcomp-validation.json'))
+        report = self.load('satcomp-validation-paired.json')
+        self.assertEqual(controls['sha256']['candidate'], report['sha256']['bsat'])
+        self.assertEqual(controls['revision']['candidate'], report['revision'])
+        self.assertIn(control['gbd'], report['solved_seconds']['bsat'])
+        runs = control['runs']
+        self.assertEqual(runs['disabled']['options'], ['--no-choice-walk'])
+        for name, run in runs.items():
+            binary = 'optimized' if name == 'optimized' else 'candidate'
+            self.assertEqual(run['sha256'], controls['sha256'][binary])
+            self.assertEqual(run['status'], 'SAT')
+            self.assertTrue(run['verified'])
+            self.assertLessEqual(run['seconds'], control['timeout'])
+
+    def test_paired_scores(self):
+        for name in ('holdout', 'validation'):
+            with self.subTest(sample=name):
+                self.check_scores(self.load(f'satcomp-{name}-paired.json'))
+
+    def check_scores(self, report):
+        self.assertEqual(report['manifest_sha256'], self.sha(report['manifest']))
         expected = {Path(r['path']).name[:32]: r['expected']
                     for r in self.load(report['manifest'])['cases']}
+        self.assertEqual(report['instances'], len(expected))
+        self.assertEqual(set(report['scores']), {'60', '300'})
         for cutoff, scores in report['scores'].items():
             solved = {}
             for name, score in scores.items():
@@ -110,8 +145,8 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 common=len(a & b), bsat_only=sorted(a-b), kissat_only=sorted(b-a)))
 
     def test_independent_coverage(self):
-        for filename in ('satcomp-competition-checks.json', 'satcomp-holdout-checks.json'):
-            checks = self.load(filename)
+        for name in ('competition', 'holdout', 'validation'):
+            checks = self.load(f'satcomp-{name}-checks.json')
             report = self.load(checks['report'])
             self.assertEqual(checks['report_sha256'], self.sha(checks['report']))
             self.assertEqual(report['manifest_sha256'], self.sha(checks['manifest']))
@@ -120,6 +155,8 @@ class CompetitionEvidenceTests(unittest.TestCase):
                         for r in self.load(checks['manifest'])['cases']}
             times = report['solved_seconds']
             if 'bsat' in times:
+                self.assertEqual(checks['binary_sha256'], report['sha256']['bsat'])
+                self.assertEqual(checks['revision'], report['revision'])
                 times = times['bsat']
             if 'repeat_report' in checks:
                 self.assertEqual(checks['repeat_sha256'], self.sha(checks['repeat_report']))

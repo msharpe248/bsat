@@ -122,6 +122,51 @@ original-clause checks. Kissat solved the first two in the original
 300-second run. These selected cases measure the effect of tuning.
 Keep the original paired score and use fresh inputs to assess generalization.
 
+The [seed checks](../benchmark_results/satcomp-choice-controls.json) used
+solver seeds 1–8 with a 10-second cutoff. The two choice cases solved with
+eight and three seeds respectively. The support case solved with all eight.
+The single-pass cost update in `fe5b579` preserved all 19 solves and five
+timeouts. Use the default seed for the head-to-head comparison.
+
+### Independent 60-case comparison
+
+The [validation sample](../benchmark_results/satcomp-validation.json)
+contains ten SAT and ten UNSAT cases from each of 2023–2025. It excludes
+the four earlier packs by GBD ID and limits compressed inputs to 2 MiB.
+The [paired run](../benchmark_results/satcomp-validation-paired.json)
+used the frozen BSAT `90ac588` release and the same Kissat 4.0.4 binary as
+the 30-case comparison. Nine workers ran on macOS arm64 with background
+testing and proof checks. Both solvers used their single-thread defaults.
+
+```sh
+python3 scripts/fetch_corpora.py fetch satcomp-validation
+python3 scripts/compare_pinned.py --corpus satcomp-validation --kissat /path/to/kissat \
+  --seed 20261219 --timeout 300 --workers 9 --output /tmp/validation.json
+```
+
+| Cutoff | Solver | SAT | UNSAT | Total | Mean PAR-2 |
+|---|---|---:|---:|---:|---:|
+| 60 s | BSAT | 17 | 12 | 29 | 66.13 s |
+| 60 s | Kissat | 20 | 11 | **31** | 62.84 s |
+| 300 s | BSAT | 20 | 18 | 38 | 243.95 s |
+| 300 s | Kissat | 21 | 18 | **39** | 229.81 s |
+
+At 300 seconds both solvers finished 34 of the same cases. BSAT alone
+solved one SAT and three UNSAT cases. Kissat alone solved two SAT and
+three UNSAT cases. Neither finished the remaining 17. The net difference
+was one SAT case. Keep the two samples separate because they use different
+inputs and BSAT revisions.
+
+All 20 BSAT models passed original-clause checks. In separate proof runs
+the frozen binary generated [18 binary DRAT proofs](../benchmark_results/satcomp-validation-checks.json).
+The independent drat-trim checker verified all 18.
+
+On validation instance `50019e44`, the [choice search control](../benchmark_results/satcomp-choice-controls.json)
+took 0.098 seconds with default settings and 33.78 seconds with
+`--no-choice-walk` on the same binary. Both runs returned checked models
+within 60 seconds. The later `fe5b579` build also solved this case in the
+control run. Its time is excluded from the paired table.
+
 ## Isolate a change
 
 ```sh
