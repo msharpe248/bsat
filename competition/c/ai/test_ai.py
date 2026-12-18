@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from validate import run_case
 from cooling import Cooling
 from measure import instance, FAMILIES
+from generalize import formula, FAMILIES as TRANSFER_FAMILIES
+from paired import pair, summary
 from corpus import check_model, generate, dimacs
 
 
@@ -31,6 +33,23 @@ class Tests(unittest.TestCase):
             n, clauses = instance(family, 7)
             self.assertEqual((n, clauses), instance(family, 7))
             self.assertTrue(all(1 <= abs(v) <= n for c in clauses for v in c))
+
+    def test_new_families(self):
+        self.assertFalse(set(FAMILIES) & set(TRANSFER_FAMILIES))
+        for family in TRANSFER_FAMILIES:
+            n, clauses = formula(family, 4)
+            self.assertTrue(all(1 <= abs(v) <= n for c in clauses for v in c))
+
+    def test_pairs(self):
+        baseline = dict(family="example", index=1, seed=1, mode="competition", status=0, par2=2.)
+        win = dict(baseline, mode="timed", status=10, par2=.2)
+        rows = [baseline, win, dict(baseline, seed=2), dict(win, seed=2)]
+        grouped, modes = pair(rows)
+        result = list(summary(grouped, modes))[1]
+        self.assertEqual((result["gains"], result["improved"]), (2, 1))
+        for broken in (rows[:-1], rows + [win], [*rows[:-1], dict(win, seed=2, status=20)]):
+            with self.assertRaises(ValueError):
+                pair(broken)
 
     def test_profiles(self):
         cli("--ai-rank", "--ai-reuse", "--show-profile", code=1)

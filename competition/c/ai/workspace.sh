@@ -38,6 +38,22 @@ source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c
 make -s -C "$source_dir" -j6 all
+if [[ $action == transfer || $action == replicate || $action == explore ]]; then
+    cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
+    sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
+    if [[ $action == explore ]]; then
+        python3 -u "$source_dir/ai/explore.py" "$source_dir/input.cnf" --solver "$source_dir/bin/bsat" \
+            --checker "$source_dir/checker" --out "$run/results.jsonl" 2>&1 | tee "$run/log"
+        exit
+    fi
+    start=0
+    if [[ $host == ai02 ]]; then start=16; fi
+    options=(--start "$start")
+    if [[ $action == replicate ]]; then options=(--start "$((16-start))" --replicate); fi
+    python3 -u "$source_dir/ai/generalize.py" "${options[@]}" --solver "$source_dir/bin/bsat" \
+        --checker "$source_dir/checker" --out "$run/results.jsonl" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == verify ]]; then
     make -s -C "$source_dir" test-ai 2>&1 | tee "$run/log"
     exit

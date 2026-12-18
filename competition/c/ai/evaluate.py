@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from threading import Lock
 
 from collect import ARMS
 from corpus import HELD_OUT, generate, dimacs, check_model
@@ -49,10 +50,29 @@ def competition_cases(cfg, modes):
     selection = {"satcomp-validation": [0, 2, 37, 53, 58],
                  "satcomp-holdout": [0, 6, 13, 29],
                  "satcomp-a89ca16": [2, 5, 31, 55, 105, 112]}
+    if cfg.extended:
+        # Two prior motion-planning cases plus 16 additional formulas, fixed
+        # before evaluation. Keep repeats separate in the analysis.
+        selection = {"satcomp-validation": [0, 8, 49],
+                     "satcomp-holdout": [5],
+                     "satcomp-a89ca16": [2, 16, 26, 34, 42, 52, 56, 93, 113],
+                     "satcomp-multiseed": [18, 51, 67, 76, 83]}
+    if cfg.ablate:
+        # Exploratory only. These two wins were identified in the extended run.
+        selection = {"satcomp-validation": [0], "satcomp-multiseed": [51]}
+    if cfg.timetables:
+        selection = {"satcomp-holdout": [23],
+                     "satcomp-a89ca16": [32, 66, 73, 104, 108, 144],
+                     "satcomp-multiseed": [9, 45, 52, 56, 75]}
+    if cfg.misses:
+        # Follow-up on Kissat's two clean sweeps against all extended BSAT arms.
+        selection = {"satcomp-multiseed": [67, 83]}
     files = []
     for pack, indices in selection.items():
         _, cases = pinned(pack)
         files.extend((pack, i, cases[i]) for i in indices)
+
+    write_lock = Lock()
 
     def one(item):
         pack, i, case = item
@@ -63,6 +83,14 @@ def competition_cases(cfg, modes):
             path = Path(tmp) / "input.cnf"
             path.write_bytes(lzma.decompress(source.read_bytes()))
             n, clauses = parse_cnf(path.read_text())
+            chosen = None
+            if "timed" in modes:
+                # Record even a timeout's selection independently of the timed run.
+                output = subprocess.check_output([cfg.solver, "-q", "--profile", "timed",
+                                                  "--features", "--show-profile", path], text=True)
+                chosen = output.splitlines()[0].split()[2]
+                if chosen not in ARMS:
+                    raise ValueError(output)
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses)
@@ -70,24 +98,46 @@ def competition_cases(cfg, modes):
                         raise RuntimeError(f"wrong result on {source.name}")
                     results.append(dict(family=pack, index=i, seed=seed, mode=name,
                                         status=status, par2=score))
+                    if name == "timed":
+                        results[-1]["selected"] = chosen
+                    with write_lock:
+                        print(json.dumps(results[-1]), file=log, flush=True)
         print("finished", source.name, flush=True)
         return results
 
-    with ThreadPoolExecutor(cfg.jobs) as pool:
+    with cfg.out.open("w") as log, ThreadPoolExecutor(cfg.jobs) as pool:
         return [row for group in pool.map(one, files) for row in group]
 
 
 def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
-    if cfg.competition:
-        if cfg.controls:
+    if cfg.competition or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
+        if cfg.misses:
+            keep = (*ARMS, "neural", "adaptive", "phase", "order", "kissat")
+        elif cfg.timetables:
+            modes.update(reuse=["--ai-reuse"], combined=["--profile", "coloring", "--ai-reuse"])
+            keep = ("competition", "coloring", "reuse", "combined", "kissat")
+        elif cfg.ablate:
+            modes = {name: modes[name] for name in ("competition", "coloring")}
+            for label, change, restore in [("sym", "--no-sym", "--sym"),
+                                  ("probing", "--no-probing", "--probing"),
+                                  ("stable", "--stable-conflicts", "--no-stable-conflicts"),
+                                  ("bursts", "--random-bursts", "--no-random-bursts")]:
+                modes["only-" + label] = [change]
+                modes["except-" + label] = ["--profile", "coloring", restore]
+            keep = tuple(modes)
+        elif cfg.feedback:
+            modes.update(timed=["--profile", "timed"], reuse=["--ai-reuse"])
+            keep = ("competition", "random", "timed", "reuse")
+        elif cfg.extended:
+            keep = ("competition", "coloring", "rank", "kissat")
+        elif cfg.controls:
             keep = ("structured", "coloring", "scheduling", "random", "phase", "order")
         else:
             keep = ("competition", "auto", "neural", "adaptive", "rank", "kissat")
         modes = {k: modes[k] for k in keep}
         results = competition_cases(cfg, modes)
-        cfg.out.write_text("".join(json.dumps(row) + "\n" for row in results))
         return summarize(modes, results)
     rng = random.Random(242)
     results = []
@@ -128,8 +178,23 @@ if __name__ == "__main__":
     parser.add_argument("--seconds", type=float, default=1)
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2])
     parser.add_argument("--cases", type=int, default=10)
-    parser.add_argument("--competition", action="store_true")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--competition", action="store_true")
+    suite.add_argument("--extended", action="store_true")
+    suite.add_argument("--ablate", action="store_true")
+    suite.add_argument("--timetables", action="store_true")
+    suite.add_argument("--misses", action="store_true")
+    parser.add_argument("--feedback", action="store_true")
     parser.add_argument("--controls", action="store_true")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
-    evaluate(parser.parse_args())
+    cfg = parser.parse_args()
+    if cfg.jobs < 1 or cfg.cases < 1 or cfg.seconds <= 0:
+        parser.error("jobs, cases and seconds must be positive")
+    if len(set(cfg.seeds)) != len(cfg.seeds):
+        parser.error("seeds must be distinct")
+    if cfg.feedback and not cfg.extended:
+        parser.error("--feedback requires --extended")
+    if cfg.controls and not cfg.competition:
+        parser.error("--controls requires --competition")
+    evaluate(cfg)

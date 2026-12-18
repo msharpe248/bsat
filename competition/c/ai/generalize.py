@@ -1,0 +1,147 @@
+"""Independent families for checking how well the learned guidance transfers."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations
+import json
+from pathlib import Path
+import random
+import subprocess
+import tempfile
+
+from collect import ARMS
+from corpus import dimacs
+from evaluate import trial, summarize
+
+FAMILIES = ("routes", "independent", "signed-one", "schur", "hypergraph")
+
+
+def formula(family, index):
+    rng = random.Random(f"transfer-v1/{family}/{index}")
+    clauses = []
+
+    def exactly_one(row):
+        clauses.append(row)
+        clauses.extend([-a, -b] for a, b in combinations(row, 2))
+
+    if family == "routes":
+        # Agents on a ring with extra links. One move or wait per step.
+        # Vertex collisions are forbidden. Pairwise swaps are allowed.
+        sites = rng.randrange(12, 22)
+        agents = sites - rng.randrange(1, 5)
+        steps = rng.randrange(3, 7)
+        neighbors = [{i, (i-1) % sites, (i+1) % sites} for i in range(sites)]
+        for _ in range(sites//2):
+            a, b = rng.sample(range(sites), 2)
+            neighbors[a].add(b)
+            neighbors[b].add(a)
+        start = rng.sample(range(sites), agents)
+        goal = rng.sample(range(sites), agents)
+        n = agents * sites * (steps+1)
+
+        def at(t, a, i):
+            return 1 + (t*agents+a)*sites + i
+
+        for a in range(agents):
+            clauses.extend([[at(0, a, start[a])], [at(steps, a, goal[a])]])
+        for t in range(steps+1):
+            for a in range(agents):
+                exactly_one([at(t, a, i) for i in range(sites)])
+                if t < steps:
+                    for i in range(sites):
+                        clauses.append([-at(t, a, i)] + [at(t+1, a, j) for j in sorted(neighbors[i])])
+            for i in range(sites):
+                clauses.extend([-at(t, a, i), -at(t, b, i)] for a, b in combinations(range(agents), 2))
+    elif family == "independent":
+        # Choose k distinct non-adjacent vertices in increasing order.
+        vertices = rng.randrange(48, 83)
+        k = rng.randrange(9, 15)
+        n = k * vertices
+        edges = {pair for pair in combinations(range(vertices), 2) if rng.random() < .28}
+        for i in range(k):
+            exactly_one([1 + i*vertices + v for v in range(vertices)])
+            for j in range(i):
+                for a in range(vertices):
+                    for b in range(vertices):
+                        if (i == j+1 and a >= b) or (a, b) in edges:
+                            clauses.append([-(1+j*vertices+a), -(1+i*vertices+b)])
+    elif family == "signed-one":
+        n = rng.randrange(180, 401)
+        for _ in range(int(n*rng.uniform(.55, .68))):
+            exactly_one([rng.choice([-1, 1])*v for v in rng.sample(range(1, n+1), 3)])
+    elif family == "schur":
+        # Partition a subset of integers into four sum-free sets.
+        size = rng.randrange(43, 51)
+        numbers = sorted(rng.sample(range(1, size+1), size-rng.randrange(4)))
+        n = 4 * len(numbers)
+        base = {x: 1 + 4*i for i, x in enumerate(numbers)}
+        for x in numbers:
+            exactly_one([base[x]+c for c in range(4)])
+            for y in numbers:
+                if x > y or x+y not in base:
+                    continue
+                for c in range(4):
+                    clauses.append([-(base[z]+c) for z in sorted({x, y, x+y})])
+    elif family == "hypergraph":
+        n = rng.randrange(120, 201)
+        for _ in range(int(n*rng.uniform(1.8, 2.3))):
+            edge = rng.sample(range(1, n+1), 3)
+            clauses.extend([edge, [-v for v in edge]])
+    else:
+        raise ValueError(family)
+    rng.shuffle(clauses)
+    return n, clauses
+
+
+def run(cfg):
+    modes = {p: ["--profile", p] for p in ("competition", "random", "coloring", "auto", "timed")}
+    if cfg.replicate:
+        modes.update({p: ["--profile", p] for p in ARMS})
+        modes["skip-probes"] = ["--no-probing"]
+    modes.update(rank=["--ai-rank"], reuse=["--ai-reuse"])
+
+    def one(key):
+        family, i = key
+        rng = random.Random(f"transfer/{family}/{i}")
+        n, clauses = formula(family, i)
+        results = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.cnf"
+            path.write_text(dimacs(n, clauses))
+            routing = {}
+            for p in ("auto", "timed"):
+                text = subprocess.check_output([cfg.solver, "--profile", p, "--show-profile",
+                                                "-q", "--features", path], text=True)
+                routing[p] = text.splitlines()[0].split()[2]
+            for seed in ((3, 4) if cfg.replicate else (1, 2)):
+                for name in rng.sample(list(modes), len(modes)):
+                    status, score = trial(cfg, name, modes[name], seed, path, n, clauses)
+                    results.append(dict(family=family, index=i, seed=seed, mode=name,
+                                        selected=routing.get(name), status=status, par2=score))
+        if len({r["status"] for r in results} - {0}) > 1:
+            raise ValueError(key)
+        return results
+
+    keys = [(f, i) for i in range(cfg.start, cfg.start+cfg.count) for f in FAMILIES]
+    results = []
+    with ThreadPoolExecutor(cfg.jobs) as pool, cfg.out.open("w") as log:
+        for i, group in enumerate(pool.map(one, keys), 1):
+            results.extend(group)
+            for row in group:
+                print(json.dumps(row), file=log)
+            log.flush()
+            if i % 10 == 0:
+                print("checked", i, "instances", flush=True)
+    summarize(modes, results)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--solver", default="bin/bsat")
+    parser.add_argument("--checker", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--replicate", action="store_true")
+    parser.add_argument("--start", type=int, default=0)
+    parser.add_argument("--count", type=int, default=16)
+    parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--seconds", type=float, default=1)
+    run(parser.parse_args())
