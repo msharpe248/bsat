@@ -240,7 +240,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance", "closure"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -421,8 +421,10 @@ def analyze(stage, records):
             for ref, variant in (("default", "closure"), ("mixed", "mixed-closure")):
                 report(groups, (ref, variant), ref, "Closure comparison")
                 print(variant, "vs", ref, head_to_head(groups, variant, ref))
-                print(variant, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
-                      par2_reduction(sample, variant, ref))
+                # The common summary already compares each mode to default.
+                for other in ([ref, "kissat"] if ref != "default" else ["kissat"]):
+                    print(variant, "vs", other, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                          par2_reduction(sample, variant, other))
                 finished = [g[variant]["counters"] for g in groups.values() if g[variant]["status"]]
                 print(variant, "completed runs", len(finished),
                       {k: sum(c[k] for c in finished) for k in

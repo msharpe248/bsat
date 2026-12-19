@@ -132,9 +132,9 @@ seeds. Kissat solved five on both seeds and PCMAX on one.
 
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 38
-experiments, 30,224 solver calls produced 15,760 checked SAT models, 3,320
-checked UNSAT proofs and 11,144 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 39
+experiments, 30,314 solver calls produced 15,796 checked SAT models, 3,339
+checked UNSAT proofs and 11,179 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

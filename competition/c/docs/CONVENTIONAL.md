@@ -973,3 +973,32 @@ on this selection (95% interval 0.22% to 10.56%). Results on individual
 seeds varied widely. On J30 26, mixed cut 81.92 s to 17.88 s on one seed
 and increased 1.81 s to 44.20 s on the other. Keep mixed optional.
 Replay with `python3 -B ai/study_report.py endurance`.
+
+### Binary closure in conflict analysis
+
+Run `bin/bsat --binary-closure --stats input.cnf` or add `--profile mixed`
+to combine the [extended minimizer](SEARCH.md#learning-and-backtracking)
+with the mixed selector. Both comparisons keep the selector route fixed
+within a pair. Lower PAR-2 is better. The 95% bootstrap intervals resample
+whole formulas with both seeds together.
+
+The [20-second comparison](../ai/results/study-closure.jsonl.gz) used
+seeds 991 and 997 on the nine wide inputs used to test search schedules.
+
+| Setting | Solved runs | Formulas solved at least once | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 12/18 | 7/9 | 18.99 |
+| Default with closure | 10/18 | 6/9 | 20.98 |
+| Mixed | 9/18 | 5/9 | 23.38 |
+| Mixed with closure | 13/18 | 7/9 | 16.61 |
+| Kissat | 11/18 | 6/9 | 18.28 |
+
+With default settings, closure gained one FRB run and lost three runs
+on Battleship and J30. With mixed it gained four runs without a loss,
+saving 28.96% in PAR-2 (5.05% to 54.60%). It added one FRB run, one
+Gripper run and both seeds of J30 16. Those two J30 runs account for
+the entire lead over Kissat. Kissat was faster on seven of the eleven
+shared solves. The estimated saving versus Kissat was 9.18% (−40.84%
+to 43.94%). The 13 completed mixed runs with closure incurred 58,852,586
+extra watch inspections for 123,097 extra removals. Timeouts may lack
+statistics and are included in the scores.
