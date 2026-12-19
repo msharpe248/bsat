@@ -1,16 +1,20 @@
 # Learning when to leave delayed heap
 
-Keep the existing competition defaults. Compare the new profile with the
-fixed 1,024-clause switch under equal budgets. An intervention can use only
-the solver's existing actions and may last one 8,192-clause window. After
-that the controller must return to heap for the rest of the solve.
+**Keep the competition defaults.** The model recognized stalls on new
+formulas. Its choice of intervention lost three generated runs and gained
+one competition run versus fixed delayed heap. Default BSAT led on the
+60-second competition sample.
+
+Use `bin/bsat --profile stall --stats input.cnf` for local CPU inference.
+The profile switches to heap at 1,024 learned clauses. It can choose one
+alternative for one 8,192-clause window. After that it returns to heap for
+the rest of the solve.
 
 ## Milestones and evaluation plan
 
 1. Collect 8,000 delayed-heap trajectories across four-coloring, timetabling,
-   exact cover by triples and uniform formulas. Reserve indices selected
-   by a remainder of four modulo five for validation, including every window of
-   each reserved formula.
+   exact cover by triples and uniform formulas. Reserve indices with
+   `index % 5 == 4` for validation, including every window of each formula.
 2. Estimate the probability of a stall. Define it as the heap control
    failing to finish within two more windows (16,384 learned clauses).
    Report Brier score against predicting the training stall frequency.
@@ -101,6 +105,8 @@ over the shared teacher. Choosing the best action in hindsight would give
 +0.04630. Always choosing alternation, queue or bursts gave −0.05677,
 −0.10718 and −0.06208 respectively.
 
+## Evaluation design
+
 The fresh evaluation uses two seeds per formula. The generated test uses
 indices 23000–23079 in seven families, seeds 1 and 13 and a 74,752-conflict
 limit. The [competition inputs](../benchmark_results/satcomp-stall.json)
@@ -152,3 +158,74 @@ so replay with the solver build used for the original comparison.
 python3 -B ai/stall_check.py ai/results/stall-generated.csv
 python3 -B ai/stall_risk.py ai/results/stall-generated.csv ai/results/stall-risk.csv
 ```
+
+## Fresh competition evaluation
+
+All 144 trials completed. Independent checks verified 42 SAT witnesses
+and 34 UNSAT proofs. The remaining 68 trials timed out. Each mode had
+36 trials on 18 formulas. Mean PAR-2 charges elapsed seconds for a solve
+and 120 seconds per timeout. Lower is better.
+
+| Mode | Runs | Formulas | Both seeds | SAT | UNSAT | Mean PAR-2 | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default BSAT | 23 | 12 | 11 | 13 | 10 | 47.23 s | 304 MiB |
+| Delayed heap | 20 | 11 | 9 | 10 | 10 | 54.82 s | 304 MiB |
+| Stall | 21 | 12 | 9 | 11 | 10 | 51.59 s | 304 MiB |
+| Kissat 4.0.4 | 12 | 6 | 6 | 8 | 4 | 82.49 s | 173 MiB |
+
+Of the 36 stall runs, 18 reached a prediction checkpoint. Nine were
+within the model's size bounds and eight changed branching. Six selected
+bursts and two selected queue. On `mdp-28-14-sat`, the controller chose
+bursts at 17,408 learns on both seeds. Seed 137 solved in 3.75 seconds
+while seed 193 timed out. All other modes timed out on both seeds.
+The other seven interventions were timeouts under both stall and fixed heap.
+
+Stall reduced PAR-2 by 5.88% versus fixed heap (paired 95% interval
+−0.03% to +17.08%). Excluding that single MDP formula changes the estimate
+to −0.01%. Compared with default, stall increased PAR-2 by 9.25%.
+Intervals use 10,000 bootstrap resamples of formulas within year and
+verdict with both seeds kept together. They describe this small sample.
+
+Default solved both seeds of `SC23_Timetable_C_477` and one additional
+seed of `brent_51_0.28` that both heap profiles missed. Both formulas
+were outside the student's size bounds, so stall followed fixed heap.
+This accounts for the three losses to default. A useful next test would
+measure when to retain the ordinary competition configuration before
+the initial heap switch. Keep these now-observed cases out of a new
+confirmation sample.
+
+### Reproduction and artifacts
+
+Use the [same hash-pinned source dependencies](LONG.md#reproduction) and
+the same hosts as the 30-second comparison. The source for the timed solver
+is `da1c8fb`. The benchmark includes input parsing, inference and proof
+output in the wall limit. Verification is separate. Workers run concurrently
+on distinct physical cores. Each formula stays on one core across seeds and
+modes. Order is shuffled within each formula and seed.
+
+```sh
+python3 scripts/fetch_corpora.py fetch satcomp-stall
+# Set BSAT_DATA_DIR to the absolute directory with kissat.tar.gz and drat-trim.c.
+ai/host ai01 stall-long
+ai/host ai02 stall-long
+python3 -B ai/long_report.py --stall --cases ai/results/stall-long.jsonl
+```
+
+For a new run, copy the per-core JSONL files and `machine.json` from
+each host into separate directories. Use those directories in place of
+the committed JSONL and add `--save` with a new output filename. The two
+original runs are in `keep/20261219T034720Z-stall-long` on ai01 and
+`keep/20261219T034755Z-stall-long` on ai02. The first two records in the
+[merged results](results/stall-long.jsonl) contain binary hashes, host
+models, CPU topology, seeds, cutoff and input manifest hash. Each stall
+event contains the learned-clause count, action and whether the model
+scored that window. Timeouts have no final aggregate counters.
+
+The archived training inputs and exported student can be identified by
+their SHA-256 digests.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| ai01 collection | `644aab24663590890e6dc6628e2abf2b33aba22e959799ffccd9a38355dfbab2` |
+| ai02 collection | `f2996dca596c2c403663272600933455e02b92d521c732c0e42631d28c9a19a6` |
+| Embedded header | `df1a087290ff113ce76106002db1589c08d4886baf90602108a8ad05ad345762` |

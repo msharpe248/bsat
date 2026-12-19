@@ -73,6 +73,24 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate([dict(records[0], **change), *records[1:]])
 
+    def test_stall_comparison(self):
+        ai = self.root.parent / 'ai'
+        with patch.object(sys, 'path', [str(ai), *sys.path]):
+            from long_report import read, STALL, validate
+        rows = list(read(ai / 'results' / 'stall-long.jsonl'))
+        _, groups = validate(rows, STALL)
+        self.assertEqual(len(groups), 36)
+        self.assertEqual(len(rows), 2 + 18 * 2 * 4)
+        with self.assertRaises(ValueError):
+            validate(rows)
+        with self.assertRaises(ValueError):
+            validate([row for row in rows if row.get('mode') != 'stall'], STALL)
+        j = next(i for i, row in enumerate(rows) if row.get('mode') == 'stall' and row['status'])
+        for events in ([[1024, 1, 1]], [[9216, 3, 0]], [[9216, 2, 1], [17408, 2, 1]],
+                       [[9216, 4, 1]], [[9216, 1, 2]]):
+            with self.subTest(events=events), self.assertRaises(ValueError):
+                validate([*rows[:j], dict(rows[j], windows=events), *rows[j+1:]], STALL)
+
     def test_samples(self):
         traces = self.load('satcomp-search-samples.json')
         baseline = self.load('satcomp-support-paired.json')
