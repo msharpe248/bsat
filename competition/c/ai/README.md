@@ -13,7 +13,7 @@ threshold. In the [historical follow-up](CLASSIC.md), the network
 added zero solves over default at both five and thirty seconds.
 See [how the papers measured their gains](RUNTIME.md#what-the-published-improvements-measure)
 for the limits of that conclusion. The research plan below is historical.
-The active competition work focuses on conventional CDCL performance.
+The active competition work focuses on [conventional CDCL performance](../docs/CONVENTIONAL.md).
 
 [Rebuild every model from scratch](TRAINING.md) or verify the shipped checkpoints.
 
@@ -22,7 +22,7 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
-The [competition study results](STUDY_RESULTS.md) summarize 27,408 solver calls,
+The [competition study results](STUDY_RESULTS.md) summarize 27,498 solver calls,
 including independent 2026 checks against Kissat. The [protocol](STUDY.md)
 covers dynamic backtracking, compact watches, CPU backbone prediction
 and specialist training. The [family comparisons](FOCUS.md) cover the

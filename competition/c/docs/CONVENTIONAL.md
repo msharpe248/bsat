@@ -138,3 +138,68 @@ proofs by SHA-256 and we checked one copy per pair with DRAT-trim.
 Total solver wall time fell from 198.50 to 197.32 seconds, a 0.59%
 reduction. The updated layout was faster on six of eight pairs. With
 only four formulas, treat this as a check on the size of the effect.
+
+## Three-minute comparison
+
+**Keep the competition policy.** Watch-local is the leading candidate
+for independent validation. Mode-tiers lost a solved run. Eager-prep
+increased the average penalty.
+
+The [90 Linux runs](../ai/results/study-cdcl.jsonl.gz) cover two seeds
+(601 and 607) per formula. Each group of five solvers used one pinned
+CPU in shuffled order. The sample deliberately includes the five misses
+above plus Battleship (4), clique coloring (15), gripper (48) and job
+scheduling (59). These are development results. Neither the earlier
+five-second lead nor this result predicts a full competition ranking.
+
+| Solver | Formulas / 9 | Runs / 18 | SAT | UNSAT | Mean PAR-2 (s) | Peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 6 | 12 | 6 | 6 | 143.30 | 344.3 |
+| Watch-local | 6 | 12 | 6 | 6 | 141.49 | 344.2 |
+| Mode-tiers | 6 | 11 | 5 | 6 | 156.90 | 341.8 |
+| Eager-prep | 6 | 12 | 6 | 6 | 147.89 | 367.9 |
+| Kissat | 8 | 16 | 10 | 6 | 56.37 | 176.8 |
+
+A formula counts once if either seed solves it. A timeout costs 360 s.
+Wall time includes proof generation. Outside that budget, we validated
+33 SAT models against the original inputs and 30 UNSAT proofs with
+DRAT-trim. There were 27 timeouts. BSAT's CLI emitted statistics and
+Kissat ran in quiet mode.
+
+* Kissat alone solved both seeds on Battleship and the school timetable.
+  Clique coloring timed out everywhere. Default caught up on both block
+  puzzles but needed 46.7–92.2 s against 2.9–4.0 s. Default beat Kissat
+  on both FRB seeds. The short-panel misses were sensitive to budget.
+* Watch-local matched all 12 completed searches on recorded counters.
+  It was faster on nine pairs. Median wall time saving on those 12
+  completions was 3.26%. Including timeouts, the mean PAR-2 reduction
+  was 1.26% [0.18, 5.07]. Test more families and seeds before promotion.
+* Mode-tiers improved three of four block puzzle runs but timed out on
+  job scheduling seed 601, which default solved in 87.2 s. Its overall
+  PAR-2 reduction was −9.49% [−58.76, 5.11].
+* Eager-prep introduced 1,543 and 4,096 factoring variables on the puzzles.
+  It reduced conflicts on all four puzzle runs, sped up both seeds on
+  index 6 and slowed both on index 9. Its overall PAR-2 reduction was
+  −3.21% [−19.27, 2.11]. The experiment combines two changes. It cannot
+  attribute the effect to either alone.
+
+Intervals are exploratory 95% bootstrap intervals from 10,000 draws of
+whole formulas with seeds paired. There is no multiple-test adjustment.
+The solver code matches 2e76f68. The later candidate-layout optimization
+was measured separately above. [Host build digests](../ai/results/study-builds.json)
+record the actual binaries, checkers and source snapshots.
+
+### Reproduction
+
+```sh
+python3 -B ai/study_report.py cdcl
+python3 -B ai/study_report.py audit
+```
+
+For fresh measurements, follow the [historical pack instructions](../ai/STUDY.md#reproduction)
+and use the [pinned dependencies](../ai/LONG.md). With BSAT_DATA_DIR set,
+run `ai/host ai01 study-cdcl` and `ai/host ai02 study-cdcl` on the managed
+CPU hosts. Retrieve each printed keep directory's core-*.jsonl files into
+separate local directories. Run `python3 -B ai/study_report.py cdcl ai01/core-*.jsonl ai02/core-*.jsonl`.
+The archive replay checks the plan, timings, counters and verdict agreement.
+Certificate verification happens during collection.

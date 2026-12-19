@@ -72,11 +72,16 @@ four, five and thirty seconds. The network added no solves. The transient
 phase flip added one solved run at four seconds while matching default on
 the number of distinct formulas solved. Keep these profiles optional.
 
+The [three-minute comparison](../docs/CONVENTIONAL.md#three-minute-comparison)
+adds 90 conventional solver runs on historical misses and controls.
+Kissat solved 16 of 18 runs and default BSAT solved 12. Watch-local
+matched BSAT's solved runs and lowered mean PAR-2 by 1.26%.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across eighteen
-experiments, 27,408 solver calls produced 14,662 checked SAT models, 2,885
-checked UNSAT proofs and 9,861 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across nineteen
+experiments, 27,498 solver calls produced 14,695 checked SAT models, 2,915
+checked UNSAT proofs and 9,888 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
