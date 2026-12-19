@@ -9,7 +9,9 @@ For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
 
 For repeated decisions during longer searches and their fixed heap control,
-see [Branching during long searches](HORIZON.md).
+see [Branching during long searches](HORIZON.md). The [heap timing and policy
+study](HEAP.md) compares switch times, restart trail reuse and a single
+learned departure from heap branching.
 
 ## Roadmap and acceptance criteria
 
@@ -86,7 +88,8 @@ make test-ai
 | `general` | Distilled phase, priority and retention advice with confidence thresholds |
 | `general-hybrid` | Use solver rewards to select a subset of general advice or abstain |
 | `horizon` | Reconsider branching from search statistics every 8,192 learns after the first 1,024 |
-| `horizon-heap` | Use heap branching after the same 1,024-learn prefix |
+| `horizon-heap` | Use heap branching after 1,024 learned clauses or an explicit `--heap-after N` |
+| `heap-policy` | Use the same 1,024-clause prefix with up to one learned change lasting 8,192 conflicts |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
 

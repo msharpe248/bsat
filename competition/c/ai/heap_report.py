@@ -6,6 +6,7 @@ from competition import TEST
 from general_eval import HEAP_MODES, HEAP_SEEDS
 from heap_check import DELAY, RESTART, FINAL, keys
 from horizon_check import LIMIT
+from paired import par2_reduction
 from horizon_report import load_matrix, report, save
 
 EXPERIMENTS = {"heap-delay": DELAY, "heap-restart": RESTART,
@@ -50,6 +51,9 @@ def timed_breakdown(groups):
     for seed in HEAP_SEEDS:
         subset = [g for k, g in groups.items() if k[2] == seed]
         print("seed", seed, [sum(bool(g[m]["status"]) for g in subset) for m in HEAP_MODES])
+    for mode, reference in (("horizon-heap", "kissat"), ("heap-policy", "horizon-heap")):
+        delta = par2_reduction(groups, mode, reference)
+        print(mode, "PAR2 reduction vs", reference, "95% interval", [round(n, 3) for n in delta])
     for mode in HEAP_MODES:
         solved = [g[mode] for g in groups.values() if g[mode]["status"]]
         print(mode, "total seconds on solves", round(sum(r["par2"] for r in solved), 3))
