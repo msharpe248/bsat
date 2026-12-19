@@ -112,3 +112,16 @@ ai/host ai02 backbone-fit
 The GPU training job uses the existing workspace lock, temperature checks
 and cooldown policy. The training corpus and Python environment stay under
 scratch. The export, held-out metrics, reference logits and source stay in keep.
+
+### Matched intervention and transfer
+
+Use default, pooled phases and a control using the same confidence mask
+with random phases from a separate generator. Run `study-neural` on the
+same two hosts as above for both 10 s seeds (239, 241) on all 144 cases,
+plus 300 s (251) on 36 preselected inputs spanning all 24 families. The
+long subset rotates within each 18-formula block so each core gets two.
+Run `special` like `native` locally, adding both specialists to all three
+controls. This separate test uses 48 new formulas per family, 180 to 360
+variables, two seeds (257, 263) at 5 s. All are satisfiable by construction.
+No solver receives a ground-truth label. Compare against both default and
+random before attributing a speedup to learned signs.

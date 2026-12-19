@@ -6,6 +6,17 @@ from study_report import selections, validated
 
 
 class Study(unittest.TestCase):
+    def test_neural(self):
+        rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1, scored=3, phase=1,
+                     changed=1, advice=.01) for k, _ in schedule("neural")]
+        groups = validated("neural", rows)
+        self.assertEqual(len(groups[10][0]), 288)
+        self.assertEqual(len(groups[300][0]), 36)
+        self.assertEqual(len({key[0] for key in groups[300][0]}), 24)
+        next(r for r in rows if r["mode"] == "backbone-random")["phase"] = 2
+        with self.assertRaises(ValueError):
+            validated("neural", rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

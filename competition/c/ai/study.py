@@ -5,12 +5,15 @@ import json
 import lzma
 import os
 from pathlib import Path
+from hashlib import sha256
 import random
 import shutil
 import sys
 import tempfile
 from types import SimpleNamespace
 
+from backbone_data import FAMILIES, generate
+from corpus import dimacs
 from competition import ROOT
 from general_eval import trial
 from long_eval import KISSAT, digest
@@ -32,33 +35,59 @@ CONTROLS = {
 NATIVE = ("default", "compact", "dynamic", "horizon-heap", *CONTROLS)
 
 
+NEURAL = ("default", "backbone", "backbone-random")
+SPECIAL = NEURAL+("backbone-planted", "backbone-listcolor")
+
+
 def design(stage):
     if stage == "baseline":
         return "baseline", BASE, [(3, (211, 223), BROAD), (90, (227,), LONG)]
     if stage == "native":
         return "baseline", BASE, [(5, (229, 233), NATIVE)]
+    if stage == "neural":
+        return "baseline", BASE, [(10, (239, 241), NEURAL), (300, (251,), NEURAL)]
+    if stage == "special":
+        return None, None, [(5, (257, 263), SPECIAL)]
     raise ValueError(stage)
+
+
+def special_input(i):
+    family = FAMILIES[i % 2]
+    n = (180, 240, 300, 360)[(i//2) % 4]
+    return dimacs(n, generate(family, 20000+i, n)).encode()
 
 
 def schedule(stage, root=ROOT):
     pack, pin, rounds = design(stage)
-    path = root/pack/"manifest.json"
-    if not path.exists() and root == ROOT:
-        path = ROOT/f"ai/results/study-{pack}.json"
-    if digest(path) != pin:
-        raise ValueError("pack mismatch")
+    if not pack:
+        cases = [dict(family=FAMILIES[i % 2], gbd=f"generated-{i}",
+                      sha256=sha256(special_input(i)).hexdigest()) for i in range(96)]
+    else:
+        cases = archive_cases(root, pack, pin)
     for seconds, seeds, modes in rounds:
-        for i, case in enumerate(json.loads(path.read_text())):
+        for i, case in enumerate(cases):
+            # Two long cases on each core, rotating through the size strata.
+            if stage == "neural" and seconds == 300 and (i%18+i//18) % 4:
+                continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "native":
-                host, core = "local", i % 8
+            if stage in ("native", "special"):
+                host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)
                 random.Random(f"{i}/{seed}").shuffle(order)
                 for mode in order:
                     yield dict(host=host, core=core, index=i, family=case["family"], gbd=case["gbd"],
                                seconds=seconds, seed=seed, mode=mode), case["sha256"]
+
+
+def archive_cases(root, pack, pin):
+    path = root/pack/"manifest.json"
+    if not path.exists() and root == ROOT:
+        path = ROOT/f"ai/results/study-{pack}.json"
+    if digest(path) != pin:
+        raise ValueError("pack mismatch")
+    return json.loads(path.read_text())
 
 
 def worker(job):
@@ -75,11 +104,16 @@ def worker(job):
         for key, pin in tasks:
             gbd = key["gbd"]
             if last != gbd:
-                src = root/pack/(gbd+".cnf.xz")
-                if digest(src) != pin:
-                    raise ValueError(src)
-                with lzma.open(src) as f, path.open("wb") as dest:
-                    shutil.copyfileobj(f, dest)
+                if pack:
+                    src = root/pack/(gbd+".cnf.xz")
+                    if digest(src) != pin:
+                        raise ValueError(src)
+                    with lzma.open(src) as f, path.open("wb") as dest:
+                        shutil.copyfileobj(f, dest)
+                else:
+                    path.write_bytes(special_input(key["index"]))
+                    if digest(path) != pin:
+                        raise ValueError(gbd)
                 last = gbd
             cfg.seconds = key["seconds"]
             try:
@@ -88,6 +122,12 @@ def worker(job):
                 print("failed", key, repr(err), flush=True)
                 errors += 1
                 continue
+            if key["mode"].startswith("backbone"):
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c backbone-event "):
+                        _, _, count, selected, changed, elapsed = line.split()
+                        row.update(scored=int(count), phase=int(selected), changed=int(changed),
+                                   advice=float(elapsed))
             if key["mode"] == "dynamic":
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c Dynamic windows"):
@@ -102,7 +142,7 @@ def worker(job):
 def run(host, folder, stage, root=ROOT):
     if digest(root/"drat-trim.c") != "d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee":
         raise ValueError("checker source mismatch")
-    if not (root/design(stage)[0]/"manifest.json").exists():
+    if design(stage)[0] and not (root/design(stage)[0]/"manifest.json").exists():
         raise ValueError("missing input pack")
     jobs = defaultdict(list)
     for key, pin in schedule(stage, root):

@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, schedule, design
+from study import ROOT, schedule
 
 
 def validated(stage, records, root=ROOT):
@@ -27,10 +27,23 @@ def validated(stage, records, root=ROOT):
             raise ValueError(("invalid cost", key))
         if not math.isfinite(row["cpu"]) or row["cpu"] < 0 or row["rss_kib"] <= 0:
             raise ValueError(("invalid resources", key))
+        if row["mode"].startswith("backbone") and "changed" in row:
+            if not (0 <= row["changed"] <= row["phase"] <= row["scored"] and
+                    math.isfinite(row["advice"]) and row["advice"] >= 0):
+                raise ValueError(("invalid neural telemetry", key))
+        if stage == "special" and status == 20:
+            raise ValueError(("generated SAT problem refuted", key))
         by_limit[limit].append(row)
     if plan:
         raise ValueError(("missing cells", len(plan), next(iter(plan))))
-    return {limit: pair(rows, "default") for limit, rows in sorted(by_limit.items())}
+    results = {limit: pair(rows, "default") for limit, rows in sorted(by_limit.items())}
+    for groups, _ in results.values():
+        for key, rows in groups.items():
+            if "backbone" in rows:
+                a, b = rows["backbone"], rows["backbone-random"]
+                if "changed" in a and "changed" in b and (a["scored"], a["phase"]) != (b["scored"], b["phase"]):
+                    raise ValueError(("control coverage differs", key))
+    return results
 
 
 def selections(groups, modes):
@@ -64,11 +77,27 @@ def selections(groups, modes):
 def analyze(stage, records):
     for limit, (groups, modes) in validated(stage, records).items():
         report(groups, modes, "default", f"{limit}s")
+        for mode in modes:
+            runs = [g[mode] for g in groups.values()]
+            print(mode, "SAT", sum(r["status"] == 10 for r in runs),
+                  "UNSAT", sum(r["status"] == 20 for r in runs),
+                  "peak MiB", round(max(r["rss_kib"] for r in runs)/1024, 1))
+            if mode.startswith("backbone"):
+                events = [r for r in runs if "changed" in r]
+                print("  events", len(events), "changed runs", sum(bool(r["changed"]) for r in events),
+                      "inference CPU", round(sum(r["advice"] for r in events), 4))
+        if stage == "special":
+            for family in sorted({k[0] for k in groups}):
+                subset = {k: g for k, g in groups.items() if k[0] == family}
+                report(subset, modes, "default", family)
         if stage == "baseline" and limit == 3:
             fixed, selected, derived = selections(groups, modes)
             report(selected, derived, fixed, "Selection")
             arms = [m for m in modes if m != "kissat"]
             for m in arms:
+                complement = [k for k, g in groups.items() if g[m]["status"] and not g[fixed]["status"]]
+                if complement:
+                    print(m, "adds to", fixed, len(complement), "runs on", len({k[:2] for k in complement}), "formulas")
                 unique = [key for key, group in groups.items() if group[m]["status"] and
                           sum(bool(group[a]["status"]) for a in arms) == 1]
                 if unique:
