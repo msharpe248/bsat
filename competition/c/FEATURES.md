@@ -19,7 +19,13 @@ See [conventional search](docs/CONVENTIONAL.md#opt-in-profiles) for
 `watch-local`, `mode-tiers`, `eager-prep`, `group-cover`, `fused-stable` and
 `diversify`. For block puzzles, `packing-static` combines `packing` with
 `--no-inprocess`. The `packing-vsids` profile also disables alternation
-and phase saving and sets variable decay to 0.70.
+and phase saving and sets variable decay to 0.70. The `packing-sweep`
+profile tries a second placement order within the same visit limit.
+Use `factored` for explicit clause factoring. The CPU-only
+[`specialists` selector](docs/CONVENTIONAL.md#automatic-specialist-selection)
+can choose packing-sweep, group-cover, factored or default after parsing.
+Use `--stats` to see `c route` and `--features --show-profile` to inspect
+the options without solving.
 
 ## Feature Summary
 

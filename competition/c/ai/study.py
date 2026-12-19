@@ -96,7 +96,13 @@ RECHECK_ORDER = (2, 3, 11, 15, 16, 17, 23, 24, 26, 27, 30, 31, 32, 33, 37, 38, 3
                  8, 5, 25, 35, 6, 29, 1, 28, 4, 34)
 
 
+# All wide inputs where the frozen specialists selector changes the profile.
+PICKS = (0, 1, 10, 11, 22, 23)
+
+
 def design(stage):
+    if stage == "picks":
+        return "wide", WIDE, [(60, (797, 809), ("default", "specialists"))]
     if stage == "recheck":
         return "wide", WIDE, [(60, (761, 769), ("default", "stable-conflicts", "diversify", "kissat"))]
     if stage == "tiles":
@@ -200,7 +206,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "switch":
+            if stage == "picks":
+                if i not in PICKS:
+                    continue
+            elif stage == "switch":
                 if i not in SWITCH_CASES:
                     continue
             elif stage == "school":
@@ -227,7 +236,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "recheck":
+                if stage == "picks":
+                    host = ("ai01", "ai02")[(PICKS.index(i)+seeds.index(seed)) % 2]
+                    core = 1 + PICKS.index(i)
+                elif stage == "recheck":
                     slot = (RECHECK_ORDER.index(i) + 9*seeds.index(seed)) % 18
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 elif stage == "switch":
@@ -333,7 +345,7 @@ def worker(job):
                     if line.startswith("c "+profile.title()+" "):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules"):
+            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules", "specialists"):
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c time-choice "):
                         row["action"] = line.split()[2]
@@ -343,7 +355,7 @@ def worker(job):
                         row.setdefault("restarts", []).append(list(map(int, line.split()[2:])))
                     elif line.startswith("c Walk windows "):
                         row["cut"] = bool(int(line.split()[-2]))
-                    elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
+                    elif line.startswith(("c Witness ", "c Packing ", "c Timetable ", "c Group cover ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
             if stage == "tiles" and key["mode"] == "kissat":
@@ -357,7 +369,7 @@ def worker(job):
             if stage in ("block", "tiles") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "tiles") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "tiles") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

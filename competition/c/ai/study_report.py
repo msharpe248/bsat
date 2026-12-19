@@ -92,6 +92,10 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("generated SAT problem refuted", key))
             if row["mode"] == "walk-time" and row.get("action") not in COST_MODES:
                 raise ValueError(("missing runtime selection", key))
+        if stage == "picks" and row["mode"] == "specialists":
+            expected = "factored" if row["family"] == "pcmax" else "group-cover"
+            if row.get("profile") != expected:
+                raise ValueError(("wrong specialist", key))
         if stage in ("focus", "walk", "route"):
             if row["family"] in ("planted", "balanced") and status == 20:
                 raise ValueError(("planted problem refuted", key))
@@ -113,7 +117,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "tiles"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "tiles"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -356,7 +360,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("cdcl", "repair", "block", "school", "tiles"):
+        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

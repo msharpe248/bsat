@@ -65,6 +65,10 @@ the competition policy unchanged. They use conventional search on CPU.
   restarts or alternation, selecting a branching heuristic explicitly,
   or setting the random burst switch disables this policy. It also stays
   off for assumptions, learned-clause reuse, LRAT and proof journals.
+* [`specialists`](#automatic-specialist-selection) chooses a conventional
+  profile after reading DIMACS. [`factored`](#pcmax-scheduling) sets
+  `--factor`. [`packing-sweep`](#second-placement-order) uses two
+  deterministic placement orders before the packing-vsids fallback.
 * `packing-vsids` adds `--no-alternating --no-phase-saving --var-decay=.70`
   to `packing-static`. To restore individual settings use `--alternating`,
   `--phase-saving`, `--var-decay=.95` or `--inprocess`. Explicit switches
@@ -466,9 +470,8 @@ the pinned Linux comparison.
 | 10 | 9×9 s1 free8 | SAT | Timeout | Timeout | 19.73 |
 | 11 | 9×9 s8 free7 | SAT | Timeout | 0.19 | 1.76 |
 
-Case 8 is a useful next test for reducing conflicts in proofs. Case 10
-needs a better way to find a model. The benefit on case 11 alone gives
-little reason to automate profile selection.
+The [second placement order](#second-placement-order) recovered case 10.
+Case 8 remains a gap in proof search.
 
 ## Independent 60-second comparison
 
@@ -517,3 +520,96 @@ should repeat the whole panel across seeds and investigate pcmax 22.
 Replay the [checked records](../ai/results/study-wide.jsonl.gz) with
 `python3 -B ai/study_report.py wide`. The [protocol](../ai/STUDY.md#conventional-search-comparisons)
 covers all three panels and the archive audit.
+
+## PCMAX scheduling
+
+The [local comparison](../benchmark_results/cdcl/pcmax.csv) revisited
+wide case 22, the UNSAT instance solved only by Kissat on seed 757.
+The existing `--factor` pass replaces repeated groups of literals with
+fresh variables. At a diagnostic cap of 20,000 conflicts on seed 757
+it introduced 477 variables, added 4,541 clauses and deleted 7,431.
+Explicit factoring also changes which other simplifications run, so this
+comparison measures the whole configuration.
+
+| Seed | Default | Factored | Kissat | Factored conflicts | Kissat conflicts |
+|---:|---:|---:|---:|---:|---:|
+| 757 | Timeout | 28.30 s | 26.19 s | 1,268,248 | 1,547,665 |
+| 773 | Timeout | 21.31 s | 28.59 s | 1,170,669 | 1,843,052 |
+
+The 60-second runs used arm64 macOS with up to three concurrent workers.
+All four UNSAT proofs verified. We selected factoring after a short
+screen on case 22. At 15 seconds on seed 773 both BSAT configurations
+timed out on wide 23 and baseline 72–77. Those cases give no evidence
+for a general scheduling speedup. Use `--profile factored` or `--factor`.
+Explicit `--no-factor` takes precedence.
+
+## Second placement order
+
+`--profile packing-sweep` tries larger pieces first. Among equally large
+placements, it tries ascending cell masks, then descending masks, then
+a seeded shuffle. These searches receive 40%, 40% and 20% of the same
+100 million candidate visits. A completed search can stop early.
+The solver checks each proposed model against the original input.
+Only the ordinary proof-producing fallback can establish UNSAT.
+
+In the [macOS comparison](../benchmark_results/cdcl/packing-search.csv),
+the second order recovered baseline puzzle 10 on seeds 757 and 773
+in 0.48 and 0.50 seconds. Puzzle 11 took 0.26 and 0.27 seconds. Both
+seeds found the same search path on each input, with no CDCL decisions.
+The earlier packing-vsids run timed out on 10 at 60 seconds.
+
+On UNSAT puzzle 8 the placement search exhausted its choices after
+42,930 nodes. The following 140-second runs used seed 757. DRAT-trim
+verified the proofs separately.
+
+| Override to packing-sweep | Solve (s) | Conflicts | Proof MiB |
+|---|---:|---:|---:|
+| None | 91.11 | 2,850,815 | 173.8 |
+| `--var-decay=.9` | 80.86 | 3,217,527 | 232.0 |
+| `--no-restarts` | 111.37 | 4,032,304 | 442.0 |
+| `--var-decay=.8 --no-restarts` | 107.20 | 4,208,516 | 452.5 |
+
+The higher decay reduced wall time on this run but increased conflict
+count, proof size and verification time. Keep 0.70 in the profile.
+The two different time limits in the CSV cover separate batches of
+candidate settings. Each batch ran concurrently on unpinned cores.
+
+## Automatic specialist selection
+
+Run `bin/bsat --profile specialists --stats input.cnf`. The `c route`
+line records the choice. The [classifier](../src/profiles.c) scans
+clause widths and signs. It uses no filename, label or trained model.
+
+* Uniform positive rows, many pairwise exclusions and links between
+  choices suggest packing-sweep.
+* Uniform positive rows with only negative binary exclusions suggest
+  group-cover. The model finder checks the column structure.
+* Units, binary exclusions, positive rows, matching counts of the two
+  mixed-sign ternary forms and many negative triples suggest factored.
+* Other inputs keep the default. The scan also skips LRAT, disabled
+  preprocessing, inputs above 250,000 variables or 10 million literal
+  and separator entries, and clauses wider than 128.
+
+The [local evaluation](../benchmark_results/cdcl/specialists.json)
+used seed 787, six seconds per mode and shuffled order. All 82 input
+digests differ from the baseline and wide panels. All conclusive
+results passed model or proof checks. We used five concurrent workers
+for the selector and four for the separate packing control.
+
+| Inputs | Default solved | Specialists solved | Default PAR-2 | Specialists PAR-2 |
+|---|---:|---:|---:|---:|
+| 69 mixed | 29 | 29 | 7.033 | 7.027 |
+| 13 packing | 0 | 4 | 12.000 | 8.378 |
+
+On mixed inputs the selector kept default 60 times, chose group-cover
+six times and factored three times. The solved sets were identical.
+It selected packing-sweep for all 13 packing inputs. Direct runs on
+those inputs solved three with packing-vsids and four with packing-sweep.
+The additional success was focus index 8. Keep selection opt-in.
+
+Replay with `python3 -B ai/specialists.py benchmark_results/cdcl/specialists.json`.
+To repeat the runs, pass the fresh directory, focus directory, solver,
+DRAT-trim executable and a new output path to the same script. For local
+PCMAX and packing diagnostics, use the [trial runner](../ai/general_eval.py)
+with the manifest indices, seeds, profiles and wall limits recorded
+in each CSV. The `factor` label means `--profile default --factor`.

@@ -208,6 +208,36 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows[1:])
 
+    def test_specialist_panel(self):
+        from specialists import cases, validate, LIMIT, PACKING, MODES, SEED
+        panel = list(cases())
+        pins = {c["sha256"] for _, _, c in panel}
+        self.assertEqual(len(pins), 82)
+        self.assertFalse(pins & {pin for s in ("baseline", "wide") for _, pin in schedule(s)})
+        rows = [dict(pack=p, index=i, family=c["family"], sha256=c["sha256"],
+                     seed=SEED, mode=m, choice=m if m != "specialists" else "default",
+                     cpu=LIMIT, par2=2*LIMIT, status=0, rss_kib=22)
+                for p, i, c in panel for m in (MODES if p == "fresh" else MODES + PACKING)]
+        validate(rows)
+        for bad in (rows[1:], rows + rows[:1], [dict(rows[0], choice="factored")]+rows[1:]):
+            with self.assertRaises(ValueError):
+                validate(bad)
+        rows[0].update(status=10, par2=1.)
+        rows[1].update(status=20, par2=1.)
+        with self.assertRaises(ValueError):
+            validate(rows)
+
+    def test_picks(self):
+        rows = [dict(k, cpu=60., par2=120., status=0, rss_kib=22, counters={},
+                     profile="factored" if k["family"] == "pcmax" else "group-cover")
+                for k, _ in schedule("picks")]
+        groups, _ = validated("picks", rows)[60]
+        self.assertEqual(len(groups), 12)
+        self.assertEqual(len({(r["host"], r["core"]) for r in rows}), 12)
+        next(r for r in rows if r["mode"] == "specialists")["profile"] = "default"
+        with self.assertRaises(ValueError):
+            validated("picks", rows)
+
     def test_combined_panel(self):
         def make(stage):
             return [dict(k, cpu=60., par2=120., status=0, rss_kib=22, counters={})
