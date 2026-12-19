@@ -150,13 +150,38 @@ static bool place(Packing *p, Mask todo, Mask used) {
     return false;
 }
 
-/* Restart with a different traversal of the placement list. Only cache
-   completely explored subtrees, so a cutoff cannot block a later visit. */
+static void reverse_footprints(Packing *p) {
+    /* Keep larger pieces first. Reverse only the order of footprints
+       within a size class, preserving the order of equal footprints. */
+    for (unsigned row = 0; row < p->rows; ++row) {
+        Var *a = p->choices[row];
+        for (unsigned j = 1; j < p->width[row]; ++j) {
+            Var x = a[j];
+            Placement *t = p->placement+x;
+            unsigned k = j;
+            while (k) {
+                Placement *prev = p->placement+a[k-1];
+                if (prev->size != t->size || prev->cells >= t->cells) break;
+                a[k] = a[k-1];
+                --k;
+            }
+            a[k] = x;
+        }
+    }
+}
+
+/* Restart with a different traversal. Only cache completely explored
+   subtrees, so a cutoff cannot block a later visit. */
 static bool search(Packing *p) {
     uint32_t seed = p->solver->random_state;
-    for (p->limit = 2*(VISITS/5); p->limit <= VISITS; p->limit += VISITS/5) {
+    for (unsigned pass = 0; p->limit < VISITS; ++pass) {
+        bool reverse = p->solver->opts.packing_sweep && pass == 1;
+        p->limit += (!pass || reverse ? 2u : 1u) * (VISITS/5);
+        if (reverse) reverse_footprints(p);
         if (place(p, ~(Mask)0 >> (SIDE-p->rows), 0)) return true;
         if (p->visits < p->limit || solver_budget_exhausted_now(p->solver)) break;
+        if (p->limit == VISITS) break;
+        if (!pass && p->solver->opts.packing_sweep) continue;
         for (unsigned row = 0; row < p->rows; ++row) {
             Var *a = p->choices[row];
             for (unsigned j = p->width[row]; j > 1; --j) {

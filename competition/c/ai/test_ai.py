@@ -137,6 +137,15 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_packing_sweep(self):
+        args = ["--profile", "packing-sweep"]
+        self.assertEqual(cli(*args, "--show-profile").replace("packing-sweep", "packing-vsids"),
+                         cli("--profile", "packing-vsids", "--show-profile"))
+        rows = [[1, 2], [3, 4], [-1, 3], [-3, 1], [-1, -4], [-2, -3]]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(run_case(SOLVER, 4, rows, args, Path(tmp)))
+            self.assertIsNone(run_case(SOLVER, 4, rows+[[-1, -3], [-2, -4]], args, Path(tmp)))
+
     def test_packing_vsids_profile(self):
         args = ["--profile", "packing-vsids", "--show-profile"]
         for key, flag in (("alternating=0", "--alternating"), ("phase-saving=0", "--phase-saving"),

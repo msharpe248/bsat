@@ -177,6 +177,7 @@ typedef struct SolverOpts {
     bool lean;  // Allocate initial DIMACS watches in two passes
     bool group_cover;  // Repair grouped positive covers before CDCL
     bool timetable;  // Repair room and teacher conflicts before CDCL
+    bool packing_sweep;         // Try both footprint orders within the packing budget
     bool packing;               // Search disjoint placements before CDCL
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples

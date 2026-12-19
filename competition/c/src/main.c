@@ -170,6 +170,7 @@ static void print_usage(const char* program) {
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
+    printf("  --profile packing-sweep   Try both footprint orders before packing VSIDS\n");
     printf("  --profile packing-vsids   Packing with positive VSIDS decisions and faster decay\n");
     printf("  --profile packing-static  Use packing with inprocessing off\n");
     printf("  --profile packing         Try a bounded placement search before CDCL\n");

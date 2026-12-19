@@ -42,7 +42,8 @@ static const char *names[ALL_PROFILES] = {
     [PACKING_STATIC] = "packing-static",
     [FUSED_STABLE] = "fused-stable",
     [DIVERSIFY] = "diversify",
-    [PACKING_VSIDS] = "packing-vsids"
+    [PACKING_VSIDS] = "packing-vsids",
+    [PACKING_SWEEP] = "packing-sweep"
 };
 
 int profile_find(const char *name) {
@@ -165,11 +166,13 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case TIMETABLE:
             o->timetable = true;
             break;
+        case PACKING_SWEEP:
         case PACKING_VSIDS:
         case PACKING_STATIC:
         case PACKING:
             if (p != PACKING && !set.inprocess) o->inprocess = false;
-            if (p == PACKING_VSIDS) {
+            if (p == PACKING_VSIDS || p == PACKING_SWEEP) {
+                o->packing_sweep = p == PACKING_SWEEP;
                 if (!set.alternating) o->alternating = false;
                 if (!set.saving) o->phase_saving = false;
                 if (!set.decay) o->var_decay = 0.70;
@@ -285,7 +288,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->diversify) printf(" diversify=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
-    if (p == PACKING_VSIDS)
+    if (p == PACKING_VSIDS || p == PACKING_SWEEP)
         printf(" phase-saving=%d var-decay=%.6g", o->phase_saving, o->var_decay);
     if (o->packing) printf(" packing=1 inprocess=%d", o->inprocess);
     if (o->compact_watches) printf(" compact-watches=1");
