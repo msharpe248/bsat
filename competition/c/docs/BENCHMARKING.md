@@ -64,6 +64,11 @@ The archive contains the following files.
   rows also include the ZIP member. Recent rows include file hashes.
   `main_tracks` records membership in the two newer track lists only.
 
+The verified ai02 snapshot contains 7,908 IDs and 35,488,675,362 bytes
+of compressed input. The [recorded SHA-256 values](../benchmark_results/competition-archive.sha256)
+pin the ZIP and manifest independently of the host. The manifest also
+pins each recent file. Use these values to detect changes on a new mirror.
+
 For the managed ai02 copy, run these commands on that host.
 
 ```sh
