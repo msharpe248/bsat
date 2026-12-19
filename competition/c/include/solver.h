@@ -58,6 +58,7 @@ typedef struct SolverOpts {
     unsigned excluded_actions;
     bool mode_tiers;          // Learn retention cutoffs per search mode
     bool early_elim;          // Allow bounded growth in early elimination rounds
+    bool diversify;           // Restart from root with a short burst after a stall
     bool local_watches;       // Sweep only lists touched by learned-clause deletion
     bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
     unsigned decision_policy;  // Optional focused search intervention
@@ -387,6 +388,7 @@ typedef struct Solver {
         uint64_t decisions;
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
+        uint64_t stall_restarts;
         uint64_t burst_decisions, guided, ranked;
         HorizonState horizon;
         uint64_t general_scored, general_phases, general_ordered, general_ranked;

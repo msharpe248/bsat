@@ -113,13 +113,15 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
                     if mode == "kissat":
                         continue
                     counts = run.get("counters", {})
+                    if mode == "diversify" and run["status"] and "Stall restarts" not in counts:
+                        raise ValueError(("missing stall count", key))
                     if (run["status"] and not required.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
@@ -261,6 +263,20 @@ def analyze(stage, records):
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         sample = groups
+        if stage in ("switch", "wide"):
+            for mode in modes:
+                if mode == "default":
+                    continue
+                gains = [(i, seed) for (_, i, seed), g in groups.items()
+                         if g[mode]["status"] and not g["default"]["status"]]
+                losses = [(i, seed) for (_, i, seed), g in groups.items()
+                          if not g[mode]["status"] and g["default"]["status"]]
+                print(mode, "gains", gains, "losses", losses)
+            completed = [g["diversify"] for g in groups.values() if g["diversify"]["status"]]
+            print("Diversified among completed runs", sum(r["counters"]["Stall restarts"] > 0
+                                                            for r in completed), "of", len(completed))
+            union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
+            print("BSAT union (oracle upper bound)", union)
         if stage == "repair":
             for family in REPAIR_OPTIONS:
                 subset = {k: g for k, g in groups.items() if k[0] == family}
@@ -349,7 +365,7 @@ def analyze(stage, records):
                                     for g in subset.values())
                     print(SPECIALIST[family], "direct solves", direct,
                           "median paired RSS reduction with lean %.2f%%" % change)
-        if "kissat" in modes or stage in ("phases", "extended", "fresh"):
+        if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
         if "kissat" in modes:

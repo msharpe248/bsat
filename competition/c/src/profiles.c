@@ -39,7 +39,9 @@ static const char *names[ALL_PROFILES] = {
     [MODE_TIERS] = "mode-tiers",
     [EAGER_PREP] = "eager-prep",
     [GROUP_COVER] = "group-cover",
-    [PACKING_STATIC] = "packing-static"
+    [PACKING_STATIC] = "packing-static",
+    [FUSED_STABLE] = "fused-stable",
+    [DIVERSIFY] = "diversify"
 };
 
 int profile_find(const char *name) {
@@ -56,6 +58,14 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case FUSED_STABLE:
+            if (!set.rounding) o->vsids_rounding = VSIDS_FUSED;
+            if (!set.stable) o->stable_conflicts = true;
+            break;
+        case DIVERSIFY:
+            o->diversify = o->alternating && !set.branching && !set.bursts &&
+                           o->restart_first != UINT32_MAX;
+            break;
         case GROUP_COVER:
             o->group_cover = true;
             break;
@@ -265,6 +275,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->lean) printf(" lean=1");
     if (o->vsids_rounding != VSIDS_NATIVE)
         printf(" vsids-rounding=%s", o->vsids_rounding == VSIDS_FUSED ? "fused" : "split");
+    if (o->diversify) printf(" diversify=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1 inprocess=%d", o->inprocess);

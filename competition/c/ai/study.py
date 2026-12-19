@@ -39,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "fused": ["default", "--vsids-rounding=fused"],
     "stable-conflicts": ["default", "--stable-conflicts"],
     "packing-static": ["packing", "--no-inprocess"],
     "sweep-only": ["watch-local", "--no-watch-cache"],
@@ -84,9 +85,16 @@ REPAIR_OPTIONS = {"battleship": ["group-cover"],
 
 BLOCK_CASES = (6, 9)
 SCHOOL_CASES = (115, 116)
+SWITCH_CASES = (4, 15, 17, 29, 35, 36, 37, 43, 47, 48, 49, 51, 55, 59, 68, 70, 71, 115)
+WIDE = "9d3d232cb908c0854eae03724f310ce0bdaa51cb872131f13879f5b7b4fec9d0"
 
 
 def design(stage):
+    if stage == "switch":
+        return "baseline", BASE, [(10, (733, 739), ("default", "fused", "stable-conflicts",
+                                                   "fused-stable", "diversify"))]
+    if stage == "wide":
+        return "wide", WIDE, [(60, (757,), ("default", "fused-stable", "diversify", "kissat"))]
     if stage == "school":
         return "baseline", BASE, [(180, (601, 607), ("default", "stable-conflicts", "kissat"))]
     if stage == "block":
@@ -180,7 +188,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "school":
+            if stage == "switch":
+                if i not in SWITCH_CASES:
+                    continue
+            elif stage == "school":
                 if i not in SCHOOL_CASES:
                     continue
             elif stage == "block":
@@ -201,10 +212,13 @@ def schedule(stage, root=ROOT):
                 if i != pick:
                     continue
                 host, core = "ai02", 1 + family%11
-            elif stage not in ("fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
+            elif stage not in ("wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "repair":
+                if stage == "switch":
+                    slot = (SWITCH_CASES.index(i) + 7*seeds.index(seed)) % 18
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+                elif stage == "repair":
                     slot = (REPAIR_CASES.index(i) + len(REPAIR_CASES)*seeds.index(seed)) % 18
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 elif stage == "cdcl":
@@ -320,12 +334,13 @@ def worker(job):
             if stage == "block" and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
-                            "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions"):
+                            "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
+                            "c Stall restarts"):
                         counters[label[2:].strip()] = int(value)
                 row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):

@@ -10,12 +10,12 @@ typedef enum {
     BACKBONE, BACKBONE_PLANTED, BACKBONE_COLOR, BACKBONE_RANDOM, PACKING, WITNESS, LEAN, TIMETABLE, PROFILE_WALK_NEURAL, PROFILE_WALK_FUTURE, PROFILE_WALK_PROGRESS, PROFILE_WALK_PATIENCE, PROFILE_ROUTER, PROFILE_ROUTER_RULES, PROFILE_RESTART_NEURAL, PROFILE_RESTART_RANDOM, PROFILE_WALK_EVOLVED, PROFILE_WALK_VECTOR, PROFILE_WALK_TABLE, PROFILE_WALK_SHORT, PROFILE_WALK_TIME, PROFILE_DIVERSE, PROFILE_DIVERSE_RULES,
     DECISION_HOLD, DECISION_BRANCH, DECISION_PHASE, DECISION_RESTART, DECISION_RULE,
     DECISION_LINEAR, DECISION_NET, DECISION_REPEAT,
-    PHASE_TRANSIENT, PHASE_SPARSE, WATCH_TIGHT, WATCH_LOCAL, MODE_TIERS, EAGER_PREP, GROUP_COVER, PACKING_STATIC, ALL_PROFILES
+    PHASE_TRANSIENT, PHASE_SPARSE, WATCH_TIGHT, WATCH_LOCAL, MODE_TIERS, EAGER_PREP, GROUP_COVER, PACKING_STATIC, FUSED_STABLE, DIVERSIFY, ALL_PROFILES
 } Profile;
 
 typedef struct {
     unsigned general;
-    bool inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
+    bool rounding, inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
     bool branching, reuse, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
 

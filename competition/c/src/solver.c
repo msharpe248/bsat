@@ -1152,6 +1152,8 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.walk_policy == WALK_PROGRESS || s->opts.walk_policy == WALK_PATIENCE)
         printf("c Walk windows       : %u windows, %u cut\n",
                s->stats.walk_windows, s->stats.walk_cut);
+    if (s->opts.diversify)
+        printf("c Stall restarts     : %llu\n", (unsigned long long)s->stats.stall_restarts);
     if (s->opts.group_cover)
         printf("c Group cover        : %llu moves, %s\n", (unsigned long long)s->stats.group_moves,
                s->stats.group_found ? "solved" : "fallback");
@@ -3652,6 +3654,12 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
        check reads only the original input, independent of the current trail. */
     const bool dynamic = s->opts.dynamic_chrono && s->opts.chrono && !n_assumps &&
                          !s->opts.reuse_learnts;
+    /* Only perturb ordinary one-shot searches. All progress is local
+       to this solve and the learned clauses stay intact. */
+    const bool diversify = s->opts.diversify && !n_assumps && !s->opts.reuse_learnts &&
+                           !s->lrat && !s->proof_journal && !s->opts.random_bursts;
+    uint32_t best_trail = 0;
+    uint64_t last_progress = s->stats.conflicts, patience = 4096;
     unsigned interventions = 0;
     uint64_t decision_at = s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts &&
         !s->lrat && !s->proof_journal && s->opts.phase_saving && !s->opts.random_phase &&
@@ -3692,6 +3700,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         if (s->result == FALSE) { s->base_unsat = true; result = FALSE; break; }
         if (conflict != INVALID_CLAUSE) {
             s->stats.conflicts++; s->restart.conflicts_since++;
+            if (diversify && s->trail_size > best_trail) {
+                best_trail = s->trail_size;
+                last_progress = s->stats.conflicts;
+            }
             if(SEARCH_DIAGNOSTICS(s)) ++s->accounting.diagnostic_conflicts;
             if (s->opts.chrono && !solver_normalize_conflict(s,conflict)) {
                 if (s->proof_file && s->gauss && conflict != BINARY_CONFLICT) {
@@ -3909,7 +3921,17 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
 #ifdef BSAT_SEARCH_DIAGNOSTICS
                 if (SEARCH_DIAGNOSTICS(s) && was_stable) ++s->accounting.stable_restarts;
 #endif
-                Level level = n_assumps ? 0 : solver_restart_level(s);
+                bool stalled = diversify && s->stats.conflicts - last_progress >= patience &&
+                               use_vmtf_order(s);
+                Level level = (n_assumps || stalled) ? 0 : solver_restart_level(s);
+                if (stalled) {
+                    /* Reuse the seeded queue burst. Back off when even a
+                       new prefix fails to improve the trail high-water mark. */
+                    s->restart.burst_left = 4;
+                    s->stats.stall_restarts++;
+                    last_progress = s->stats.conflicts;
+                    if (patience < 65536) patience *= 2;
+                }
                 /* Keep only established assumptions, never ordinary decisions.
                    Conflict backjumps remain unrestricted; new queries remove the
                    prefix during preparation. Certified facade policy is opt-in. */

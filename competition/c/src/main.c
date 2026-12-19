@@ -154,6 +154,8 @@ static void print_usage(const char* program) {
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
     printf("  --profile phase-transient Invert once and preserve the previous saved phase\n");
     printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
+    printf("  --profile fused-stable    Fuse VSIDS ramp and count stable conflicts\n");
+    printf("  --profile diversify       Restart from root after a focused search stall\n");
     printf("  --profile group-cover     Repair grouped positive covers before CDCL\n");
     printf("  --profile eager-prep      Allow early BVE growth and 4096 factoring variables\n");
     printf("  --profile mode-tiers      Track separate focused and stable clause reuse\n");
@@ -738,6 +740,7 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "debug") == 0) {
                     opts.debug = true;
                 } else if (!strcmp(flag, "vsids-rounding")) {
+                    overrides.rounding = true;
                     if (!strcmp(optarg, "native")) opts.vsids_rounding = VSIDS_NATIVE;
                     else if (!strcmp(optarg, "fused")) opts.vsids_rounding = VSIDS_FUSED;
                     else if (!strcmp(optarg, "split")) opts.vsids_rounding = VSIDS_SPLIT;

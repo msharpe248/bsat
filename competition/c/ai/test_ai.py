@@ -137,6 +137,21 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_diversification_profiles(self):
+        a = ["--profile", "fused-stable", "--show-profile"]
+        self.assertIn("vsids-rounding=fused", cli(*a))
+        self.assertIn("stable-conflicts=1", cli(*a))
+        for flag in ("--no-stable-conflicts", "--vsids-rounding=split", "--vsids-rounding=native"):
+            self.assertEqual(cli(flag, *a), cli(*a, flag))
+        self.assertIn("vsids-rounding=split", cli(*a, "--vsids-rounding=split"))
+        self.assertNotIn("vsids-rounding", cli(*a, "--vsids-rounding=native"))
+        self.assertIn("stable-conflicts=0", cli(*a, "--no-stable-conflicts"))
+        a = ["--profile", "diversify", "--show-profile"]
+        self.assertIn("diversify=1", cli(*a))
+        for flag in ("--no-restarts", "--no-alternating", "--lrb", "--no-random-bursts"):
+            self.assertNotIn("diversify=1", cli(*a, flag))
+            self.assertEqual(cli(flag, *a), cli(*a, flag))
+
     def test_vsids_rounding(self):
         cli("--vsids-rounding=random", "--show-profile", code=1)
         self.assertEqual(cli("--show-profile"), cli("--vsids-rounding=native", "--show-profile"))

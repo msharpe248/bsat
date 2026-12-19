@@ -174,6 +174,21 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("block", rows)
 
+    def test_switch_and_wide(self):
+        old = {pin for stage in ("baseline", "fresh", "final", "focus") for _, pin in schedule(stage)}
+        wide = {pin for _, pin in schedule("wide")}
+        self.assertFalse(old & wide)
+        self.assertEqual(len(wide), 46)
+        for stage, n, seconds in (("switch", 180, 10), ("wide", 184, 60)):
+            rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
+                    for k, _ in schedule(stage)]
+            self.assertEqual(len(rows), n)
+            groups, _ = validated(stage, rows)[seconds]
+            for g in groups.values():
+                self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+            with self.assertRaises(ValueError):
+                validated(stage, rows[1:])
+
     def test_fresh(self):
         from collections import Counter
         old = {pin for stage in ("baseline", "focus", "final") for _, pin in schedule(stage)}
