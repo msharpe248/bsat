@@ -56,7 +56,13 @@ def trial(cfg, name, flags, seed, path, n, clauses, metadata=None):
     elapsed = time.monotonic() - start
     record_choice(metadata, p.stdout)
     if p.returncode == 10:
-        check_model(n, clauses, p.stdout)
+        if clauses is None:
+            from suite_runner import verify_model_streaming
+            verified, detail = verify_model_streaming(path, p.stdout)
+            if not verified:
+                raise ValueError((args, detail))
+        else:
+            check_model(n, clauses, p.stdout)
     elif p.returncode == 20:
         checked = subprocess.run([cfg.checker, path, proof], capture_output=True,
                                  text=True, timeout=120)
@@ -71,7 +77,7 @@ def routes(solver, modes, path):
     # Recover selections even for timed-out runs. Each live trial still pays
     # for its own feature pass, inference, search and certificate production.
     routing = {}
-    for policy in ("auto", "timed", "scaled"):
+    for policy in ("auto", "timed", "scaled", "race"):
         if policy not in modes:
             continue
         out = subprocess.check_output([solver, "-q", "--profile", policy, "--features",

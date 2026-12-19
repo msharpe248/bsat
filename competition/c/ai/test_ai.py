@@ -153,6 +153,30 @@ class Tests(unittest.TestCase):
                 self.assertEqual(cli("--profile", "timed", "--show-profile", *opts),
                                  cli(*args, "--no-assignment-cover", "--no-assignment-walk", *opts))
 
+    def test_root_projection(self):
+        from structure import inspect
+        # Two disjoint rows are exposed by one positive unit. Both
+        # selected options force a chain through a wider Horn clause.
+        cnf = [[5], [-5, 1, 2], [-5, 3, 4], [-1, 6], [-2, 6],
+               [-3, 7], [-4, 7], [-8, 9], [-6, -7, 8]]
+        shape = inspect(9, cnf)
+        self.assertEqual((shape["fixed"], shape["positive"], shape["blocker"]),
+                         (1, 2, "passes initial shape"))
+        self.assertEqual(inspect(9, cnf + [[-6, 3, 4]])["blocker"], "multiple positive heads")
+        self.assertEqual(inspect(9, cnf + [[1, 3]])["blocker"], "overlapping rows")
+        self.assertEqual(inspect(9, cnf + [[-5]])["blocker"], "root conflict")
+        with tempfile.TemporaryDirectory() as tmp:
+            # The final tuple can prevent the Horn completion. Only
+            # ordinary solving may refute the input in that case.
+            for extra in ([], [[-6, -7, -9]], [[-6, -7, -1]]):
+                for binary in (False, True):
+                    flags = ["--profile", "assignment"]
+                    if binary:
+                        flags.append("--binary-proof")
+                    err = run_case(SOLVER, 9, cnf + extra, flags, Path(tmp),
+                                   checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=True)
+                    self.assertIsNone(err, (binary, extra, err))
+
     def test_assignment_restarts(self):
         # Development case that requires multiple reshuffles with this seed.
         n, clauses = scale_formula("latin-grid", 114)
@@ -256,6 +280,18 @@ class Tests(unittest.TestCase):
                 after = cli(*profile, override, *flags, path)
                 self.assertNotEqual(original, after.splitlines()[0])
                 self.assertEqual(after, cli(override, *profile, *flags, path))
+
+    def test_competition_split(self):
+        from competition import TRAIN, TEST, validate_training
+        records = [dict(family=pack, index=i) for pack, indices in TRAIN.items() for i in indices]
+        self.assertFalse(set(TRAIN) & set(TEST))
+        self.assertEqual(len(records), 155)
+        self.assertEqual(sum(map(len, TEST.values())), 99)
+        validate_training(records)
+        for bad in [records[:-1], records[1:]+[records[1]],
+                    records[1:]+[dict(family="satcomp-holdout", index=0)]]:
+            with self.assertRaises(ValueError):
+                validate_training(bad)
 
     def test_hybrid(self):
         flags = ["--profile", "hybrid", "--show-profile"]

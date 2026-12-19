@@ -1,0 +1,40 @@
+family,index,variables,clauses,units,fixed,positive,overlaps,wider_mixed,blocker
+satcomp-a89ca16,13,600,5406,0,0,480,456,0,overlapping rows
+satcomp-a89ca16,17,10449,45927,729,729,27,0,10854,multiple positive heads
+satcomp-a89ca16,18,800,33490,0,0,1608,1607,0,overlapping rows
+satcomp-a89ca16,22,500,4496,0,0,400,379,0,overlapping rows
+satcomp-a89ca16,27,167755,473169,1,1,49470,24861,62053,row limit
+satcomp-a89ca16,31,6397,62377,132,186,60,13,4901,overlapping rows
+satcomp-a89ca16,32,248675,804920,2347,3438,1678,0,56335,multiple positive heads
+satcomp-a89ca16,47,3486,8496,0,0,703,581,3592,overlapping rows
+satcomp-a89ca16,50,3486,8496,0,0,701,566,3566,overlapping rows
+satcomp-a89ca16,57,3264,50832,0,,,,,input limit
+satcomp-a89ca16,65,74886,305498,14717,28963,32,0,47656,multiple positive heads
+satcomp-a89ca16,66,250975,820712,2307,3386,1650,0,55439,multiple positive heads
+satcomp-a89ca16,83,700,27377,0,0,2940,2939,0,overlapping rows
+satcomp-a89ca16,84,700,27447,0,0,3010,3009,0,overlapping rows
+satcomp-a89ca16,85,460,8655,0,0,18,0,0,passes initial shape
+satcomp-a89ca16,89,836,17335,3,148,352,86,344,overlapping rows
+satcomp-a89ca16,96,700,27275,0,0,2838,2837,0,overlapping rows
+satcomp-a89ca16,101,352,2492,0,0,111,72,1708,overlapping rows
+satcomp-a89ca16,102,149,606,0,0,65,43,243,overlapping rows
+satcomp-a89ca16,104,251975,818495,2367,3465,1696,0,56886,multiple positive heads
+satcomp-a89ca16,105,1516,6802,52,62,32,3,1168,overlapping rows
+satcomp-a89ca16,121,802,48439,1,178,359,357,312,overlapping rows
+satcomp-a89ca16,123,16109,19268,0,0,9634,9609,0,row limit
+satcomp-a89ca16,143,13043,52096,97,509,235,152,2693,overlapping rows
+satcomp-a89ca16,145,800,33695,0,0,1813,1812,0,overlapping rows
+satcomp-validation,0,2672,16408,128,200,176,0,1523,multiple positive heads
+satcomp-validation,17,4608,825728,0,,,,,input limit
+satcomp-validation,22,77643,752015,28902,28902,136441,136030,69797,row limit
+satcomp-validation,32,4129,15612,180,740,63,2,4021,overlapping rows
+satcomp-holdout,5,250679,813258,2360,3456,1690,0,56686,multiple positive heads
+satcomp-holdout,19,990,20950,5,185,15,12,439,overlapping rows
+satcomp-multiseed,15,550,4950,0,0,440,420,0,overlapping rows
+satcomp-multiseed,42,12845,51682,1,1,8172,5498,21,overlapping rows
+satcomp-multiseed,48,550,4945,0,0,440,426,0,overlapping rows
+satcomp-multiseed,51,213268,668608,3001,4003,1415,0,48247,multiple positive heads
+satcomp-multiseed,57,14128,47374,803,1097,235,152,9337,overlapping rows
+satcomp-multiseed,64,486684,2127035,338,,,,,input limit
+satcomp-multiseed,67,2700,279150,520,940,50,0,0,passes initial shape
+satcomp-multiseed,83,1385,27650,0,0,177,105,2859,overlapping rows

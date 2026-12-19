@@ -8,7 +8,6 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
-from compare_pinned import pinned
 
 # Fixed indices into the original sorted manifests. General combinatorial
 # problems, planning, scheduling, circuit verification and graph instances.
@@ -33,7 +32,14 @@ TEST = {
 }
 
 
+def validate_training(rows):
+    expected = {(pack, i) for pack, indices in TRAIN.items() for i in indices}
+    if len(rows) != len(expected) or {(r["family"], r["index"]) for r in rows} != expected:
+        raise ValueError("unexpected competition split")
+
+
 def inputs(split):
+    from compare_pinned import pinned
     for pack, indices in split.items():
         _, cases = pinned(pack)
         for i in indices:
@@ -115,9 +121,10 @@ def audit(path):
 
     # Include repeated profile experiments with an explicit fixed baseline.
     # Keep the comparison arm in the provenance for each missed run.
-    for name in ("extended", "guard-pinned", "misses", "online-pinned",
+    for name in ("pilot", "extended", "guard-pinned", "misses", "online-pinned",
                  "scaled-pinned", "timetable-bursts", "timetables"):
-        file = ROOT / "ai" / "results" / (name + ".csv")
+        parent = ROOT / "ai" if name == "pilot" else ROOT / "ai" / "results"
+        file = parent / (name + ".csv")
         with file.open() as fp:
             rows = csv.DictReader(fp)
             if "kissat" not in rows.fieldnames or "family" not in rows.fieldnames:
@@ -142,13 +149,102 @@ def audit(path):
                         " ".join(misses[key])])
 
 
+MODES = {
+    "competition": ["--profile", "competition"],
+    "cache": ["--profile", "competition", "--watch-cache"],
+    "race": ["--profile", "race"],
+    "hybrid": ["--profile", "hybrid", "--stats"],
+    "kissat": [],
+}
+
+
+def compare_case(cfg, item):
+    import lzma
+    import random
+    import tempfile
+    from evaluate import routes, trial
+    pack, i, case = item
+    rng = random.Random(f"race-v1/{pack}/{i}")
+    expected = 10 if case["expected"] == "SAT" else 20
+    modes = {k: flags for k, flags in MODES.items()
+             if not cfg.confirm or k in ("competition", "hybrid", "kissat")}
+    results = []
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "input.cnf"
+        path.write_bytes(lzma.decompress(Path(case["abs_path"]).read_bytes()))
+        routing = routes(cfg.solver, modes, path)
+        for seed in cfg.seeds:
+            for mode in rng.sample(list(modes), len(modes)):
+                info = {"cover": True} if mode == "hybrid" else None
+                status, score = trial(cfg, mode, modes[mode], seed, path, None, None, info)
+                if status not in (0, expected):
+                    raise ValueError((pack, i, mode, seed, status))
+                results.append(dict(family=pack, index=i, seed=seed, mode=mode, status=status,
+                                    selected=info["selected"] if info else routing.get(mode),
+                                    par2=score))
+    return results
+
+
+def compare(cfg):
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    from competition_matrix import digest
+    if not cfg.kissat or not cfg.checker or cfg.seconds <= 0 or len(set(cfg.seeds)) != len(cfg.seeds):
+        raise ValueError("supply both binaries, distinct seeds and a positive time limit")
+    binaries = [Path(p).resolve() for p in (cfg.solver, cfg.kissat, cfg.checker)]
+    hashes = [digest(b) for b in binaries]
+    print("solver, kissat, checker", *hashes, flush=True)
+    # A completed job is one whole formula across all modes and seeds.
+    with cfg.output.open("x") as out, ProcessPoolExecutor(cfg.jobs) as pool:
+        jobs = [pool.submit(compare_case, cfg, item) for item in inputs(TEST)]
+        for i, future in enumerate(as_completed(jobs), 1):
+            for row in future.result():
+                print(json.dumps(row), file=out)
+            out.flush()
+            print("checked", i, "of", len(jobs), flush=True)
+    if hashes != [digest(b) for b in binaries]:
+        raise ValueError("binary changed during run")
+
+
+def report(cfg):
+    from paired import pair, report as summarize, save_csv
+    rows = [json.loads(line) for line in cfg.log.read_text().splitlines()]
+    grouped, modes = pair(rows)
+    expected = {(pack, i, seed) for pack, indices in TEST.items()
+                for i in indices for seed in cfg.seeds}
+    arms = {"competition", "hybrid", "kissat"} if cfg.confirm else set(MODES)
+    if set(grouped) != expected or set(modes) != arms:
+        raise ValueError("wrong seed, formula or solver set")
+    # These 16 inputs also appeared in the earlier AI profile experiments.
+    repeat = {"satcomp-holdout": {0, 5, 6, 13, 23, 29},
+              "satcomp-multiseed": {9, 18, 45, 51, 52, 56, 67, 75, 76, 83}}
+    summarize(grouped, modes, "kissat", "Overall")
+    for flag, title in ((False, "Other inputs"), (True, "Earlier profile inputs")):
+        subset = {k: v for k, v in grouped.items() if (k[1] in repeat[k[0]]) == flag}
+        summarize(subset, modes, "competition", title)
+    save_csv(cfg.output, grouped, modes)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("task", choices=["audit", "measure"])
+    p.add_argument("task", choices=["audit", "measure", "compare", "report"])
     p.add_argument("output", type=Path)
     p.add_argument("--jobs", type=int, default=8)
+    p.add_argument("--seconds", type=float, default=4)
+    p.add_argument("--seeds", nargs="+", type=int, default=[31, 32])
+    p.add_argument("--solver", default="bin/bsat")
+    p.add_argument("--kissat")
+    p.add_argument("--checker")
+    p.add_argument("--log", type=Path)
+    p.add_argument("--confirm", action="store_true",
+                   help="compare the revised hybrid with competition and Kissat")
     args = p.parse_args()
     if args.task == "audit":
         audit(args.output)
+    elif args.task == "report":
+        if not args.log:
+            p.error("report requires --log")
+        report(args)
+    elif args.task == "compare":
+        compare(args)
     else:
         measure(args.output, args.jobs)

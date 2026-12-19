@@ -6,7 +6,9 @@ from `competition/c`. The fixed indices in [competition.py](competition.py)
 identify the sample. It excludes cryptanalysis tasks and unclassified
 inputs. The first two manifests supply 155 training instances. The other
 two supply 99 evaluation instances. These are separate by formula, with
-some repeated families and earlier development measurements.
+some repeated families and earlier development measurements. All 254
+input digests are distinct. The earlier pilot and profile experiments
+included 16 of these 99 evaluation inputs.
 
 ## Reading the audit
 
@@ -19,10 +21,32 @@ Cutoffs, hardware, solver versions and seeds vary. Repeated trials can
 identify a recurring problem but cannot be pooled as independent samples.
 
 Kissat had at least one exclusive solve on 39 formulas. BSAT had at least
-one on 54. Only 16 of the 39 were missed every time BSAT ran in these
+one on 56. Only 16 of the 39 were missed every time BSAT ran in these
 comparisons. Block packing was the clearest persistent loss with 14 misses.
 Graph labeling accounted for eight misses. The larger timetable and
 motion planning cases also show pronounced sensitivity to seeds or options.
+
+### Residual structure
+
+The [shape survey](results/misses-structure.csv) applies unit propagation
+to each of the 39 missed formulas and records the first obstacle to the
+assignment trial. These are necessary conditions. A pass still needs
+usable binary exclusions and a complete witness. The survey works on
+raw DIMACS rows, so duplicate removal by the solver can affect the counts.
+
+| First obstacle | SAT | UNSAT |
+| --- | ---: | ---: |
+| Overlapping positive rows | 15 | 8 |
+| Mixed constraints with multiple positive literals | 6 | 2 |
+| Input or row limits | 3 | 3 |
+| Passes initial shape | 0 | 2 |
+
+Both initial passes are UNSAT, so they require a refutation. All 12
+previously studied competition timetables still reported zero assignment
+nodes and moves after the root projection change. This makes support for
+overlapping rows the highest-coverage direction for new model searches.
+Use `python3 -B ai/structure.py ai/results/competition-audit.csv shapes.csv`
+to repeat this check.
 
 ## Offline learning
 
@@ -54,3 +78,50 @@ The training sets used for these exported parameters have SHA-256 digests
 `58722b3aaca88aa8042cedf1ab70ad87b4cbd0302de3544188e83c1e6a356e32` (race)
 and `700820c2e4a30d4cdb1e26b9d1379922e72ca818ccc347fc5349803251f26b20` (partial).
 New timing measurements will vary.
+
+## Adaptive search and propagation
+
+Use `--profile hybrid` to combine the race selector, both assignment
+searches, partial-state phases and adaptive walks. All switches can be
+disabled independently. The assignment searches first attempt a checked
+model. If CDCL takes over, phase prediction runs after 128 learned clauses.
+During search, the solver tracks the largest stable trail reached across
+rephase intervals. If the current interval fails to improve that record,
+`--adaptive-walk` lets a scheduled ProbSAT walk try 30,000 flips with
+30 million work units instead of 10,000 flips with 15 million units.
+The walk returns phase suggestions to CDCL. Existing eligibility and
+termination checks still apply. This extension skips assumptions,
+retained learning, LRAT, explicit local search and large inputs.
+
+Use `--watch-cache` on its own to prefetch the next pending watch
+vector and skip rewriting satisfied watches already in place. It
+preserves the order of propagation. It is off in every profile.
+
+### Controlled CPU comparison
+
+The [two-host check](results/dynamics.csv) used 256 additional formulas,
+indices 464–527 of four generated families. It disabled preprocessing
+and mode alternation, set the initial rephase interval to 250 conflicts
+and stopped each solve at 12,000 conflicts. This forces the options to
+run often enough to compare them. All models and refutations were
+independently checked. Total CPU includes startup and proof generation.
+
+| Mode | Solved | CPU seconds | Propagations |
+| --- | ---: | ---: | ---: |
+| Base | 238 | 5.519 | 25,434,279 |
+| Watch cache | 238 | 5.441 | 25,434,279 |
+| Partial phases | 238 | 5.543 | 25,573,610 |
+| Adaptive walk | 242 | 5.218 | 23,004,686 |
+| Partial phases plus adaptive walk | 242 | 5.255 | 23,016,712 |
+
+All four additional solves came from planted formulas. The cache
+experiment matched status, decisions, conflicts and propagations on
+every input. Its timing difference is small. The phase network changed
+521 polarities with no additional solves in isolation. Retaining scheduled
+walks mattered more than predicting polarities.
+
+For reproduction set `DRAT_TRIM_DIR` to the directory containing
+`drat-trim.c`. Run `ai/host ai01 dynamics-test` and
+`ai/host ai02 dynamics-test`. Pass their `results.jsonl` files in host
+order to `python3 -B ai/dynamics_report.py AI01 AI02 --out summary.csv`.
+The separate `dynamics` action uses development indices 400–463.

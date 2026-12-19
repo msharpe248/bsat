@@ -139,10 +139,8 @@ def fit_reuse(rows, guard):
 
 
 def fit_competition(rows, guard):
-    keys = {(r["family"], r["index"]) for r in rows}
-    if len(keys) != 155 or len(rows) != len(keys) or any(
-            family not in {"satcomp-a89ca16", "satcomp-validation"} for family, _ in keys):
-        raise ValueError("unexpected competition split")
+    from competition import validate_training
+    validate_training(rows)
     x, costs = timing_rows(rows)
     print("fixed CPU PAR-2", dict(zip(ARMS, costs.mean(0).tolist())))
     print("oracle", costs.min(1).values.mean().item())
