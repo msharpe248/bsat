@@ -51,7 +51,7 @@ typedef struct SolverOpts {
     bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
-    bool training_trace, ai_partial, adaptive_walk, watch_cache;
+    bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
     bool ai_phase, ai_order, ai_rank, ai_reuse, ai_bandit;
     // Core parameters
     uint32_t max_conflicts;      // Conflict limit (0 = unlimited)

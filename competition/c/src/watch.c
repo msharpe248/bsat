@@ -81,7 +81,7 @@ void watch_clear(WatchManager* wm) {
 void watch_add(WatchManager* wm, Lit lit, CRef cref, Lit blocker) {
     WatchList* wl = watch_list(wm, lit);
     Watch w = {cref, blocker};
-    if (!watchlist_ensure_capacity(wl)) { wm->failed = true; return; }
+    if (!watchlist_reserve_next(wl, wm->compact)) { wm->failed = true; return; }
     wl->watches[wl->size++] = w;
     wm->updates++;
 }

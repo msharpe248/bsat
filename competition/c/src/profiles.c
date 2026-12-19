@@ -5,7 +5,7 @@
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
-    "horizon", "horizon-heap", "heap-policy", "stall", "dynamic"
+    "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact"
 };
 
 int profile_find(const char *name) {
@@ -22,6 +22,9 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case COMPACT:
+            if (!set.compact) o->compact_watches = true;
+            break;
         case DYNAMIC:
             o->dynamic_chrono = o->chrono && !set.chrono;
             break;
@@ -109,6 +112,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->general & GENERAL_ORDER) printf(" general-order=1");
     if (o->general & GENERAL_RETAIN) printf(" general-retain=1");
     if (o->adaptive_walk) printf(" adaptive-walk=1");
+    if (o->compact_watches) printf(" compact-watches=1");
     if (o->watch_cache) printf(" watch-cache=1");
     if (o->ai_partial) printf(" ai-partial=1");
     if (o->cover_bp == COVER_BP_DEEP) printf(" cover-bp=deep");

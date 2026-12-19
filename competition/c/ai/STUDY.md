@@ -53,3 +53,16 @@ change and at least eight samples. Deterministic exploration replaces the
 paper's random warm-up. The off arm preserves reason levels and watch repair
 for earlier chronological assignments. Explicit `--chrono-levels` or
 `--no-chrono` disables tuning. No tuning on assumptions or learned reuse.
+
+## Watch storage
+
+`--profile compact` or `--compact-watches` starts with two slots per
+populated literal and grows by 50%. The propagation loop skips copying
+an unmoved suffix on conflict and uses memmove for overlapping ranges.
+Run `python3 -B ai/watch_check.py "$BSAT_DATA_DIR/baseline"` to compare
+the two implementations at 300 conflicts. On the local arm64 release build,
+all 144 runs had identical verdicts, models, search counts and proof bytes.
+[Final owned watch capacity](results/study-watch.csv) fell on 130 cases,
+by 15.1% at the median and 15.3% in aggregate. These figures measure one
+data structure at the end of search. Peak process RSS also includes the
+clause arena, heap, preprocessing data and allocator overhead.

@@ -6,12 +6,12 @@
 typedef enum {
     PROFILE_DEFAULT, STRUCTURED, COLORING, SCHEDULING, RANDOM_CNF, PROFILE_COUNT,
     NEURAL = PROFILE_COUNT, ADAPTIVE, AUTOMATIC, TIMED, ONLINE, SCALED, ASSIGNMENT, RACE, HYBRID, GENERAL, GENERAL_HYBRID,
-    HORIZON, HORIZON_FIXED, HEAP_POLICY, STALL_POLICY, DYNAMIC, ALL_PROFILES
+    HORIZON, HORIZON_FIXED, HEAP_POLICY, STALL_POLICY, DYNAMIC, COMPACT, ALL_PROFILES
 } Profile;
 
 typedef struct {
     unsigned general;
-    bool chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
+    bool compact, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
     bool branching, reuse, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
 

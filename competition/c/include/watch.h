@@ -45,6 +45,7 @@ typedef struct WatchList {
 typedef struct WatchManager {
     WatchList* lists;     // Array of watch lists (2 * num_vars)
     uint32_t   num_vars;  // Number of variables
+    bool compact;        // Use smaller initial lists and 1.5x growth
     bool failed;         // Allocation failure must propagate as UNKNOWN
     uint64_t   updates;   // Statistics: watch updates
     uint64_t   visits;    // Statistics: clause visits
@@ -84,15 +85,22 @@ static inline WatchList* watch_list(WatchManager* wm, Lit lit) {
  *********************************************************************/
 
 // Ensure watch list has capacity for at least one more watch
-static inline bool watchlist_ensure_capacity(WatchList* wl) {
+static inline bool watchlist_reserve_next(WatchList* wl, bool compact) {
     if (wl->size >= wl->capacity) {
-        uint32_t new_cap = wl->capacity ? wl->capacity * 2 : 4;
+        uint64_t cap = wl->capacity;
+        uint64_t next = compact ? (cap ? cap+(cap+1)/2 : 2) : (cap ? 2*cap : 4);
+        if (next > UINT32_MAX || next > SIZE_MAX / sizeof(Watch)) return false;
+        uint32_t new_cap = (uint32_t)next;
         Watch* new_watches = (Watch*)realloc(wl->watches, new_cap * sizeof(Watch));
         if (!new_watches) return false;
         wl->watches = new_watches;
         wl->capacity = new_cap;
     }
     return true;
+}
+
+static inline bool watchlist_ensure_capacity(WatchList* wl) {
+    return watchlist_reserve_next(wl, false);
 }
 
 // Add a watch to a watch list

@@ -516,6 +516,7 @@ Solver* solver_new_with_opts(const SolverOpts* opts) {
 
     s->watches = watch_init(0);  // Will grow as variables are added
     if (!s->watches) goto error;
+    s->watches->compact = opts->compact_watches;
 
     // Initialize order heap
     s->order.var_inc = opts->var_inc;
@@ -1215,10 +1216,21 @@ void solver_print_stats(const Solver* s) {
  * Unit Propagation (Two-Watched Literals)
  *********************************************************************/
 
+/* A conflict ends compaction early. The remaining watches already
+   occupy the correct slots unless an earlier watch moved away. */
+static inline uint32_t watch_tail(Watch *w, uint32_t i, uint32_t j, uint32_t end, bool compact) {
+    if (compact) {
+        if (j != i && i < end) memmove(w+j, w+i, (end-i)*sizeof *w);
+        return j+(end-i);
+    }
+    while (i < end) w[j++] = w[i++];
+    return j;
+}
+
 static inline void watch_add_inline(WatchManager *wm, Lit lit, CRef cref, Lit blocker) {
     WatchList *wl = &wm->lists[toInt(lit)];
     if (wl->size >= wl->capacity) {
-        if (!watchlist_ensure_capacity(wl)) { wm->failed = true; return; }
+        if (!watchlist_reserve_next(wl, wm->compact)) { wm->failed = true; return; }
     }
     wl->watches[wl->size++] = (Watch){cref, blocker};
 }
@@ -1306,8 +1318,7 @@ static CRef solver_propagate_account_impl(Solver* s) {
                         CRef binary_reason = watch_clause(w);
                         s->binary_conflict_lits[0] = neg_p;
                         s->binary_conflict_lits[1] = q;
-                        while (i < ws_size) watches[j++] = watches[i++];
-                        ws->size = j;
+                        ws->size = watch_tail(watches, i, j, ws_size, wm->compact);
                         conflict = (binary_reason != INVALID_CLAUSE) ? binary_reason : BINARY_CONFLICT;
                         goto done;
                     }
@@ -1409,8 +1420,7 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     trail[trail_size++].lit = first;
                     if (save_phase) vars[fv].polarity = !sign(first);
                 } else {
-                    while (i < ws_size) watches[j++] = watches[i++];
-                    ws->size = j;
+                    ws->size = watch_tail(watches, i, j, ws_size, wm->compact);
                     conflict = cref;
                     goto done;
                 }

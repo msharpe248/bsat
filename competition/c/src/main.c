@@ -150,6 +150,7 @@ static void print_usage(const char* program) {
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
     printf("  --[no-]adaptive-walk      Extend rephase walks on stalled search\n");
+    printf("  --[no-]compact-watches    Smaller watch lists and bulk conflict-tail moves\n");
     printf("  --[no-]watch-cache        Prefetch pending watches and skip redundant stores\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]general-phase      Distilled initial polarity guidance\n");
@@ -337,6 +338,8 @@ static struct option long_options[] = {
     {"no-assignment-walk", no_argument, 0, 0},
     {"adaptive-walk", no_argument, 0, 0},
     {"no-adaptive-walk", no_argument, 0, 0},
+    {"compact-watches", no_argument, 0, 0},
+    {"no-compact-watches", no_argument, 0, 0},
     {"watch-cache", no_argument, 0, 0},
     {"no-watch-cache", no_argument, 0, 0},
     {"ai-partial", no_argument, 0, 0},
@@ -629,6 +632,10 @@ int main(int argc, char** argv) {
                 }
                 else if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
                 else if (!strcmp(key, "ai-partial")) { overrides.partial = true; opts.ai_partial = on; }
+                else if (!strcmp(key, "compact-watches")) {
+                    overrides.compact = true;
+                    opts.compact_watches = on;
+                }
                 else if (!strcmp(key, "watch-cache")) opts.watch_cache = on;
                 else if (!strcmp(key, "adaptive-walk")) {
                     overrides.adaptive_walk = true;
