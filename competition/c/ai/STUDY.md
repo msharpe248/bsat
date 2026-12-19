@@ -111,6 +111,23 @@ For context see [phase lengths and binary coverage](../docs/CONVENTIONAL.md#bina
 Run each stage on both hosts. The label `cover-paired` is shorthand for
 `--profile paired-modes --binary-cover`.
 
+Build `general` and `j30` using the same two SSH commands as for
+`baseline`. The [pack builder](study_pack.py) excludes the baseline,
+fresh and wide selections and an additional frozen set of 25 historical
+IDs found by matching names or IDs in the repository at `52a583b`.
+All inputs are historical and outside the two recent main tracks.
+Tests check compressed hashes against eight earlier packs. Different
+encodings of one problem can still share structure.
+
+The [general pack](results/study-general.json) uses the upper median by
+compressed size of each of 18 preselected families. This excludes J30,
+the previously studied block puzzles, mchess and tseitingrid (two easy
+families for BSAT preprocessing), rphp and Schur. Run `study-general` on
+both hosts. Each core compares default BSAT, mixed and Kissat in shuffled
+order on one formula using seed 1019 and 180 wall seconds per solver.
+The bootstrap resamples whole formulas. With one seed and one formula
+per family this measures coverage, without estimating seed variation.
+
 The report commands read the shipped results. To check a new run,
 copy both sets of `core-*.jsonl` to separate local directories. Pass
 the stage and both sets of files to `python3 -B ai/study_report.py`.

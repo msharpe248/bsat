@@ -44,6 +44,43 @@ def historical(rows, archive, fresh=False, wide=False):
             yield family, gbd, name, archive.read(name)
 
 
+# Additional historical IDs already referenced by name or ID outside the
+# three size-stratified packs at revision 52a583b. Freeze before timing.
+PRIOR = set("""
+0191a0bf3412ed407ba669f8d69081ee 02066c116dbacc40ec5cca2067db26c0
+096ac97e4261eabca440fc7bc135d7c0 177a4ad8fd76ad8240387998112c3168
+189e5991b041a89700513106988e720d 2537f10a45d7ab430334dc1de6bfbdf0
+27b4fe4cb0b4e2fd8327209ca5ff352c 36c342091848d5d6a1a8eeb3a8b49b86
+44092fcc83a5cba81419e82cfd18602c 4517202fdd0ccc8a97d83684b021ea96
+54ab5a53d2fdfcda16ec74768b29f901 571a2f223784fb92a53b4cc8cc8b569e
+578b5e6a2f0b295168cb6c5420810a72 578f9377bfbfcc6ea3a18eb630667956
+7083b70c1976162e2693d7a493717ffd 71270454196ae092b28d0a74300a85e1
+83cf6bfa7945b54e8c4ac659d1a4359e 8751f8d1570611ba079dfd862b14c514
+a08e66296d00f480e9ccadd79fa8b904 bd8bc25be2b36c64b38459c17e815814
+cc30e4eedbcf9c3bc110894d08781246 cd118ff851f95661b2a3adfc3e393c74
+e481a97a93fd6b4303f39024d19c2867 eaf2f0803dd2045f1b189ee834ef0c8f
+fae08ac5b6d7eeb4f56f1cfac6c51703
+""".split())
+GENERAL = """battleship clqcolor driverlog fclqcolor ferry frb grid gripper mrpp
+pcmax php rook rovers rubikcube satellite SC23_Timetable sokoban VanDerWaerden""".split()
+
+
+def unseen(rows, archive, split):
+    excluded = PRIOR.copy()
+    for opts in ({}, {"fresh": True}, {"wide": True}):
+        excluded.update(gbd for _, gbd, _, _ in historical(rows, archive, **opts))
+    for family in GENERAL if split == "general" else ["j30"]:
+        pool = sorted((archive.getinfo(r["member"]).file_size, r["gbd"], r["member"])
+                      for r in rows if r["split"] == "historical" and not r["main_tracks"]
+                      and r["gbd"] not in excluded and r["member"].lower().startswith(family.lower())
+                      and archive.getinfo(r["member"]).file_size <= 2**21)
+        if not pool:
+            raise ValueError(family)
+        # Median compressed size per general family, every remaining J30.
+        for _, gbd, name in ([pool[len(pool)//2]] if split == "general" else pool):
+            yield family, gbd, name, archive.read(name)
+
+
 def reserved(rows, root):
     cases = [r for r in rows if r["split"] == "reserved"]
     if len(cases) != 278:
@@ -61,14 +98,19 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        stream = reserved(rows, root) if split == "final" else historical(rows, archive, split == "fresh", split == "wide")
+        if split in ("general", "j30"):
+            stream = unseen(rows, archive, split)
+        elif split == "final":
+            stream = reserved(rows, root)
+        else:
+            stream = historical(rows, archive, split == "fresh", split == "wide")
         for family, gbd, name, data in stream:
             (out/(gbd+".cnf.xz")).write_bytes(data)
             cases.append(dict(family=family, gbd=gbd, name=name, sha256=sha256(data).hexdigest()))

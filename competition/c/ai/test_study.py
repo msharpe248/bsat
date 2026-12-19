@@ -3,7 +3,7 @@ import unittest
 
 from hashlib import sha256
 
-from study import SPECIALIST, schedule, special_input
+from study import J30, ROOT, SPECIALIST, archive_cases, schedule, special_input
 from study_report import combined_panel, head_to_head, selections, validated
 
 
@@ -227,6 +227,29 @@ class Study(unittest.TestCase):
         next(r for r in rows if r["mode"] == "mixed")["profile"] = "group-cover"
         with self.assertRaisesRegex(ValueError, "inconsistent selectors"):
             validated("breadth", rows)
+
+    def test_unseen(self):
+        previous = {pin for stage in ("baseline", "wide", "fresh", "final", "focus", "walk", "cost", "runtime")
+                    for _, pin in schedule(stage)}
+        cases = list(schedule("general"))
+        self.assertEqual(len(cases), 54)
+        self.assertEqual(len({k["family"] for k, _ in cases}), 18)
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        general = {pin for _, pin in cases}
+        projects = {r["sha256"] for r in archive_cases(ROOT, "j30", J30)}
+        self.assertEqual((len(general), len(projects)), (18, 7))
+        self.assertFalse(general & projects)
+        self.assertFalse(previous & (general | projects))
+        rows = [dict(k, cpu=180, par2=360, status=0, rss_kib=1, counters={}, profile="paired-modes")
+                for k, _ in cases]
+        groups, _ = validated("general", rows)[180]
+        self.assertEqual(len(groups), 18)
+        for g in groups.values():
+            self.assertEqual(set(g), {"default", "mixed", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        next(r for r in rows if r["mode"] == "mixed").pop("profile")
+        with self.assertRaisesRegex(ValueError, "missing mixed route"):
+            validated("general", rows)
 
     def test_endurance(self):
         cases = list(schedule("endurance"))

@@ -157,6 +157,9 @@ def validated(stage, records, root=ROOT):
                     if route not in ("paired-modes", "packing-sweep", "pair-resolution", "factored", "group-cover") or (
                             route != rows["mixed-closure"].get("profile")):
                         raise ValueError(("inconsistent closure routes", key))
+                if stage == "general" and rows["mixed"].get("profile") not in (
+                        "paired-modes", "packing-sweep", "pair-resolution", "factored", "group-cover"):
+                    raise ValueError(("missing mixed route", key))
                 if stage in ("breadth", "endurance"):
                     direct = rows["specialists"].get("profile")
                     if direct not in ("default", "packing-sweep", "pair-resolution", "factored", "group-cover"):
@@ -429,6 +432,10 @@ def analyze(stage, records):
                 print(variant, "completed runs", len(finished),
                       {k: sum(c[k] for c in finished) for k in
                        ("Closure checks", "Closure removed", "Binary minimize removed")})
+        if stage == "general":
+            print("Mixed routes", dict(Counter(g["mixed"]["profile"] for g in groups.values())))
+            print("Mixed vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(sample, "mixed", "kissat"))
         if stage in ("mixed", "breadth", "endurance"):
             for mode in ("specialists", "mixed"):
                 print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))

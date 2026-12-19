@@ -17,6 +17,8 @@ from competition import ROOT
 from general_eval import trial
 from long_eval import KISSAT, digest
 
+GENERAL = "58c3125f50b4db3618efb7849e0f1e8bb8347ca6b5e944ad0d901a12176dfeb2"
+J30 = "a18dc545ebd95c9cd8fcfa77b4be08b38321f16fb40ba41e3cb1bef1abc5fd03"
 BASE = "9b46a72c218929ec60bbb87a8386c1bbffe0b8dda28f2d4a6477339fdc139b97"
 FRESH = "ff9627f409dd6b72d2269981c22e8c41a594b2fc32f3753a60f2a17b772773f7"
 HOLDOUT = "c3d593de80a028fbe0ec97b3ddf5760b4966a8dbb92942f8edf73f41ec0eabd6"
@@ -114,6 +116,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "general": tuple(range(18)),
     "modes": MODE_CASES,
     "closure": MODE_CASES,
     "closure-repeat": CROSSCHECK,
@@ -127,6 +130,8 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "general":
+        return "general", GENERAL, [(180, (1019,), ("default", "mixed", "kissat"))]
     if stage in ("closure", "closure-repeat"):
         modes = ("default", "closure", "mixed", "mixed-closure", "kissat")
         if stage == "closure":
