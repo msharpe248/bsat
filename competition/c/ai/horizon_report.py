@@ -16,6 +16,10 @@ def load(paths, timed):
     modes = HORIZON_MODES if timed else MODES
     expected = ({(f, i, 1) for f, indices in TEST.items() for i in indices} if timed else
                 {(f, i, s) for f in TEST_FAMILIES for i in range(10000, 10080) for s in (1, 13)})
+    return load_matrix(paths, timed, modes, expected)
+
+
+def load_matrix(paths, timed, modes, expected, hosts=None):
     groups, answers = defaultdict(dict), {}
     for path in paths:
         with Path(path).open() as fp:
@@ -34,7 +38,8 @@ def load(paths, timed):
                     if status and status != int(row["expected"]):
                         raise ValueError((key, status))
                 else:
-                    if row["host"] != ("ai02" if key[1] % 2 else "ai01"):
+                    host = hosts.get(key) if hosts is not None else ("ai02" if key[1] % 2 else "ai01")
+                    if row["host"] != host:
                         raise ValueError((key, "wrong host"))
                     if not status and int(row["conflicts"]) < LIMIT:
                         raise ValueError((key, "premature stop"))
@@ -56,15 +61,17 @@ def save(groups, path):
         writer.writerows(rows)
 
 
-def report(groups, timed):
-    modes = HORIZON_MODES if timed else MODES
+def report(groups, timed, modes=None):
+    if modes is None:
+        modes = HORIZON_MODES if timed else MODES
     print("Timed" if timed else "Fixed conflicts", len(groups), "per mode")
     for mode in modes:
         rows = [g[mode] for g in groups.values()]
         solved = [r for r in rows if r["status"]]
         counts = [sum(int(r[a] or 0) for r in rows) for a in ACTIONS]
         reached = [r for r in rows if sum(int(r[a] or 0) for a in ACTIONS)]
-        active = [r for r in reached if sum(int(r[a]) for a in ACTIONS[1:])]
+        default_action = "heap" if mode == "heap-policy" else "keep"
+        active = [r for r in reached if sum(int(r[a]) for a in ACTIONS if a != default_action)]
         wins = sum(bool(g[mode]["status"]) and not g["default"]["status"] for g in groups.values())
         losses = sum(bool(g["default"]["status"]) and not g[mode]["status"] for g in groups.values())
         overhead = 100*sum(float(r["advice"]) for r in reached)/sum(float(r["cpu"]) for r in reached) if reached else 0

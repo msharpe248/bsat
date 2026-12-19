@@ -29,7 +29,10 @@ def child_seconds():
 def trial(path, n, cnf, mode, seed, *, details=False):
     proof = path.with_suffix(".drat")
     proof.unlink(missing_ok=True)
-    profile = ["horizon-heap", "--heap-after", mode[5:]] if mode.startswith("heap@") else [mode]
+    base = mode.removesuffix("-reset")
+    profile = ["horizon-heap", "--heap-after", base[5:]] if base.startswith("heap@") else [base]
+    if mode != base:
+        profile.append("--no-reuse-trail")
     args = [SOLVER, "--profile", *profile, "--stats", f"--seed={seed}", "-c", str(LIMIT),
             "--binary-proof", "--proof", proof, path]
     before = child_seconds()
@@ -47,7 +50,7 @@ def trial(path, n, cnf, mode, seed, *, details=False):
         raise ValueError((mode, "premature stop"))
     windows = [0]*4
     elapsed = 0.
-    if mode != "default":
+    if base != "default":
         raw = next(s.split(":", 1)[1].split() for s in p.stdout.splitlines()
                    if s.startswith("c Horizon windows "))
         windows = list(map(int, raw[0:8:2]))

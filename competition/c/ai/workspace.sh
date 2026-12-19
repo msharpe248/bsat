@@ -85,7 +85,7 @@ fi
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
-    if [[ $action == heap-check || $action == heap-delay ]]; then
+    if [[ $action == heap-check || $action == heap-delay || $action == heap-restart ]]; then
         echo "$run"
         python3 -u "$source_dir/ai/heap_check.py" "$host" "$run" "$action" 2>&1 | tee "$run/log"
         exit
