@@ -82,3 +82,33 @@ cc -O2 "$BSAT_DATA_DIR/drat-trim.c" -o "$BSAT_DATA_DIR/checker"
 python3 -B ai/study.py local "$BSAT_DATA_DIR/native" native "$BSAT_DATA_DIR"
 python3 -B ai/study_report.py native "$BSAT_DATA_DIR"/native/core-*.jsonl
 ```
+
+## Backbone experiment
+
+This is a conceptual replication of [NeuroBack](https://proceedings.iclr.cc/paper_files/paper/2024/file/2f27964513a28d034530bfdd117ea31d-Paper-Conference.pdf).
+We reproduce supervised backbone phase learning, a 0.9 confidence gate
+and one initial phase intervention. BSAT, a small two-round signed graph
+network, generated training data and shorter budgets replace the paper's
+Kissat integration, transformer architecture, DataBack and 5,000 s runs.
+
+Generate 2,048 planted 3-SAT and 2,048 list coloring problems with 60
+variables, plus 256 larger test problems per family with 90 variables.
+Random signed permutations remove polarity shortcuts. Intersect satisfying
+models and require the next one to flip at least one remaining candidate.
+Each new clause implies the earlier blocking clauses because the candidate
+set only shrinks. UNSAT establishes all remaining phases as forced. An
+empty intersection also terminates. Train only on forced labels. The two
+family models start with pooled weights and fine-tune on their own split.
+Test inputs are excluded from fitting. The signed architecture reverses
+its output if a variable's positive and negative literal nodes are swapped.
+
+```sh
+make -j6 shared
+python3 -B ai/test_backbone.py
+python3 -B ai/backbone_data.py "$BSAT_DATA_DIR/backbone.jsonl.gz"
+ai/host ai02 backbone-fit
+```
+
+The GPU training job uses the existing workspace lock, temperature checks
+and cooldown policy. The training corpus and Python environment stay under
+scratch. The export, held-out metrics, reference logits and source stay in keep.
