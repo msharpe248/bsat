@@ -1363,7 +1363,8 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     continue;
                 }
                 if (i + 1 < ws_size && (int32_t)watches[i + 1].cref >= 0) {
-                    __builtin_prefetch(&mem[watches[i + 1].cref], 0, 0);
+                    if (!cache || !s->opts.local_watches || lval[watches[i + 1].blocker] != TRUE)
+                        __builtin_prefetch(&mem[watches[i + 1].cref], 0, 0);
                 }
                 ClauseHeader *h = (ClauseHeader *)&mem[cref];
                 uint32_t size = h->size;
@@ -2556,18 +2557,40 @@ static void account_reduction_use(Solver *s, CRef cr, bool deleted) {
 #endif
 }
 
-static void solver_sweep_deleted_watches(Solver *s) {
-    uint32_t num_lits = 2 * (s->watches->num_vars + 1);
-    for (uint32_t l = 0; l < num_lits; ++l) {
-        WatchList *wl = &s->watches->lists[l];
-        uint32_t out = 0;
-        for (uint32_t i = 0; i < wl->size; ++i) {
-            Watch w = wl->watches[i];
-            if (!is_binary_watch(w) && clause_deleted(s->arena, watch_clause(w))) continue;
-            wl->watches[out++] = w;
-        }
-        wl->size = out;
+static void sweep_watch_list(Solver *s, Lit l) {
+    WatchList *wl = watch_list(s->watches, l);
+    uint32_t out = 0;
+    for (uint32_t i = 0; i < wl->size; ++i) {
+        Watch w = wl->watches[i];
+        if (!is_binary_watch(w) && clause_deleted(s->arena, watch_clause(w))) continue;
+        if (i != out) wl->watches[out] = w;
+        ++out;
     }
+    wl->size = out;
+}
+
+/* Reduction only removes long clauses. Until GC their first two literals
+ * still identify both watch lists. Keep stable order within each list. */
+static void sweep_reduction(Solver *s, ClauseScore *deleted, uint32_t count) {
+    uint32_t vars = s->watches->num_vars;
+    if (s->opts.local_watches && count < vars) {
+        uint8_t *seen = calloc((size_t)vars + 1, 1);
+        if (seen) {
+            for (uint32_t i = 0; i < count; ++i) {
+                const Lit *lits = CLAUSE_LITS(s->arena, deleted[i].cref);
+                for (unsigned j = 0; j < 2; ++j) {
+                    Lit l = lits[j];
+                    uint8_t bit = 1u << sign(l);
+                    if (seen[var(l)] & bit) continue;
+                    seen[var(l)] |= bit;
+                    sweep_watch_list(s, l);
+                }
+            }
+            free(seen);
+            return;
+        }
+    }
+    for (Lit l = 0; l < 2 * (vars + 1); ++l) sweep_watch_list(s, l);
 }
 
 static void recalculate_tiers(Solver *s) {
@@ -2664,7 +2687,7 @@ static void solver_reduce_db_account_impl(Solver* s) {
                 scores[i].lbd,(double)scores[i].activity);
 #endif
     uint32_t keep = (uint32_t)(n * s->opts.reduce_fraction);
-    bool deleted_any = false;
+    uint32_t dropped = 0;
     for (uint32_t i = 0; i < n; ++i) {
         CRef cr = scores[i].cref;
         bool drop = (i >= keep || scores[i].lbd > s->opts.max_lbd);
@@ -2692,23 +2715,27 @@ static void solver_reduce_db_account_impl(Solver* s) {
             proof_delete_clause(s, CLAUSE_LITS(s->arena, cr), CLAUSE_SIZE(s->arena, cr));
             arena_delete(s->arena, cr);
             s->stats.deleted_clauses++;
-            deleted_any = true;
+            /* Reuse consumed score slots, never overwrite a future candidate. */
+            scores[dropped++].cref = cr;
         } else {
             CLAUSE_HEADER(s->arena, cr)->activity *= (float)s->opts.clause_decay;
         }
     }
-    free(scores);
     uint32_t out = 0;
     for (uint32_t i = 0; i < s->num_learnts; ++i) {
         CRef cr = s->learnts[i];
         if (cr != INVALID_CLAUSE && !clause_deleted(s->arena, cr)) s->learnts[out++] = cr;
     }
     s->num_learnts = out;
+    if (!s->opts.local_watches) {
+        free(scores);
+        scores = NULL;
+    }
     uint64_t gcs_before = s->garbage_collections;
     solver_collect_garbage(s);
-    if (deleted_any && s->garbage_collections == gcs_before) {
-        solver_sweep_deleted_watches(s);
-    }
+    if (dropped && s->garbage_collections == gcs_before)
+        sweep_reduction(s, scores, dropped);
+    free(scores);
 }
 
 /*********************************************************************

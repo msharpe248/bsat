@@ -77,7 +77,7 @@ static void permute(unsigned *order, unsigned at) {
 
 /* The fixed eight-element equal-key policy places ID 7 first, then 1..6,0.
    The retention boundary must survive watch deletion and arena relocation. */
-static void tied_boundary(void) {
+static void tied_boundary(bool local, bool relocate) {
     Solver *s=solver_new();assert(s);s->opts.reduce_fraction=0.5;
     for(Var v=1;v<=11;++v) {
         assert(solver_new_var(s)==v);Lit unit=mkLit(v,false);
@@ -85,7 +85,8 @@ static void tied_boundary(void) {
     }
     Lit padding[1000];for(unsigned i=0;i<1000;++i)padding[i]=mkLit(11,false);
     CRef dead=arena_alloc(s->arena,padding,1000,false);assert(dead!=INVALID_CLAUSE);
-    arena_delete(s->arena,dead);
+    s->opts.local_watches = local;
+    if (relocate) arena_delete(s->arena,dead);
     s->learnts=malloc(8*sizeof *s->learnts);assert(s->learnts);s->learnts_size=8;
     for(unsigned id=0;id<8;++id) {
         Lit c[]={mkLit(id+1,false),mkLit(9,false),mkLit(10,false),mkLit(11,false)};
@@ -94,7 +95,7 @@ static void tied_boundary(void) {
         s->learnts[s->num_learnts++]=cr;
         watch_add(s->watches,c[0],cr,c[1]);watch_add(s->watches,c[1],cr,c[0]);
     }
-    solver_reduce_db(s);assert(s->num_learnts==4 && s->garbage_collections==1);
+    solver_reduce_db(s);assert(s->num_learnts==4 && s->garbage_collections==relocate);
     unsigned ids=0;
     for(unsigned i=0;i<s->num_learnts;++i) {
         CRef cr=s->learnts[i];Var v=var(CLAUSE_LITS(s->arena,cr)[0]);ids|=1u<<(v-1);
@@ -108,6 +109,9 @@ static void tied_boundary(void) {
 
 int main(void) {
     unsigned order[] = {2, 3, 4, 5, 6, 7};permute(order, 0);
-    assert(cases == 51840);tied_boundary();
+    assert(cases == 51840);
+    tied_boundary(false, true);
+    tied_boundary(true, false);
+    tied_boundary(true, true);
     printf("PASS: %u reduction rankings, fractions, cutoffs, protected clauses and relocated watches\n", cases);
 }

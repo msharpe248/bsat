@@ -54,6 +54,7 @@ typedef struct SolverOpts {
     bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
+    bool local_watches;       // Sweep only lists touched by learned-clause deletion
     bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
     unsigned decision_policy;  // Optional focused search intervention
     bool restart_advice;  // Apply backbone guidance at selected restarts only

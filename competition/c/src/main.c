@@ -154,6 +154,7 @@ static void print_usage(const char* program) {
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
     printf("  --profile phase-transient Invert once and preserve the previous saved phase\n");
     printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
+    printf("  --profile watch-local     Prefetch and clean only affected watch lists\n");
     printf("  --profile watch-tight     Count initial watches, grow tightly and prefetch\n");
     printf("  --profile decision-hold|decision-branch|decision-phase|decision-restart\n");
     printf("  --profile decision-linear|decision-net|decision-repeat  Score focused decisions\n");
