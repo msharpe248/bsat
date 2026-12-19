@@ -55,7 +55,7 @@ def problem(family, index):
     raise ValueError(family)
 
 
-def sample(key):
+def sample(key, heap=False):
     family, index, *extra = key
     if extra:
         expected, n, clauses = extra
@@ -64,6 +64,10 @@ def sample(key):
     rng = random.Random(f"prefix/{family}/{index}")
     step = rng.choice([0, 0, 0, 1, 1, 2, 3])
     prefix = "".join(rng.choice("000123") for _ in range(step))
+    if heap:
+        # Replay heap-only history. Intervene for one window, then measure
+        # an extra window back on heap to include delayed consequences.
+        prefix = "1"*step
     seed = rng.randint(1, 65535)
     target = FIRST+step*SPAN
     rows, reference, known = {}, None, 0
@@ -71,8 +75,8 @@ def sample(key):
         path = Path(tmp)/"input.cnf"
         path.write_text(dimacs(n, clauses))
         for arm in rng.sample(range(4), 4):
-            args = [SOLVER, "--stats", f"--seed={seed}", "-c", str(target+SPAN), path]
-            p = subprocess.run(args, env=dict(os.environ, BSAT_WINDOWS=prefix+str(arm)),
+            args = [SOLVER, "--stats", f"--seed={seed}", "-c", str(target+(2 if heap else 1)*SPAN), path]
+            p = subprocess.run(args, env=dict(os.environ, BSAT_WINDOWS=prefix+str(arm)+("1" if heap else "")),
                                text=True, capture_output=True, timeout=120)
             validate(n, clauses, p)
             if p.returncode:
@@ -99,15 +103,20 @@ def sample(key):
                 x=list(map(float, features)), runs=[rows[a] for a in range(4)])
 
 
-def collect(host, run):
+def collect(host, run, heap=False):
+    from functools import partial
     offset = int(host == "ai02")
     keys = [(f, i) for i in range(offset, COUNT, 2) for f in FAMILIES]
+    if heap:
+        keys = [(f, i) for i in range(2000, 2480) for f in FAMILIES]
     with gzip.open(SOLVER.parents[1]/"supplement.jsonl.gz", "rt") as fp:
-        keys.extend(r for j, r in enumerate(map(json.loads, fp)) if j % 2 == offset)
+        keys.extend(r for j, r in enumerate(map(json.loads, fp)) if heap or j % 2 == offset)
     path = Path(f"scratch/{host}.jsonl")
+    if heap:
+        path = Path("scratch/heap.jsonl")
     count = stable = changed = 0
     with multiprocessing.Pool(10 if offset else 8) as pool, path.with_suffix(".tmp").open("w") as log:
-        for j, row in enumerate(pool.imap(sample, keys, chunksize=2), 1):
+        for j, row in enumerate(pool.imap(partial(sample, heap=heap), keys, chunksize=2), 1):
             if row:
                 count += 1
                 stable += int(row["x"][14])
@@ -124,4 +133,4 @@ def collect(host, run):
 
 
 if __name__ == "__main__":
-    collect(sys.argv[1], Path(sys.argv[2]))
+    collect(sys.argv[1], Path(sys.argv[2]), sys.argv[3:] == ["heap"])

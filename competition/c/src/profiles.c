@@ -92,6 +92,7 @@ void profile_show(Profile p, const SolverOpts *o) {
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
     if (p == HORIZON || p == HORIZON_FIXED) {
         printf(" horizon=%s", !o->horizon ? "off" : o->horizon_heap ? "heap" : "learned");
+        if (o->horizon_heap) printf(" heap-after=%u", o->heap_after);
         if (o->horizon_no_bursts) printf(" horizon-bursts=0");
     }
     if (o->general_policy) printf(" general-policy=1");

@@ -45,6 +45,7 @@ typedef struct {
 
 typedef struct SolverOpts {
     bool horizon, horizon_heap, horizon_no_bursts;
+    uint32_t heap_after;
     unsigned general;
     bool general_policy;
     Continuation continuation;

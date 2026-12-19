@@ -139,7 +139,8 @@ static void print_usage(const char* program) {
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --profile horizon         Revisit branching after 1024 learns, then every 8192\n");
-    printf("  --profile horizon-heap    Fixed heap control after the same prefix\n");
+    printf("  --profile horizon-heap    Switch to heap branching after a fixed prefix\n");
+    printf("  --heap-after N            Learned clauses before horizon-heap (default 1024, 0 immediate)\n");
     printf("  --continuation NAME       Online action after 128 learned clauses\n"
            "                            learned (default), guarded, keep, vsids, lrb, bursts, reuse\n");
     printf("  --list-profiles           List profile names and exit\n");
@@ -315,6 +316,7 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"heap-after", required_argument, 0, 0},
     {"general-phase", no_argument, 0, 0},
     {"no-general-phase", no_argument, 0, 0},
     {"general-order", no_argument, 0, 0},
@@ -514,7 +516,7 @@ int main(int argc, char** argv) {
     int option_index = 0;
     int profile = PROFILE_DEFAULT;
     Overrides overrides = {0};
-    bool show_profile = false, features = false;
+    bool show_profile = false, features = false, heap_after_set = false;
 
     while ((c = getopt_long(argc, argv, "hvqsc:d:t:j:", long_options, &option_index)) != -1) {
         if (optarg && c != 'P' && c != 'C' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
@@ -611,7 +613,11 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
-                if (!strncmp(key, "general-", 8)) {
+                if (!strcmp(key, "heap-after")) {
+                    opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);
+                    heap_after_set = true;
+                }
+                else if (!strncmp(key, "general-", 8)) {
                     unsigned bit = !strcmp(key, "general-phase") ? GENERAL_PHASE :
                                    !strcmp(key, "general-order") ? GENERAL_ORDER : GENERAL_RETAIN;
                     overrides.general |= bit;
@@ -898,6 +904,10 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
+    if (heap_after_set && !opts.horizon_heap) {
+        fprintf(stderr, "Error: --heap-after requires an active horizon-heap profile\n");
+        return 1;
+    }
     if (((opts.general & GENERAL_PHASE) && opts.ai_phase) ||
         ((opts.general & GENERAL_ORDER) && opts.ai_order) ||
         ((opts.general & GENERAL_RETAIN) && (opts.ai_rank || opts.ai_reuse || profile == ONLINE))) {

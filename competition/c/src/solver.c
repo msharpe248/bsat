@@ -181,6 +181,7 @@ SolverOpts default_opts(void) {
         .chrono_levels = 100,
         .protect_used = true,
         .dynamic_lbd = true,
+        .heap_after = HORIZON_FIRST,
         .max_conflicts = 0,        // Unlimited
         .max_decisions = 0,        // Unlimited
         .max_time = 0.0,          // Unlimited
@@ -3485,6 +3486,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     /* Leave easy instances to propagation and short CDCL runs. The circuit
        check reads only the original input, independent of the current trail. */
+    const bool horizon = s->opts.horizon && !n_assumps && !s->opts.reuse_learnts;
+    const uint64_t first_window = s->opts.horizon_heap ? s->opts.heap_after : HORIZON_FIRST;
+    if (horizon && !first_window) ai_horizon(s);
     bool try_circuit = s->opts.circuit && s->opts.preprocess_budget && !n_assumps &&
         !s->opts.reuse_learnts && !s->opts.max_conflicts && !s->opts.max_decisions &&
         !s->proof_file && !s->proof_journal && !s->lrat;
@@ -3717,8 +3721,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 ai_partial(s);
             if (s->opts.continuation && s->stats.learned_clauses == PREFIX_CLAUSES)
                 ai_continue(s);
-            if (s->opts.horizon && !n_assumps && !s->opts.reuse_learnts &&
-                s->stats.learned_clauses % HORIZON_SPAN == HORIZON_FIRST)
+            if (horizon && s->stats.learned_clauses >= first_window &&
+                (s->stats.learned_clauses-first_window) % HORIZON_SPAN == 0)
                 ai_horizon(s);
             if (solver_should_reduce(s)) solver_reduce_db(s);
         } else {

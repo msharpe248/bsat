@@ -11,7 +11,9 @@ paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c t
 case ${2:-} in
     setup|status|clean) paths=() ;;
     verify|collect|train|measure|fit|prefix|scale) ;;
-    h-collect)
+    heap-fit) [[ $1 == ai02 ]] ;;
+    heap-collect|h-collect)
+        if [[ $2 == heap-collect ]]; then [[ $1 == ai02 ]]; fi
         paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" supplement.jsonl.gz) ;;
     h-fit)
         [[ $1 == ai02 ]]
@@ -39,7 +41,7 @@ case ${2:-} in
         [[ $1 == ai02 ]] || { echo "Score on ai02 only" >&2; exit 2; }
         : "${BSAT_MODEL_DIR:?Set BSAT_MODEL_DIR to the directory containing weights.pt}"
         paths+=(-C "$BSAT_MODEL_DIR" weights.pt) ;;
-    h-check|n-validate|online-test|starts|guard|transfer|replicate|explore|dynamics|dynamics-test)
+    heap-delay|heap-check|h-check|n-validate|online-test|starts|guard|transfer|replicate|explore|dynamics|dynamics-test)
         : "${DRAT_TRIM_DIR:?Set DRAT_TRIM_DIR to a directory containing drat-trim.c}"
         paths+=(-C "$DRAT_TRIM_DIR" drat-trim.c)
         if [[ $2 == explore ]]; then
@@ -47,7 +49,7 @@ case ${2:-} in
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
     *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-scale, fit-online, fit-race, fit-partial," >&2
-       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check or clean" >&2
+       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check, heap-delay, heap-check, heap-collect, heap-fit or clean" >&2
        exit 2 ;;
 esac
 remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")

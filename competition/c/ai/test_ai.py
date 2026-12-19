@@ -389,6 +389,25 @@ class Tests(unittest.TestCase):
             self.assertIn(setting, cli(flag, *args))
             self.assertEqual(cli(flag, *args), cli(*args, flag))
 
+    def test_heap_after(self):
+        from horizon import problem
+        flags = ["--profile", "horizon-heap"]
+        self.assertIn("heap-after=1024", cli(*flags, "--show-profile"))
+        self.assertEqual(cli("--heap-after=0", *flags, "--show-profile"),
+                         cli(*flags, "--heap-after", "0", "--show-profile"))
+        for invalid in ("-1", "4294967296", "x"):
+            cli(*flags, "--heap-after", invalid, "--show-profile", code=1)
+        for conflict in ([], ["--profile", "horizon"], [*flags, "--vsids"]):
+            cli(*conflict, "--heap-after", "0", "--show-profile", code=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*problem("uniform", 2)))
+            for delay in (0, 256, 1024, 1031, 2**32-1):
+                out = cli(*flags, "--heap-after", str(delay), "--training-trace", "-c", "1030",
+                          "--seed=41728", path, code=0)
+                events = [int(s.split()[2]) for s in out.splitlines() if s.startswith("c horizon ")]
+                self.assertEqual(events, [delay] if delay <= 1030 else [])
+
     def test_horizon(self):
         from horizon import problem
         from horizon_train import gain

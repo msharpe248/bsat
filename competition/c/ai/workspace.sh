@@ -37,10 +37,17 @@ mkdir "$run"
 source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c
-if [[ $action == h-collect ]]; then
+if [[ $action == h-collect || $action == heap-collect ]]; then
+    flags=()
+    if [[ $action == heap-collect ]]; then flags=(heap); fi
     echo "$run"
     make -s -C "$source_dir" -j6 CC="cc -DBSAT_TRAIN_HORIZON" all
-    python3 -u "$source_dir/ai/horizon.py" "$host" "$run" 2>&1 | tee "$run/log"
+    python3 -u "$source_dir/ai/horizon.py" "$host" "$run" "${flags[@]}" 2>&1 | tee "$run/log"
+    exit
+fi
+if [[ $action == heap-fit ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/heap_train.py" "$run" 2>&1 | tee "$run/log"
     exit
 fi
 if [[ $action == h-fit ]]; then
@@ -78,6 +85,11 @@ fi
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
+    if [[ $action == heap-check || $action == heap-delay ]]; then
+        echo "$run"
+        python3 -u "$source_dir/ai/heap_check.py" "$host" "$run" "$action" 2>&1 | tee "$run/log"
+        exit
+    fi
     if [[ $action == h-check ]]; then
         echo "$run"
         python3 -u "$source_dir/ai/horizon_check.py" "$host" "$run" 2>&1 | tee "$run/log"

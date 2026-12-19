@@ -334,6 +334,14 @@ void ai_horizon(Solver *s) {
     double start = solver_cpu_time();
     HorizonState *p = &s->stats.horizon;
     uint64_t count = s->stats.learned_clauses;
+    if (s->opts.horizon_heap) {
+        p->action = HORIZON_HEAP;
+        ++p->counts[HORIZON_HEAP];
+        if (s->opts.training_trace)
+            printf("c horizon %llu %u 0 0 0\n", (unsigned long long)count, (unsigned)HORIZON_HEAP);
+        p->seconds += solver_cpu_time()-start;
+        return;
+    }
     uint64_t window = (count-HORIZON_FIRST)/HORIZON_SPAN;
     double span = window ? HORIZON_SPAN : HORIZON_FIRST;
     double vars = s->num_vars ? s->num_vars : 1;
@@ -356,7 +364,7 @@ void ai_horizon(Solver *s) {
     p->restarts = s->stats.restarts;
     p->work = s->work;
     float scores[3] = {0};
-    HorizonAction action = s->opts.horizon_heap ? HORIZON_HEAP : choose_horizon(x, scores);
+    HorizonAction action = choose_horizon(x, scores);
     if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = HORIZON_KEEP;
 #ifdef BSAT_TRAIN_HORIZON
     const char *plan = getenv("BSAT_WINDOWS");
