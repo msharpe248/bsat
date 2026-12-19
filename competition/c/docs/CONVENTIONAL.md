@@ -1002,3 +1002,28 @@ shared solves. The estimated saving versus Kissat was 9.18% (−40.84%
 to 43.94%). The 13 completed mixed runs with closure incurred 58,852,586
 extra watch inspections for 123,097 extra removals. Timeouts may lack
 statistics and are included in the scores.
+
+The [12-second repeat](../ai/results/study-closure-repeat.jsonl.gz)
+used seeds 1009 and 1013 on 18 different development formulas. Keep
+these scores separate because both the inputs and time limit changed.
+
+| Setting | Solved runs | Formulas solved at least once | Solved on both seeds | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 26/36 | 14/18 | 12/18 | 8.57 |
+| Default with closure | 24/36 | 14/18 | 10/18 | 10.04 |
+| Mixed | 32/36 | 16/18 | 16/18 | 5.83 |
+| Mixed with closure | 31/36 | 17/18 | 14/18 | 6.55 |
+| Kissat | 26/36 | 14/18 | 12/18 | 9.08 |
+
+**Leave closure off by default.** Default lost two net solves in each
+comparison. With mixed, closure gained J30 59 on seed 1013 and lost one
+seed each on block puzzle 9 and FRB 36. This explains the extra distinct
+formula despite one fewer solve. Each variant was faster on 15 shared
+solves. The estimated PAR-2 saving for adding closure to mixed was
+−12.34% (−60.68% to 14.84%). Counting only completed runs, mixed with
+closure used 343,432,069 extra inspections to remove 305,645 literals.
+
+The recurring J30 gains with mixed merit a separate test on unseen
+scheduling inputs before considering a profile change. Replay the two
+reports with `python3 -B ai/study_report.py closure` and
+`python3 -B ai/study_report.py closure-repeat`.

@@ -61,7 +61,9 @@ additional watch inspections come from the remaining binary minimization
 budget. Statistics report these checks and their removals separately.
 Disabling minimization or binary minimization disables this extension.
 LRAT retains direct resolution because its hints record one binary reason
-per removal. Text and binary DRAT support the extension.
+per removal. Text and binary DRAT support the extension. The
+[competition comparisons](CONVENTIONAL.md#binary-closure-in-conflict-analysis)
+show why this remains opt-in.
 
 Chronological backtracking separates a literal's **logical level** from its
 position on the trail. An implication inherits the highest level among all

@@ -130,11 +130,16 @@ each BSAT setting solved 12/18 runs and Kissat solved 11/18. All four
 covered six distinct formulas each. BSAT solved all six on both
 seeds. Kissat solved five on both seeds and PCMAX on one.
 
+The [binary closure comparisons](../docs/CONVENTIONAL.md#binary-closure-in-conflict-analysis)
+cost default two solves on each panel. With mixed the extension gained
+four solves at 20 seconds and lost one net solve on the separate
+12-second repeat. Keep it opt-in.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 39
-experiments, 30,314 solver calls produced 15,796 checked SAT models, 3,339
-checked UNSAT proofs and 11,179 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 40
+experiments, 30,494 solver calls produced 15,914 checked SAT models, 3,360
+checked UNSAT proofs and 11,220 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
