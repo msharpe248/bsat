@@ -94,12 +94,15 @@ The [60-second comparison](../docs/CONVENTIONAL.md#independent-60-second-compari
 used 46 separate historical formulas. Default solved 24, conflict-based
 stable restarts solved 25 and Kissat solved 20. Four BSAT-only solves
 came from two families where BSAT needed no branching decisions.
+Across [three seeds](../docs/CONVENTIONAL.md#three-seed-comparison),
+all three BSAT modes solved 74 of 138 runs and Kissat solved 62.
+Removing those two families left all four tied at 62 of 126.
 
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-six
-experiments, 28,380 solver calls produced 15,007 checked SAT models, 3,056
-checked UNSAT proofs and 10,317 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-seven
+experiments, 28,748 solver calls produced 15,133 checked SAT models, 3,121
+checked UNSAT proofs and 10,494 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

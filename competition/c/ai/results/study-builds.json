@@ -237,6 +237,26 @@
       "source": "5abb9f7241bc3e4e071d51dbdfb58df39fbbbdc5c7b759b4e4fffca1d82c20ac"
     }
   ],
+  "recheck": [
+    {
+      "checker": "94197677b426d64a15edcbfca6f424c5e7dfe25d4fac8a7516b76777f89eac29",
+      "folder": "20261219T195837Z-study-recheck",
+      "host": "ai01",
+      "kissat": "ea2e84a72656abfef1e6a578e29e9c4e68a981f41f6eae1f22508c18924f335d",
+      "platform": "x86_64",
+      "solver": "5bbbd0b2bb84758eb455803961772ec206eb34d7f8cb1b2eb12d9023a43ee51d",
+      "source": "599e673506d4bbc7888a981bf9985bc930341a0fa8a9e8409ca380e32672a5d9"
+    },
+    {
+      "checker": "7f0c201274bfb180c79cbca4ae3ce6f52e2312d47d4757a7079e71696aafa73e",
+      "folder": "20261219T195837Z-study-recheck",
+      "host": "ai02",
+      "kissat": "6a4310062cbb5f7d78d24662f1fc09d3cae6fb0ad9f0a46bea21f453207414d8",
+      "platform": "x86_64",
+      "solver": "9feb0582ab2fc8fbeb820ea7cebedeea729a4fd9ed1e62ba03a5daefdaafa8bb",
+      "source": "beeb5ec1ac976e77cca5044afa126ca05e5b0ce5567ad55825f5e420c5f22a8f"
+    }
+  ],
   "repair": [
     {
       "checker": "3723b82f77adf88c090795db27120b918208ea2994a98cab311e50f55bcc0994",

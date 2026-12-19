@@ -1,9 +1,9 @@
 # Conventional search on historical competition inputs
 
 Use the competition default for mixed inputs. On the
-[60-second panel](#independent-60-second-comparison), default solved
-24 of 46, `--stable-conflicts` solved 25 and Kissat solved 20. Four
-exclusive wins came from two families that BSAT handled before search.
+[three-seed comparison](#three-seed-comparison) BSAT solved 74 of 138
+runs and Kissat solved 62. Two families that BSAT handled before
+search accounted for the entire margin.
 [Group-cover](#battleship-and-school-timetables)
 recovered two missed Battleship runs. [Packing-vsids](#packing-with-vsids)
 cut mean solve time by 83.7% on two block puzzles. The
@@ -514,12 +514,41 @@ As a sensitivity check, removing those two families after seeing the
 results leaves default and Kissat tied at 20 of 42. Stable conflicts
 solved 21. The original panel used only one seed and equal family
 weights. The [short screen](#restart-and-rounding-screen) had three
-losses with stable conflicts, so keep it optional. The next comparison
-should repeat the whole panel across seeds and investigate pcmax 22.
+losses with stable conflicts, so keep it optional. The next sections
+cover the repeated panel and [PCMAX 22](#pcmax-scheduling).
 
 Replay the [checked records](../ai/results/study-wide.jsonl.gz) with
 `python3 -B ai/study_report.py wide`. The [protocol](../ai/STUDY.md#conventional-search-comparisons)
 covers all three panels and the archive audit.
+
+## Three-seed comparison
+
+The [repeat](../ai/results/study-recheck.jsonl.gz) kept the original
+46 inputs, 60-second wall limit and four solver configurations. It
+added 368 checked trials on the same Linux hosts. On each host the
+BSAT binary matched the original build digest. Kissat and DRAT-trim
+were rebuilt from the same pinned sources. Their whole-file hashes
+differed, but their executable `.text` sections matched on each host.
+
+| Mode | Seed 757 | Seed 761 | Seed 769 | Solved / 138 | Mean PAR-2 (s) | Formulas solved at least once / 46 | Solved on every seed / 46 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Default | 24 | 24 | 26 | 74 | 57.71 | 26 | 24 |
+| Diversify | 24 | 25 | 25 | 74 | 57.74 | 26 | 24 |
+| Stable conflicts | 25 | 24 | 25 | 74 | 57.26 | 25 | 24 |
+| Kissat | 20 | 19 | 23 | 62 | 68.38 | 23 | 19 |
+
+Default and Kissat solved 58 runs in common. Default finished faster
+on 30 of those, Kissat on 28. Default alone solved 16, Kissat alone
+solved four and neither solved 60. The default PAR-2 reduction was
+15.61%. Repeating the original sensitivity check without mchess and
+tseitingrid leaves all four configurations at 62 of 126 runs. Default
+and Kissat then averaged 63.20 and 63.47 seconds of PAR-2 respectively.
+
+The stable restart switch recovered timetable 36 on every seed, at the
+cost of one run each on 10, 17 and 45. Diversify gained and lost two
+runs each. Keep both optional. These are repeated observations of 46
+historical inputs from 23 families. They do not predict a competition
+ranking. Run `python3 -B ai/study_report.py seeds` to replay.
 
 ## PCMAX scheduling
 
