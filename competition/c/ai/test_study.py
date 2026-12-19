@@ -56,6 +56,23 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("focus", rows)
 
+    def test_interventions(self):
+        for stage, count in (("route", 720), ("walk", 1080)):
+            rows = []
+            for key, _ in schedule(stage):
+                row = dict(key, cpu=.1, rss_kib=10, status=10, par2=1)
+                if key["mode"] in ("specialist", "router", "router-rules"):
+                    row["profile"] = SPECIALIST[key["family"]]
+                rows.append(row)
+            self.assertEqual(len(rows), count)
+            validated(stage, rows)
+            if stage == "route":
+                next(r for r in rows if r["mode"] == "router").pop("profile")
+            else:
+                next(r for r in rows if r["mode"] == "restart-neural")["restarts"] = [[1, 2, 3]]
+            with self.assertRaises(ValueError):
+                validated(stage, rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

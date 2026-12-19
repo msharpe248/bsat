@@ -35,11 +35,18 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
-        if stage == "focus":
-            if row["family"] == "planted" and status == 20:
+        if stage in ("focus", "walk", "route"):
+            if row["family"] in ("planted", "balanced") and status == 20:
                 raise ValueError(("planted problem refuted", key))
             if row["mode"] == "specialist" and row.get("profile") != SPECIALIST[row["family"]]:
                 raise ValueError(("wrong specialist", key))
+            if row["mode"] in ("router", "router-rules") and row.get("profile") not in ("default", *SPECIALIST.values()):
+                raise ValueError(("missing route", key))
+            if "restarts" in row:
+                events = row["restarts"]
+                if ([e[0] for e in events] != [1, 4, 16, 64][:len(events)] or
+                        any(not 0 <= changed <= chosen for _, chosen, changed in events)):
+                    raise ValueError(("invalid restart intervention", key))
             if row.get("direct") and status not in (0, 10):
                 raise ValueError(("invalid model result", key))
         by_limit[limit].append(row)
@@ -119,6 +126,31 @@ def audit(root=ROOT/"ai/results"):
           "timeouts", counts[0], "screen winners", winners)
 
 
+def intervention_report(stage, groups):
+    if stage == "route":
+        for m in ("router", "router-rules"):
+            picks = Counter((k[0], g[m]["profile"]) for k, g in groups.items())
+            print(m, "selections", dict(sorted(picks.items())))
+        contrasts = [("router", "router-rules"), ("router", "specialist")]
+    else:
+        contrasts = [(m, "witness") for m in ("walk-neural", "walk-future", "walk-progress",
+                                               "walk-patience", "walk-evolved")]
+        contrasts.extend([("walk-progress", "walk-patience"),
+                          ("restart-neural", "restart-random")])
+        for m in ("restart-neural", "restart-random"):
+            print(m, "runs with events", sum(bool(g[m].get("restarts")) for g in groups.values()))
+        for m in ("witness", "walk-neural", "walk-future", "walk-progress",
+                  "walk-patience", "walk-evolved"):
+            runs = [g[m] for g in groups.values()]
+            print(m, "direct", sum(r.get("direct", False) for r in runs),
+                  "cuts logged", sum(r.get("cut", False) for r in runs),
+                  "completed planted moves", sum(r.get("moves", 0) for r in runs
+                                                 if r["family"] == "planted" and r["status"]))
+    for mode, ref in contrasts:
+        print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+              par2_reduction(groups, mode, ref))
+
+
 def analyze(stage, records):
     for limit, (groups, modes) in validated(stage, records).items():
         report(groups, modes, "default", f"{limit}s")
@@ -134,7 +166,9 @@ def analyze(stage, records):
         if "backbone-target-random" in modes:
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
-        if stage in ("special", "graphs", "focus"):
+        if stage in ("walk", "route"):
+            intervention_report(stage, groups)
+        if stage in ("special", "graphs", "focus", "walk", "route"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)

@@ -1118,9 +1118,11 @@ int main(int argc, char** argv) {
         if (opts.training_trace)
             printf("c route-logits %.9g %.9g %.9g %.9g\n",
                    logits[0], logits[1], logits[2], logits[3]);
-        if (opts.stats && !opts.quiet)
+        if (opts.stats && !opts.quiet) {
             printf("c route %s\n", profile == WITNESS ? "witness" :
                    profile == TIMETABLE ? "timetable" : profile == PACKING ? "packing" : "default");
+            fflush(stdout);
+        }
     }
     if (show_profile) profile_show(profile, &solver->opts);
     if (features || opts.training_trace) {

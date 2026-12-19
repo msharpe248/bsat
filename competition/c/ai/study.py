@@ -50,10 +50,17 @@ REPEAT = ("default", "backbone-target", "backbone-target-random")
 
 
 FOCUS = "66159ba09e7779a0544373d8578a00682b7d0a1fce78419138e9860b515fbf06"
+WALK = "f26944a7adb6c4f093ff09fdff5b0db95f0a949e87d7e163e48e53102fc700b2"
+WALK_MODES = ("default", "witness", "walk-neural", "walk-future", "walk-progress",
+              "walk-patience", "walk-evolved", "restart-neural", "restart-random", "kissat")
 SPECIALIST = {"planted": "witness", "school": "timetable", "packing": "packing"}
 
 
 def design(stage):
+    if stage == "walk":
+        return "walk", WALK, [(2, (347, 349), WALK_MODES)]
+    if stage == "route":
+        return "focus", FOCUS, [(2, (353, 359), ("default", "specialist", "router", "router-rules", "kissat"))]
     if stage == "focus":
         return "focus", FOCUS, [(8, (317, 331), ("default", "lean", "specialist", "kissat"))]
     if stage == "baseline":
@@ -112,7 +119,7 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage not in ("baseline", "neural", "final", "focus"):
+            if stage not in ("baseline", "neural", "final", "focus", "walk", "route"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)
@@ -180,6 +187,17 @@ def worker(job):
                 row["profile"] = profile
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c "+profile.title()+" "):
+                        row["moves"] = int(line.split(":")[1].split()[0])
+                        row["direct"] = line.endswith(" solved")
+            if pack == "walk" or key["mode"] in ("router", "router-rules"):
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c route "):
+                        row["profile"] = line.split()[-1]
+                    elif line.startswith("c restart-advice "):
+                        row.setdefault("restarts", []).append(list(map(int, line.split()[2:])))
+                    elif line.startswith("c Walk windows "):
+                        row["cut"] = bool(int(line.split()[-2]))
+                    elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
             if key["mode"] == "dynamic":

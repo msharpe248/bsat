@@ -1,0 +1,272 @@
+[
+  {
+    "family": "planted",
+    "gbd": "walk-planted-0",
+    "sha256": "52dc98ce992d33ffdade1df7b571832cfd51221ac016b9350a54346e2bacbbe4"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-1",
+    "sha256": "42892d31e9436a7e78882f34d2e2d756c13a81a724abfbaa938d97de51a05dbf"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-2",
+    "sha256": "c468068dbbdfc334c3f788b4ae986e72bdc3a766980b2988f5b6db394b1ba168"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-3",
+    "sha256": "3007c4d94b745dc543fff6da56c05ca027556bab01498ba21b6d792d91d200c8"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-4",
+    "sha256": "0ec979bba83fecac5f8676fbbde776e42534fed641c96c6049d3871ba1d56564"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-5",
+    "sha256": "bef714700c8a317ef28a9eec0dd562bf6ae67cf008297d3f8a584714d080682a"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-6",
+    "sha256": "716c318bfdcf90f97d0e1f205d2d702d7a9a05b0b2e159df568035858e77cae3"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-7",
+    "sha256": "cb407226d74ff428b61f2d1f42c4b9c9248ca2f5cfb3a8358357eb5c7bf48f0e"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-8",
+    "sha256": "37892b829d65aae6f6656cf1d34d500d6c429990ddad036181f78b5acab304c4"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-9",
+    "sha256": "f1e94fcad4e575472828040a07299b516ccb445f76d0d65efd157a3059336c35"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-10",
+    "sha256": "22f9857825cc1106d2a37fd88d6535f386a4bce432c6956c52f32ddce89167a5"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-11",
+    "sha256": "5b36565736d75913e82599c4724a0bc893ac6f35838d275fab84a9b07a1ee445"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-12",
+    "sha256": "30f782e6530057ad66208a6710caf490139931a61a8fafd4c8155a0bafefda0c"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-13",
+    "sha256": "56f8639667dbc819222e38baa2e0cc8dcef8227bc30c0a1c8db7624d311978d8"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-14",
+    "sha256": "b2d42a03698731ea3df70bb5e00f48187deae8eb687b1bb939c389f697f377ac"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-15",
+    "sha256": "8f06a9cfdc74f96fec3b327a8334d9ac9a021b7c6a11a9311eb4d001f72bd193"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-16",
+    "sha256": "78e8525b887f50dc50fe3b7b913def39cf703669aa4b05ac39556780a516fb5b"
+  },
+  {
+    "family": "planted",
+    "gbd": "walk-planted-17",
+    "sha256": "4fee8836c528427071119b33979f1c0b26d101c52aeae3c09a0ae8610f9b89b2"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-18",
+    "sha256": "feb51685beeeea15964d2b922bdee4df929e6f4549756ab76a582f7e7ca5bfd7"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-19",
+    "sha256": "11aaae991ac354ab8f6ba8bd5e1f1a146b52b3e82d1828d6a4547ac56623eaa1"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-20",
+    "sha256": "446ded1dc02d34dde481fc827f3ec31e3f20fd28f50b1f975d1a0e03bcb7309d"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-21",
+    "sha256": "07f4f4ff74df46cc2793e99513895694e7122feff23ac121f1b82d7ff0eb08b6"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-22",
+    "sha256": "0ece2ef660014e1bb44f0d4cd3b9e8141512486e0bcfba2c5681f4e144bd5d3f"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-23",
+    "sha256": "8146221098ff675283264e3e5d80ef4bda5f54666e5c5c80df5015df527d5927"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-24",
+    "sha256": "552c0b8192261edf9cdd918b6a06eea9826a389212a929ac446381d3f8f61dac"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-25",
+    "sha256": "8f67d31f379238cd385679cf22fc3e09ebeaa3198c57d7796091e10776cf2e75"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-26",
+    "sha256": "5b0b18df3247283d53d2cdf03bd88b4ef79794a2a48ff79dda7b7d545cca001d"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-27",
+    "sha256": "27102915524bc04af31b45145087459e9d24995c19462e1796efb4de9a17d0c6"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-28",
+    "sha256": "2aaa9b0c1de5c7433dc5080e90974949718e4001b991442c21e61a038b7df398"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-29",
+    "sha256": "3e9ac69f754fbe6240ea669da6339998b0423a6b5fcdc502f8c680f158c25943"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-30",
+    "sha256": "1ef3455f16691ad703f06db9c12de35efe75b3c1d83c7a18120b562ad279f30d"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-31",
+    "sha256": "586316fa14af9aac08243d81aae54f755dfbb1ad243ae8c3b75bf4fca12c1a64"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-32",
+    "sha256": "a313c0fc429e37618dac8ea4f204c34cdb5d2ad499e00e1dbfb7db9583329d05"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-33",
+    "sha256": "c0bae52364cae0fa8fc0f2aef0d57e6654f81da71af9e0ba722e1fd1923ab442"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-34",
+    "sha256": "cf9035e84fa410b68df27d8560d4f29c94c344bfa52aad631d48a43e0863dbbb"
+  },
+  {
+    "family": "balanced",
+    "gbd": "walk-balanced-35",
+    "sha256": "b6eb15e956fdaf1d1057ddb26e38aad596f08b6554cc091d995ea31251f3558f"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-36",
+    "sha256": "548f55a1938e6925c2ca711fa4908a735984c24490428d163640e8eff5c33b29"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-37",
+    "sha256": "5137aa1456a64f2bd8a2d424b8a418594aad2419f86541e776d54ab26c1b76df"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-38",
+    "sha256": "c3f9f199687ca7064214dfdc91ffa5eefb0e56057e36346a0cc584defce1048c"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-39",
+    "sha256": "f9ad24a5380a43b7e619e74274935d4170a8a2e637c55469d80835cf21240ca2"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-40",
+    "sha256": "a9c927dfc35f5a8b6121fd69525790c936672b2b5b047b56c421ab75537b0ff1"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-41",
+    "sha256": "2d398a659bfa1fb3ba619fc3222c99051bf2cf8d1542b0b42595f25e2ff25513"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-42",
+    "sha256": "63359de2fdb99b605daa438137228a0564057017e7679ee57b5ce95e78750cae"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-43",
+    "sha256": "5a692c3f62ffae83dc45988c391d22d1a12485101ff647c393822cac36903b21"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-44",
+    "sha256": "d16f0ebe1bd3ee3d28f9ca1bf5eb8682e5722fdbcbfa927efcdc6751cc9edaa1"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-45",
+    "sha256": "26ab722e89bc5270308417e1534ff7d0edc33b3c9a361f28cf9977884c1b0325"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-46",
+    "sha256": "4150fff4f2bf9d2090063820255fa25b726ca179f738d5d07c23942d2c370f0f"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-47",
+    "sha256": "18ecc8656995e423ea9c3c9ab9157885dd0174b3d0c3c139d327092a3921f020"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-48",
+    "sha256": "3eb88c399b63c774d550c258be3accbc309f59c58227a4983b4ffca04d9076fe"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-49",
+    "sha256": "5a852c9f4219e8b6bf0d79dc8a2f4b7568053ee9e99d2dc5bb947f76a5ffd8bc"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-50",
+    "sha256": "15ee452f4c8f5fc321e877a9fe035890c9ab5274d7ddfb92f4c62ad3362a436f"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-51",
+    "sha256": "e6e71c35dcc684946f6887120ff6e86e60bf26006f871e99db0cf6bcb2911408"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-52",
+    "sha256": "438962d29e383e0f416dfc09c541c3e52a127ca9b8e58fb888548f9e52f48eab"
+  },
+  {
+    "family": "uniform",
+    "gbd": "walk-uniform-53",
+    "sha256": "987ca4ec15e39c729ffbc832bc0c1d10b663b79fdfa00f3bfe3ebe5de053579e"
+  }
+]
