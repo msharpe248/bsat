@@ -16,9 +16,10 @@ selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-cho
 Use `--stats` to see the cover nodes, walk moves and outcomes.
 
 See [conventional search](docs/CONVENTIONAL.md#opt-in-profiles) for
-`watch-local`, `mode-tiers`, `eager-prep`, `group-cover` and `packing-static`.
-The last is equivalent to `--profile packing --no-inprocess` unless
-`--inprocess` explicitly restores inprocessing.
+`watch-local`, `mode-tiers`, `eager-prep`, `group-cover`, `fused-stable` and
+`diversify`. For block puzzles, `packing-static` combines `packing` with
+`--no-inprocess`. The `packing-vsids` profile also disables alternation
+and phase saving and sets variable decay to 0.70.
 
 ## Feature Summary
 
@@ -30,7 +31,7 @@ The last is equivalent to `--profile packing --no-inprocess` unless
 | Chronological backtracking (`--chrono-levels 100`) | ON | `--chrono` | `--no-chrono` |
 | Restart trail reuse | ON | `--reuse-trail` | `--no-reuse-trail` |
 | Glucose EMA restarts (Focused) / Reluctant (Stable) | ON | `--glucose-restart-ema` | `--luby-restart` / `--no-restarts` |
-| Phase saving | ON | — | `--no-phase-saving` |
+| Phase saving | ON | `--phase-saving` | `--no-phase-saving` |
 | 6-step Kissat-style target rephasing | ON | — | `--no-rephase` |
 | Random phase diversification | OFF | `--random-phase` | `--no-random-phase` |
 | Circular replacement watch search | ON | — | `--no-circular` |
@@ -127,7 +128,7 @@ excludes `--portfolio`. Use `--project` only with `--models`.
 --restart-first <n>                    First geometric interval (default 100)
 --restart-inc <f>                      Geometric multiplier (default 1.5)
 --no-restarts                          Disable restarts and scheduled mode switches
---no-phase-saving                      Disable phase saving (default ON)
+--phase-saving / --no-phase-saving     Save phases across backtracks (default ON)
 --random-phase / --no-random-phase     Random phase override (default OFF)
 --random-prob <f>                      Random phase probability (default 0.01)
 --no-rephase                           Disable target rephasing (default ON)

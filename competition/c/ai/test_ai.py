@@ -137,6 +137,14 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_packing_vsids_profile(self):
+        args = ["--profile", "packing-vsids", "--show-profile"]
+        for key, flag in (("alternating=0", "--alternating"), ("phase-saving=0", "--phase-saving"),
+                          ("inprocess=0", "--inprocess"), ("var-decay=0.7", "--var-decay=.91")):
+            self.assertIn(key, cli(*args))
+            self.assertNotIn(key, cli(*args, flag))
+            self.assertEqual(cli(flag, *args), cli(*args, flag))
+
     def test_diversification_profiles(self):
         a = ["--profile", "fused-stable", "--show-profile"]
         self.assertIn("vsids-rounding=fused", cli(*a))
@@ -151,6 +159,18 @@ class Tests(unittest.TestCase):
         for flag in ("--no-restarts", "--no-alternating", "--lrb", "--no-random-bursts"):
             self.assertNotIn("diversify=1", cli(*a, flag))
             self.assertEqual(cli(flag, *a), cli(*a, flag))
+
+    def test_stall_intervention(self):
+        rng = random.Random(193)
+        rows = [[v*rng.choice((-1, 1)) for v in rng.sample(range(1, 301), 3)]
+                for _ in range(1280)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"stall.cnf"
+            path.write_text(dimacs(300, rows))
+            args = ["--profile", "diversify", "--vsids-rounding=split", "--stats",
+                    "--seed=601", "-c", "16000"]
+            self.assertRegex(cli(*args, path), r"c Stall restarts +: [1-9]")
+            self.assertNotIn("Stall restarts", cli(*args, "--no-restarts", path))
 
     def test_vsids_rounding(self):
         cli("--vsids-rounding=random", "--show-profile", code=1)

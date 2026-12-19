@@ -42,6 +42,35 @@ wait
 Each host saves checked JSONL rows by core alongside a source snapshot
 under keep. Only scratch contains bulk derived inputs and build products.
 
+### Conventional search comparisons
+
+See the [search results](../docs/CONVENTIONAL.md) for budgets, switches,
+seed lists and checks. To repeat the restart and packing comparisons,
+use the baseline pack above and run `study-switch` or `study-tiles`
+on both hosts. The separate `study-wide` comparison uses the
+[wide manifest](results/study-wide.json). Build it with the two SSH
+commands above, replacing `baseline` with `wide`. The pack builder
+excludes the baseline and fresh cases and skips the block puzzle family.
+It selects the first and third size quartiles of the remaining inputs
+in each of 23 families.
+
+```sh
+ai/host ai01 study-wide &
+ai/host ai02 study-wide
+wait
+for stage in switch tiles wide
+do
+    python3 -B ai/study_report.py "$stage"
+done
+python3 -B ai/study_report.py audit
+```
+
+The report commands read the shipped results. To check a new run,
+copy both sets of `core-*.jsonl` to separate local directories. Pass
+the stage and both sets of files to `python3 -B ai/study_report.py`.
+The [schedule](study.py) pins inputs and host assignments. Missing,
+duplicate or inconsistent rows fail validation.
+
 ## Adaptive backtracking
 
 `--profile dynamic` applies the [DynamicSAT](https://doi.org/10.4230/LIPIcs.CP.2025.34)

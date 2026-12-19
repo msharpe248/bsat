@@ -335,6 +335,26 @@
       "solver": "8ebd2fee4de3f83ed14ad191cb4c8c1177b9de4b3bbd36df5fbd3f1c60c8c005"
     }
   ],
+  "switch": [
+    {
+      "checker": "fb9facb450d1b728b3647c1fc399e3285fa7ee6a4874fabe7ee7dc763076c55d",
+      "folder": "20261219T194001Z-study-switch",
+      "host": "ai01",
+      "kissat": "09bd8f769e16f18b4eff30c094bf5494a89f1d3ffe4d332b09bea2189314b2dc",
+      "platform": "x86_64",
+      "solver": "8a5f0f29a4eb370fa1bf4dd418f1356330958fe81b884f9851153039cc089a9f",
+      "source": "0e2b5d99fb51d932663203f8a814f59fa673a74895aef155de11cfff01a6fb7b"
+    },
+    {
+      "checker": "98ac0d78face7f5f507e1f217dbf1c1d912649a6d1c87b63bae5940c6b0eb01d",
+      "folder": "20261219T194001Z-study-switch",
+      "host": "ai02",
+      "kissat": "f7f98a2bb47eb3544f1fe1f911b77a400fc87fc72cff6ad63bdac6ea887f3353",
+      "platform": "x86_64",
+      "solver": "7836019ac68230be7efce6e24edec03becc2bc0ba5fdc813368a6590542c8a77",
+      "source": "59648b6238c48afdd6feb739fd07dadefed7fdf3a317a347ccd621d217c4fca5"
+    }
+  ],
   "target": [
     {
       "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",
@@ -342,6 +362,26 @@
       "kissat": null,
       "platform": "arm64",
       "solver": "23ca4ed0104c64b72fac0c180098d077d3c31ba1d191737fb6e32cae0f6d5631"
+    }
+  ],
+  "tiles": [
+    {
+      "checker": "87327b9446aced9ef02e7cc84ac27bab4a39643a5fd550c8940a8d70bd46368e",
+      "folder": "20261219T194152Z-study-tiles",
+      "host": "ai01",
+      "kissat": "ff5c8de4227a4d9ff7d6953a9c12ee957b33907299138c315d2361d2e8224a88",
+      "platform": "x86_64",
+      "solver": "5bbbd0b2bb84758eb455803961772ec206eb34d7f8cb1b2eb12d9023a43ee51d",
+      "source": "d2e5c81743a4de0b5cf63fe1984878f59a02c7a447c3ebb0944f2d8878552fa2"
+    },
+    {
+      "checker": "4352ebe746744e5086c6e20777d6c93be07862ee951cb1c12c2ef03452cf811c",
+      "folder": "20261219T194152Z-study-tiles",
+      "host": "ai02",
+      "kissat": "2f47832b0b36b58ce373d5199cb7c7f21fd55b804074db4d2bba7e96c1f5214c",
+      "platform": "x86_64",
+      "solver": "9feb0582ab2fc8fbeb820ea7cebedeea729a4fd9ed1e62ba03a5daefdaafa8bb",
+      "source": "ecf9a3948f0eb982effd314c93d8451555f6c76442715628f51b2a75b9896d04"
     }
   ],
   "transfer": [

@@ -85,11 +85,16 @@ regression at 60 seconds. [Packing-static](../docs/CONVENTIONAL.md#block-puzzle-
 cut solver and checker time on the two block puzzles. All three profiles
 remain opt-in.
 
+The [restart screen](../docs/CONVENTIONAL.md#restart-and-rounding-screen)
+found two additional solved runs with conflict-based stable restarts,
+at the cost of three losses. [Packing-vsids](../docs/CONVENTIONAL.md#packing-with-vsids)
+reduced mean solve time on the two puzzles to 8.64 seconds.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-three
-experiments, 28,000 solver calls produced 14,867 checked SAT models, 2,997
-checked UNSAT proofs and 10,136 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-five
+experiments, 28,196 solver calls produced 14,947 checked SAT models, 3,023
+checked UNSAT proofs and 10,226 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

@@ -46,7 +46,8 @@ share lines. In XOR-CNF, write `x 1 2 3 0` with a separate `x` token.
 | Limit a decision query to ten CPU seconds | `bin/bsat --time 10 input.cnf` |
 | Try the [assignment profile](ai/README.md#assignment-searches) | `bin/bsat --profile assignment --stats input.cnf` |
 | Try [column-based model search](docs/CONVENTIONAL.md#battleship-and-school-timetables) | `bin/bsat --profile group-cover --stats input.cnf` |
-| Try [packing without inprocessing](docs/CONVENTIONAL.md#opt-in-profiles) | `bin/bsat --profile packing-static --stats input.cnf` |
+| Try [block puzzles with VSIDS](docs/CONVENTIONAL.md#packing-with-vsids) | `bin/bsat --profile packing-vsids --stats input.cnf` |
+| Test [stall restarts](docs/CONVENTIONAL.md#restart-and-rounding-screen) | `bin/bsat --profile diversify --stats input.cnf` |
 | Try [selective watch cleanup](docs/CONVENTIONAL.md) | `bin/bsat --profile watch-local --stats input.cnf` |
 | Try [phase saving and watch profiles](ai/CLASSIC.md) | `bin/bsat --profile phase-transient --stats input.cnf` |
 | Try [packing, timetable, witness or lean](ai/FOCUS.md) | `bin/bsat --profile witness --stats input.cnf` |

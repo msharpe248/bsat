@@ -170,6 +170,7 @@ static void print_usage(const char* program) {
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
+    printf("  --profile packing-vsids   Packing with positive VSIDS decisions and faster decay\n");
     printf("  --profile packing-static  Use packing with inprocessing off\n");
     printf("  --profile packing         Try a bounded placement search before CDCL\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
@@ -246,7 +247,7 @@ static void print_usage(const char* program) {
     printf("  --vsids                   Use VSIDS (default in stable mode)\n");
     printf("\n");
     printf("Phase saving:\n");
-    printf("  --no-phase-saving         Disable phase saving\n");
+    printf("  --[no-]phase-saving       Enable or disable phase saving\n");
     printf("  --random-bursts           Sample variables after focused restarts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -434,6 +435,7 @@ static struct option long_options[] = {
     {"vmtf", no_argument, 0, 0},
     {"lrb",             no_argument,       0, 0},
     {"vsids",           no_argument,       0, 0},
+    {"phase-saving",    no_argument,       0, 0},
     {"no-phase-saving", no_argument,       0, 0},
     {"random-bursts",   no_argument,       0, 0},
     {"stable-conflicts",no_argument,       0, 0},
@@ -656,6 +658,8 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "factor")) overrides.factor = true;
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "inprocess")) overrides.inprocess = true;
+                if (!strcmp(key, "phase-saving")) overrides.saving = true;
+                if (!strcmp(key, "var-decay")) overrides.decay = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "heap-after")) {
@@ -800,8 +804,8 @@ int main(int argc, char** argv) {
                     opts.lrb = true;
                 } else if (strcmp(long_options[option_index].name, "vsids") == 0) {
                     opts.lrb = false;
-                } else if (strcmp(long_options[option_index].name, "no-phase-saving") == 0) {
-                    opts.phase_saving = false;
+                } else if (!strcmp(key, "phase-saving")) {
+                    opts.phase_saving = on;
                 } else if (strcmp(long_options[option_index].name, "random-bursts") == 0) {
                     opts.random_bursts = true;
                 } else if (strcmp(long_options[option_index].name, "stable-conflicts") == 0) {

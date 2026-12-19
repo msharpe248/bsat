@@ -1,9 +1,9 @@
 # Conventional search on historical competition inputs
 
-Use the competition default for mixed inputs. Two specialist profiles
-improved results on targeted panels. [Group-cover](#battleship-and-school-timetables)
-recovered two missed Battleship runs. [Packing-static](#block-puzzle-proofs)
-cut mean solve time by 51.5% on two block puzzles. The
+Use the competition default for mixed inputs. Specialists helped on targeted panels.
+[Group-cover](#battleship-and-school-timetables)
+recovered two missed Battleship runs. [Packing-vsids](#packing-with-vsids)
+cut mean solve time by 83.7% on two block puzzles. The
 [independent watch panel](#independent-watch-validation) gave no
 additional solves. Each comparison below uses its own inputs and budget.
 
@@ -51,6 +51,21 @@ by themselves.
 Use `bin/bsat --profile NAME --stats input.cnf`. These profiles leave
 the competition policy unchanged. They use conventional search on CPU.
 
+* `fused-stable` sets `--vsids-rounding=fused --stable-conflicts`. The
+  [rounding switch](COMPILERS.md) controls the initial variable decay
+  calculation. The second switch counts stable restart intervals in conflicts.
+* `diversify` tracks the longest assignment trail observed at a conflict.
+  After 4,096 conflicts without a new maximum, the next eligible focused
+  restart backtracks to the root and allows four seeded random decision
+  attempts. Learned clauses survive. The wait doubles after each such restart
+  up to 65,536 conflicts. See `Stall restarts` under `--stats`. Disabling
+  restarts or alternation, selecting a branching heuristic explicitly,
+  or setting the random burst switch disables this policy. It also stays
+  off for assumptions, learned-clause reuse, LRAT and proof journals.
+* `packing-vsids` adds `--no-alternating --no-phase-saving --var-decay=.70`
+  to `packing-static`. To restore individual settings use `--alternating`,
+  `--phase-saving`, `--var-decay=.95` or `--inprocess`. Explicit switches
+  take precedence on either side of `--profile`.
 * `packing-static` combines the existing packing search and its extended
   binary equivalence budget with `--no-inprocess`. This skips passes
   gated on inprocessing, including some initial simplifications.
@@ -359,10 +374,52 @@ both runs on 9 a few seconds faster than packing-static but spent over
 300 seconds checking each proof. Proof size alone can mislead.
 
 Kissat still solved these two puzzles about 9.5 times faster than the
-best BSAT configuration by mean solve time. This small development
+best BSAT configuration in that comparison by mean solve time. This small development
 panel does not establish a general packing policy. Each formula and
 seed used the same host for all solvers. BSAT modes ran concurrently
 on separate pinned cores rotated across seeds. Kissat shared a seventh
 core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
+
+## Restart and rounding screen
+
+The [10-second screen](../ai/results/study-switch.jsonl.gz) used 18
+historical formulas at seeds 733 and 739. For each formula and seed the
+five modes ran in shuffled order on one pinned core. PAR-2 is the mean
+wall time with each timeout charged twice the limit. A gain means the
+candidate solved a run default missed. A loss means the reverse.
+
+| Mode | Solved / 36 | Gains | Losses | PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 20 | 0 | 0 | 10.5652 |
+| Stable conflicts | 19 | 2 | 3 | 10.8779 |
+| Diversify | 18 | 0 | 2 | 11.2745 |
+| Fused rounding | 17 | 0 | 3 | 11.5935 |
+| Fused-stable | 16 | 0 | 4 | 11.9809 |
+
+Diversification intervened on 13 of its 18 completed runs. Only
+`--stable-conflicts` recovered any misses. It gained cases 36 and 70
+but lost case 36 on the other seed as well as 49 and 71. We selected
+that switch as the fixed alternative alongside the adaptive policy for
+the independent 60-second comparison. None justified changing the default.
+
+## Packing with VSIDS
+
+The [follow-up](../ai/results/study-tiles.jsonl.gz) used the same two
+block puzzles and host rotation as the [first comparison](#block-puzzle-proofs),
+with seeds 743 and 751 and 150 seconds per solver. We chose the settings
+on these puzzles using seed 641. The four runs test repeatability on two
+known formulas. They give limited evidence about other packing problems.
+
+| Mode | Mean solve (s) | Total conflicts | Total proof MiB | Total check (s) |
+|---|---:|---:|---:|---:|
+| Default | 52.92 | 6,662,828 | 1,366.74 | 182.31 |
+| Packing-static | 32.28 | 4,543,536 | 842.31 | 117.21 |
+| Packing-vsids | 8.64 | 1,535,862 | 85.90 | 32.84 |
+| Kissat | 2.92 | 396,712 | 84.83 | 41.02 |
+
+All 16 UNSAT proofs verified. Packing-vsids cut mean solve time by 73.2%
+relative to packing-static. Its proof volume came within 1.3% of Kissat's.
+Kissat still finished 2.96 times faster on average. BSAT encountered
+3.87 times as many conflicts and performed 1.83 times as many propagations.

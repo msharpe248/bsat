@@ -73,7 +73,7 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
-        if stage == "block" and status == 20:
+        if stage in ("block", "tiles") and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
                 raise ValueError(("missing proof measurements", key))
@@ -113,16 +113,17 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "tiles"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
-                    if mode == "kissat":
+                    if mode == "kissat" and stage != "tiles":
                         continue
                     counts = run.get("counters", {})
+                    expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
                     if mode == "diversify" and run["status"] and "Stall restarts" not in counts:
                         raise ValueError(("missing stall count", key))
-                    if (run["status"] and not required.issubset(counts) or
+                    if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
                 matched = [rows[m]["counters"] for m in ("default", "watch-local", "sweep-only")
@@ -186,7 +187,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -284,9 +285,12 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage == "block":
+        if stage in ("block", "tiles"):
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
+                if stage == "tiles":
+                    print(mode, {c: sum(r["counters"][c] for r in proofs)
+                                 for c in ("Conflicts", "Decisions", "Propagations")})
                 print(mode, len(proofs), "verified proofs, total MiB",
                       round(sum(r["proof_bytes"] for r in proofs)/2**20, 2),
                       "checker seconds", round(sum(r["check_seconds"] for r in proofs), 2))
@@ -305,7 +309,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("cdcl", "repair", "block", "school"):
+        if stage in ("cdcl", "repair", "block", "school", "tiles"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

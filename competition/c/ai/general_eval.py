@@ -72,7 +72,7 @@ def trial(cfg, path, seed, name):
     output = path.with_suffix(".out")
     proof.unlink(missing_ok=True)
     if name == "kissat":
-        args = [cfg.kissat, "-q", f"--seed={seed}", path, proof]
+        args = [cfg.kissat, "-s" if getattr(cfg, "kissat_stats", False) else "-q", f"--seed={seed}", path, proof]
     else:
         profile = ["horizon-heap", "--heap-after=0"] if name == "heap@0" else [name]
         profile = getattr(cfg, "profiles", {}).get(name, profile)

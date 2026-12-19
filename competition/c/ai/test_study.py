@@ -161,6 +161,17 @@ class Study(unittest.TestCase):
         for g in groups.values():
             self.assertEqual(len({r["host"] for r in g.values()}), 1)
 
+    def test_tiles(self):
+        counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                  "Deleted clauses", "Eliminated variables"), 2)
+        rows = [dict(k, cpu=1., par2=1., rss_kib=100, status=20, counters=counters.copy(),
+                     proof_bytes=92, check_seconds=.2) for k, _ in schedule("tiles")]
+        groups, _ = validated("tiles", rows)[150]
+        self.assertEqual(len(groups), 4)
+        next(r for r in rows if r["mode"] == "kissat")["counters"].pop("Conflicts")
+        with self.assertRaises(ValueError):
+            validated("tiles", rows)
+
     def test_block(self):
         counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
                                   "Deleted clauses", "Eliminated variables"), 2)

@@ -60,6 +60,25 @@ to the compiler. The switch is limited to the initial VSIDS ramp below
 15,000 conflicts with decay above 0.80. Other floating-point operations
 and branch policies can still differ across platforms.
 
+With Apple Clang and either contraction setting, each explicit mode
+reproduced its corresponding decision count and byte-identical proof
+prefix on puzzle 6 at 12,000 conflicts. These were partial searches.
+On timetable 115, `--profile fused-stable` reproduced the checked model
+search counts above on both builds. Reproduce using each binary and
+the [baseline inputs](../ai/results/study-baseline.json).
+
+```sh
+for mode in fused split
+do
+    bin/bsat --vsids-rounding="$mode" --seed=601 --stats -c 12000 \
+        --binary-proof --proof "$mode.drat" 6.cnf
+done
+bin/bsat --profile fused-stable --seed=601 --stats --binary-proof --proof 115.drat 115.cnf
+```
+
+The [restart screen](CONVENTIONAL.md#restart-and-rounding-screen)
+measures what happens when we apply the same setting to a larger panel.
+
 Keep separate build directories when changing flags. Make does not track
 flag changes as dependencies. Native binaries target the build machine.
 

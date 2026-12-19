@@ -90,11 +90,14 @@ WIDE = "9d3d232cb908c0854eae03724f310ce0bdaa51cb872131f13879f5b7b4fec9d0"
 
 
 def design(stage):
+    if stage == "tiles":
+        return "baseline", BASE, [(150, (743, 751), ("default", "packing-static", "packing-vsids", "kissat"))]
     if stage == "switch":
         return "baseline", BASE, [(10, (733, 739), ("default", "fused", "stable-conflicts",
                                                    "fused-stable", "diversify"))]
     if stage == "wide":
-        return "wide", WIDE, [(60, (757,), ("default", "fused-stable", "diversify", "kissat"))]
+        # The only fixed alternative to recover any misses in the switch screen.
+        return "wide", WIDE, [(60, (757,), ("default", "stable-conflicts", "diversify", "kissat"))]
     if stage == "school":
         return "baseline", BASE, [(180, (601, 607), ("default", "stable-conflicts", "kissat"))]
     if stage == "block":
@@ -194,7 +197,7 @@ def schedule(stage, root=ROOT):
             elif stage == "school":
                 if i not in SCHOOL_CASES:
                     continue
-            elif stage == "block":
+            elif stage in ("block", "tiles"):
                 if i not in BLOCK_CASES:
                     continue
             elif stage == "repair":
@@ -231,7 +234,7 @@ def schedule(stage, root=ROOT):
                         which = SCHOOL_CASES.index(i)
                         host = ("ai01", "ai02")[(which + seeds.index(seed)) % 2]
                         core = 1 + 3*which + (modes.index(mode)+seeds.index(seed)) % 3
-                    elif stage == "block":
+                    elif stage in ("block", "tiles"):
                         # Same machine per formula/seed. Rotate three BSAT
                         # cores per puzzle. Share the seventh for Kissat.
                         host = ("ai01", "ai02")[(BLOCK_CASES.index(i)+seeds.index(seed)) % 2]
@@ -259,7 +262,7 @@ def worker(job):
     if tasks[0][0]["host"] != "local":
         os.sched_setaffinity(0, {core})
     cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
-                          profiles=CONTROLS, check_timeout=900)
+                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage == "tiles")
     errors = 0
     known = {}
     with (run/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:
@@ -331,10 +334,18 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if stage == "block" and row["status"] == 20:
+            if stage == "tiles" and key["mode"] == "kissat":
+                counters = {}
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    label, sep, value = line.partition(":")
+                    if sep and label in ("c conflicts", "c decisions", "c propagations", "c factored",
+                                         "c eliminated", "c substituted", "c vivified"):
+                        counters[label[2:].capitalize()] = int(value.split()[0])
+                row["counters"] = counters
+            if stage in ("block", "tiles") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "tiles") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
