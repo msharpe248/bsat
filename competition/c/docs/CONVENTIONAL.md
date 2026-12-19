@@ -1,5 +1,12 @@
 # Conventional search on historical competition inputs
 
+Use the competition default for mixed inputs. Two specialist profiles
+improved results on targeted panels. [Group-cover](#battleship-and-school-timetables)
+recovered two missed Battleship runs. [Packing-static](#block-puzzle-proofs)
+cut mean solve time by 51.5% on two block puzzles. The
+[independent watch panel](#independent-watch-validation) gave no
+additional solves. Each comparison below uses its own inputs and budget.
+
 ## Where Kissat won
 
 Run `python3 -B scripts/competition_gaps.py` from competition/c. This joins
@@ -105,6 +112,39 @@ python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-local.csv
 make -j8 all
 python3 -B scripts/watch_local.py "$BSAT_DATA_DIR/new.csv" --collect "$BSAT_DATA_DIR/baseline"
 ```
+
+### Watch stores and capacity
+
+The hot propagation loop defers writing the second watch until it
+knows whether a replacement exists. On unit and conflict exits it
+skips copying a watch already in its destination. Selective cleanup
+marks one bit per literal, reducing the temporary buffer from one byte
+per variable to one per four variables, rounded up including index zero.
+
+The [135 measurements](../benchmark_results/cdcl/watch-stores.csv)
+repeat the fixed-work protocol with a reference executable from before
+these changes (solver sources at 24ff19a). All runs reached the
+20,000-conflict cap. Proof prefixes and recorded counters matched per
+formula across builds and modes. These are unfinished proof prefixes.
+
+| Build and settings | Propagation CPU (s) | Search CPU (s) | Watch capacity (MiB) | Total capacity (MiB) |
+|---|---:|---:|---:|---:|
+| Reference default | 3.356 | 9.696 | 99.48 | 280.21 |
+| Revised default | 3.347 | 9.674 | 99.48 | 280.21 |
+| Reference watch-local | 3.315 | 9.571 | 99.48 | 280.21 |
+| Revised watch-local | 3.350 | 9.617 | 99.48 | 280.21 |
+| Revised watch-local with `--compact-watches` | 3.343 | 9.615 | 87.42 | 268.15 |
+
+Search CPU shifted by less than 0.5% in opposite directions for the two
+build comparisons. There is no clear speedup. Compact growth reduced
+summed watch capacity by 12.1% and total owned capacity by 4.3%.
+Index 47 used 5.3% more watch space. The capacity columns sum the
+per-formula median final allocations, excluding temporary buffers.
+They do not measure peak RSS.
+
+Replay with `python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-stores.csv`.
+To repeat, add `--reference /path/to/previous/bsat` to the collection
+command above and choose an unused output path.
 
 ## Subsumption cost
 
@@ -268,38 +308,32 @@ twice. Keep the default schedule for this family. The combined average
 would obscure those two losses. Replay with `python3 -B ai/study_report.py repair`
 or use `study-repair` with the baseline pack on both hosts.
 
-### Watch stores and capacity
+### Longer school comparison
 
-The hot propagation loop defers writing the second watch until it
-knows whether a replacement exists. On unit and conflict exits it
-skips copying a watch already in its destination. Selective cleanup
-marks one bit per literal, reducing the temporary buffer from one byte
-per variable to one per four variables, rounded up including index zero.
+The [180 s follow-up](../ai/results/study-school.jsonl.gz) keeps seeds
+601 and 607 on the original miss (115) and the regression (116). All
+three modes ran on separate pinned cores on the same Linux host per
+formula and seed. We swapped hosts across seeds.
 
-The [135 measurements](../benchmark_results/cdcl/watch-stores.csv)
-repeat the fixed-work protocol with a reference executable from before
-these changes (solver sources at 24ff19a). All runs reached the
-20,000-conflict cap. Proof prefixes and recorded counters matched per
-formula across builds and modes. These are unfinished proof prefixes.
-
-| Build and settings | Propagation CPU (s) | Search CPU (s) | Watch capacity (MiB) | Total capacity (MiB) |
+| Index | Seed | Default (s) | Stable conflicts (s) | Kissat (s) |
 |---|---:|---:|---:|---:|
-| Reference default | 3.356 | 9.696 | 99.48 | 280.21 |
-| Revised default | 3.347 | 9.674 | 99.48 | 280.21 |
-| Reference watch-local | 3.315 | 9.571 | 99.48 | 280.21 |
-| Revised watch-local | 3.350 | 9.617 | 99.48 | 280.21 |
-| Revised watch-local with `--compact-watches` | 3.343 | 9.615 | 87.42 | 268.15 |
+| 115 | 601 | Timeout | Timeout | 28.76 |
+| 115 | 607 | Timeout | Timeout | 55.08 |
+| 116 | 601 | 39.12 | 74.76 | Timeout |
+| 116 | 607 | 42.26 | 76.63 | 30.77 |
 
-Search CPU shifted by less than 0.5% in opposite directions for the two
-build comparisons. There is no clear speedup. Compact growth reduced
-summed watch capacity by 12.1% and total owned capacity by 4.3%.
-Index 47 used 5.3% more watch space. The capacity columns sum the
-per-formula median final allocations, excluding temporary buffers.
-They do not measure peak RSS.
+On 116 the longer budget recovered both solves lost at 60 s. Each
+default run used 487,872 conflicts and each alternative used 841,556.
+On 115 the original gap persisted. Use `study-school` with the baseline
+pack on both hosts and `python3 -B ai/study_report.py school` to replay.
 
-Replay with `python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-stores.csv`.
-To repeat, add `--reference /path/to/previous/bsat` to the collection
-command above and choose an unused output path.
+An additional arm64 macOS check on 115 with seed 601 and a 60 s budget
+found a verified model in 18.15 s with `--stable-conflicts` (416,271
+conflicts). Default timed out and Kissat took 15.26 s. The local check
+used the same input digest and proof-producing options. It is outside
+the Linux archive. The cause of the difference remains open. Compare
+decision and preprocessing traces across builds before tuning this
+schedule further.
 
 ## Block puzzle proofs
 

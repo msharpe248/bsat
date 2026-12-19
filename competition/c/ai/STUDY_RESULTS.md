@@ -77,11 +77,19 @@ adds 90 conventional solver runs on historical misses and controls.
 Kissat solved 16 of 18 runs and default BSAT solved 12. Watch-local
 matched BSAT's solved runs and lowered mean PAR-2 by 1.26%.
 
+On [69 disjoint formulas](../docs/CONVENTIONAL.md#independent-watch-validation)
+the watch-local reduction shrank to 0.07%. The
+[family comparisons](../docs/CONVENTIONAL.md#battleship-and-school-timetables)
+recovered two Battleship runs with group-cover and exposed a timetable
+regression at 60 seconds. [Packing-static](../docs/CONVENTIONAL.md#block-puzzle-proofs)
+cut solver and checker time on the two block puzzles. All three profiles
+remain opt-in.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-two
-experiments, 27,988 solver calls produced 14,860 checked SAT models, 2,997
-checked UNSAT proofs and 10,131 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-three
+experiments, 28,000 solver calls produced 14,867 checked SAT models, 2,997
+checked UNSAT proofs and 10,136 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
