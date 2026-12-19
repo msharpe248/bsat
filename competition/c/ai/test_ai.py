@@ -16,7 +16,7 @@ from cooling import Cooling
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
 from scale import generate as scale_formula, validate_split
-from paired import by_family, pair, summary
+from paired import by_family, pair, par2_reduction, summary
 from corpus import check_model, generate, dimacs
 
 
@@ -112,6 +112,14 @@ class Tests(unittest.TestCase):
         self.assertEqual((total["gains"], total["losses"]), (1, 1))
         self.assertEqual((a["gains"], a["losses"]), (1, 0))
         self.assertEqual((b["gains"], b["losses"]), (0, 1))
+
+    def test_paired_interval(self):
+        # Opposite seed effects on a formula must stay paired in every draw.
+        rows = [dict(family="f", index=0, seed=i, mode=m, status=10, par2=v)
+                for i, times in enumerate(((1., 2.), (3., 1.)))
+                for m, v in zip(("competition", "trial"), times)]
+        grouped, _ = pair(rows)
+        self.assertEqual(par2_reduction(grouped, "trial", "competition"), (25., 25., 25.))
 
     def test_profiles(self):
         cli("--ai-rank", "--ai-reuse", "--show-profile", code=1)

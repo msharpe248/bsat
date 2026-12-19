@@ -4,6 +4,7 @@ import csv
 from collections import defaultdict
 import json
 import math
+import random
 from pathlib import Path
 from statistics import mean
 
@@ -56,6 +57,26 @@ def by_family(grouped):
     return families
 
 
+def par2_reduction(grouped, mode, reference):
+    """Resample formulas within each family, keeping seeds and modes paired."""
+    totals = defaultdict(dict)
+    for (family, index, _), group in grouped.items():
+        pair_cost = totals[family].setdefault(index, [0., 0.])
+        pair_cost[0] += group[mode]["par2"]
+        pair_cost[1] += group[reference]["par2"]
+    families = [list(block.values()) for block in totals.values()]
+
+    def reduction(sample):
+        trial, base = map(sum, zip(*sample))
+        return 100 * (1 - trial/base)
+
+    rng = random.Random(142)
+    observed = reduction(point for block in families for point in block)
+    draws = sorted(reduction(point for block in families
+                             for point in rng.choices(block, k=len(block))) for _ in range(10000))
+    return observed, draws[249], draws[9749]
+
+
 def report(grouped, modes, reference, title):
     print(f"{title} ({len(grouped)} pairs, gains and losses relative to {reference})")
     for row in summary(grouped, modes, reference):
@@ -82,6 +103,7 @@ if __name__ == "__main__":
     parser.add_argument("logs", nargs="+", type=Path)
     parser.add_argument("--reference", default="competition")
     parser.add_argument("--by-family", action="store_true", help="also report each family separately")
+    parser.add_argument("--interval", metavar="MODE", help="paired bootstrap for relative PAR-2 reduction")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--expected", type=int, help="number of formula/seed pairs")
     args = parser.parse_args()
@@ -89,7 +111,13 @@ if __name__ == "__main__":
     grouped, modes = pair(rows, args.reference)
     if args.expected is not None and len(grouped) != args.expected:
         parser.error(f"found {len(grouped)} pairs, expected {args.expected}")
+    if args.interval and args.interval not in modes:
+        parser.error(f"unknown mode {args.interval}")
     report(grouped, modes, args.reference, "Overall")
+    if args.interval:
+        pct, lo, hi = par2_reduction(grouped, args.interval, args.reference)
+        print(f"{args.interval} PAR-2 reduction vs {args.reference} {pct:.2f}% "
+              f"(95% bootstrap interval {lo:.2f}% to {hi:.2f}%)")
     if args.by_family:
         for family, subset in by_family(grouped).items():
             report(subset, modes, args.reference, family)

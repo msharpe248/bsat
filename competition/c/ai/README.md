@@ -529,6 +529,79 @@ CPU PAR-2 on each formula, giving little weight to near-ties.
 The final scaled model fits all 1,200 training examples. These folds guided
 model development. Use separate formulas to judge performance.
 
+### Live selector comparison
+
+Each entry below gives solved formula and seed pairs, then mean wall
+PAR-2 in seconds. On [80 fresh larger formulas](results/scaled.csv) the
+two selectors chose differently on 36 formulas but solved exactly the
+same pairs as fixed coloring. On [17 repeated competition inputs](results/scaled-pinned.csv)
+scaled missed four pairs that coloring solved. Two were a89ca16 index 93,
+where scaled chose structured and timed chose scheduling. Keep scaled
+experimental. The additional data did not improve on timed in these tests.
+
+| Setting | Larger, 2 s, seeds 3 and 4 | Competition, 12 s, seeds 8 and 9 |
+| --- | ---: | ---: |
+| Competition | 144/160, 0.578 | 18/34, 11.429 |
+| Structured | 140/160, 0.748 | 17/34, 12.609 |
+| Coloring | 146/160, 0.531 | 22/34, 9.402 |
+| Scheduling | 135/160, 0.767 | 17/34, 12.374 |
+| Random | 138/160, 0.723 | 20/34, 10.507 |
+| Timed | 146/160, 0.528 | 20/34, 10.563 |
+| Scaled | 146/160, 0.538 | 18/34, 11.878 |
+| Kissat 4.0.4 | 147/160, 0.499 | 13/34, 16.138 |
+
+For the generated sample use `python3 -B ai/generalize.py --scaled --start 80
+--count 16 --jobs 7 --seconds 2 --seeds 3 4 --kissat "$KISSAT" --checker
+"$CHECKER" --out /tmp/scaled.jsonl`. Larger experiments use separate worker
+processes for generation and checking. Timings include solver startup,
+inference, preprocessing and proof production. Local builds and tests
+shared the development machine during parts of these runs.
+
+### Assignment walk results
+
+The [two fresh batches](results/assignment.csv) cover 160 formulas with two
+seeds each, a 2 s wall limit and seven workers. The walk reduced time on
+both batches while preserving the exact set of solved pairs for each BSAT
+baseline. Compare `timed` to `timed-walk` to isolate the effect of the walk.
+The latter used `--profile timed --assignment-walk`.
+
+| Mode | Solved | Mean PAR-2 |
+| --- | ---: | ---: |
+| Competition | 282/320 | 0.615 s |
+| Competition with walk | 282/320 | 0.575 s |
+| Coloring | 285/320 | 0.597 s |
+| Timed | 285/320 | 0.578 s |
+| Timed with walk | 285/320 | 0.543 s |
+| Kissat 4.0.4 | 282/320 | 0.636 s |
+
+Timed with the walk cut mean PAR-2 by 6.1% versus timed alone. The
+95% bootstrap interval was 3.0% to 10.3% for this generator mix. The
+report draws 10,000 samples of formulas within each family, keeping
+seeds and solver results paired. It does not measure machine variability.
+
+* Lesson scheduling fell from 77 ms to 19 ms per run and rook placement
+  from 126 ms to 7 ms. The walk found 62/64 and 64/64 witnesses respectively.
+* Latin grids accounted for all 35 timeouts of timed with the walk.
+  The walk did not produce a witness on any Latin grid. Only one of the
+  17 repeated competition formulas passed the initial structural checks.
+  No competition-wide improvement is established.
+* In the walk columns, `solved` means the walk supplied a verified model.
+  `fallback` means ordinary solving completed. `unreported` means no
+  final walk status was available before the external cutoff.
+
+A [development recheck](results/assignment-recheck.csv) repeated indices
+80–95 with seeds 3 and 4. Timed with the walk solved 150/160 compared
+with 146/160 for both timed and Kissat. All four gains over timed came
+from the two formulas that motivated the change, lessons 90 and rooks 84.
+Keep this sample separate from the fresh batches.
+
+To reproduce, run `python3 -B ai/generalize.py --assignment --count 16
+--jobs 7 --seconds 2 --kissat "$KISSAT" --checker "$CHECKER"` with
+`--start 96 --seeds 5 6 --out /tmp/w1.jsonl` and again with
+`--start 112 --seeds 7 8 --out /tmp/w2.jsonl`. Compare with
+`python3 -B ai/paired.py --expected 320 --reference timed --interval
+timed-walk --by-family /tmp/w1.jsonl /tmp/w2.jsonl`.
+
 ### Reproduction
 
 Pass `--checker "$CHECKER" --kissat "$KISSAT" --out FILE.jsonl` to
@@ -537,6 +610,7 @@ a separate output file. The pinned inputs must be installed locally.
 
 | Output | Options |
 | --- | --- |
+| Scaled | `--scaled --seconds 12 --jobs 8 --seeds 8 9` |
 | Guard | `--guard --seconds 12 --jobs 4 --seeds 6 7` |
 | Online | `--online --seconds 12 --jobs 6 --seeds 4 5` |
 | Extended | `--extended --seconds 12 --jobs 9 --seeds 1 2 3` |
@@ -547,7 +621,7 @@ a separate output file. The pinned inputs must be installed locally.
 
 Use `python3 -B ai/paired.py --expected 54 --csv summary.csv FILE.jsonl`
 for either 18-formula run. Use `--reference keep --expected 8` for the
-guard follow-up and `--expected 34` for online. The report rejects missing arms, duplicates
+guard follow-up and `--expected 34` for online or scaled. The report rejects missing arms, duplicates
 and conflicting answers. For the two-host experiments, pass both hosts'
 JSONL files for one experiment and use `--expected 320`. The last two
 columns in the text report count distinct formulas with a net increase

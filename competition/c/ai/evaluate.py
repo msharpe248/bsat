@@ -20,6 +20,10 @@ from validate import checker_verified, parse_cnf
 
 def record_choice(metadata, output):
     if metadata is not None:
+        if metadata.get("walk"):
+            metadata["selected"] = next((s.split()[-1] for s in output.splitlines()
+                                         if s.startswith("c Assignment walk ")), "unreported")
+            return
         if "c prefix-outside-training-range" in output:
             metadata["selected"] = "abstain"
             return
@@ -54,6 +58,22 @@ def trial(cfg, name, flags, seed, path, n, clauses, metadata=None):
     return p.returncode, elapsed
 
 
+def routes(solver, modes, path):
+    # Recover selections even for timed-out runs. Each live trial still pays
+    # for its own feature pass, inference, search and certificate production.
+    routing = {}
+    for policy in ("auto", "timed", "scaled"):
+        if policy not in modes:
+            continue
+        out = subprocess.check_output([solver, "-q", "--profile", policy, "--features",
+                                       "--show-profile", path], text=True)
+        choice = out.splitlines()[0].split()[2]
+        if choice not in ARMS:
+            raise ValueError(out)
+        routing[policy] = choice
+    return routing
+
+
 def competition_cases(cfg, modes):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     from compare_pinned import pinned
@@ -61,14 +81,14 @@ def competition_cases(cfg, modes):
     selection = {"satcomp-validation": [0, 2, 37, 53, 58],
                  "satcomp-holdout": [0, 6, 13, 29],
                  "satcomp-a89ca16": [2, 5, 31, 55, 105, 112]}
-    if cfg.extended or cfg.online:
+    if cfg.extended or cfg.online or cfg.scaled:
         # Two prior motion-planning cases plus 16 additional formulas, fixed
         # before evaluation. Keep repeats separate in the analysis.
         selection = {"satcomp-validation": [0, 8, 49],
                      "satcomp-holdout": [5],
                      "satcomp-a89ca16": [2, 16, 26, 34, 42, 52, 56, 93, 113],
                      "satcomp-multiseed": [18, 51, 67, 76, 83]}
-        if cfg.online:
+        if cfg.online or cfg.scaled:
             # Omit the slowest proof check from this follow-up.
             selection["satcomp-a89ca16"].remove(56)
     if cfg.guard:
@@ -100,14 +120,7 @@ def competition_cases(cfg, modes):
             path = Path(tmp) / "input.cnf"
             path.write_bytes(lzma.decompress(source.read_bytes()))
             n, clauses = parse_cnf(path.read_text())
-            chosen = None
-            if "timed" in modes:
-                # Record even a timeout's selection independently of the timed run.
-                output = subprocess.check_output([cfg.solver, "-q", "--profile", "timed",
-                                                  "--features", "--show-profile", path], text=True)
-                chosen = output.splitlines()[0].split()[2]
-                if chosen not in ARMS:
-                    raise ValueError(output)
+            routing = routes(cfg.solver, modes, path)
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
                     info = {} if name in ("online", "guarded") else None
@@ -116,8 +129,8 @@ def competition_cases(cfg, modes):
                         raise RuntimeError(f"wrong result on {source.name}")
                     results.append(dict(family=pack, index=i, seed=seed, mode=name,
                                         status=status, par2=score, **(info or {})))
-                    if name == "timed":
-                        results[-1]["selected"] = chosen
+                    if name in routing:
+                        results[-1]["selected"] = routing[name]
                     with write_lock:
                         print(json.dumps(results[-1]), file=log, flush=True)
         print("finished", source.name, flush=True)
@@ -130,8 +143,12 @@ def competition_cases(cfg, modes):
 def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
-    if cfg.competition or cfg.guard or cfg.online or cfg.extended or cfg.ablate or cfg.timetables or cfg.misses:
-        if cfg.guard:
+    if any((cfg.competition, cfg.guard, cfg.online, cfg.scaled, cfg.extended, cfg.ablate,
+            cfg.timetables, cfg.misses)):
+        if cfg.scaled:
+            modes.update(timed=["--profile", "timed"], scaled=["--profile", "scaled"])
+            keep = (*ARMS, "timed", "scaled", "kissat")
+        elif cfg.guard:
             modes["online"] = ["--profile", "online", "--stats"]
             for action in ("guarded", "keep"):
                 modes[action] = [*modes["online"], "--continuation", action]
@@ -209,6 +226,7 @@ if __name__ == "__main__":
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--competition", action="store_true")
     suite.add_argument("--guard", action="store_true")
+    suite.add_argument("--scaled", action="store_true")
     suite.add_argument("--online", action="store_true")
     suite.add_argument("--extended", action="store_true")
     suite.add_argument("--ablate", action="store_true")
