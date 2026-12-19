@@ -3,6 +3,7 @@
 #include "../include/solver.h"
 #include "../include/local_search.h"
 #include <stdlib.h>
+#include <math.h>
 
 typedef struct {
     uint32_t *items, *position, size;  /* positions are one-based, zero means absent */
@@ -167,6 +168,77 @@ done:
     if (ls) s->local_search.weighted_flips = ls->flips;
     free(scores);
     free(buf);
+    local_search_free(ls);
+    return found;
+}
+
+/* Focus on an unsatisfied clause and sample a flip with probability
+   proportional to (1 + break)^-2.3. Only currently true occurrences
+   can break. Recompute their counts lazily for the three candidates. */
+bool solver_witness(Solver *s) {
+    uint32_t n = s->num_vars, m = s->num_clauses;
+    if (!m || s->trail_size || n > 65536 || m > 8*n) return false;
+    for (uint32_t i = 0; i < m; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted_now(s)) return false;
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr) ||
+            CLAUSE_SIZE(s->arena, cr) != 3) return false;
+    }
+    LocalSearchState *ls = local_search_init(s);
+    uint32_t *items = calloc(2*m, sizeof *items);
+    bool found = false;
+    if (!ls || !items) goto done;
+    IndexSet unsat = {items, items+m, 0};
+    for (Var v = 1; v <= n; ++v)
+        ls->assignment[v] = ls->pos_occ_count[v] >= ls->neg_occ_count[v];
+    for (uint32_t i = 0; i < m; ++i) {
+        uint32_t count = 0;
+        for (unsigned j = 0; j < 3; ++j) {
+            Lit l = ls->clause_lits[i][j];
+            count += ls->assignment[var(l)] != sign(l);
+        }
+        ls->num_true_lits[i] = count;
+        membership(&unsat, i, !count);
+    }
+    uint32_t weight[256];
+    for (unsigned i = 0; i < 256; ++i)
+        weight[i] = 1 + (uint32_t)(10000000.0 / pow(1.0+i, 2.3));
+    uint64_t work = 0;
+    for (uint32_t step = 0; unsat.size && step < 250*n && work < 80000000; ++step) {
+        if (!(step & 255) && solver_budget_exhausted_now(s)) goto done;
+        uint32_t id = items[bsat_random(&ls->random_state) % unsat.size];
+        Lit *lits = ls->clause_lits[id];
+        uint32_t sums[3], total = 0;
+        for (unsigned j = 0; j < 3; ++j) {
+            Var v = var(lits[j]);
+            bool pos = ls->assignment[v];
+            uint32_t *list = pos ? ls->pos_occs[v] : ls->neg_occs[v];
+            uint32_t len = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+            unsigned broken = 0;
+            for (uint32_t i = 0; i < len; ++i)
+                broken += ls->num_true_lits[list[i]] == 1;
+            work += len;
+            sums[j] = total += weight[MIN(255u, broken)];
+        }
+        uint32_t pick = bsat_random(&ls->random_state) % total;
+        Var v = var(lits[pick < sums[0] ? 0 : pick < sums[1] ? 1 : 2]);
+        ls->assignment[v] = !ls->assignment[v];
+        ++s->stats.witness_moves;
+        for (unsigned pos = 0; pos < 2; ++pos) {
+            uint32_t *list = pos ? ls->pos_occs[v] : ls->neg_occs[v];
+            uint32_t len = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+            work += len;
+            for (uint32_t i = 0; i < len; ++i) {
+                uint32_t c = list[i];
+                if (ls->assignment[v] == pos) ++ls->num_true_lits[c];
+                else --ls->num_true_lits[c];
+                membership(&unsat, c, !ls->num_true_lits[c]);
+            }
+        }
+    }
+    if (!unsat.size) found = solver_try_model(s, ls->assignment);
+done:
+    free(items);
     local_search_free(ls);
     return found;
 }

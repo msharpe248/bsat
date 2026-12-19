@@ -140,6 +140,7 @@ static void print_usage(const char* program) {
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
+    printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile packing         Try a bounded placement search before CDCL\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");

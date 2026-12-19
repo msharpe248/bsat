@@ -1131,6 +1131,9 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.ai_partial)
         printf("c Partial phases     : %u scored, %u changed\n",
                s->stats.partial_scored, s->stats.partial_changes);
+    if (s->opts.witness)
+        printf("c Witness            : %llu moves, %s\n", (unsigned long long)s->stats.witness_moves,
+               s->stats.witness_found ? "solved" : "fallback");
     if (s->opts.packing)
         printf("c Packing            : %llu nodes, %s\n", (unsigned long long)s->stats.packing_nodes,
                s->stats.packing_found ? "solved" : "fallback");
@@ -3313,10 +3316,17 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
          s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk ||
          s->opts.assignment_walk || s->opts.assignment_cover || s->opts.label_tables ||
-         s->opts.cover_bp || s->opts.packing) &&
+         s->opts.cover_bp || s->opts.witness || s->opts.packing) &&
         !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
+        if (s->opts.witness) {
+            double started = solver_account_begin(s);
+            s->stats.witness_found = solver_witness(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (s->stats.witness_found) return TRUE;
+        }
         if (s->opts.packing) {
             double started = solver_account_begin(s);
             s->stats.packing_found = solver_packing(s);
