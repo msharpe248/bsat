@@ -87,5 +87,11 @@
     "header": "cd013e7de0ca5b07d236b07ef98992c3234200765fa650af40f8b0f39cfc912b",
     "host": "ai01",
     "source": "keep/20261218T231516Z-fit/weights.pt"
+  },
+  "walk": {
+    "checkpoint": "7ebf9f1d2ac114a1ff25e11f082cbeceb243d26c62e58812cc870b780c643349",
+    "header": "c89713c76da8eab807396a557a7337990947c93455af1f53d852dfccca881ef8",
+    "host": "ai02",
+    "source": "keep/20261219T090602Z-walk-fit/walk.pt"
   }
 }

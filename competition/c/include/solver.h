@@ -44,6 +44,8 @@ typedef struct {
     double seconds;
 } HorizonState;
 
+typedef enum { WALK_BASE, WALK_SIGN } WalkPolicy;
+
 typedef struct SolverOpts {
     bool horizon, horizon_heap, horizon_no_bursts, heap_policy, stall_policy;
     uint32_t heap_after;
@@ -160,6 +162,7 @@ typedef struct SolverOpts {
     CoverBPMode cover_bp;          // Guide overlapping choices with belief propagation
     bool label_tables;          // Probe functional relations between choice rows
     bool assignment_cover;      // Try an exact cover of inferred choice groups
+    WalkPolicy walk_policy;
     bool witness;  // Try a bounded break-count walk on 3-CNF
     bool lean;  // Allocate initial DIMACS watches in two passes
     bool timetable;  // Repair room and teacher conflicts before CDCL

@@ -52,6 +52,11 @@ if [[ $action == weights ]]; then
     CUDA_VISIBLE_DEVICES="" scratch/env/bin/python -u "$source_dir/ai/checkpoint_verify.py" 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == walk-fit ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/walk_train.py" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == backbone-fit ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/backbone_train.py" "$run" 2>&1 | tee "$run/log"

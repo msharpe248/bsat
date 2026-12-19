@@ -6,7 +6,8 @@ static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
     "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact",
-    "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [TIMETABLE] = "timetable", [LEAN] = "lean", [WITNESS] = "witness"
+    "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [TIMETABLE] = "timetable", [LEAN] = "lean", [WITNESS] = "witness",
+    [PROFILE_WALK_NEURAL] = "walk-neural"
 };
 
 int profile_find(const char *name) {
@@ -23,6 +24,10 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case PROFILE_WALK_NEURAL:
+            o->witness = true;
+            o->walk_policy = WALK_SIGN;
+            break;
         case WITNESS:
             o->witness = true;
             break;
@@ -135,6 +140,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->general & GENERAL_ORDER) printf(" general-order=1");
     if (o->general & GENERAL_RETAIN) printf(" general-retain=1");
     if (o->adaptive_walk) printf(" adaptive-walk=1");
+    if (o->walk_policy) printf(" walk-policy=%u", (unsigned)o->walk_policy);
     if (o->witness) printf(" witness=1");
     if (o->lean) printf(" lean=1");
     if (o->timetable) printf(" timetable=1");

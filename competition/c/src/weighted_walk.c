@@ -2,6 +2,8 @@
    assignment never reaches CDCL unless it satisfies every input clause. */
 #include "../include/solver.h"
 #include "../include/local_search.h"
+#include "../include/advice.h"
+#include "../ai/models/walk.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -172,12 +174,49 @@ done:
     return found;
 }
 
+/* The network uses the same occurrence features as ai/walk_data.py.
+   The first layer is row-major, with a single linear output. */
+typedef struct { const float *w, *b, *out, *bias; } WalkNet;
+#define WALK_NET(name) {ai_##name##_0_weight, ai_##name##_0_bias, \
+                        ai_##name##_2_weight, ai_##name##_2_bias}
+
+float ai_walk_score(WalkPolicy policy, const float x[6]) {
+    static const WalkNet sign_model = WALK_NET(flip);
+    const WalkNet *net = policy == WALK_SIGN ? &sign_model : NULL;
+    if (!net) return 0;
+    float y = *net->bias;
+    for (unsigned i = 0; i < 12; ++i) {
+        float z = net->b[i];
+        for (unsigned j = 0; j < 6; ++j) z += net->w[6*i+j]*x[j];
+        if (z > 0) y += net->out[i]*z;
+    }
+    return y;
+}
+
+static float candidate_score(LocalSearchState *ls, WalkPolicy policy,
+                             Var v, unsigned broken, unsigned exposed, uint64_t *work) {
+    bool pos = ls->assignment[v];
+    uint32_t *gain = pos ? ls->neg_occs[v] : ls->pos_occs[v];
+    uint32_t count = pos ? ls->neg_occ_count[v] : ls->pos_occ_count[v];
+    uint32_t lose = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+    unsigned made = 0, saved = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        unsigned k = ls->num_true_lits[gain[i]];
+        made += k == 0;
+        saved += k == 1;
+    }
+    *work += count;
+    float x[] = {broken*.25f, made*.25f, exposed*.125f, saved*.125f,
+                 lose*.0625f, count*.0625f};
+    return ai_walk_score(policy, x);
+}
+
 /* Focus on an unsatisfied clause and sample a flip with probability
    proportional to (1 + break)^-2.3. Only currently true occurrences
    can break. Recompute their counts lazily for the three candidates. */
 bool solver_witness(Solver *s) {
     uint32_t n = s->num_vars, m = s->num_clauses;
-    if (!m || s->trail_size || n > 65536 || m > 8*n) return false;
+    if (!m || !s->input_size || s->trail_size || n > 65536 || m > 8*n) return false;
     for (uint32_t i = 0; i < m; ++i) {
         if (!(i & 4095) && solver_budget_exhausted_now(s)) return false;
         CRef cr = s->clauses[i];
@@ -209,16 +248,32 @@ bool solver_witness(Solver *s) {
         uint32_t id = items[bsat_random(&ls->random_state) % unsat.size];
         Lit *lits = ls->clause_lits[id];
         uint32_t sums[3], total = 0;
+        float scores[3];
+        WalkPolicy policy = s->opts.walk_policy;
         for (unsigned j = 0; j < 3; ++j) {
             Var v = var(lits[j]);
             bool pos = ls->assignment[v];
             uint32_t *list = pos ? ls->pos_occs[v] : ls->neg_occs[v];
             uint32_t len = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
-            unsigned broken = 0;
-            for (uint32_t i = 0; i < len; ++i)
-                broken += ls->num_true_lits[list[i]] == 1;
+            unsigned broken = 0, exposed = 0;
+            for (uint32_t i = 0; i < len; ++i) {
+                unsigned count = ls->num_true_lits[list[i]];
+                broken += count == 1;
+                exposed += count == 2;
+            }
             work += len;
-            sums[j] = total += weight[MIN(255u, broken)];
+            sums[j] = weight[MIN(255u, broken)];
+            if (policy) scores[j] = candidate_score(ls, policy, v, broken, exposed, &work);
+        }
+        /* A bounded residual preserves exploration and keeps the sum
+           inside uint32_t even when every candidate breaks zero clauses. */
+        for (unsigned j = 0; j < 3; ++j) {
+            if (policy) {
+                float diff = scores[j] - (scores[0]+scores[1]+scores[2])/3;
+                diff = fminf(2, fmaxf(-2, diff));
+                sums[j] = 1 + (uint32_t)(sums[j]*expf(.5f*diff));
+            }
+            sums[j] = total += sums[j];
         }
         uint32_t pick = bsat_random(&ls->random_state) % total;
         Var v = var(lits[pick < sums[0] ? 0 : pick < sums[1] ? 1 : 2]);

@@ -140,6 +140,7 @@ static void print_usage(const char* program) {
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
+    printf("  --profile walk-neural     Guide witness flips with learned signs\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");

@@ -14,6 +14,7 @@ enum { HORIZON_FIRST = 1024, HORIZON_SPAN = 8192, HORIZON_FEATURES = 18 };
 void ai_horizon(Solver *s);
 bool ai_stall_scores(const float features[26], float scores[4]);
 void ai_partial(Solver *s);
+float ai_walk_score(WalkPolicy policy, const float features[6]);
 float ai_partial_score(const float x[8]);
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);

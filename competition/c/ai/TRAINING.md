@@ -1,7 +1,7 @@
 # Rebuild the BSAT models
 
 Run commands from `competition/c` on the controlling machine. A fresh checkout
-contains all [14 C weight headers](models/) and the [training checkpoints](checkpoints/).
+contains all [C weight headers](models/) and the [training checkpoints](checkpoints/).
 `make -j6 all` builds the CPU solver directly. Python, PyTorch, GPU access and
 the original datasets are only needed for training or model auditing.
 
@@ -86,6 +86,19 @@ ai/host ai02 fit-partial
 
 The checkpoint filename in these runs is weights.pt. Rename it to the
 export stem when staging the result. Also keep manifest.json as STEM.json.
+
+### Local search
+
+Generate the planted formulas, decision snapshots, matched rollouts and
+128-flip outcomes on CPU. Use the first 2,048 formulas for training and
+the remaining 512 for testing. The GPU job fits three small networks in
+one guarded session. Preserve walk.pt, walk.h and walk.json in checkpoints,
+models and results respectively.
+
+```sh
+python3 -B ai/walk_data.py "$BSAT_DATA_DIR/walk.jsonl.gz"
+ai/host ai02 walk-fit
+```
 
 ### Backbone phase models
 

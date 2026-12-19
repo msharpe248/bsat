@@ -1,13 +1,15 @@
-#include "solver.h"
+#include "advice.h"
+#include <math.h>
 #include <assert.h>
 
-int main(void) {
+static void check(WalkPolicy policy) {
     /* Each polarity pattern forbids exactly one of eight assignments. */
     unsigned repairs = 0;
     for (unsigned mask = 1; mask <= 255; ++mask) {
         SolverOpts o = default_opts();
         o.seed = mask;
         o.witness = true;
+        o.walk_policy = policy;
         Solver *s = solver_new_with_opts(&o);
         assert(s);
         for (Var v = 1; v <= 3; ++v) assert(solver_new_var(s));
@@ -23,5 +25,12 @@ int main(void) {
         solver_free(s);
     }
     assert(repairs);
+}
+
+int main(void) {
+    const float x[6] = {1, .25f, .125f, .25f, .5625f, .375f};
+    assert(fabsf(ai_walk_score(WALK_SIGN, x) + 5.6706028f) < .00001f);
+    check(WALK_BASE);
+    check(WALK_SIGN);
     return 0;
 }
