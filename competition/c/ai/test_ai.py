@@ -412,6 +412,19 @@ class Tests(unittest.TestCase):
             path.write_text(dimacs(18000, problem("uniform", 2)[1]))
             self.assertIn("0 keep 1 heap 0 queue 0 burst", cli(*args, code=0))
 
+    def test_heap_recovery(self):
+        from horizon import problem
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"partition.cnf"
+            path.write_text(dimacs(*problem("partition", 12056)))
+            out = cli("--profile", "heap-policy", "--seed=1", "-c", "17410",
+                      "--training-trace", "--binary-proof", "--proof", path.with_suffix(".drat"),
+                      path, code=0)
+            events = [s.split()[2:] for s in out.splitlines() if s.startswith("c horizon ")]
+            self.assertEqual([r[:2] for r in events], [["1024", "1"], ["9216", "3"], ["17408", "1"]])
+            # After the burst window the next action is forced heap without a second prediction.
+            self.assertEqual(list(map(float, events[-1][2:])), [0., 0., 0.])
+
     def test_heap_after(self):
         from horizon import problem
         flags = ["--profile", "horizon-heap"]

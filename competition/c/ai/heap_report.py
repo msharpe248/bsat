@@ -46,6 +46,17 @@ def comparison(groups, base, mode):
     print(mode, "vs", base, "gains/losses", wins, losses)
 
 
+def timed_breakdown(groups):
+    for seed in HEAP_SEEDS:
+        subset = [g for k, g in groups.items() if k[2] == seed]
+        print("seed", seed, [sum(bool(g[m]["status"]) for g in subset) for m in HEAP_MODES])
+    for mode in HEAP_MODES:
+        solved = [g[mode] for g in groups.values() if g[mode]["status"]]
+        print(mode, "total seconds on solves", round(sum(r["par2"] for r in solved), 3))
+        if mode != "kissat":
+            comparison(groups, "kissat", mode)
+
+
 def profile(groups, modes):
     for mode in modes:
         totals = {k: sum(int(g[mode][k]) for g in groups.values()) for k in
@@ -67,7 +78,9 @@ if __name__ == "__main__":
     timed = cfg.experiment == "competition"
     modes = EXPERIMENTS[cfg.experiment]
     report(groups, timed, modes)
-    if not timed:
+    if timed:
+        timed_breakdown(groups)
+    else:
         profile(groups, modes)
     comparison(groups, "horizon-heap", "heap@0")
     if "heap-policy" in modes:
