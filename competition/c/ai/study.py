@@ -116,6 +116,7 @@ CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 1
 PANELS = {
     "modes": MODE_CASES,
     "closure": MODE_CASES,
+    "closure-repeat": CROSSCHECK,
     "scheduling": tuple(range(54, 60)),
     "crosscheck": CROSSCHECK,
     "mixed": CROSSCHECK,
@@ -126,9 +127,11 @@ PANELS = {
 
 
 def design(stage):
-    if stage == "closure":
-        return "wide", WIDE, [(20, (991, 997), ("default", "closure", "mixed",
-                                                "mixed-closure", "kissat"))]
+    if stage in ("closure", "closure-repeat"):
+        modes = ("default", "closure", "mixed", "mixed-closure", "kissat")
+        if stage == "closure":
+            return "wide", WIDE, [(20, (991, 997), modes)]
+        return "baseline", BASE, [(12, (1009, 1013), modes)]
     if stage == "endurance":
         return "fresh", FRESH, [(120, (977, 983), ("default", "specialists", "mixed", "kissat"))]
     if stage == "breadth":

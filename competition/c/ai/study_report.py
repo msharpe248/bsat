@@ -133,7 +133,7 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
-                    if stage == "closure" and run["status"]:
+                    if stage in ("closure", "closure-repeat") and run["status"]:
                         if "Binary minimize removed" not in counts:
                             raise ValueError(("missing binary minimization counts", key))
                         if mode in ("closure", "mixed-closure"):
@@ -152,7 +152,7 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
-                if stage == "closure":
+                if stage in ("closure", "closure-repeat"):
                     route = rows["mixed"].get("profile")
                     if route not in ("paired-modes", "packing-sweep", "pair-resolution", "factored", "group-cover") or (
                             route != rows["mixed-closure"].get("profile")):
@@ -417,14 +417,14 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
-        if stage in ("endurance", "closure"):
+        if stage in ("endurance", "closure", "closure-repeat"):
             for mode in modes:
                 hits = Counter(k[:2] for k, g in groups.items() if g[mode]["status"])
                 print(mode, "formulas solved on either seed", len(hits),
                       "on both", sum(n == 2 for n in hits.values()))
             print("Default vs kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                   par2_reduction(sample, "default", "kissat"))
-        if stage == "closure":
+        if stage in ("closure", "closure-repeat"):
             for ref, variant in (("default", "closure"), ("mixed", "mixed-closure")):
                 report(groups, (ref, variant), ref, "Closure comparison")
                 print(variant, "vs", ref, head_to_head(groups, variant, ref))

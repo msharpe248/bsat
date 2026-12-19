@@ -93,7 +93,11 @@ seconds. Compare default and mixed to their respective `--binary-closure`
 variants on the same core, with Kissat as a reference. Only completed
 runs reliably print statistics, so count extra inspections and removals
 separately from timing all runs, including timeouts.
-Use the baseline pack for `study-crosscheck`, `study-scheduling` and `study-mixed`.
+Use the baseline pack for `study-crosscheck`, `study-scheduling`, `study-mixed`
+and `study-closure-repeat`. The repeat tests the same five settings as
+`study-closure` on the 18 mixed development formulas with seeds 1009 and
+1013 at 12 seconds. The two sets of formulas are disjoint. Report each
+time limit separately.
 Use the [fresh pack](results/study-fresh.json) for `study-breadth`.
 The breadth check includes all 69 inputs, with six seconds per trial
 and two seeds. It compares default, specialists, mixed and Kissat.

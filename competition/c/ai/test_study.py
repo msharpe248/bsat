@@ -249,26 +249,32 @@ class Study(unittest.TestCase):
     def test_closure(self):
         counts = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
                                 "Deleted clauses", "Eliminated variables", "Binary minimize removed"), 10)
-        rows = []
-        for k, _ in schedule("closure"):
-            metrics = counts.copy()
-            if k["mode"] in ("closure", "mixed-closure"):
-                metrics.update({"Closure removed": 3, "Closure checks": 8})
-            rows.append(dict(k, cpu=1, par2=1, status=10, rss_kib=22, counters=metrics,
-                             profile="paired-modes"))
-        self.assertEqual(len(rows), 90)
-        groups, _ = validated("closure", rows)[20]
-        self.assertEqual(len(groups), 18)
-        for g in groups.values():
-            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
-        row = next(r for r in rows if r["mode"] == "mixed-closure")
-        row["profile"] = "factored"
-        with self.assertRaisesRegex(ValueError, "inconsistent closure routes"):
-            validated("closure", rows)
-        row["profile"] = "paired-modes"
-        row["counters"]["Closure removed"] = 9
-        with self.assertRaisesRegex(ValueError, "invalid closure counts"):
-            validated("closure", rows)
+        first = {pin for _, pin in schedule("closure")}
+        second = {pin for _, pin in schedule("closure-repeat")}
+        self.assertFalse(first & second)
+        self.assertEqual((len(first), len(second)), (9, 18))
+        self.assertEqual(second, {pin for _, pin in schedule("mixed")})
+        for stage, seconds, pairs in (("closure", 20, 18), ("closure-repeat", 12, 36)):
+            rows = []
+            for k, _ in schedule(stage):
+                metrics = counts.copy()
+                if k["mode"] in ("closure", "mixed-closure"):
+                    metrics.update({"Closure removed": 3, "Closure checks": 8})
+                rows.append(dict(k, cpu=1, par2=1, status=10, rss_kib=22, counters=metrics,
+                                 profile="paired-modes"))
+            self.assertEqual(len(rows), pairs * 5)
+            groups, _ = validated(stage, rows)[seconds]
+            self.assertEqual(len(groups), pairs)
+            for g in groups.values():
+                self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+            row = next(r for r in rows if r["mode"] == "mixed-closure")
+            row["profile"] = "factored"
+            with self.assertRaisesRegex(ValueError, "inconsistent closure routes"):
+                validated(stage, rows)
+            row["profile"] = "paired-modes"
+            row["counters"]["Closure removed"] = 9
+            with self.assertRaisesRegex(ValueError, "invalid closure counts"):
+                validated(stage, rows)
 
     def test_mixed_control(self):
         rows = []
