@@ -251,6 +251,21 @@ class Study(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing mixed route"):
             validated("general", rows)
 
+    def test_closure_cost(self):
+        from closure_cost import CAP, MODES, plan, validated_pairs
+        rows = [[*key, mode, 0, CAP, 10, 0, 200, 5] for key, _ in plan() for mode in MODES]
+        self.assertEqual(len(validated_pairs(rows)), 22)
+        for bad in (rows[1:], rows + rows[:1]):
+            with self.assertRaises(ValueError):
+                validated_pairs(bad)
+        rows[0][5] -= 1
+        with self.assertRaises(ValueError):
+            validated_pairs(rows)
+        rows[0][4] = 10
+        rows[1][4] = 20
+        with self.assertRaises(ValueError):
+            validated_pairs(rows)
+
     def test_j30(self):
         rows = []
         for k, _ in schedule("j30"):

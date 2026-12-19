@@ -145,6 +145,15 @@ when resampling. With only three projects, intervals are descriptive.
 Default and Kissat run alongside these five settings. Only completed
 solves reliably print counters. Include every run in the scores.
 
+To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
+[local counters](results/closure-cost.csv) from the 11 earlier J30
+formulas in baseline, fresh and wide. To measure them again, append
+`PACK_DIR bin/bsat CHECKER` and redirect standard output to a new CSV.
+The pack directory must contain all three input packs. Both modes run
+with paired modes, binary cover and binary proofs. The script checks
+early answers and excludes that pair from the equal-conflict totals.
+These diagnostic calls are separate from the timed study inventory.
+
 The report commands read the shipped results. To check a new run,
 copy both sets of `core-*.jsonl` to separate local directories. Pass
 the stage and both sets of files to `python3 -B ai/study_report.py`.

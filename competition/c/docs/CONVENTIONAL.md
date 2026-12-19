@@ -1027,3 +1027,28 @@ The recurring J30 gains with mixed merit a separate test on unseen
 scheduling inputs before considering a profile change. Replay the two
 reports with `python3 -B ai/study_report.py closure` and
 `python3 -B ai/study_report.py closure-repeat`.
+
+### Selective closure on project scheduling
+
+Use `--selective-closure` to keep direct binary resolution on learned
+clauses of up to ten literals. On 11 earlier J30 inputs a development
+trace showed that short clauses consumed 77% of extra watch inspections
+for 53% of additional removals. The cutoff was chosen on these inputs.
+
+The [fixed-conflict check](../ai/results/closure-cost.csv) used seeds
+991 and 997 on those same 11 inputs, with paired modes and binary cover.
+For 21 formula–seed pairs both searches reached 25,000 conflicts. The
+following counts cover those 525,000 conflicts per setting. On fresh
+input 26, seed 991, selective closure returned a verified SAT model at
+4,212 conflicts. Exclude that pair from the work comparison.
+
+| Extension | Extra watch inspections | Extra removals | Inspections per removal |
+|---|---:|---:|---:|
+| Full | 23,462,416 | 30,614 | 766 |
+| Selective | 5,147,069 | 16,082 | 320 |
+
+The cutoff saved 78.06% of extension inspections while retaining 52.53%
+of the removal count. Shortening a different clause can change the
+entire search, so equal conflict counts do not imply identical learned
+clauses or a corresponding wall-time saving. Run
+`python3 -B ai/closure_cost.py` to check the archived counters.
