@@ -1092,6 +1092,14 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.horizon) {
+        const HorizonState *p = &s->stats.horizon;
+        printf("c Horizon windows    : %llu keep %llu heap %llu queue %llu burst %.9f seconds\n",
+               (unsigned long long)p->counts[HORIZON_KEEP],
+               (unsigned long long)p->counts[HORIZON_HEAP],
+               (unsigned long long)p->counts[HORIZON_QUEUE],
+               (unsigned long long)p->counts[HORIZON_BURST], p->seconds);
+    }
     if (s->opts.general)
         printf("c General advice     : %llu scored %llu phase %llu order %llu ranked %.9f seconds\n",
                (unsigned long long)s->stats.general_scored, (unsigned long long)s->stats.general_phases,

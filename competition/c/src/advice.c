@@ -8,6 +8,7 @@
 #include "../ai/models/scaled.h"
 #include "../ai/models/reuse.h"
 #include "../ai/models/online.h"
+#include "../ai/models/horizon.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -296,9 +297,41 @@ void ai_partial(Solver *s) {
     }
 }
 
+/* Predict the improvement over ordinary alternating search. Require two
+ * votes for the highest mean score and a minimum expected improvement. */
+static HorizonAction choose_horizon(const float x[HORIZON_FEATURES], float scores[3]) {
+    float z[HORIZON_FEATURES];
+    for (unsigned i = 0; i < HORIZON_FEATURES; ++i) {
+        if (!isfinite(x[i])) return HORIZON_KEEP;
+        if (i < 2 && (x[i] < horizon_low[i]-.02f || x[i] > horizon_high[i]+.02f))
+            return HORIZON_KEEP;
+        z[i] = fminf(4, fmaxf(-4, (x[i]-horizon_mean[i])*horizon_scale[i]));
+    }
+    unsigned votes[3] = {0};
+    for (unsigned k = 0; k < 3; ++k) {
+        float h[12], y[3];
+        dense(HORIZON_FEATURES, 12, z, horizon_weight0+k*12*HORIZON_FEATURES,
+              horizon_bias0+k*12, h, true);
+        dense(12, 3, h, horizon_weight2+k*36, horizon_bias2+k*3, y, false);
+        unsigned best = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+            if (!isfinite(y[i])) return HORIZON_KEEP;
+            scores[i] += y[i]/3;
+            if (y[i] > y[best]) best = i;
+        }
+        ++votes[best];
+    }
+    unsigned best = 0;
+    for (unsigned i = 1; i < 3; ++i)
+        if (scores[i] > scores[best]) best = i;
+    return votes[best] >= 2 && scores[best] >= horizon_margin ?
+        (HorizonAction)(best+1) : HORIZON_KEEP;
+}
+
 /* Windows use only observations available before the next decision. The
  * training build replays a fixed sequence of actions on the same prefix. */
 void ai_horizon(Solver *s) {
+    double start = solver_cpu_time();
     HorizonState *p = &s->stats.horizon;
     uint64_t count = s->stats.learned_clauses;
     uint64_t window = (count-HORIZON_FIRST)/HORIZON_SPAN;
@@ -322,7 +355,9 @@ void ai_horizon(Solver *s) {
     p->glue = s->stats.glue_clauses;
     p->restarts = s->stats.restarts;
     p->work = s->work;
-    HorizonAction action = HORIZON_KEEP;
+    float scores[3] = {0};
+    HorizonAction action = s->opts.horizon_heap ? HORIZON_HEAP : choose_horizon(x, scores);
+    if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = HORIZON_KEEP;
 #ifdef BSAT_TRAIN_HORIZON
     const char *plan = getenv("BSAT_WINDOWS");
     if (plan && window < strlen(plan) && plan[window] >= '0' && plan[window] <= '3')
@@ -335,11 +370,13 @@ void ai_horizon(Solver *s) {
            (unsigned long long)p->propagations, (unsigned long long)p->restarts, trail);
     for (unsigned j = 0; j < HORIZON_FEATURES; ++j) printf(" %.9g", x[j]);
     puts("");
-#else
-    (void)x;
 #endif
+    if (s->opts.training_trace)
+        printf("c horizon %llu %u %.9g %.9g %.9g\n", (unsigned long long)count,
+               (unsigned)action, scores[0], scores[1], scores[2]);
     if (p->action == HORIZON_BURST && action != HORIZON_BURST)
         s->restart.burst_left = 0;
     p->action = action;
     ++p->counts[action];
+    p->seconds += solver_cpu_time()-start;
 }

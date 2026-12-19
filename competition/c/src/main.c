@@ -138,6 +138,8 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --profile horizon         Revisit branching after 1024 learns, then every 8192\n");
+    printf("  --profile horizon-heap    Fixed heap control after the same prefix\n");
     printf("  --continuation NAME       Online action after 128 learned clauses\n"
            "                            learned (default), guarded, keep, vsids, lrb, bursts, reuse\n");
     printf("  --list-profiles           List profile names and exit\n");

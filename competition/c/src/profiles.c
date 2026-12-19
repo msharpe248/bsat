@@ -4,7 +4,8 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid"
+    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
+    "horizon", "horizon-heap"
 };
 
 int profile_find(const char *name) {
@@ -21,6 +22,14 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case HORIZON:
+        case HORIZON_FIXED:
+            if (set.branching || !o->alternating || o->vmtf || o->lrb ||
+                o->random_bursts || o->ai_bandit) break;
+            o->horizon = true;
+            o->horizon_heap = p == HORIZON_FIXED;
+            o->horizon_no_bursts = set.bursts;
+            break;
         case GENERAL_HYBRID:
             o->general_policy = true;
             /* fall through */
@@ -81,6 +90,10 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (p == HORIZON || p == HORIZON_FIXED) {
+        printf(" horizon=%s", !o->horizon ? "off" : o->horizon_heap ? "heap" : "learned");
+        if (o->horizon_no_bursts) printf(" horizon-bursts=0");
+    }
     if (o->general_policy) printf(" general-policy=1");
     if (o->general & GENERAL_PHASE) printf(" general-phase=1");
     if (o->general & GENERAL_ORDER) printf(" general-order=1");

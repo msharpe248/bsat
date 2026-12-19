@@ -389,6 +389,36 @@ class Tests(unittest.TestCase):
             self.assertIn(setting, cli(flag, *args))
             self.assertEqual(cli(flag, *args), cli(*args, flag))
 
+    def test_horizon(self):
+        from horizon import problem
+        from horizon_train import gain
+        self.assertEqual(gain([0, 100, 8192], [0, 10, 8192]), 0)
+        self.assertEqual(gain([0, 100, 8192], [10, 100, 4096]), 1)
+        flags = ["--profile", "horizon"]
+        self.assertNotIn("horizon", cli("--show-profile"))
+        for opt in ("--no-alternating", "--vmtf", "--vsids", "--lrb",
+                    "--random-bursts", "--ai-bandit"):
+            self.assertIn("horizon=off", cli(opt, *flags, "--show-profile"))
+            self.assertEqual(cli(opt, *flags, "--show-profile"), cli(*flags, opt, "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*problem("uniform", 0)))
+            args = ["--seed=41728", "--stats", path]
+            before = cli(*flags, "-c", "1023", *args, code=0)
+            self.assertIn("0 keep 0 heap 0 queue 0 burst", before)
+            trace = cli(*flags, "--training-trace", "-c", "1030", *args, code=0)
+            first = next(s.split() for s in trace.splitlines() if s.startswith("c horizon "))
+            self.assertEqual(first[2:4], ["1024", "3"])
+            self.assertEqual(len(first), 7)
+            for value, ref in zip(first[4:], [.03641845, -.00379194, .05994344]):
+                self.assertAlmostEqual(float(value), ref, delta=3e-5)
+            off = cli(*flags, "--no-random-bursts", "-c", "1030", *args, code=0)
+            self.assertIn("1 keep 0 heap 0 queue 0 burst", off)
+            path.write_text(dimacs(*problem("uniform", 2)))
+            for mode, counts in (("horizon", "2 keep 0 heap 0 queue 1 burst"),
+                                 ("horizon-heap", "0 keep 3 heap 0 queue 0 burst")):
+                self.assertIn(counts, cli("--profile", mode, "-c", "17410", *args, code=0))
+
     def test_general(self):
         from general_corpus import formula, HOLDOUT, FAMILIES
         from general_policy import reward
