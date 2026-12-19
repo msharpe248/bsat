@@ -1203,6 +1203,7 @@ int main(int argc, char** argv) {
 
     // Print statistics
     if (opts.training_trace) {
+        printf("c finish %.9f\n", solve_time);
         printf("c activity");
         for (Var v = 1; v <= solver->num_vars; ++v) printf(" %.8g", (double)solver->vars[v].activity);
         puts("");

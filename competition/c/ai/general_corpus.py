@@ -59,6 +59,7 @@ def formula(family, index):
         if family == "labels":
             steps, width = rng.randint(20, 38), rng.randint(4, 6)
         elif family == "packing":
+            width = rng.randint(10, 15)
             steps = width//2
         n = width*steps
         rows = [list(range(i*width+1, (i+1)*width+1)) for i in range(steps)]

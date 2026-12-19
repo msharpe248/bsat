@@ -11,6 +11,10 @@ paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c t
 case ${2:-} in
     setup|status|clean) paths=() ;;
     verify|collect|train|measure|fit|prefix|scale) ;;
+    n-teacher) [[ $1 == ai02 ]] ;;
+    n-collect)
+        [[ $1 == ai02 ]]
+        paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" supplement.jsonl.gz) ;;
     fit-race|fit-partial)
         : "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR to the directory containing the training JSONL}"
         paths+=(-C "$BSAT_DATA_DIR" "${2#fit-}.jsonl") ;;

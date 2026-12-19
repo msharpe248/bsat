@@ -1975,6 +1975,9 @@ bool solver_decide(Solver* s) {
 
     Lit dec = mkLit(next, sign);
     push_trail(s, dec);
+    if (s->opts.training_trace && (s->stats.decisions < 64 || !(s->stats.decisions % 32)))
+        printf("c decide %llu %u %u %u\n", (unsigned long long)s->stats.conflicts,
+               next, (unsigned)!sign, (unsigned)s->decision_level);
 
     s->stats.decisions++;
 #ifdef BSAT_SEARCH_DIAGNOSTICS
@@ -2547,9 +2550,15 @@ static void solver_reduce_db_account_impl(Solver* s) {
             continue;
         }
         bool locked = clause_locked(s, cr);
-        if (s->opts.training_trace && !locked && i % 8 == 0)
+        if (s->opts.training_trace && !locked && i % 8 == 0) {
             printf("c sample %u %u %.8g %u\n", (unsigned)h->size, (unsigned)h->lbd,
                    (double)h->activity, (unsigned)(h->used != 0));
+            printf("c credit %u", (unsigned)(h->used != 0));
+            const Lit *lits = CLAUSE_LITS(s->arena, cr);
+            for (unsigned k = 0; k < h->size && k < 32; ++k)
+                printf(" %u", var(lits[k]));
+            puts("");
+        }
         if (s->opts.protect_used) {
             bool frozen = (h->flags & CLAUSE_FROZEN) != 0;
             h->flags &= ~CLAUSE_FROZEN;
@@ -3530,6 +3539,15 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 backtrack=s->decision_level-1;
                 ++s->stats.chronological;
             }
+            if (s->opts.training_trace) {
+                printf("c jump %u %u %u %u", (unsigned)s->decision_level,
+                       (unsigned)backtrack, n, lbd);
+                for (uint32_t k = 0; k < n && k < 32; ++k) printf(" %u", var(learnt[k]));
+                puts("");
+                if (!(s->stats.conflicts % 32))
+                    printf("c checkpoint %llu %u %.9f\n", (unsigned long long)s->stats.conflicts,
+                           (unsigned)s->stable_mode, solver_cpu_time() - s->stats.start_time);
+            }
             /* Emit LRAT proofs for any OTFS-strengthened clauses BEFORE backtracking
              * while trail reasons are still live. */
             uint64_t otfs_lrat_ids[8] = {0};
@@ -3687,6 +3705,11 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                     level = MIN(s->decision_level, n_assumps);
                 solver_backtrack(s,level);
                 s->stats.restarts++;s->stats.reused_levels += level;
+                if (s->opts.training_trace)
+                    printf("c restart %llu %llu %u %.9f\n",
+                           (unsigned long long)s->stats.conflicts,
+                           (unsigned long long)s->stats.decisions, (unsigned)level,
+                           solver_cpu_time() - s->stats.start_time);
                 if (s->qhead<s->trail_size) continue;
             }
             if (!s->decision_level) {
