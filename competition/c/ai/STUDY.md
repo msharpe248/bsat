@@ -155,6 +155,15 @@ when resampling. With only three projects, intervals are descriptive.
 Default and Kissat run alongside these five settings. Only completed
 solves reliably print counters. Include every run in the scores.
 
+Build the [calendar pack](results/study-calendar.json) from the pinned
+mirror with the same commands, substituting `calendar` for `baseline`.
+Run `study-calendar` on both hosts. The J30 pool is exhausted, so this
+tests transfer to five timetable inputs, two course inputs and both
+remaining PCMAX inputs. The pack builder lists the exact names. Use
+60 seconds, seeds 1051 and 1061 and 18 distinct pinned cores. Compare
+default, cover-paired, cover-selective, project-scheduling and Kissat.
+Resample whole formulas within families, keeping both seeds together.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

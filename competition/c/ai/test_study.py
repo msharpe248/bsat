@@ -287,6 +287,22 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_calendar(self):
+        cases = list(schedule("calendar"))
+        used = {pin for stage in ("general", "proofs", "j30", "wide", "fresh", "baseline",
+                                  "walk", "cost", "runtime", "focus", "final")
+                for _, pin in schedule(stage)}
+        self.assertEqual(len(cases), 90)
+        self.assertEqual(len({pin for _, pin in cases}), 9)
+        self.assertFalse(used.intersection(pin for _, pin in cases))
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        rows = [dict(k, cpu=60, par2=120, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("calendar", rows)[60]
+        for group in groups.values():
+            self.assertEqual(set(group), {"default", "cover-paired", "cover-selective",
+                                          "project-scheduling", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+
     def test_j30(self):
         rows = []
         for k, _ in schedule("j30"):

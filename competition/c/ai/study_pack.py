@@ -99,10 +99,26 @@ VanDerWaerden_2-3-13_160.cnf.xz
 """.split()
 
 
-def proof_cases(rows, archive):
+# New scheduling families. Use multiple years and school sizes, plus
+# course instances and both remaining PCMAX cases.
+CALENDAR_CASES = """
+SC21_Timetable_C_121_E_34_Cl_8_S_4.cnf.xz
+Timetable_C_181_E_34_Cl_12_S_6.cnf.xz
+SC23_Timetable_C_483_E_50_Cl_33_D_6_T_50.cnf.xz
+SC22_Timetable_C_436_E_39_Cl_29_S_27.cnf.xz
+TimetableCNFEncoding_10_UNKNOWN.cnf.xz
+course0.12_2018_3_1.cnf.xz
+course0.12_2018_3_3.cnf.xz
+pcmax-scheduling-m12-8049-55035-SAT.sanitized.cnf.xz
+pcmax-scheduling-m43-38782-385402-SAT.sanitized.cnf.xz
+""".split()
+
+
+def named_cases(rows, archive, split):
     by_name = {r["member"]: r for r in rows if r["split"] == "historical" and not r["main_tracks"]}
-    for name in PROOF_CASES:
-        family = next(f for f in FAMILIES if name.startswith(f))
+    for name in CALENDAR_CASES if split == "calendar" else PROOF_CASES:
+        family = ("timetable" if "Timetable" in name else
+                  next(f for f in FAMILIES + ["course"] if name.startswith(f)))
         yield family, by_name[name]["gbd"], name, archive.read(name)
 
 
@@ -123,7 +139,7 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
@@ -132,8 +148,8 @@ def build(root, out, split):
     with ZipFile(root/"archives/sc02to24.zip") as archive:
         if split in ("general", "j30"):
             stream = unseen(rows, archive, split)
-        elif split == "proofs":
-            stream = proof_cases(rows, archive)
+        elif split in ("proofs", "calendar"):
+            stream = named_cases(rows, archive, split)
         elif split == "final":
             stream = reserved(rows, root)
         else:

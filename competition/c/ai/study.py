@@ -17,6 +17,7 @@ from competition import ROOT
 from general_eval import trial
 from long_eval import KISSAT, digest
 
+CALENDAR = "14a72cfed56f7b751320e68a70df6f43c5ee78533f3fa5b0b3f7c1f839132c4b"
 PROOFS = "fbb9c453b51516caaf725213da9314a564f8d3843a1d3468d1fac14b80ecd926"
 GENERAL = "58c3125f50b4db3618efb7849e0f1e8bb8347ca6b5e944ad0d901a12176dfeb2"
 J30 = "a18dc545ebd95c9cd8fcfa77b4be08b38321f16fb40ba41e3cb1bef1abc5fd03"
@@ -120,6 +121,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "calendar": tuple(range(9)),
     "proofs": tuple(range(12)),
     "general": tuple(range(18)),
     "j30": tuple(range(7)),
@@ -136,6 +138,9 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "calendar":
+        return "calendar", CALENDAR, [(60, (1051, 1061), ("default", "cover-paired",
+                                       "cover-selective", "project-scheduling", "kissat"))]
     if stage == "proofs":
         return "proofs", PROOFS, [(90, (1049,), ("default", "kissat"))]
     if stage == "j30":
