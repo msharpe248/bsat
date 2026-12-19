@@ -44,6 +44,9 @@ CONTROLS = {
     "closure": ["default", "--binary-closure"],
     "mixed-closure": ["mixed", "--binary-closure"],
     "cover-paired": ["paired-modes", "--binary-cover"],
+    "cover-full": ["paired-modes", "--binary-cover", "--binary-closure"],
+    "cover-selective": ["paired-modes", "--binary-cover", "--selective-closure"],
+    "cover-stable": ["paired-modes", "--binary-cover", "--stable-conflicts"],
     "focused-stable": ["focused-averages", "--stable-conflicts"],
     "reason-off": ["default", "--reason-bump=off"],
     "reason-both": ["default", "--reason-bump=both"],
@@ -117,6 +120,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
     "general": tuple(range(18)),
+    "j30": tuple(range(7)),
     "modes": MODE_CASES,
     "closure": MODE_CASES,
     "closure-repeat": CROSSCHECK,
@@ -130,6 +134,10 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "j30":
+        return "j30", J30, [(45, (1033, 1039), ("default", "cover-paired", "cover-full",
+                                               "cover-selective", "cover-stable",
+                                               "project-scheduling", "kissat"))]
     if stage == "general":
         return "general", GENERAL, [(180, (1019,), ("default", "mixed", "kissat"))]
     if stage in ("closure", "closure-repeat"):
@@ -305,7 +313,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage in PANELS:
+                if stage == "j30":
+                    # One seed per host per formula, alternating which host starts.
+                    host, core = ("ai01", "ai02")[(i + seeds.index(seed)) % 2], i + 1
+                elif stage in PANELS:
                     panel = PANELS[stage]
                     slot = (panel.index(i) + (18//len(seeds))*seeds.index(seed)) % 18
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
@@ -454,7 +465,8 @@ def worker(job):
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
                             "c Stall restarts", "c Pair resolvents", "c Binary covers",
-                            "c Closure checks", "c Closure removed", "c Binary minimize removed"):
+                            "c Closure checks", "c Closure removed", "c Binary minimize removed",
+                            "c Closure skipped", "c Closure calls"):
                         counters[label[2:].strip()] = int(value)
                 row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):

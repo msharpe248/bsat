@@ -4,7 +4,7 @@ import unittest
 from hashlib import sha256
 
 from study import J30, ROOT, SPECIALIST, archive_cases, schedule, special_input
-from study_report import combined_panel, head_to_head, selections, validated
+from study_report import combined_panel, head_to_head, project_sample, selections, validated
 
 
 class Study(unittest.TestCase):
@@ -250,6 +250,34 @@ class Study(unittest.TestCase):
         next(r for r in rows if r["mode"] == "mixed").pop("profile")
         with self.assertRaisesRegex(ValueError, "missing mixed route"):
             validated("general", rows)
+
+    def test_j30(self):
+        rows = []
+        for k, _ in schedule("j30"):
+            counts = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                    "Deleted clauses", "Eliminated variables", "Binary covers"), 2)
+            if k["mode"] in ("cover-full", "cover-selective", "project-scheduling"):
+                counts.update({"Closure calls": 1, "Closure checks": 256, "Closure removed": 1,
+                               "Closure skipped": 0, "Binary minimize removed": 1})
+            rows.append(dict(k, cpu=1, par2=1, status=10, rss_kib=32, counters=counts))
+        self.assertEqual(len(rows), 98)
+        groups, _ = validated("j30", rows)[45]
+        self.assertEqual(len(groups), 14)
+        for g in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        for i in range(7):
+            self.assertEqual({r["host"] for r in rows if r["index"] == i}, {"ai01", "ai02"})
+        sample = project_sample(groups)
+        self.assertEqual(len(sample), 14)
+        self.assertEqual({k[1] for k in sample}, {"j3037_1", "j3037_9", "j3037_10"})
+        row = next(r for r in rows if r["mode"] == "cover-full")
+        row["counters"]["Closure skipped"] = 1
+        with self.assertRaisesRegex(ValueError, "invalid J30 closure counts"):
+            validated("j30", rows)
+        row["counters"]["Closure skipped"] = 0
+        row["counters"]["Closure checks"] = 257
+        with self.assertRaisesRegex(ValueError, "invalid J30 closure counts"):
+            validated("j30", rows)
 
     def test_endurance(self):
         cases = list(schedule("endurance"))

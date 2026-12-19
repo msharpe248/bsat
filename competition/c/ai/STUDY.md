@@ -128,6 +128,23 @@ order on one formula using seed 1019 and 180 wall seconds per solver.
 The bootstrap resamples whole formulas. With one seed and one formula
 per family this measures coverage, without estimating seed variation.
 
+Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
+Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
+one host and 1039 on the other. Alternate the seed assignment by formula.
+Group the bounds and encodings of each of the three project IDs together
+when resampling. With only three projects, intervals are descriptive.
+
+| Setting | Options beyond paired modes and binary cover |
+|---|---|
+| `cover-paired` | None |
+| `cover-full` | `--binary-closure` |
+| `cover-selective` | `--selective-closure` |
+| `cover-stable` | `--stable-conflicts` |
+| `project-scheduling` | `--stable-conflicts --selective-closure` |
+
+Default and Kissat run alongside these five settings. Only completed
+solves reliably print counters. Include every run in the scores.
+
 The report commands read the shipped results. To check a new run,
 copy both sets of `core-*.jsonl` to separate local directories. Pass
 the stage and both sets of files to `python3 -B ai/study_report.py`.

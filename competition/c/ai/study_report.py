@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
+from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
 def check_decisions(key, rows):
@@ -41,6 +41,13 @@ def check_decisions(key, rows):
         for name, run in rows.items():
             if (name in fixed or name == "decision-net") and run["status"] and "point" not in run:
                 raise ValueError(("missing decision", key, name))
+
+
+def project_sample(groups):
+    # J30 has multiple CNF encodings and bounds per project. Resample the
+    # three underlying project IDs, keeping all encodings and seeds together.
+    projects = [r["name"].rsplit("_", 2)[0] for r in archive_cases(ROOT, "j30", J30)]
+    return {("all", projects[i], (i, seed)): g for (_, i, seed), g in groups.items()}
 
 
 def validated(stage, records, root=ROOT):
@@ -133,6 +140,21 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
+                    if stage == "j30" and run["status"]:
+                        if mode != "default" and "Binary covers" not in counts:
+                            raise ValueError(("missing binary covers", key))
+                        active = mode in ("cover-full", "cover-selective", "project-scheduling")
+                        if active:
+                            fields_needed = {"Closure calls", "Closure skipped", "Closure checks",
+                                             "Closure removed", "Binary minimize removed"}
+                            if (not fields_needed.issubset(counts) or
+                                    counts["Closure checks"] > 256 * counts["Closure calls"] or
+                                    counts["Closure removed"] > min(counts["Closure checks"],
+                                                                    counts["Binary minimize removed"]) or
+                                    (mode == "cover-full" and counts["Closure skipped"])):
+                                raise ValueError(("invalid J30 closure counts", key))
+                        elif any(c.startswith("Closure ") for c in counts):
+                            raise ValueError(("closure enabled in J30 control", key))
                     if stage in ("closure", "closure-repeat") and run["status"]:
                         if "Binary minimize removed" not in counts:
                             raise ValueError(("missing binary minimization counts", key))
@@ -420,6 +442,22 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
+        if stage == "j30":
+            sample = project_sample(groups)
+            for ref, variant in (("cover-paired", "cover-full"),
+                                 ("cover-paired", "cover-selective"),
+                                 ("cover-full", "cover-selective"),
+                                 ("cover-paired", "cover-stable"),
+                                 ("cover-stable", "project-scheduling"),
+                                 ("cover-selective", "project-scheduling"),
+                                 ("kissat", "project-scheduling")):
+                print(variant, "vs", ref, head_to_head(groups, variant, ref))
+                print("PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, variant, ref))
+            for mode in ("cover-full", "cover-selective", "project-scheduling"):
+                done = [g[mode]["counters"] for g in groups.values() if g[mode]["status"]]
+                print(mode, "completed", len(done), {k: sum(c[k] for c in done) for k in
+                      ("Closure calls", "Closure skipped", "Closure checks", "Closure removed")})
         if stage in ("closure", "closure-repeat"):
             for ref, variant in (("default", "closure"), ("mixed", "mixed-closure")):
                 report(groups, (ref, variant), ref, "Closure comparison")
@@ -543,7 +581,7 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30"):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
                 print("Solved on both seeds", {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
