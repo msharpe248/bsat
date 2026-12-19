@@ -22,6 +22,12 @@ typedef struct {
 } Option;
 
 typedef struct {
+    Var v;
+    unsigned a, b;
+    double left, right, weight;
+} Link;
+
+typedef struct {
     Solver *s;
     uint32_t rng;
     unsigned rows, variables, assigned, chosen, remaining, guided;
@@ -32,7 +38,8 @@ typedef struct {
     /* The two ends of option x are indexed by 2*x and 2*x+1. */
     unsigned group[2*(VARIABLES+1)];
     double prior[VARIABLES+1];
-    double message[2*(VARIABLES+1)], next[2*(VARIABLES+1)], sum[ROWS];
+    Link live[VARIABLES];
+    double sum[ROWS];
     bool stop;
 } Cover;
 
@@ -146,30 +153,46 @@ static bool group_rows(Cover *c) {
  * from one end. Its numerator is the partner group's incoming weight.
  * The alternative either uses another option in this group or takes
  * both opposite groups. Dampen updates with a geometric mean. */
+static inline double update(const Cover *c, unsigned g, double old,
+                            double incoming, double prior) {
+    double other = c->sum[g] - incoming;
+    double odds = c->sum[g^2]*c->sum[g^3] / (1e-9+c->sum[g^1]);
+    double updated = sqrt(old * prior / (1e-9+other+odds));
+    return MIN(100.0, updated);
+}
+
 static Var guide(Cover *c) {
-    unsigned end = 2*(c->variables+1);
-    for (unsigned i = 2; i < end; ++i)
-        c->message[i] = c->option[i/2].state == REMOVED ? 0 : 1;
+    /* Removed options have zero weight throughout this decision.
+     * Compact the rest once, keeping both directions adjacent. */
+    unsigned count = 0;
+    for (Var v = 1; v <= c->variables; ++v) {
+        if (c->option[v].state == REMOVED) continue;
+        c->live[count++] = (Link){v, c->group[2*v], c->group[2*v+1], 1, 1, c->prior[v]};
+    }
     for (unsigned round = 0; round < ROUNDS; ++round) {
         memset(c->sum, 0, c->rows * sizeof *c->sum);
-        for (unsigned i = 2; i < end; ++i)
-            c->sum[c->group[i]] += c->message[i^1];
-        for (unsigned i = 2; i < end; ++i) {
-            unsigned g = c->group[i];
-            double other = c->sum[g] - c->message[i^1];
-            double odds = c->sum[g^2]*c->sum[g^3] / (1e-9+c->sum[g^1]);
-            double updated = sqrt(c->message[i] * c->prior[i/2] / (1e-9+other+odds));
-            c->next[i] = MIN(100.0, updated);
+        for (unsigned i = 0; i < count; ++i) {
+            const Link *l = &c->live[i];
+            c->sum[l->a] += l->right;
+            c->sum[l->b] += l->left;
         }
-        memcpy(c->message+2, c->next+2, (end-2)*sizeof *c->message);
+        /* Each outgoing message needs only the frozen group sums
+         * and its own incoming message from the previous round. */
+        for (unsigned i = 0; i < count; ++i) {
+            Link *l = &c->live[i];
+            double left = update(c, l->a, l->left, l->right, l->weight);
+            l->right = update(c, l->b, l->right, l->left, l->weight);
+            l->left = left;
+        }
     }
     double best = -1;
     Var pick = 0;
-    for (Var v = 1; v <= c->variables; ++v) {
-        if (c->option[v].state != OPEN) continue;
+    for (unsigned i = 0; i < count; ++i) {
+        const Link *l = &c->live[i];
+        if (c->option[l->v].state != OPEN) continue;
         double noise = (double)bsat_random(&c->rng) / UINT32_MAX;
-        double score = c->message[2*v]*c->message[2*v+1]*(1+0.4*noise) / c->prior[v];
-        if (score > best) { best = score; pick = v; }
+        double score = l->left*l->right*(1+0.4*noise) / l->weight;
+        if (score > best) { best = score; pick = l->v; }
     }
     return pick;
 }
