@@ -46,6 +46,12 @@ SUMS
     )
 fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
+if [[ $action == stall-collect ]]; then
+    echo "$run"
+    make -s -C "$source_dir" -j6 CC="cc -DBSAT_TRAIN_HORIZON" all
+    python3 -u "$source_dir/ai/stall.py" "$host" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == h-collect || $action == heap-collect ]]; then
     flags=()
     if [[ $action == heap-collect ]]; then flags=(heap); fi
