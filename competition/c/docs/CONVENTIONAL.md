@@ -1,6 +1,9 @@
 # Conventional search on historical competition inputs
 
-Use the competition default for mixed inputs. On the
+Use the competition default for mixed inputs. In the
+[separate 23-family comparison](#separate-23-family-comparison) it
+solved 62 of 138 six-second runs against 60 for the experimental
+mixed selector and 41 for Kissat. On the
 [three-seed comparison](#three-seed-comparison) BSAT solved 74 of 138
 runs and Kissat solved 62. Two families that BSAT handled before
 search accounted for the entire margin.
@@ -909,3 +912,34 @@ although Kissat finished them faster and one mixed solve took 11.95 s.
 The estimated mixed PAR-2 saving versus Kissat was 33.86%, with a
 formula bootstrap interval from −9.76% to 62.18%. These data do not
 establish a general advantage. Replay with `python3 -B ai/study_report.py mixed`.
+
+### Separate 23-family comparison
+
+**Keep default BSAT for mixed inputs.** The result on the 18 development
+formulas did not carry over to the [69-formula comparison](../ai/results/study-breadth.jsonl.gz).
+The fresh pack contains three formulas per family. It was used in earlier
+experiments but has no overlap with the new schedule, implication and
+mixed development panels. There are no block puzzles here. Every mode
+ran with seeds 967 and 971 at six seconds per trial, on the same pinned
+core per input and seed. Count a formula once if either seed finished.
+
+| Setting | Solved runs | Formulas | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 62/138 | 32/69 | 6.80 |
+| Specialists | 62/138 | 32/69 | 6.81 |
+| Mixed | 60/138 | 31/69 | 6.88 |
+| Kissat | 41/138 | 21/69 | 8.52 |
+
+Both selectors invoked specialists on 18 runs and solved the same four.
+On the remaining 120 runs the mixed fallback solved 56 against 58 for
+default. It lost J30 26 and VanDerWaerden 67 on seed 967, with no new
+solves. Default's PAR-2 saving against Kissat was 20.16% (95% interval
+14.14% to 26.75%). The mixed profile's saving against default was
+−1.20% (−3.02% to 0.20%). Intervals resample formulas within families,
+keeping both seeds together.
+
+The mchess and tseitingrid families accounted for 12 of default's
+21-run lead over Kissat. Excluding them leaves default and specialists
+at 50/126, mixed at 48/126 and Kissat at 41/126. These time limits are
+short relative to competition runs. Replay with
+`python3 -B ai/study_report.py breadth`.

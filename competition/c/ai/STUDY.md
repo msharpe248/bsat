@@ -89,6 +89,9 @@ to judge transfer to other inputs.
 
 Run `study-modes` and `study-implications` with the wide pack.
 Use the baseline pack for `study-crosscheck`, `study-scheduling` and `study-mixed`.
+Use the [fresh pack](results/study-fresh.json) for `study-breadth`.
+The breadth check includes all 69 inputs, with six seconds per trial
+and two seeds. It compares default, specialists, mixed and Kissat.
 These compare [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
 Run each stage on both hosts. The label `cover-paired` is shorthand for
 `--profile paired-modes --binary-cover`.

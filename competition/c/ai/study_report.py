@@ -142,6 +142,20 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
+                if stage == "breadth":
+                    direct = rows["specialists"].get("profile")
+                    if direct not in ("default", "packing-sweep", "pair-resolution", "factored", "group-cover"):
+                        raise ValueError(("invalid specialist", key))
+                    fallback = direct == "default"
+                    selected = "paired-modes" if fallback else direct
+                    if rows["mixed"].get("profile") != selected:
+                        raise ValueError(("inconsistent selectors", key))
+                    if fallback and rows["mixed"]["status"] and "Binary covers" not in rows["mixed"]["counters"]:
+                        raise ValueError(("missing fallback instrumentation", key))
+                    control = rows["default" if fallback else "mixed"]
+                    if rows["specialists"]["status"] and control["status"] and (
+                            rows["specialists"]["counters"] != control["counters"]):
+                        raise ValueError(("mismatched specialist control", key))
                 if stage == "mixed":
                     # Wall limits can split a near-timeout pair. Compare
                     # deterministic work only when both runs finished.
@@ -211,7 +225,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -384,13 +398,25 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("averages", *PANELS):
+        if stage in ("averages", *PANELS) and stage != "breadth":
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
-        if stage == "mixed":
+        if stage in ("mixed", "breadth"):
             for mode in ("specialists", "mixed"):
                 print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))
+        if stage == "breadth":
+            for ref in ("specialists", "kissat"):
+                print("Mixed vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(groups, "mixed", ref))
+            for desc, fallback in (("Fallback", True), ("Specialist", False)):
+                subset = {k: g for k, g in groups.items()
+                          if (g["specialists"]["profile"] == "default") == fallback}
+                if subset:
+                    report(subset, modes, "default", desc)
+            other = {k: g for k, g in groups.items() if k[0] not in ("mchess", "tseitingrid")}
+            report(other, modes, "default", "Excluding mchess and tseitingrid")
+        if stage == "mixed":
             checked = 0
             for g in groups.values():
                 control = "cover-paired" if g["mixed"]["profile"] == "paired-modes" else "specialists"
@@ -419,7 +445,7 @@ def analyze(stage, records):
                       par2_reduction(sample, "cover-paired", reference))
         if stage == "averages":
             report(groups, ("stable-conflicts", "focused-stable"), "stable-conflicts", "Stable control")
-        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid", *PANELS):
+        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid", *PANELS) and stage != "breadth":
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

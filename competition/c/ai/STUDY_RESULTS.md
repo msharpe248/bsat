@@ -119,11 +119,17 @@ and led by four on the latter. In the separate [J30 check](../docs/CONVENTIONAL.
 default won on solved runs (7 against 5 for the combination) while
 the combination covered more distinct inputs (4 against 3).
 
+On the [18 development formulas](../docs/CONVENTIONAL.md#mixed-selector)
+mixed solved 32/36 against 28 for Kissat and 24 for default. In the
+[separate 23-family comparison](../docs/CONVENTIONAL.md#separate-23-family-comparison)
+default and specialists each solved 62/138, mixed solved 60 and Kissat
+solved 41. Keep the new selector opt-in.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 36
-experiments, 29,600 solver calls produced 15,561 checked SAT models, 3,247
-checked UNSAT proofs and 10,792 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 37
+experiments, 30,152 solver calls produced 15,722 checked SAT models, 3,311
+checked UNSAT proofs and 11,119 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

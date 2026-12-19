@@ -210,6 +210,24 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows[1:])
 
+    def test_breadth(self):
+        cases = list(schedule("breadth"))
+        pins = {pin for _, pin in cases}
+        self.assertEqual(len(pins), 69)
+        self.assertEqual(pins, {pin for _, pin in schedule("fresh")})
+        self.assertFalse(pins.intersection(pin for stage in ("mixed", "modes", "implications")
+                                           for _, pin in schedule(stage)))
+        rows = [dict(k, cpu=6, par2=12, status=0, rss_kib=22, counters={},
+                     profile="paired-modes" if k["mode"] == "mixed" else "default")
+                for k, _ in cases]
+        groups, _ = validated("breadth", rows)[6]
+        self.assertEqual(len(groups), 138)
+        for g in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        next(r for r in rows if r["mode"] == "mixed")["profile"] = "group-cover"
+        with self.assertRaisesRegex(ValueError, "inconsistent selectors"):
+            validated("breadth", rows)
+
     def test_mixed_control(self):
         rows = []
         for key, _ in schedule("mixed"):
