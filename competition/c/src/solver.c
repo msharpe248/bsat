@@ -1083,6 +1083,9 @@ void solver_print_stats(const Solver* s) {
                (unsigned long long)s->policy.count[0], (unsigned long long)s->policy.count[1]);
     if (s->opts.random_bursts || s->opts.ai_bandit || s->stats.chosen == CONTINUE_BURSTS)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
+    if (s->opts.adaptive_walk)
+        printf("c Adaptive rephase   : %u kept, %u walks, %u updates\n",
+               s->stats.switch_keep, s->stats.switch_walks, s->stats.switch_updates);
     if (s->opts.ai_partial)
         printf("c Partial phases     : %u scored, %u changed\n",
                s->stats.partial_scored, s->stats.partial_changes);
@@ -1203,6 +1206,7 @@ static CRef solver_propagate_account_impl(Solver* s) {
     /* Hot literal-indexed BCP fast path (active only inside CDCL search loop). */
     if (s->lit_values_live && !diag && !has_work_limit) {
         uint8_t * restrict lval = s->lit_values;
+        const bool cache = s->opts.watch_cache;
         while (qhead < trail_size) {
             if (has_poll && (++poll_counter & 63) == 0) {
                 s->work += ticks; ticks = 0;
@@ -1215,6 +1219,12 @@ static CRef solver_propagate_account_impl(Solver* s) {
 
             Lit p = trail[qhead++].lit;
             Lit neg_p = neg(p);
+            /* Only prefetch live watch storage. No pointer survives an
+             * insertion, which may grow a different watch vector. */
+            if (cache && qhead < trail_size) {
+                WatchList *pending = &wlists[toInt(neg(trail[qhead].lit))];
+                if (pending->size) __builtin_prefetch(pending->watches, 0, 1);
+            }
             Level p_level = chrono ? vars[var(p)].level : dec_level;
 
             WatchList *ws = &wlists[toInt(neg_p)];
@@ -1260,7 +1270,8 @@ static CRef solver_propagate_account_impl(Solver* s) {
                 }
 
                 if (lval[w.blocker] == TRUE) {
-                    watches[j++] = w;
+                    if (!cache || j != i) watches[j] = w;
+                    ++j;
                     i++;
                     skipped++;
                     continue;
@@ -1998,10 +2009,31 @@ void solver_maybe_save_best_phases(Solver* s) {
  * Copies the rephased saved polarities directly into Stable-mode target_phase[]
  * and resets target_trail_size so Stable mode immediately explores the new basin!
  */
-static void solver_rephase(Solver* s) {
+static void solver_rephase(Solver* s, bool one_shot) {
     if (!s->opts.rephase || !s->rephase.best_phase) return;
 
     unsigned phase_kind = s->rephase.rephase_count % 6;
+    /* Compare successive stable epochs at an existing root restart.
+     * Keep CDCL on progress. A stalled epoch may borrow phases from
+     * ProbSAT, followed by at least one epoch without a walk. */
+    bool adaptive = one_shot && s->opts.adaptive_walk && s->opts.phase_saving &&
+                    !s->opts.local_search && !s->lrat && !s->proof_journal &&
+                    s->num_vars <= 250000 && s->num_clauses >= 64 &&
+                    s->num_clauses <= 700000;
+    if (adaptive) {
+        unsigned reached = s->rephase.target_trail_size;
+        bool gain = reached > s->stats.switch_best;
+        if (gain) s->stats.switch_best = reached;
+        if (gain || s->stats.switch_cooldown || !s->rephase.rephase_count) {
+            s->stats.switch_cooldown = false;
+            ++s->stats.switch_keep;
+            phase_kind = 0;
+        } else {
+            s->stats.switch_cooldown = true;
+            ++s->stats.switch_walks;
+            phase_kind = 1;
+        }
+    }
     if (phase_kind == 0 || phase_kind == 3) {
         // B: Copy best phases to saved polarities, then reset best high-water mark
         for (Var v = 1; v <= s->num_vars; v++) {
@@ -2014,9 +2046,11 @@ static void solver_rephase(Solver* s) {
         // W: Bounded ProbSAT walk (falls back to flipping saved polarities if skipped)
         bool walked = false;
         if (!s->proof_journal && s->num_clauses >= 64 && !solver_budget_exhausted_now(s)) {
-            walked = solver_walk_rephase(s, 10000u, 15000000ULL);
+            walked = solver_walk_rephase(s, adaptive ? 4000u : 10000u,
+                                         adaptive ? 4000000ULL : 15000000ULL);
+            if (adaptive && walked) ++s->stats.switch_updates;
         }
-        if (!walked) {
+        if (!walked && !adaptive) {
             for (Var v = 1; v <= s->num_vars; v++) s->vars[v].polarity = !s->vars[v].polarity;
         }
     } else if (phase_kind == 2) {
@@ -3665,7 +3699,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                     solver_backtrack(s, 0);
                 }
                 s->lit_values_live = false;
-                solver_rephase(s);
+                solver_rephase(s, !n_assumps && !s->opts.reuse_learnts);
                 sync_lit_values(s);
                 if (s->qhead < s->trail_size) continue;
             }

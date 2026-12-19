@@ -247,7 +247,7 @@ class Tests(unittest.TestCase):
             path = Path(tmp)/"input.cnf"
             path.write_text(dimacs(3, [[1, -2], [2, 3]]))
             flags = ["--show-profile", "--features", "-q"]
-            for name in ("auto", "timed", "scaled", "assignment", "race"):
+            for name in ("auto", "timed", "scaled", "assignment", "race", "hybrid"):
                 profile = ["--profile", name]
                 original = cli(*profile, *flags, path).splitlines()[0]
                 self.assertIn(original.split()[2], ("competition", "structured", "coloring",
@@ -256,6 +256,30 @@ class Tests(unittest.TestCase):
                 after = cli(*profile, override, *flags, path)
                 self.assertNotEqual(original, after.splitlines()[0])
                 self.assertEqual(after, cli(override, *profile, *flags, path))
+
+    def test_hybrid(self):
+        flags = ["--profile", "hybrid", "--show-profile"]
+        for name in ("assignment-cover", "assignment-walk", "ai-partial", "adaptive-walk"):
+            self.assertIn(name + "=1", cli(*flags))
+            off = "--no-" + name
+            self.assertNotIn(name + "=1", cli(off, *flags))
+            self.assertEqual(cli(off, *flags), cli(*flags, off))
+        self.assertEqual(cli("--show-profile"), cli("--watch-cache", "--no-watch-cache", "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            cnf = Path(tmp)/"input.cnf"
+            n, clauses = generate("uniform", 368, large=True)
+            cnf.write_text(dimacs(n, clauses))
+            args = ["--adaptive-walk", "--ai-partial", "--stats", "--no-alternating",
+                    "--preprocess-budget", "0", "--rephase-interval", "50"]
+            out = cli(*args, cnf, code=10)
+            check_model(n, clauses, out)
+            self.assertRegex(out, r"Partial phases +: [1-9][0-9]* scored")
+            self.assertRegex(out, r"Adaptive rephase +: [1-9][0-9]* kept")
+            cached = cli(*args, "--watch-cache", cnf, code=10)
+            check_model(n, clauses, cached)
+            for prefix in ("v ", "c Decisions ", "c Conflicts ", "c Propagations "):
+                self.assertEqual([l for l in out.splitlines() if l.startswith(prefix)],
+                                 [l for l in cached.splitlines() if l.startswith(prefix)])
 
     def test_online(self):
         args = ["--profile", "online"]
@@ -328,13 +352,15 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "structured"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
+                    if profile == "hybrid":
+                        flags.append("--watch-cache")
                     if i % 2:
                         flags.extend(["--preprocess-budget", "0", "--binary-proof"])
                     # Factoring introduces fresh variables with RAT steps.
-                    can_factor = profile in ("auto", "timed", "scaled", "assignment", "race", "structured")
+                    can_factor = profile in ("auto", "timed", "scaled", "assignment", "race", "hybrid", "structured")
                     failure = run_case(SOLVER, n, clauses, flags, Path(tmp),
                                        checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=can_factor)
                     self.assertIsNone(failure, (profile, i, failure))

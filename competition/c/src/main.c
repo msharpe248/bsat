@@ -143,6 +143,8 @@ static void print_usage(const char* program) {
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
+    printf("  --[no-]adaptive-walk      Use trail progress to trigger walk rephasing\n");
+    printf("  --[no-]watch-cache        Prefetch pending watches and skip redundant stores\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]ai-phase           Graph-guided initial phases\n");
     printf("  --[no-]ai-order           Graph-guided initial priorities\n");
@@ -309,6 +311,10 @@ static struct option long_options[] = {
     {"no-assignment-cover", no_argument, 0, 0},
     {"assignment-walk", no_argument, 0, 0},
     {"no-assignment-walk", no_argument, 0, 0},
+    {"adaptive-walk", no_argument, 0, 0},
+    {"no-adaptive-walk", no_argument, 0, 0},
+    {"watch-cache", no_argument, 0, 0},
+    {"no-watch-cache", no_argument, 0, 0},
     {"ai-partial", no_argument, 0, 0},
     {"no-ai-partial", no_argument, 0, 0},
     {"ai-phase", no_argument, 0, 0},
@@ -587,7 +593,12 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
-                else if (!strcmp(key, "ai-partial")) opts.ai_partial = on;
+                else if (!strcmp(key, "ai-partial")) { overrides.partial = true; opts.ai_partial = on; }
+                else if (!strcmp(key, "watch-cache")) opts.watch_cache = on;
+                else if (!strcmp(key, "adaptive-walk")) {
+                    overrides.adaptive_walk = true;
+                    opts.adaptive_walk = on;
+                }
                 else if (!strcmp(key, "assignment-cover")) {
                     overrides.assignment_cover = true;
                     opts.assignment_cover = on;
@@ -849,7 +860,9 @@ int main(int argc, char** argv) {
         fprintf(stderr, "Error: select only one of --ai-rank and --ai-reuse\n");
         return 1;
     }
-    Profile selector = profile == ASSIGNMENT ? TIMED : (Profile)profile;
+    Profile selector = (Profile)profile;
+    if (profile == ASSIGNMENT) selector = TIMED;
+    if (profile == HYBRID) selector = RACE;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
     if ((opts.continuation && profile != ONLINE) ||

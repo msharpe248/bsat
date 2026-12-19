@@ -32,7 +32,7 @@ typedef enum {
 typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
-    bool training_trace, ai_partial;
+    bool training_trace, ai_partial, adaptive_walk, watch_cache;
     bool ai_phase, ai_order, ai_rank, ai_reuse, ai_bandit;
     // Core parameters
     uint32_t max_conflicts;      // Conflict limit (0 = unlimited)
@@ -348,6 +348,8 @@ typedef struct Solver {
         uint64_t probing_calls, probing_work;
         uint64_t burst_decisions, guided, ranked;
         unsigned partial_scored, partial_changes;
+        unsigned switch_best, switch_walks, switch_updates, switch_keep;
+        bool switch_cooldown;
         Continuation chosen;
         uint64_t choice_moves, assignment_moves;
         uint64_t assignment_cover_nodes;

@@ -5,12 +5,12 @@
 
 typedef enum {
     PROFILE_DEFAULT, STRUCTURED, COLORING, SCHEDULING, RANDOM_CNF, PROFILE_COUNT,
-    NEURAL = PROFILE_COUNT, ADAPTIVE, AUTOMATIC, TIMED, ONLINE, SCALED, ASSIGNMENT, RACE, ALL_PROFILES
+    NEURAL = PROFILE_COUNT, ADAPTIVE, AUTOMATIC, TIMED, ONLINE, SCALED, ASSIGNMENT, RACE, HYBRID, ALL_PROFILES
 } Profile;
 
 typedef struct {
     bool alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
-    bool branching, reuse, assignment_cover, assignment_walk;
+    bool branching, reuse, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
 
 int profile_find(const char *name);

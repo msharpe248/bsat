@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race"
+    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid"
 };
 
 int profile_find(const char *name) {
@@ -21,6 +21,10 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case HYBRID:
+            if (!set.partial) o->ai_partial = true;
+            if (!set.adaptive_walk) o->adaptive_walk = true;
+            /* fall through */
         case ASSIGNMENT:
             if (!set.assignment_cover) o->assignment_cover = true;
             if (!set.assignment_walk) o->assignment_walk = true;
@@ -71,6 +75,8 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (o->adaptive_walk) printf(" adaptive-walk=1");
+    if (o->watch_cache) printf(" watch-cache=1");
     if (o->ai_partial) printf(" ai-partial=1");
     if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
