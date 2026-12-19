@@ -98,7 +98,7 @@ static void test_cover(void) {
 static Solver *overlap(void) {
     SolverOpts opts = default_opts();
     assert(!opts.cover_bp);
-    opts.cover_bp = true;
+    opts.cover_bp = COVER_BP_STANDARD;
     Solver *s = solver_new_with_opts(&opts);
     assert(s);
     for (Var v = 1; v <= 36; ++v) assert(solver_new_var(s) == v);
@@ -115,6 +115,51 @@ static Solver *overlap(void) {
         }
     }
     return s;
+}
+
+/* A regular graph with no planted choice. Shuffle the ten incident
+ * edges at each vertex into four groups of size two or three. */
+static Solver *shuffled_cover(void) {
+    enum { N = 81 };
+    Solver *s = solver_new();
+    assert(s);
+    s->opts.cover_bp = COVER_BP_DEEP;
+    for (Var v = 1; v <= 5*N; ++v) assert(solver_new_var(s) == v);
+    const unsigned offset[] = {1, 5, 13, 24, 36};
+    uint32_t rng = 105;
+    for (unsigned i = 0; i < N; ++i) {
+        Lit edges[10];
+        for (unsigned j = 0; j < 5; ++j) {
+            edges[j] = mkLit(5*i+j+1, false);
+            edges[j+5] = mkLit(5*((i+N-offset[j])%N)+j+1, false);
+        }
+        for (unsigned j = 10; j > 1; --j) {
+            unsigned k = bsat_random(&rng)%j;
+            Lit tmp = edges[k]; edges[k] = edges[j-1]; edges[j-1] = tmp;
+        }
+        const unsigned start[] = {0, 2, 5, 8, 10, 12};
+        for (unsigned j = 0; j < 4; ++j) {
+            Lit row[6];
+            unsigned size = 0;
+            for (unsigned k = start[j]; k < start[j+2]; ++k) row[size++] = edges[k%10];
+            assert(solver_add_clause(s, row, size));
+        }
+    }
+    return s;
+}
+
+static int stop_deep(void *state) {
+    return ((Solver *)state)->stats.cover_bp_nodes > 256*2048 + 64*700;
+}
+
+static void test_deep(void) {
+    Solver *s = shuffled_cover();
+    solver_set_terminate(s, s, stop_deep);
+    assert(!solver_cover_bp(s));
+    assert(s->interrupted && s->cancelled && stop_deep(s));
+    assert(!s->trail_size && !s->base_unsat);
+    for (Var v = 1; v <= s->num_vars; ++v) assert(s->values[v] == UNDEF);
+    solver_free(s);
 }
 
 static int stop_bp(void *state) {
@@ -159,6 +204,7 @@ static int stop(void *state) {
 int main(void) {
     test_cover();
     test_overlap();
+    test_deep();
     for (unsigned seed = 1; seed <= 32; ++seed) {
         Solver *s = fixture(seed, false);
         assert(solver_solve(s) == TRUE && s->stats.assignment_found);

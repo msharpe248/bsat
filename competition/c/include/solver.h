@@ -29,6 +29,8 @@ typedef enum {
     CONTINUE_REUSE, CONTINUE_LEARNED, CONTINUE_GUARDED
 } Continuation;
 
+typedef enum { COVER_BP_OFF, COVER_BP_STANDARD, COVER_BP_DEEP } CoverBPMode;
+
 typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
@@ -135,7 +137,7 @@ typedef struct SolverOpts {
     bool     var_elim;          // Enable variable elimination (true)
 
     // Local search hybridization
-    bool cover_bp;          // Guide overlapping choices with belief propagation
+    CoverBPMode cover_bp;          // Guide overlapping choices with belief propagation
     bool label_tables;          // Probe functional relations between choice rows
     bool assignment_cover;      // Try an exact cover of inferred choice groups
     bool assignment_walk;       // Min-conflicts over binary implication closures

@@ -41,10 +41,20 @@ model check cannot establish UNSAT or contribute to the proof.
 
 Only portfolio worker zero runs the trial. It skips root assignments,
 more than 1,536 variables, more than 300,000 input entries or more than
-768 wide rows. All wide rows must have 4–12 literals. The trial has at
-most 256 attempts of 2,048 selections each, including forced selections.
-The `Cover BP` statistics report guided decisions, total selections and
-whether the model passed validation.
+768 wide rows. All wide rows must have 4–12 literals. The standard mode
+has at most 256 attempts of 2,048 selections each, including forced selections.
+
+Use `--cover-bp-deep` to run the same standard search first and extend it
+when the attempt budget runs out. The extension reduces the random variation
+in the scores and limits each attempt to 700 selections. Its first 64 attempts
+use 24 rounds per guided decision. After six rounds they reinforce choices
+with an estimated probability above 0.2 and damp the others. The remaining
+192 attempts use 64 rounds without reinforcement. These limits trade time
+before ordinary search for additional chances to find a model.
+
+The last of `--cover-bp`, `--cover-bp-deep` and `--no-cover-bp` wins.
+All profiles leave the feature off. The `Cover BP` statistics report guided
+decisions, total selections and whether the model passed validation.
 
 ### Label tables
 

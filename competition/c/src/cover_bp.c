@@ -5,8 +5,8 @@
 #include "../include/local_search.h"
 #include <math.h>
 
-enum { ROWS = 768, WIDTH = 12, VARIABLES = 1536, ROUNDS = 10,
-       RESTARTS = 256, NODE_LIMIT = 2048 };
+enum { ROWS = 768, WIDTH = 12, VARIABLES = 1536, BASE_ROUNDS = 10,
+       RESTARTS = 256, EXTRA = 256, NODE_LIMIT = 2048 };
 enum { OPEN, REMOVED, SELECTED };
 
 typedef struct {
@@ -30,7 +30,7 @@ typedef struct {
 typedef struct {
     Solver *s;
     uint32_t rng;
-    unsigned rows, variables, assigned, chosen, remaining, guided;
+    unsigned rounds, rows, variables, assigned, chosen, remaining, guided;
     Row row[ROWS];
     Option option[VARIABLES+1];
     Lit selector[VARIABLES+1];
@@ -40,7 +40,7 @@ typedef struct {
     double prior[VARIABLES+1];
     Link live[VARIABLES];
     double sum[ROWS];
-    bool stop;
+    bool stop, reinforce;
 } Cover;
 
 /* Wide clauses supply the choices. Binary exclusions are checked again
@@ -169,7 +169,7 @@ static Var guide(Cover *c) {
         if (c->option[v].state == REMOVED) continue;
         c->live[count++] = (Link){v, c->group[2*v], c->group[2*v+1], 1, 1, c->prior[v]};
     }
-    for (unsigned round = 0; round < ROUNDS; ++round) {
+    for (unsigned round = 0; round < c->rounds; ++round) {
         memset(c->sum, 0, c->rows * sizeof *c->sum);
         for (unsigned i = 0; i < count; ++i) {
             const Link *l = &c->live[i];
@@ -180,18 +180,26 @@ static Var guide(Cover *c) {
          * and its own incoming message from the previous round. */
         for (unsigned i = 0; i < count; ++i) {
             Link *l = &c->live[i];
+            double scale = 1;
+            if (c->reinforce && round >= 6) {
+                /* Favor choices above the typical one-in-five rate.
+                 * This affects both messages on the next round. */
+                double odds = l->left*l->right / l->weight;
+                scale += 0.25*(odds/(1+odds)-0.2);
+            }
             double left = update(c, l->a, l->left, l->right, l->weight);
-            l->right = update(c, l->b, l->right, l->left, l->weight);
-            l->left = left;
+            l->right = scale * update(c, l->b, l->right, l->left, l->weight);
+            l->left = scale * left;
         }
     }
+    double jitter = c->rounds == BASE_ROUNDS ? 0.4 : 0.1;
     double best = -1;
     Var pick = 0;
     for (unsigned i = 0; i < count; ++i) {
         const Link *l = &c->live[i];
         if (c->option[l->v].state != OPEN) continue;
         double noise = (double)bsat_random(&c->rng) / UINT32_MAX;
-        double score = l->left*l->right*(1+0.4*noise) / l->weight;
+        double score = l->left*l->right*(1+jitter*noise) / l->weight;
         if (score > best) { best = score; pick = l->v; }
     }
     return pick;
@@ -295,16 +303,27 @@ bool solver_cover_bp(Solver *s) {
     c->rng = s->opts.seed;
     bool found = false;
     if (index_rows(c) && group_rows(c)) {
-        for (unsigned i = 0; i < RESTARTS && !c->stop; ++i) {
-            /* Vary the prior on each restart to escape a confidently
-             * wrong guess. Each score uses the prior only once. */
-            double spread = i < RESTARTS/2 ? 0 : 0.25 * (1+i%3);
+        unsigned attempts = RESTARTS;
+        if (s->opts.cover_bp == COVER_BP_DEEP) attempts += EXTRA;
+        for (unsigned i = 0; i < attempts && !c->stop; ++i) {
+            double spread;
+            if (i < RESTARTS) {
+                c->rounds = BASE_ROUNDS;
+                c->remaining = NODE_LIMIT;
+                spread = i < RESTARTS/2 ? 0 : 0.25*(1+i%3);
+            } else {
+                /* Keep the standard prefix identical. Spend more on
+                 * message passing and less on each backtracking tail. */
+                c->reinforce = i < RESTARTS + EXTRA/4;
+                c->rounds = c->reinforce ? 24 : 64;
+                c->remaining = 700;
+                spread = 0.13;
+            }
             for (Var v = 1; v <= c->variables; ++v) {
                 c->prior[v] = 1;
                 if (spread)
                     c->prior[v] += spread*(2.0*bsat_random(&c->rng)/UINT32_MAX - 1);
             }
-            c->remaining = NODE_LIMIT;
             c->guided = c->rows / 15;
             if (search(c)) {
                 bool model[VARIABLES+1] = {false};

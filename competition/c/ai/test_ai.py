@@ -84,6 +84,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(cli("--show-profile"),
                          cli("--cover-bp", "--no-cover-bp", "--show-profile"))
         self.assertIn("cover-bp=1", cli("--profile", "hybrid", "--cover-bp", "--show-profile"))
+        self.assertIn("cover-bp=deep", cli("--cover-bp-deep", "--show-profile"))
+        self.assertEqual(cli("--show-profile"),
+                         cli("--cover-bp-deep", "--no-cover-bp", "--show-profile"))
+        self.assertEqual(cli("--cover-bp", "--show-profile"),
+                         cli("--cover-bp-deep", "--cover-bp", "--show-profile"))
         # Distinct pairs of blocks share at most one option. The first
         # and third groups form a cover using every offset-one edge.
         rng = random.Random(196)
@@ -113,7 +118,8 @@ class Tests(unittest.TestCase):
                         rng.shuffle(c)
                     rng.shuffle(clauses)
                     path.write_text(dimacs(n, clauses))
-                    args = ["--cover-bp", "--proof", proof]
+                    mode = "--cover-bp" if degree == 2 else "--cover-bp-deep"
+                    args = [mode, "--proof", proof]
                     if degree == 3:
                         args.append("--binary-proof")
                     out = cli(*args, path, code=20 if bad else 10)

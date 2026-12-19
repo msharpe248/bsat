@@ -78,7 +78,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->adaptive_walk) printf(" adaptive-walk=1");
     if (o->watch_cache) printf(" watch-cache=1");
     if (o->ai_partial) printf(" ai-partial=1");
-    if (o->cover_bp) printf(" cover-bp=1");
+    if (o->cover_bp == COVER_BP_DEEP) printf(" cover-bp=deep");
+    else if (o->cover_bp) printf(" cover-bp=1");
     if (o->label_tables) printf(" label-tables=1");
     if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->assignment_walk) printf(" assignment-walk=1");

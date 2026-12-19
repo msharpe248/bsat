@@ -271,6 +271,7 @@ static void print_usage(const char* program) {
     printf("\n");
     printf("Local search hybridization:\n");
     printf("  --[no-]cover-bp           Guide overlapping covers with belief propagation\n");
+    printf("  --cover-bp-deep           Extend cover BP with longer message passing\n");
     printf("  --[no-]label-tables       Probe and search all-different label relations\n");
     printf("  --[no-]assignment-cover   Try exact cover on binary-linked choices\n");
     printf("  --[no-]assignment-walk    Try min-conflicts on binary-linked choices\n");
@@ -310,6 +311,7 @@ static void print_usage(const char* program) {
 
 static struct option long_options[] = {
     {"cover-bp", no_argument, 0, 0},
+    {"cover-bp-deep", no_argument, 0, 0},
     {"label-tables", no_argument, 0, 0},
     {"no-cover-bp", no_argument, 0, 0},
     {"no-label-tables", no_argument, 0, 0},
@@ -605,7 +607,9 @@ int main(int argc, char** argv) {
                     overrides.adaptive_walk = true;
                     opts.adaptive_walk = on;
                 }
-                else if (!strcmp(key, "cover-bp")) opts.cover_bp = on;
+                else if (!strcmp(key, "cover-bp"))
+                    opts.cover_bp = on ? COVER_BP_STANDARD : COVER_BP_OFF;
+                else if (!strcmp(key, "cover-bp-deep")) opts.cover_bp = COVER_BP_DEEP;
                 else if (!strcmp(key, "label-tables")) opts.label_tables = on;
                 else if (!strcmp(key, "assignment-cover")) {
                     overrides.assignment_cover = true;
