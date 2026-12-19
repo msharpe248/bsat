@@ -22,6 +22,8 @@ from validate import checker_verified
 from suite_runner import verify_model_streaming
 
 MODES = ("default", "general", "general-hybrid", "hybrid", "assignment", "kissat")
+HEAP_MODES = ("default", "heap@0", "horizon-heap", "heap-policy", "kissat")
+HEAP_SEEDS = (29, 47)
 HORIZON_MODES = ("default", "horizon", "horizon-heap", "kissat")
 FIELDS = ("family", "index", "seed", "mode", "expected", "status", "par2", "cpu",
           "rss_kib", "advice", "scored", "phase", "order", "ranked")
@@ -64,7 +66,8 @@ def trial(cfg, path, seed, name):
     if name == "kissat":
         args = [cfg.kissat, "-q", f"--seed={seed}", path, proof]
     else:
-        args = [cfg.solver, "--profile", name, "--stats", f"--seed={seed}",
+        profile = ["horizon-heap", "--heap-after=0"] if name == "heap@0" else [name]
+        args = [cfg.solver, "--profile", *profile, "--stats", f"--seed={seed}",
                 "--binary-proof", "--proof", proof, path]
     status, elapsed, cpu, rss = measure(args, output, cfg.seconds)
     text = output.read_text(errors="replace")
@@ -79,9 +82,9 @@ def trial(cfg, path, seed, name):
             raise ValueError((name, seed, "proof", result.stdout[-300:], result.stderr[-300:]))
     elif status != 0 or elapsed < cfg.seconds*.99:
         raise ValueError((args, status, text[-400:]))
-    if getattr(cfg, "horizon", False):
+    if getattr(cfg, "horizon", False) or getattr(cfg, "heap", False):
         match = re.search(r"^c Horizon windows +: (\d+) keep (\d+) heap (\d+) queue (\d+) burst ([\d.]+) seconds", text, re.M)
-        if status and name.startswith("horizon") and not match:
+        if status and name not in ("default", "kissat") and not match:
             raise ValueError((name, "missing telemetry", text[-400:]))
         counts = match.groups() if match and status else ("",)*5
         return dict(seed=seed, mode=name, status=status, par2=round(elapsed, 6) if status else 2*cfg.seconds,
@@ -105,8 +108,9 @@ def evaluate(cfg, item):
                 shutil.copyfileobj(source, dest)
         else:
             path.write_text(dimacs(*formula(family, index)))
-        for seed in ((1,) if cfg.horizon else (1, 13)):
-            modes = list(HORIZON_MODES if cfg.horizon else MODES)
+        seeds = HEAP_SEEDS if cfg.heap else (1,) if cfg.horizon else (1, 13)
+        for seed in seeds:
+            modes = list(HEAP_MODES if cfg.heap else HORIZON_MODES if cfg.horizon else MODES)
             random.Random(f"{family}-{index}-{seed}").shuffle(modes)
             for name in modes:
                 row = trial(cfg, path, seed, name)
@@ -120,9 +124,9 @@ def evaluate(cfg, item):
 
 def run(cfg):
     cases = list(inputs(TEST))
-    if not cfg.horizon:
+    if not (cfg.horizon or cfg.heap):
         cases.extend((f, i, None) for f in HOLDOUT for i in range(40000, 40040))
-    fields = FIELDS[:-4]+("keep", "heap", "queue", "burst") if cfg.horizon else FIELDS
+    fields = FIELDS[:-4]+("keep", "heap", "queue", "burst") if cfg.horizon or cfg.heap else FIELDS
     with cfg.output.open("x", newline="") as out, ProcessPoolExecutor(cfg.jobs) as pool:
         writer = csv.DictWriter(out, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
@@ -140,7 +144,9 @@ def run(cfg):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--horizon", action="store_true", help="Compare later-window branching on TEST, seed 1")
+    experiment = parser.add_mutually_exclusive_group()
+    experiment.add_argument("--heap", action="store_true", help="Compare heap policies on TEST with seeds 29 and 47")
+    experiment.add_argument("--horizon", action="store_true", help="Compare later-window branching on TEST, seed 1")
     parser.add_argument("--solver", type=Path, default=SOLVER)
     parser.add_argument("--kissat", type=Path, required=True)
     parser.add_argument("--checker", type=Path, required=True)

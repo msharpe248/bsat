@@ -9,6 +9,7 @@
 #include "../ai/models/reuse.h"
 #include "../ai/models/online.h"
 #include "../ai/models/horizon.h"
+#include "../ai/models/heap.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -297,25 +298,43 @@ void ai_partial(Solver *s) {
     }
 }
 
-/* Predict the improvement over ordinary alternating search. Require two
- * votes for the highest mean score and a minimum expected improvement. */
-static HorizonAction choose_horizon(const float x[HORIZON_FEATURES], float scores[3]) {
+typedef struct {
+    const float *low, *high, *mean, *scale, *weight0, *bias0, *weight2, *bias2;
+    float margin;
+    HorizonAction baseline, alternatives[3];
+} WindowModel;
+
+/* Each ensemble estimates gain relative to its own baseline. Output order
+ * matches the non-baseline actions in horizon_train.py. */
+static HorizonAction choose_horizon(const float x[HORIZON_FEATURES], float scores[3],
+                                    bool heap) {
+    const WindowModel ordinary = {
+        horizon_low, horizon_high, horizon_mean, horizon_scale,
+        horizon_weight0, horizon_bias0, horizon_weight2, horizon_bias2,
+        horizon_margin, HORIZON_KEEP, {HORIZON_HEAP, HORIZON_QUEUE, HORIZON_BURST}
+    };
+    const WindowModel delayed = {
+        heap_low, heap_high, heap_mean, heap_scale,
+        heap_weight0, heap_bias0, heap_weight2, heap_bias2,
+        heap_margin, HORIZON_HEAP, {HORIZON_KEEP, HORIZON_QUEUE, HORIZON_BURST}
+    };
+    const WindowModel *m = heap ? &delayed : &ordinary;
     float z[HORIZON_FEATURES];
     for (unsigned i = 0; i < HORIZON_FEATURES; ++i) {
-        if (!isfinite(x[i])) return HORIZON_KEEP;
-        if (i < 2 && (x[i] < horizon_low[i]-.02f || x[i] > horizon_high[i]+.02f))
-            return HORIZON_KEEP;
-        z[i] = fminf(4, fmaxf(-4, (x[i]-horizon_mean[i])*horizon_scale[i]));
+        if (!isfinite(x[i])) return m->baseline;
+        if (i < 2 && (x[i] < m->low[i]-.02f || x[i] > m->high[i]+.02f))
+            return m->baseline;
+        z[i] = fminf(4, fmaxf(-4, (x[i]-m->mean[i])*m->scale[i]));
     }
     unsigned votes[3] = {0};
     for (unsigned k = 0; k < 3; ++k) {
         float h[12], y[3];
-        dense(HORIZON_FEATURES, 12, z, horizon_weight0+k*12*HORIZON_FEATURES,
-              horizon_bias0+k*12, h, true);
-        dense(12, 3, h, horizon_weight2+k*36, horizon_bias2+k*3, y, false);
+        dense(HORIZON_FEATURES, 12, z, m->weight0+k*12*HORIZON_FEATURES,
+              m->bias0+k*12, h, true);
+        dense(12, 3, h, m->weight2+k*36, m->bias2+k*3, y, false);
         unsigned best = 0;
         for (unsigned i = 0; i < 3; ++i) {
-            if (!isfinite(y[i])) return HORIZON_KEEP;
+            if (!isfinite(y[i])) return m->baseline;
             scores[i] += y[i]/3;
             if (y[i] > y[best]) best = i;
         }
@@ -324,8 +343,8 @@ static HorizonAction choose_horizon(const float x[HORIZON_FEATURES], float score
     unsigned best = 0;
     for (unsigned i = 1; i < 3; ++i)
         if (scores[i] > scores[best]) best = i;
-    return votes[best] >= 2 && scores[best] >= horizon_margin ?
-        (HorizonAction)(best+1) : HORIZON_KEEP;
+    return votes[best] >= 2 && scores[best] >= m->margin ?
+        m->alternatives[best] : m->baseline;
 }
 
 /* Windows use only observations available before the next decision. The
@@ -364,8 +383,14 @@ void ai_horizon(Solver *s) {
     p->restarts = s->stats.restarts;
     p->work = s->work;
     float scores[3] = {0};
-    HorizonAction action = choose_horizon(x, scores);
-    if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = HORIZON_KEEP;
+    /* Training covers four possible checkpoints with an all-heap history.
+       Any departure lasts exactly one window. Later windows revert to heap. */
+    bool heap = s->opts.heap_policy;
+    HorizonAction baseline = heap ? HORIZON_HEAP : HORIZON_KEEP;
+    HorizonAction action = baseline;
+    if (!heap || (window < 4 && p->counts[HORIZON_HEAP] == window))
+        action = choose_horizon(x, scores, heap);
+    if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = baseline;
 #ifdef BSAT_TRAIN_HORIZON
     const char *plan = getenv("BSAT_WINDOWS");
     if (plan && window < strlen(plan) && plan[window] >= '0' && plan[window] <= '3')

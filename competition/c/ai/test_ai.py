@@ -389,6 +389,29 @@ class Tests(unittest.TestCase):
             self.assertIn(setting, cli(flag, *args))
             self.assertEqual(cli(flag, *args), cli(*args, flag))
 
+    def test_heap_policy(self):
+        from horizon import problem
+        from heap_train import check
+        flags = ["--profile", "heap-policy"]
+        self.assertIn("horizon=heap-policy", cli(*flags, "--show-profile"))
+        self.assertIn("horizon=off", cli("--vsids", *flags, "--show-profile"))
+        cli(*flags, "--heap-after", "0", "--show-profile", code=1)
+        with self.assertRaises(ValueError):
+            check([{"prefix": "2"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*problem("uniform", 20)))
+            args = [*flags, "--seed=9", "--training-trace", "-c", "1030", path]
+            out = cli(*args, code=0)
+            row = next(s.split() for s in out.splitlines() if s.startswith("c horizon "))
+            self.assertEqual(row[2:4], ["1024", "3"])
+            for v, expected in zip(row[4:], [.04238416, .01498884, .05781803]):
+                self.assertAlmostEqual(float(v), expected, delta=3e-5)
+            self.assertIn("0 keep 1 heap 0 queue 0 burst", cli("--no-random-bursts", *args, code=0))
+            # Out of range must fall back to heap, not ordinary alternation.
+            path.write_text(dimacs(18000, problem("uniform", 2)[1]))
+            self.assertIn("0 keep 1 heap 0 queue 0 burst", cli(*args, code=0))
+
     def test_heap_after(self):
         from horizon import problem
         flags = ["--profile", "horizon-heap"]
