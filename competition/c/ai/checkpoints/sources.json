@@ -1,0 +1,91 @@
+{
+  "backbone": {
+    "checkpoint": "558917427f9d80baea229b81ce637e6597c99f850a5b3335d16efa70f22a6712",
+    "header": "37db0993f98946f7f46c10d91b707d10a34b47ad5a5336d20e84ca413df4e5fd",
+    "host": "ai02",
+    "source": "keep/20261219T071051Z-backbone-fit/backbone.h"
+  },
+  "general": {
+    "checkpoint": "5b16d8ea71b3f4b4f190331c481e117fd2094762927ffd11030ae91b3aa7a978",
+    "header": "e04f88c65e0d897c32781072ba8057aa56cda61b67f33c5dba297906bc3a0a9e",
+    "host": "ai01",
+    "source": "keep/20261219T023053Z-n-distill/student.pt"
+  },
+  "general_policy": {
+    "checkpoint": "9d9fd249d5472470aaa86e046cfc08856f7c3ba50e2b157ffa79f4c65c0bf082",
+    "header": "feb9e85be6eff749dd3feee95dc4d7069d5d53907eaabad305f57a6c24b7d974",
+    "host": "ai02",
+    "source": "keep/20261219T023251Z-n-policy/policy.pt"
+  },
+  "graph": {
+    "checkpoint": "434a03e1ee961a773185f12c9ec923930f16342a3bcf4388292320a8002465f7",
+    "header": "406b2b059bd76966aebfd2a008569b90830d26b1c6beb2f649da9af6f434826d",
+    "host": "ai02",
+    "source": "keep/20261218T213230Z-train/weights.pt"
+  },
+  "heap": {
+    "checkpoint": "13b6986e32685b04af1778609dd5003109311f5ed5016c5a865d500b8d9af9de",
+    "header": "8884872a68a82d8ee0ba23b5f74362ae87e444baf91e172e01e7d7e74c86fab0",
+    "host": "ai02",
+    "source": "keep/20261219T025627Z-heap-fit/heap.pt"
+  },
+  "horizon": {
+    "checkpoint": "3b128afac23fba8ed4345806b5eba02dfa858d6de1b1e7b440ab61438d34de30",
+    "header": "f9a51fd9085eaf85f0c1c823366698a698fab89916eb1cf6c64dc6b0c13731bb",
+    "host": "ai02",
+    "source": "keep/20261219T024617Z-h-fit/horizon.pt"
+  },
+  "online": {
+    "checkpoint": "c90c5416e955d92e7b6fb860b7b9c93f457525329a1420a36dfc43648efe01c3",
+    "header": "92208c3728b4ab134623a6a22b79b6fd6898797c0666a85b9999eab426b126ad",
+    "host": "ai01",
+    "source": "keep/20261218T234136Z-fit-online/weights.pt"
+  },
+  "partial": {
+    "checkpoint": "2b30b28a2e327cd8f160740cdef933ae780ebc491c24dfe8163d3bf39c9430a1",
+    "header": "227ef97e9c0dd7d3512001f6b5a80204ef6af13599a9460763817d8de041229d",
+    "host": "ai02",
+    "source": "keep/20261219T005315Z-fit-partial/weights.pt"
+  },
+  "race": {
+    "checkpoint": "40b76ceae48ca6ee2cc034e6056a6681e4c08edeceeba4191e83e0c1ce09c10e",
+    "header": "82a10e6d616fd27d6805d28c86f619a4881acd6f301caef44faf624e4e92d693",
+    "host": "ai01",
+    "source": "keep/20261219T005405Z-fit-race/weights.pt"
+  },
+  "reuse": {
+    "checkpoint": "2e9bfb416b90bc9f681eef500ac99dd0db4751ccb03bd9a661dd185eefd1393a",
+    "header": "b0732e3c24e87cf236fca04af92d5b56958501b759db537f8c6e301b48d69e16",
+    "host": "ai02",
+    "source": "keep/20261218T230729Z-fit/weights.pt"
+  },
+  "scaled": {
+    "checkpoint": "4b17dea25e3cdcb99eb643f82890a16abd5819f109fcd21b91954144892935cc",
+    "header": "ae8ccf765f220a28accf7327ca2b683f2ca0d4060b53da4e924693ac6855afb6",
+    "host": "ai01",
+    "source": "keep/20261219T000444Z-fit-scale/weights.pt"
+  },
+  "selector": {
+    "checkpoint": "a52dbfa3e6cfc7ac9bc91da733fc8d515b882a00da0f96d6408b8f44f09c6f19",
+    "header": "4ddc6481241c393ac8273e53c7ae33b3bb2ec209792b356fc2ddc7be83f55799",
+    "host": "ai01",
+    "source": "keep/20261218T213457Z-train/weights.pt"
+  },
+  "stall": {
+    "checkpoint": "f2161e8c44c9e572d42732b33df878952274ed99e4bbc494bd2192794eec4b04",
+    "header": "df1a087290ff113ce76106002db1589c08d4886baf90602108a8ad05ad345762",
+    "host": "ai02",
+    "source": "keep/20261219T034550Z-stall-fit/stall.pt"
+  },
+  "teacher": {
+    "checkpoint": "7f1c5c77779aca988140e05cc3bd3b15fc30c620c400b22ca2930b314f8b43df",
+    "host": "ai02",
+    "source": "keep/20261219T023010Z-n-teacher/teacher.pt"
+  },
+  "timed": {
+    "checkpoint": "0499c3a638a7e4199335df317304d2339f7a2c063e2d1b68be842044163e6995",
+    "header": "cd013e7de0ca5b07d236b07ef98992c3234200765fa650af40f8b0f39cfc912b",
+    "host": "ai01",
+    "source": "keep/20261218T231516Z-fit/weights.pt"
+  }
+}

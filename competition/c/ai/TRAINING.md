@@ -7,7 +7,13 @@ the original datasets are only needed for training or model auditing.
 
 ## Check the shipped weights without retraining
 
-Run `make -j6 test-ai` locally. With CPU PyTorch installed, run
+Run `make -j6 test-ai` locally. The [source manifest](checkpoints/sources.json)
+records the original managed host, run-relative source path and SHA-256
+digests of the committed files. To audit the full inventory and digests
+with the Python standard library alone, run
+`python3 -B ai/test_ai.py Tests.test_shipped_weights`.
+
+With CPU PyTorch installed, run
 `python3 -B ai/checkpoint_verify.py`, or use `ai/host ai02 weights` after setup.
 It loads the checkpoint files with `weights_only=True` on CPU, checks the
 learned parameters against each C array (including general's quantization),
@@ -20,8 +26,11 @@ teacher.pt is the offline general teacher. Original files were retrieved
 from the training hosts, matching headers to the deployed parameters.
 The original backbone run emitted only C floats. Its backbone.pt recovers
 all three state dictionaries from those 360 values in parameter order.
-Future runs save that checkpoint directly. These are model weights, not
-optimizer or training-resume snapshots.
+Future runs save that checkpoint directly. To repeat the recovery, run
+`python3 -B ai/checkpoint_verify.py recover-backbone /tmp/recovered.pt`.
+Compare tensors because serialization metadata can differ. The checkpoints
+supply model parameters. Resuming the original optimizer state would
+require separate snapshots.
 
 ## Start from empty training workspaces
 
@@ -159,7 +168,11 @@ python3 -B ai/backbone_check.py
 ```
 
 For ai01 substitute ai01.homeip.net and /opt1/msharpe/bsat-ai. Stage
-headers and checkpoints together. Reference assertions in ai/test_ai.py
+headers and checkpoints together. After checking tensor parity, record the
+host and source path in ai/checkpoints/sources.json and replace the
+corresponding digests with the output of
+`shasum -a 256 ai/models/backbone.h ai/checkpoints/backbone.pt` for
+this example. Reference assertions in ai/test_ai.py
 and tests/test_feedback.c are specific to the shipped fits. Regenerate
 reference predictions from the new training model before changing those
 assertions. Run `make test-ai` and matched, proof-checked development

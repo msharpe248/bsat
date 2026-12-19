@@ -1,5 +1,7 @@
 """Run with python3 -B ai/test_ai.py from competition/c."""
+from hashlib import sha256
 from itertools import combinations
+import json
 import os
 import random
 import sys
@@ -33,6 +35,18 @@ def cli(*args, code=0):
 
 
 class Tests(unittest.TestCase):
+    def test_shipped_weights(self):
+        ai = Path(__file__).resolve().parent
+        sources = json.loads((ai/"checkpoints/sources.json").read_text())
+        self.assertEqual({p.stem for p in (ai/"checkpoints").glob("*.pt")}, set(sources))
+        self.assertEqual({p.stem for p in (ai/"models").glob("*.h")}, set(sources)-{"teacher"})
+        for name, record in sources.items():
+            checkpoint = ai/"checkpoints"/(name+".pt")
+            self.assertEqual(sha256(checkpoint.read_bytes()).hexdigest(), record["checkpoint"], name)
+            if name != "teacher":
+                header = ai/"models"/(name+".h")
+                self.assertEqual(sha256(header.read_bytes()).hexdigest(), record["header"], name)
+
     def test_training_corpus(self):
         for family in FAMILIES:
             n, clauses = instance(family, 7)
