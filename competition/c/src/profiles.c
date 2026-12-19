@@ -23,7 +23,12 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_WALK_SHORT] = "walk-short",
     [PROFILE_WALK_TIME] = "walk-time",
     [PROFILE_DIVERSE] = "diverse",
-    [PROFILE_DIVERSE_RULES] = "diverse-rules"
+    [PROFILE_DIVERSE_RULES] = "diverse-rules",
+    [DECISION_HOLD] = "decision-hold",
+    [DECISION_BRANCH] = "decision-branch",
+    [DECISION_PHASE] = "decision-phase",
+    [DECISION_RESTART] = "decision-restart",
+    [DECISION_RULE] = "decision-rule"
 };
 
 int profile_find(const char *name) {
@@ -40,6 +45,14 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case DECISION_HOLD:
+        case DECISION_BRANCH:
+        case DECISION_PHASE:
+        case DECISION_RESTART:
+        case DECISION_RULE:
+            if (!set.branching && !set.bursts && !set.phase)
+                o->decision_policy = 1 + p - DECISION_HOLD;
+            break;
         case PROFILE_WALK_NEURAL:
             o->witness = true;
             o->walk_policy = WALK_SIGN;

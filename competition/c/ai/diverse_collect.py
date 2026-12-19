@@ -30,6 +30,12 @@ def collect(cfg, path, family, i, modes, seeds):
         for mode in order:
             r = trial(cfg, path, seed, mode)
             sample = {k: r[k] for k in ("seed", "mode", "status", "par2", "cpu", "rss_kib")}
+            if mode.startswith("decision-"):
+                sample["points"] = []
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c decision-point "):
+                        values = line.split()[2:]
+                        sample["points"].append(list(map(int, values[:5])) + list(map(float, values[5:])))
             if mode.startswith("diverse"):
                 match = re.search(r"^c diverse-choice (\S+)", path.with_suffix(".out").read_text(), re.M)
                 if match:
@@ -79,7 +85,11 @@ def run(host, folder, cases, modes=MODES, seeds=SEEDS, seconds=LIMIT):
 
 if __name__ == "__main__":
     cases = {"diverse-collect": roster, "diverse-expand": expansion}
-    if sys.argv[3] == "diverse-confirm":
+    if sys.argv[3].startswith("decision-"):
+        from decision_data import FIT, TEST, plan
+        stage, modes, seeds, limit = {k[0]: k for k in (FIT, TEST)}[sys.argv[3]]
+        run(sys.argv[1], Path(sys.argv[2]), [(f, i) for f, i, _ in plan(stage)], modes, seeds, limit)
+    elif sys.argv[3] == "diverse-confirm":
         run(sys.argv[1], Path(sys.argv[2]), confirmation(), CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)
     else:
         run(sys.argv[1], Path(sys.argv[2]), cases[sys.argv[3]]())

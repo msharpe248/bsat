@@ -86,6 +86,33 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(epoch in (1, 4, 16, 64) for epoch, _, _ in learned))
             self.assertEqual(events("restart-neural", "--no-ai-phase"), [])
 
+    def test_decision_point(self):
+        from decision_data import FORCED
+        from diverse import instance
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"input.cnf"
+            path.write_bytes(instance("uniform", 0)[0])
+            def run(mode, *flags):
+                return cli("--stats", "--seed", "503", "-c", "96", "--profile", mode,
+                           *flags, path)
+            def work(out):
+                return [l for l in out.splitlines()
+                        if l.startswith(("c Decisions ", "c Propagations ", "c Restarts "))]
+            ref = run("default")
+            self.assertNotIn("decision-point", ref)
+            self.assertEqual(work(ref), work(run(FORCED[0])))
+            points = []
+            for action, mode in enumerate(FORCED):
+                out = run(mode)
+                p, = [l.split()[2:] for l in out.splitlines() if l.startswith("c decision-point")]
+                self.assertEqual(len(p), 21)
+                self.assertEqual(int(p[4]), action)
+                self.assertNotEqual(p[2], p[3])
+                points.append(p[:4]+p[5:])
+            self.assertTrue(all(p == points[0] for p in points))
+            for flag in ("--no-restarts", "--no-phase-saving", "--no-alternating"):
+                self.assertNotIn("decision-point", run(FORCED[2], flag))
+
     def test_diverse_selector(self):
         from diverse import instance, FAMILIES, MODES
         from diverse_eval import prediction, rule

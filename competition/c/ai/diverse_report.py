@@ -16,6 +16,9 @@ RESULTS = Path(__file__).resolve().parent/"results"
 
 
 def design(action):
+    if action.startswith("decision-"):
+        from decision_data import design as decision_design
+        return decision_design(action)
     if action == "diverse-collect":
         return roster(), MODES, SEEDS, LIMIT, PILOT
     if action == "diverse-expand":
@@ -82,6 +85,9 @@ def checked(action, machines, rows):
         raise ValueError("panel drift")
     for r in rows:
         validate(r, modes, seeds, seconds)
+        if action.startswith("decision-"):
+            from decision_report import check_points
+            check_points(r, seeds)
     return rows
 
 

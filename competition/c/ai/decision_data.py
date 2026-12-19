@@ -54,3 +54,12 @@ if __name__ == "__main__":
         cases = list(plan(stage[0]))
         print(stage[0], len(cases), Counter(p for _, _, p in cases),
               Counter(placement(f, i)[0] for f, i, _ in cases))
+
+
+def design(stage):
+    cases = [(f, i) for f, i, _ in plan(stage)]
+    if stage == FIT[0]:
+        pin = "70a5c3c3ab870e28b27e99abaa06c30a9b672b1e36996e86f47c895b3c5a86fc"
+        return cases, *FIT[1:], pin
+    pin = "bf09f70fcecd0a6095fb29c4e19b1dc763d23aadbeb598a11b3138ae63fca97e"
+    return cases, *TEST[1:], pin

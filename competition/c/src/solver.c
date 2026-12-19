@@ -4,6 +4,7 @@
 
 #include "../include/solver.h"
 #include "../include/advice.h"
+#include "../include/decision.h"
 #include "../include/inprocess.h"
 #include "../include/reduction_sort.h"
 #include <stdlib.h>
@@ -1974,8 +1975,8 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
  * Decision Making
  *********************************************************************/
 
-bool solver_decide(Solver* s) {
-    Var next = INVALID_VAR;
+static bool decide_with(Solver *s, Var preferred, bool flip) {
+    Var next = preferred;
 
     // Focused mode uses VMTF queue; stable mode uses VSIDS heap.
     if (use_vmtf_order(s)) {
@@ -2025,7 +2026,7 @@ bool solver_decide(Solver* s) {
     s->decision_level++;
     s->trail_lims[s->decision_level] = s->trail_size;
 
-    Lit dec = mkLit(next, sign);
+    Lit dec = mkLit(next, sign != flip);
     push_trail(s, dec);
     if (s->opts.training_trace && (s->stats.decisions < 64 || !(s->stats.decisions % 32)))
         printf("c decide %llu %u %u %u\n", (unsigned long long)s->stats.conflicts,
@@ -2037,6 +2038,10 @@ bool solver_decide(Solver* s) {
 #endif
 
     return true;
+}
+
+bool solver_decide(Solver *s) {
+    return decide_with(s, INVALID_VAR, false);
 }
 
 /*********************************************************************
@@ -3585,6 +3590,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
        check reads only the original input, independent of the current trail. */
     const bool dynamic = s->opts.dynamic_chrono && s->opts.chrono && !n_assumps &&
                          !s->opts.reuse_learnts;
+    uint64_t decision_at = s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts &&
+        !s->lrat && !s->proof_journal && s->opts.phase_saving && !s->opts.random_phase &&
+        s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
     DynamicJump jump = {0};
     uint32_t jump_limit = s->opts.chrono_levels;
     const bool horizon = s->opts.horizon && !n_assumps && !s->opts.reuse_learnts;
@@ -3929,7 +3937,28 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 s->decision_level++;s->trail_lims[s->decision_level]=s->trail_size;
                 if (value==UNDEF) { push_trail(s,a);assumption=true;break; }
             }
-            if (!assumption && !solver_decide(s)) {
+            Var preferred = INVALID_VAR;
+            bool flip = false;
+            if (s->stats.conflicts >= decision_at && s->decision_level && !s->stable_mode &&
+                !s->restart.burst_left && use_vmtf_order(s)) {
+                DecisionPoint point;
+                decision_at = UINT64_MAX;
+                if (decision_point(s, &point)) {
+                    DecisionAction action = decision_action(s, &point);
+                    if (action == ROOT_RESTART) {
+                        solver_backtrack(s, 0);
+                        ++s->stats.restarts;
+                        s->restart.conflicts_since = 0;
+                        s->restart.recent_lbds_count = s->restart.recent_lbds_head = 0;
+                        s->recent_lbd_sum = 0;
+                        continue;
+                    }
+                    if (action == CHANGE_VAR) preferred = point.alternate;
+                    flip = action == FLIP_SIGN;
+                }
+                if (s->error || s->interrupted) break;
+            }
+            if (!assumption && !decide_with(s, preferred, flip)) {
                 /* An interrupted queue scan is not an exhausted decision set. */
                 if (!s->error && !s->interrupted) result=TRUE;
                 break;

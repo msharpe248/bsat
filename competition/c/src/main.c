@@ -152,6 +152,8 @@ static void print_usage(const char* program) {
     printf("  --profile walk-vector     Use a transposed rollout scorer\n");
     printf("  --profile walk-table      Use a distilled flip table\n");
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
+    printf("  --profile decision-hold|decision-branch|decision-phase|decision-restart\n");
+    printf("  --profile decision-rule  Apply a fixed rule during focused search\n");
     printf("  --profile diverse         Choose a strategy by predicted elapsed cost\n");
     printf("  --profile diverse-rules   Use the fixed mixed-formula routing rule\n");
     printf("  --profile walk-time       Choose a 3-CNF walk by measured runtime\n");
