@@ -35,6 +35,7 @@ enum { GENERAL_PHASE = 1, GENERAL_ORDER = 2, GENERAL_RETAIN = 4, GENERAL_ALL = 7
 
 typedef struct SolverOpts {
     unsigned general;
+    bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
     bool training_trace, ai_partial, adaptive_walk, watch_cache;

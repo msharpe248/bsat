@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general"
+    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid"
 };
 
 int profile_find(const char *name) {
@@ -21,6 +21,9 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case GENERAL_HYBRID:
+            o->general_policy = true;
+            /* fall through */
         case GENERAL:
             o->general |= GENERAL_ALL & ~set.general;
             break;
@@ -78,6 +81,7 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (o->general_policy) printf(" general-policy=1");
     if (o->general & GENERAL_PHASE) printf(" general-phase=1");
     if (o->general & GENERAL_ORDER) printf(" general-order=1");
     if (o->general & GENERAL_RETAIN) printf(" general-retain=1");

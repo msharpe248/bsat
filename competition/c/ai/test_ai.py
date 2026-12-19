@@ -426,6 +426,30 @@ class Tests(unittest.TestCase):
                 for actual, value in zip(row, ref):
                     self.assertAlmostEqual(actual, value, delta=2e-5)
 
+    def test_general_trace_and_policy(self):
+        from general_corpus import formula
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*formula("uniform", 42)))
+            flags = ["--preprocess-budget", "0", "--training-trace", "--stats"]
+            out = cli("--profile", "general-hybrid", *flags, path, code=10)
+            logits = next(s for s in out.splitlines() if s.startswith("c general-policy "))
+            expected = [3.22313952, -3.58500671, 4.30427885, -3.29905295]
+            self.assertEqual(len(logits.split()), 6)
+            for actual, ref in zip(logits.split()[2:], expected):
+                self.assertAlmostEqual(float(actual), ref, delta=5e-5)
+            self.assertIn("0 phase", out)
+            off = cli("--no-general-order", "--profile", "general-hybrid", *flags, path, code=10)
+            self.assertIn("0 scored", off)
+            self.assertNotIn("c general ", off)
+            path.write_text(dimacs(*formula("uniform", 1)))
+            out = cli("--profile", "general", *flags, "--reduce-interval", "16",
+                      "-c", "384", path, code=0)
+            for event in ("decide", "jump", "checkpoint", "restart", "credit", "finish"):
+                self.assertIn("c " + event + " ", out)
+            self.assertRegex(out, r"[1-9][0-9]* ranked ")
+            self.assertNotIn("c general ", cli("-c", "1", path, code=0))
+
     def test_features(self):
         with tempfile.TemporaryDirectory() as tmp:
             cnf = Path(tmp) / "tiny.cnf"
@@ -560,10 +584,10 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured", "general"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured", "general", "general-hybrid"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
-                    if profile == "general":
+                    if profile in ("general", "general-hybrid"):
                         flags.remove(scorer)
                     if profile == "hybrid":
                         flags.append("--watch-cache")
