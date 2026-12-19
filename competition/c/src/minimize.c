@@ -545,19 +545,61 @@ uint32_t solver_minimize_clause(Solver *s, Lit *learnt, uint32_t *size) {
     return original - out;
 }
 
-/* Resolve (a | b | rest) with (a | ~b), keeping the asserting literal a.
-   Exact signed marks make this independent of the current assignment values.
-   Eager/lazy watch invariants: skip deleted clauses if present. */
-uint32_t solver_minimize_binary(Solver *s, Lit *learnt, uint32_t *size, uint32_t lbd) {
-    if (s->lrat) lrat_clear_bin_hints(s);
-    if (!s->opts.binary_minimize || !s->opts.minimize || !s->opts.minimize_budget ||
-        *size < 2 || *size > 30 || lbd > 6 || solver_budget_exhausted(s)) return 0;
-    uint32_t n = *size;
-    for (uint32_t i = 1; i < n; ++i) {
-        Var v = var(learnt[i]); ASSERT(!s->seen[v]);
-        s->seen[v] = 1 + sign(learnt[i]);
+/* Under the negation of the strengthened clause, each queued p is false.
+   The binary (p | ~q) then makes q false as well. Exhaust the implications
+   of the asserting literal first. Lock each subsequent root before using it,
+   so a cycle cannot justify removing the very literal it depends on.
+   The low two bits encode a signed candidate (1,2) or removal (3).
+   Two more bits track which signs have already entered the queue. */
+static void minimize_closure(Solver *s, Lit *learnt, uint32_t n) {
+    enum { QUEUE_CAP = 64, EXTRA_CHECKS = 256, REMOVED = 3 };
+    Lit queue[QUEUE_CAP], p = learnt[0];
+    uint32_t head = 0, tail = 0, next = 1, left = s->opts.minimize_budget;
+    uint32_t candidates = n - 1;
+    bool direct = true;
+    for (;;) {
+        WatchList *wl = watch_list(s->watches, p);
+        for (uint32_t i = 0; i < wl->size && left; ++i) {
+            --left;
+            if (direct) ++s->stats.binary_minimize_checks;
+            else ++s->stats.closure_checks;
+            if ((++s->stats.minimize_inspections & 1023) == 0 && solver_budget_exhausted(s))
+                goto cleanup;
+            Watch w = wl->watches[i];
+            if (!is_binary_watch(w) && !is_arena_binary_watch(w)) continue;
+            Lit q = neg(w.blocker);
+            uint8_t *mark = &s->seen[var(q)];
+            if ((*mark & 3) == 1 + sign(q)) {
+                *mark |= REMOVED;
+                if (!direct) ++s->stats.closure_removed;
+                if (!--candidates) goto cleanup;
+            }
+            uint8_t bit = 4u << sign(q);
+            if (q != learnt[0] && tail < QUEUE_CAP && !(*mark & bit)) {
+                *mark |= bit;
+                queue[tail++] = q;
+            }
+        }
+        if (!left) break;
+        direct = false;
+        left = MIN(left, EXTRA_CHECKS);
+        if (head < tail) {
+            p = queue[head++];
+        } else {
+            while (next < n && (s->seen[var(learnt[next])] & 3) == REMOVED) ++next;
+            if (candidates <= 1) break;
+            --candidates;
+            ASSERT(next < n);
+            p = learnt[next++];
+            s->seen[var(p)] &= ~3u;
+        }
     }
-    WatchList *wl = watch_list(s->watches, learnt[0]);
+cleanup:
+    for (uint32_t i = 0; i < tail; ++i) s->seen[var(queue[i])] &= 3;
+}
+
+static void minimize_direct(Solver *s, Lit asserting) {
+    WatchList *wl = watch_list(s->watches, asserting);
     uint32_t limit = MIN(wl->size, s->opts.minimize_budget);
     for (uint32_t i = 0; i < limit; ++i) {
         s->stats.binary_minimize_checks++;
@@ -574,6 +616,23 @@ uint32_t solver_minimize_binary(Solver *s, Lit *learnt, uint32_t *size, uint32_t
             s->seen[var(removed)] = 3;
         }
     }
+}
+
+/* Resolve (a | b | rest) with (a | ~b), keeping the asserting literal a.
+   Exact signed marks make this independent of the current assignment values.
+   Eager/lazy watch invariants: skip deleted clauses if present. */
+uint32_t solver_minimize_binary(Solver *s, Lit *learnt, uint32_t *size, uint32_t lbd) {
+    if (s->lrat) lrat_clear_bin_hints(s);
+    if (!s->opts.binary_minimize || !s->opts.minimize || !s->opts.minimize_budget ||
+        *size < 2 || *size > 30 || lbd > 6 || solver_budget_exhausted(s)) return 0;
+    uint32_t n = *size;
+    for (uint32_t i = 1; i < n; ++i) {
+        Var v = var(learnt[i]); ASSERT(!s->seen[v]);
+        s->seen[v] = 1 + sign(learnt[i]);
+    }
+    /* LRAT records only direct binary antecedents. */
+    if (s->opts.binary_closure && !s->lrat) minimize_closure(s, learnt, n);
+    else minimize_direct(s, learnt[0]);
     uint32_t out = 1;
     for (uint32_t i = 1; i < n; ++i) {
         Lit lit = learnt[i]; Var v = var(lit);

@@ -50,6 +50,101 @@ static void resolution(unsigned signs, bool tagged, unsigned budget) {
     solver_free(s);
 }
 
+static int cancel_second_poll(void *state) {
+    return ++*(unsigned *)state == 2;
+}
+
+static void closure(unsigned signs, unsigned budget, bool cancel) {
+    SolverOpts o = default_opts();
+    assert(!o.binary_closure);
+    o.binary_closure = true;
+    o.minimize_budget = budget;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    Lit x[6];
+    for (unsigned i = 0; i < 6; ++i) {
+        assert(solver_new_var(s) == i + 1);
+        x[i] = mkLit(i + 1, (signs >> i) & 1);
+    }
+    /* a -> e -> b -> f in the graph of false literals. c and d
+       form a separate cycle. Keep c as its root. */
+    Lit bins[][2] = {{x[0], neg(x[4])}, {x[4], neg(x[1])}, {x[1], neg(x[5])},
+                     {x[5], neg(x[0])}, {x[2], neg(x[3])}, {x[3], neg(x[2])}};
+    for (unsigned i = 0; i < 6; ++i) {
+        CRef cr = INVALID_CLAUSE;
+        if (i & 1) {
+            cr = arena_alloc(s->arena, bins[i], 2, true);
+            assert(cr != INVALID_CLAUSE);
+            cr = arena_binary_watch_ref(cr);
+        }
+        watch_add(s->watches, bins[i][0], cr, bins[i][1]);
+        watch_add(s->watches, bins[i][1], cr, bins[i][0]);
+    }
+    unsigned polls = 0;
+    if (cancel) {
+        s->stats.minimize_inspections = 1021;
+        solver_set_terminate(s, &polls, cancel_second_poll);
+    }
+    Lit original[] = {x[0], x[1], x[2], x[3], x[5]};
+    Lit learnt[5];
+    memcpy(learnt, original, sizeof learnt);
+    uint32_t n = 5;
+    unsigned expected = cancel ? 1 : budget == 1 ? 0 : 3;
+    assert(solver_minimize_binary(s, learnt, &n, 5) == expected);
+    assert(n == 5 - expected && learnt[0] == x[0]);
+    if (n == 2) assert(learnt[1] == x[2]);
+    assert(s->stats.closure_removed == expected);
+    assert(s->stats.closure_checks + 1 <= budget);
+    assert(!cancel || (s->interrupted && polls == 2));
+    for (unsigned i = 1; i <= 6; ++i) assert(!s->seen[i]);
+    for (unsigned a = 0; a < 64; ++a) {
+        bool ok = satisfied(original, 5, a);
+        for (unsigned i = 0; i < 6; ++i) ok &= satisfied(bins[i], 2, a);
+        if (ok) assert(satisfied(learnt, n, a));
+    }
+    solver_free(s);
+}
+
+static void closure_limit(void) {
+    SolverOpts o = default_opts();
+    o.binary_closure = true;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (unsigned v = 1; v <= 72; ++v) assert(solver_new_var(s) == v);
+    Lit a = mkLit(1, false), b = mkLit(2, false), learnt[] = {a, b};
+    for (unsigned v = 3; v <= 72; ++v)
+        watch_add(s->watches, a, INVALID_CLAUSE, mkLit(v, true));
+    /* Wrong sign throughout the extra budget. The valid edge is too late. */
+    for (unsigned i = 0; i < 256; ++i)
+        watch_add(s->watches, mkLit(3, false), INVALID_CLAUSE, b);
+    watch_add(s->watches, mkLit(3, false), INVALID_CLAUSE, neg(b));
+    uint32_t n = 2;
+    assert(!solver_minimize_binary(s, learnt, &n, 2) && n == 2);
+    assert(s->stats.binary_minimize_checks == 70 && s->stats.closure_checks == 256);
+    for (unsigned v = 1; v <= 72; ++v) assert(!s->seen[v]);
+    solver_free(s);
+}
+
+static void closure_unit(void) {
+    SolverOpts o = default_opts();
+    o.binary_closure = true;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (unsigned v = 1; v <= 3; ++v) assert(solver_new_var(s) == v);
+    Lit a = mkLit(1, false), b = mkLit(2, false), c = mkLit(3, true);
+    watch_add(s->watches, a, INVALID_CLAUSE, neg(c));
+    watch_add(s->watches, c, INVALID_CLAUSE, neg(b));
+    Lit learnt[] = {a, b};
+    uint32_t n = 2;
+    s->opts.binary_minimize = false;
+    assert(!solver_minimize_binary(s, learnt, &n, 2) && n == 2);
+    s->opts.binary_minimize = true;
+    assert(solver_minimize_binary(s, learnt, &n, 2) == 1 && n == 1 && learnt[0] == a);
+    assert(s->stats.closure_removed == 1);
+    for (unsigned v = 1; v <= 3; ++v) assert(!s->seen[v]);
+    solver_free(s);
+}
+
 static void unit_result(void) {
     SolverOpts o=default_opts();o.binary_minimize=true;
     Solver *s=solver_new_with_opts(&o);assert(s);
@@ -80,6 +175,13 @@ int main(void) {
     for (unsigned signs=0;signs<16;++signs)
         for (unsigned kind=0;kind<2;++kind)
             for (unsigned budget=0;budget<3;++budget) resolution(signs,kind,budget==2?100:budget);
+    for (unsigned signs = 0; signs < 64; ++signs) {
+        closure(signs, 1, false);
+        closure(signs, 100, false);
+        closure(signs, 100, true);
+    }
+    closure_limit();
+    closure_unit();
     unit_result();integration();
     puts("PASS: signed binary resolution, duplicate/deleted/long watches, budgets, cancellation and truth tables");
     return 0;

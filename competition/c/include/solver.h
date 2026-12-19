@@ -142,6 +142,7 @@ typedef struct SolverOpts {
     double   reduce_fraction;   // Fraction of learned clauses to keep (0.5)
     uint32_t reduce_interval;   // Conflicts between reductions (2000)
     uint32_t reduce_increment;  // Add to interval after each reduction (0: fixed)
+    bool     binary_closure;  // Follow implications from retained learned literals
     bool     binary_minimize; // Bounded binary-resolution pass on short low-LBD clauses
     bool     iterative_minimize; // Set by --iterative-minimize; not read by the solver (no effect)
     bool     shrink;            // Block-level all-UIP learned-clause shrinking
@@ -438,6 +439,8 @@ typedef struct Solver {
         uint64_t minimize_inspections;
         uint64_t binary_minimize_checks;
         uint64_t binary_minimize_removed;
+        uint64_t closure_checks;
+        uint64_t closure_removed;
         uint64_t minimize_binary_steps;
         uint64_t minimize_cache_hits;
         uint64_t minimize_budget_hits;

@@ -378,6 +378,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->paired_modes) printf(" paired-modes=1");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
+    if (o->binary_closure) printf(" binary-closure=1");
     if (o->binary_cover) printf(" binary-cover=1");
     if (o->pair_resolution) printf(" pair-resolution=1");
     if (o->group_cover) printf(" group-cover=1");

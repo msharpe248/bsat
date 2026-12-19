@@ -51,6 +51,18 @@ clause using a bounded, binary-aware traversal, block-level shrinking and
 `a ∨ ¬b` imply `a ∨ R`. Keep the asserting literal `a`. If a redundancy
 check exhausts its budget, retain the unproved literal.
 
+The optional `--binary-closure` pass extends binary resolution for clauses
+of at most 30 literals and LBD at most 6. Given `a ∨ x` and `¬x ∨ ¬b`,
+falsifying `a` forces `b` false. The solver can therefore drop `b` from
+`a ∨ b ∨ R`. It first follows implications from the asserting literal.
+Each additional root must remain in the clause so a cycle can never
+remove its own premise. The queue holds 64 signed literals. At most 256
+additional watch inspections come from the remaining binary minimization
+budget. Statistics report these checks and their removals separately.
+Disabling minimization or binary minimization disables this extension.
+LRAT retains direct resolution because its hints record one binary reason
+per removal. Text and binary DRAT support the extension.
+
 Chronological backtracking separates a literal's **logical level** from its
 position on the trail. An implication inherits the highest level among all
 its antecedents, including unwatched ones. If the ordinary backjump would

@@ -273,6 +273,7 @@ static void print_usage(const char* program) {
     printf("  --reduce-fraction <f>     Fraction of clauses to keep (default: 0.5)\n");
     printf("  --reduce-interval <n>     Conflicts between reductions (default: 1000)\n");
     printf("  --reduce-increment <n>    Grow interval after each reduction (default: 100)\n");
+    printf("  --[no-]binary-closure     Follow binary chains in minimization (default: off, disabled for LRAT)\n");
     printf("  --binary-minimize         Binary-resolution minimization (default: on)\n");
     printf("  --no-binary-minimize      Disable binary-resolution minimization\n");
     printf("  --iterative-minimize      Accepted for compatibility; currently has no effect\n");
@@ -463,6 +464,8 @@ static struct option long_options[] = {
     {"reduce-fraction", required_argument, 0, 0},
     {"reduce-interval", required_argument, 0, 0},
     {"reduce-increment", required_argument, 0, 0},
+    {"binary-closure", no_argument, 0, 0},
+    {"no-binary-closure", no_argument, 0, 0},
     {"binary-minimize", no_argument, 0, 0},
     {"no-binary-minimize", no_argument, 0, 0},
     {"iterative-minimize", no_argument, 0, 0},
@@ -681,6 +684,7 @@ int main(int argc, char** argv) {
                     opts.binary_cover = on;
                     overrides.binary_cover = true;
                 }
+                else if (!strcmp(key, "binary-closure")) opts.binary_closure = on;
                 else if (!strcmp(key, "heap-after")) {
                     opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);
                     heap_after_set = true;

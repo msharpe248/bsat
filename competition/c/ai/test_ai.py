@@ -312,6 +312,28 @@ class Tests(unittest.TestCase):
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
 
+    def test_binary_closure(self):
+        flag = "--binary-closure"
+        self.assertIn("binary-closure=1", cli(flag, "--show-profile"))
+        self.assertNotIn("binary-closure=1", cli(flag, "--no-binary-closure", "--show-profile"))
+        rng = random.Random(991)
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(128):
+                rows = [[rng.choice((-v, v)) for v in rng.sample(range(1, 9), size)]
+                        for size in [2]*8 + [3]*24]
+                if i % 2:
+                    for row in rows:
+                        row[0] = abs(row[0])
+                        rng.shuffle(row)
+                args = [flag, "--no-probing", "--seed", str(i+1)]
+                if i & 2:
+                    args += ["--binary-proof", "--no-shrink"]
+                if i & 4:
+                    args += ["--profile", "mixed"]
+                failure = run_case(SOLVER, 8, rows, args, Path(tmp),
+                                   checker=os.getenv("BSAT_AI_CHECKER"))
+                self.assertIsNone(failure, (i, failure))
+
     def test_pair_resolution(self):
         flags = ["--profile", "pair-resolution"]
         self.assertIn("pair-resolution=1", cli(*flags, "--show-profile"))

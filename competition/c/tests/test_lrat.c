@@ -36,6 +36,7 @@ static void verify_lrat_run(const char *cnf_text, bool binary, bool chrono,
     }
     opts.lrat_path = lrat_path;
     opts.binary_lrat = binary;
+    opts.binary_closure = chrono;  // LRAT must retain direct binary hints.
     opts.chrono = chrono;
     if (reduce_interval > 0) {
         opts.reduce_interval = reduce_interval;
@@ -48,6 +49,7 @@ static void verify_lrat_run(const char *cnf_text, bool binary, bool chrono,
     lbool r = solver_solve(s);
     assert(r == FALSE && !s->error);
     assert(lrat_emitted_empty(s->lrat));
+    assert(!s->stats.closure_checks && !s->stats.closure_removed);
     if (action) {
         assert(s->stats.chosen != CONTINUE_OFF);
         assert(action >= CONTINUE_LEARNED || s->stats.chosen == action);
