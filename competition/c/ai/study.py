@@ -59,7 +59,18 @@ WALK_MODES = ("default", "witness", "walk-neural", "walk-future", "walk-progress
 SPECIALIST = {"planted": "witness", "school": "timetable", "packing": "packing"}
 
 
+CLASSIC = ("default", "decision-phase", "decision-branch", "decision-restart", "decision-net", "kissat")
+
+
+PHASES = ("default", "decision-phase", "phase-transient", "phase-sparse", "watch-tight")
+
+
 def design(stage):
+    if stage == "phases":
+        return "baseline", BASE, [(4, (571, 577), PHASES)]
+    if stage == "classic":
+        return "baseline", BASE, [(5, (557,), CLASSIC),
+                                  (30, (563, 569), ("default", "decision-phase", "kissat"))]
     if stage == "cost":
         return "cost", COST, [(.25, (433, 439), COST_MODES)]
     if stage == "runtime":
@@ -124,9 +135,15 @@ def schedule(stage, root=ROOT):
             # Two long cases on each core, rotating through the size strata.
             if stage == "neural" and seconds == 300 and (i%18+i//18) % 4:
                 continue
+            # Alternate size ranks across families, three cases from each.
+            if stage == "phases" and (i//6+i) % 2:
+                continue
+            # One long case per pinned core, chosen without consulting outcomes.
+            if stage == "classic" and seconds == 30 and i//18 != (5*(i%18)+3) % 8:
+                continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage not in ("baseline", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
+            if stage not in ("baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)
@@ -218,6 +235,14 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
+            if key["mode"].startswith(("decision-", "phase-")):
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c decision-point "):
+                        fields = line.split()
+                        point = list(map(int, fields[2:7]))
+                        row.setdefault("point", point)
+                        if key["mode"] == "phase-sparse":
+                            row.setdefault("flips", []).append(point[0])
             if key["mode"] == "dynamic":
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c Dynamic windows"):

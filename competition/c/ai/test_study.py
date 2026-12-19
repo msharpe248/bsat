@@ -104,6 +104,32 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("runtime", rows)
 
+    def test_phase_panels(self):
+        from collections import Counter
+        for stage, counts in (("classic", {5: 864, 30: 108}), ("phases", {4: 720})):
+            rows = [dict(k, cpu=.01, par2=.01, status=10, rss_kib=100)
+                    for k, _ in schedule(stage)]
+            self.assertEqual(Counter(r["seconds"] for r in rows), counts)
+            self.assertEqual(len({(r["host"], r["core"]) for r in rows}), 18)
+            for r in rows:
+                if r["mode"].startswith(("decision-", "phase-")):
+                    action = {"decision-branch": 1, "decision-restart": 3}.get(r["mode"], 2)
+                    r["point"] = [33, 70, 4, 9, action]
+                if r["mode"] == "phase-sparse":
+                    r.update(point=[33, 70, 4, 9, 2], flips=[33, 264])
+            validated(stage, rows)
+            r = next(r for r in rows if r["mode"] == "decision-phase")
+            point = r.pop("point")
+            with self.assertRaises(ValueError):
+                validated(stage, rows)
+            r["point"] = point
+            if stage == "phases":
+                next(r for r in rows if r["mode"] == "phase-sparse")["flips"][1] = 263
+            else:
+                next(r for r in rows if r["mode"] == "decision-phase")["point"][4] = 1
+            with self.assertRaises(ValueError):
+                validated(stage, rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

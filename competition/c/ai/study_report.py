@@ -12,6 +12,37 @@ from paired import pair, report, par2_reduction
 from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, digest, schedule
 
 
+def check_decisions(key, rows):
+    fixed = {"decision-branch": 1, "decision-restart": 3, "decision-phase": 2,
+             "phase-transient": 2, "phase-sparse": 2}
+    prefix = None
+    for name, run in rows.items():
+        point = run.get("point")
+        if "flips" in run and (name != "phase-sparse" or point is None):
+            raise ValueError(("unexpected flips", key, name))
+        if point is None:
+            continue
+        if (name not in fixed and name != "decision-net" or len(point) != 5 or
+                not all(type(x) is int for x in point) or point[0] < 32 or point[1] < 1 or
+                min(point[2:4]) < 1 or point[2] == point[3] or
+                point[4] not in range(4) or fixed.get(name, point[4]) != point[4]):
+            raise ValueError(("bad action", key, name))
+        if prefix is not None and prefix != point[:4]:
+            raise ValueError(("different intervention prefix", key, name))
+        prefix = point[:4]
+        if name == "phase-sparse":
+            flips = run.get("flips", [])
+            if (not 1 <= len(flips) <= 4 or flips[0] != point[0] or
+                    not all(type(x) is int for x in flips) or
+                    any(b < a*8 for a, b in zip(flips, flips[1:]))):
+                raise ValueError(("bad flip schedule", key))
+    # A timeout can kill a process before it reaches the decision.
+    if prefix is not None:
+        for name, run in rows.items():
+            if (name in fixed or name == "decision-net") and run["status"] and "point" not in run:
+                raise ValueError(("missing decision", key, name))
+
+
 def validated(stage, records, root=ROOT):
     plan = {tuple(sorted(k.items())) for k, _ in schedule(stage, root)}
     fields = tuple(k for k, _ in next(iter(plan)))
@@ -71,6 +102,8 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
+            if stage in ("classic", "phases"):
+                check_decisions(key, rows)
             if stage == "runtime":
                 chosen = rows["walk-time"]
                 action = chosen["action"]
@@ -201,6 +234,25 @@ def analyze(stage, records):
         if "backbone-target-random" in modes:
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
+        sample = groups
+        if stage in ("classic", "phases"):
+            # The long panel has one formula per family. Resample whole
+            # formulas across families there, keeping both seeds paired.
+            if limit == 30:
+                sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
+            for mode in modes:
+                if mode.startswith(("decision-", "phase-")):
+                    print(mode, "actions", dict(Counter(g[mode]["point"][4]
+                                                        for g in groups.values() if "point" in g[mode])))
+            if "decision-net" in modes:
+                print("Net vs flip PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, "decision-net", "decision-phase"))
+            if stage == "phases":
+                change = median(100*(1-g["watch-tight"]["rss_kib"]/g["default"]["rss_kib"])
+                                for g in groups.values())
+                print("Median paired RSS reduction with watch-tight %.2f%%" % change)
+                print("flip counts", dict(Counter(len(g["phase-sparse"].get("flips", []))
+                                                   for g in groups.values())))
         if stage in ("walk", "route"):
             intervention_report(stage, groups)
         if stage == "runtime":
@@ -221,11 +273,12 @@ def analyze(stage, records):
                                     for g in subset.values())
                     print(SPECIALIST[family], "direct solves", direct,
                           "median paired RSS reduction with lean %.2f%%" % change)
-        if "kissat" in modes:
+        if "kissat" in modes or stage == "phases":
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
+        if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
-                  par2_reduction(groups, "default", "kissat"))
+                  par2_reduction(sample, "default", "kissat"))
         if stage == "baseline" and limit == 3:
             fixed, selected, derived = selections(groups, modes)
             report(selected, derived, fixed, "Selection")
@@ -244,7 +297,7 @@ def analyze(stage, records):
             for m in modes:
                 if m != "default":
                     print(m, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
-                          par2_reduction(groups, m, "default"))
+                          par2_reduction(sample, m, "default"))
 
 
 def records(paths):
