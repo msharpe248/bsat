@@ -32,6 +32,55 @@ Use [benchmark.py](../tests/benchmark.py) for serial, hash-pinned workloads.
 `--retain-unverified DIR` saves failed verification artifacts for diagnosis.
 Keep the original outcome when retrying with a higher checker limit.
 
+## Historical competition archive
+
+On ai02 the archive lives in `/opt/msharpe/bsat-ai/keep/competition`.
+[competition_archive.py](../scripts/competition_archive.py) mirrors the
+pinned lists below. It stores compressed inputs once per GBD ID. It
+does not run solvers or assign labels.
+
+| Source | Listed | Newly included | Manifest split |
+| --- | ---: | ---: | --- |
+| [2002–2024 consolidated archive](https://zenodo.org/records/15125952) | 7,330 | 7,330 | historical |
+| [2025 main track](https://satcompetition.github.io/2025/downloads.html) | 400 | 300 | development |
+| [2026 main track](https://satcompetition.github.io/2026/downloads.html) | 400 | 278 | reserved |
+
+Only first appearances in 2026 are reserved. Keep these out of training,
+model selection and tuning. An ID can occur in several years. The earliest
+source determines its split. GBD IDs alone cannot exclude related variants
+from the same generator. Group by problem family before fitting models.
+
+The archive contains the following files.
+
+- `sources/` holds the published filename mapping and track lists.
+- `archives/sc02to24.zip` holds the original ZIP. The downloader checks
+  its length, the published MD5 and exact member names. Match by filename,
+  since the ZIP and index orders differ.
+- `archives/2025/` and `archives/2026/` contain individual CNF.XZ files
+  and metadata. The downloader checks response names and sizes, reads each
+  XZ stream to the end, checks for a DIMACS header and records SHA-256.
+- `manifest.jsonl` and `SHA256SUMS` appear after verification. Each
+  manifest row includes the GBD ID, split and relative path. Historical
+  rows also include the ZIP member. Recent rows include file hashes.
+  `main_tracks` records membership in the two newer track lists only.
+
+For the managed ai02 copy, run these commands on that host.
+
+```sh
+cd /opt/msharpe/bsat-ai
+tail keep/competition/mirror.log
+du -sh keep/competition/archives/* scratch/competition
+# Resume after an interruption, reusing completed files and partial ranges.
+python3 -Bu keep/competition/mirror.py .
+# Recheck a completed mirror.
+python3 -Bu keep/competition/mirror.py . --verify
+```
+
+The mirror holds the workspace lock against cleanup and other managed jobs.
+Partial ranges live in `scratch/competition/`. Completed ZIP assembly removes
+the range files. Cleaning scratch after an interruption discards resumable
+progress. Keep the compressed sources, hashes and manifest in `keep/`.
+
 ## Compare with Kissat
 
 For the 36-formula experiment with two seeds, CPU affinity and independent

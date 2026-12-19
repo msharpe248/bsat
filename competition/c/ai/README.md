@@ -54,6 +54,9 @@ builds, caches, temporary files and regenerated examples. Give each GPU
 periodic idle time even when cool, pause early when hot, and require a
 temperature check before starting or resuming training.
 
+See the [historical competition archive](../docs/BENCHMARKING.md#historical-competition-archive)
+for compressed inputs on ai02 and the reserved 2026 evaluation set.
+
 ## Using the pilot
 
 Run these commands from `competition/c`. All inference uses embedded float or int8
