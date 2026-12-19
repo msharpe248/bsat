@@ -423,3 +423,46 @@ All 16 UNSAT proofs verified. Packing-vsids cut mean solve time by 73.2%
 relative to packing-static. Its proof volume came within 1.3% of Kissat's.
 Kissat still finished 2.96 times faster on average. BSAT encountered
 3.87 times as many conflicts and performed 1.83 times as many propagations.
+
+### Which settings helped?
+
+In a [separate arm64 macOS check](../benchmark_results/cdcl/packing-settings.csv)
+we restored one setting at a time. Each row used `--profile packing-vsids
+--seed=743 --stats --binary-proof --proof FILE` on the same two baseline
+inputs with a 120-second limit. DRAT-trim verified all eight proofs.
+
+| Override | Puzzle 6 conflicts | Puzzle 9 conflicts | Combined decisions |
+|---|---:|---:|---:|
+| None | 356,795 | 411,136 | 1,125,168 |
+| `--alternating` | 1,348,937 | 2,397,567 | 6,573,732 |
+| `--phase-saving` | 591,679 | 473,782 | 9,394,969 |
+| `--var-decay=.95` | 759,485 | 2,384,088 | 3,663,929 |
+
+Restoring alternation cost the most conflicts. Phase saving increased
+decisions more than eightfold. These effects depend on the other two
+settings. At 20,000 conflicts the named profile also produced identical
+proof prefixes to the explicit switches on both inputs. Restoring all
+three settings reproduced the packing-static prefixes.
+
+### Other block puzzles
+
+On the [remaining four baseline puzzles](../benchmark_results/cdcl/packing-transfer.csv)
+the new profile recovered one SAT and one UNSAT result. Kissat solved
+all four. The table gives wall seconds including proof generation.
+We used arm64 macOS, a 60-second limit and seed 757. Each input had
+one worker running the three modes sequentially in the shuffled order
+from [study.py](../ai/study.py). The four workers ran concurrently
+without core pinning. The [trial runner](../ai/general_eval.py) checked
+each model and proof independently. These results are separate from
+the pinned Linux comparison.
+
+| Index | Puzzle | Result | Default | Packing-vsids | Kissat 4.0.4 |
+|---:|---|---|---:|---:|---:|
+| 7 | 5×12 s6 free3 | UNSAT | Timeout | 32.92 | 7.25 |
+| 8 | 7×10 s10 free4 | UNSAT | Timeout | Timeout | 10.24 |
+| 10 | 9×9 s1 free8 | SAT | Timeout | Timeout | 19.73 |
+| 11 | 9×9 s8 free7 | SAT | Timeout | 0.19 | 1.76 |
+
+Case 8 is a useful next test for reducing conflicts in proofs. Case 10
+needs a better way to find a model. The benefit on case 11 alone gives
+little reason to automate profile selection.
