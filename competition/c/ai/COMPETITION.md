@@ -93,6 +93,60 @@ python3 -B ai/paired.py /tmp/overlap.jsonl --expected 36 --interval cover-bp \
   --csv /tmp/overlap.csv
 ```
 
+#### Extended schedule
+
+Use `--cover-bp-deep` when the extra time before ordinary search is
+acceptable. It preserves the standard attempts and adds two stages with
+24 and 64 rounds of message passing. The [fresh comparison](results/cover-bp-deep.csv)
+used the same nine development formulas, four new seeds per formula
+and a four-second wall limit. Times include proof output. Five jobs ran
+concurrently and some overlapped local tests, so short timing differences
+are noisy. Compare the arms within this run.
+
+| Arm | Solved runs | Distinct formulas solved | Mean PAR-2 |
+| --- | ---: | ---: | ---: |
+| Default BSAT | 6/36 | 3/9 | 6.849 s |
+| Standard BP | 6/36 | 2/9 | 6.670 s |
+| Deep BP | 10/36 | 4/9 | 5.811 s |
+| Kissat 4.0.4 | 5/36 | 2/9 | 6.988 s |
+
+All ten deep BP answers came from the private trial and passed model
+checks. The extension gained four runs and lost none against standard BP.
+The four gains were two seeds each on x9-12098 and x9-11093. On x9-12098,
+a 600-variable case, both models took about 0.22 s. All arms timed out on
+the other 600-variable case, x9-12035. Deep BP lost x9-11093 seed 53
+to default BSAT and x9-10070 seed 51 to Kissat. The extension can cost
+about a second when it fails. The paired estimate of PAR-2 reduction
+against standard BP was 12.88%, with a formula-level 95% bootstrap
+interval of 0–29.63%. This small sample supports keeping the option
+available for this structure. All profiles still leave it off.
+
+A useful distinction for learned rankings is how well they predict one
+planted choice versus how often they complete an entire cover. A small
+neural network combining scores from 13 checkpoints picked a planted choice
+94.6% of the time on 12,288 generated examples. A single score after
+16 rounds reached 94.5%. Both used a shortlist of 32 candidates. Many
+generated examples already had some choices fixed. On the eight SAT
+competition inputs with seeds 47 and 48, the neural prototype found two
+checked models in 16 trials. Using the scores after 64 rounds found eight
+at the same attempt limit. The released option uses no learned weights.
+
+A separate control extended just the standard trial to 1,024 attempts
+while retaining the first 128 uniform priors. That private search found
+8 models on 3 formulas. The staged search found 10 on 4. These counts
+exclude ordinary search and compare different work budgets.
+
+Use the same pinned inputs, Kissat and drat-trim as above. The BSAT
+executable at `ed2a804` had SHA-256
+`5428df422ae4486dab3fd83a6e3f1ee97e7a4be680cd59fecab3afa6c6a55c3c`.
+
+```sh
+python3 -B ai/evaluate.py --overlap-deep --kissat "$KISSAT" --checker "$CHECKER" \
+  --seconds 4 --jobs 5 --seeds 51 52 53 54 --out /tmp/deep.jsonl
+python3 -B ai/paired.py /tmp/deep.jsonl --expected 36 --reference cover-bp \
+  --interval cover-bp-deep --csv /tmp/deep.csv
+```
+
 ### Graph labeling
 
 [`--label-tables`](../docs/PREPROCESSING.md#label-tables) is independent
