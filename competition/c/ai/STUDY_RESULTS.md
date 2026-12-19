@@ -112,3 +112,22 @@ limit showed the same first 48 decision signs for default, pooled and random
 advice. Stable mode reads its target phase first. Updating both saved and
 target phases changed that trace. A logged change to saved polarity alone
 therefore does not establish that any actual decision changed.
+
+## Ninety-second baseline
+
+[All 6,480 historical observations](results/study-baseline.jsonl.gz)
+include the short screen and a fresh seed for 90 seconds on each formula.
+
+| Solver | Solved / 144 | SAT | UNSAT | Gains | Losses | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| BSAT default | 79 | 53 | 26 | 0 | 0 | 85.42 |
+| BSAT delayed heap | 78 | 53 | 25 | 3 | 4 | 86.65 |
+| Kissat 4.0.4 | 68 | 52 | 16 | 3 | 14 | 98.43 |
+
+Default BSAT saved 13.21% in PAR-2 relative to Kissat (paired interval
+7.79% to 18.50%). Ten of BSAT's 14 exclusive solves came from just
+two families, mchess and tseitingrid. Removing those two families leaves
+a net lead of one solve. Kissat's exclusive solves were two block puzzles
+(5x12 s6 free3 and 7x10 s10 free4) and Schur 160 5 d39. Delayed heap
+did not rescue any of them. The gains on older structured families are
+real on this sample, but their concentration limits generalization.
