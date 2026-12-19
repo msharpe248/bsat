@@ -15,6 +15,9 @@ case ${2:-} in
         paths+=(scripts/suite_runner.py benchmark_results/satcomp-long.json
                 -C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR to the dependency directory}" kissat.tar.gz drat-trim.c
                 -C "$PWD/../../dataset/corpora" satcomp-long) ;;
+    stall-fit)
+        [[ $1 == ai02 ]]
+        paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" stall-ai01.jsonl.gz stall-ai02.jsonl.gz) ;;
     heap-fit) [[ $1 == ai02 ]] ;;
     heap-collect|h-collect)
         if [[ $2 == heap-collect ]]; then [[ $1 == ai02 ]]; fi
@@ -53,7 +56,7 @@ case ${2:-} in
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
     *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-scale, fit-online, fit-race, fit-partial," >&2
-       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check, heap-delay, heap-restart, heap-check, heap-collect, heap-fit, stall-collect, long or clean" >&2
+       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check, heap-delay, heap-restart, heap-check, heap-collect, heap-fit, stall-collect, stall-fit, long or clean" >&2
        exit 2 ;;
 esac
 remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")

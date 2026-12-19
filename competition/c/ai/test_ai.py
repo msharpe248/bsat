@@ -389,6 +389,40 @@ class Tests(unittest.TestCase):
             self.assertIn(setting, cli(flag, *args))
             self.assertEqual(cli(flag, *args), cli(*args, flag))
 
+    def test_stall_examples(self):
+        import math
+        from stall_data import check, examples, FIRST, SPAN, plan, jobs
+        a, b = map(jobs, ("ai01", "ai02"))
+        self.assertEqual(len(set(a+b)), 8000)
+        self.assertFalse(set(a) & set(b))
+        key = next(k for k in a if plan(*k)[0] == 2 and k[1] % 5 == 4)
+        step, seed = plan(*key)
+        target = FIRST + step*SPAN
+        end = target + 2*SPAN
+        history = [[0, 0, math.log1p(FIRST+j*SPAN)/12, j, *([0]*11), int(j > 0), 0, 0]
+                   for j in range(5)]
+        row = dict(family=key[0], index=key[1], seed=seed, formula="0"*64, digest="1"*64,
+                   target=target, history=history, status=0, conflicts=end,
+                   runs=[[10, 1, target+1], *([[0, 200, end]]*3)])
+        check(row)
+        early, late = examples(row)
+        self.assertTrue(early["valid"] and late["valid"])
+        self.assertIsNone(early["rewards"])
+        self.assertEqual(late["rewards"], [1., 0., 0.])
+        self.assertEqual(late["x"][15], 1)
+        self.assertEqual((early["stalled"], late["stalled"]), (1, 1))
+        # A later solve can change labels but cannot alter pre-action features.
+        solved = dict(row, status=10, conflicts=end-1, history=history[:-1],
+                      runs=[row["runs"][0], [10, 100, end-1], *row["runs"][2:]])
+        check(solved)
+        first, second = examples(solved)
+        self.assertEqual((first["stalled"], second["stalled"]), (1, 0))
+        self.assertEqual(second["x"], late["x"])
+        for bad in (dict(seed=0), dict(conflicts=end-1), dict(history=history[:2]),
+                    dict(runs=[]), dict(runs=[*row["runs"][:3], [20, 2, end-1]])):
+            with self.assertRaises(ValueError):
+                check(dict(row, **bad))
+
     def test_heap_policy(self):
         from horizon import problem
         from heap_train import check

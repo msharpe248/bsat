@@ -60,6 +60,11 @@ if [[ $action == h-collect || $action == heap-collect ]]; then
     python3 -u "$source_dir/ai/horizon.py" "$host" "$run" "${flags[@]}" 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == stall-fit ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/stall_train.py" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == heap-fit ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/heap_train.py" "$run" 2>&1 | tee "$run/log"
