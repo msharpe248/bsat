@@ -117,7 +117,9 @@ on longer learned clauses. Use `--no-binary-cover`, `--no-stable-conflicts`
 or `--no-binary-closure` to remove a component, or `--binary-closure` to
 include shorter learned clauses. Explicit flags take precedence in either
 order. This profile must be requested by name. The existing `scheduling`
-profile still disables alternation.
+profile still disables alternation. See the
+[held-out comparison](CONVENTIONAL.md#held-out-j30-results) for the
+impact of individual options.
 
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the

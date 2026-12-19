@@ -139,11 +139,16 @@ On the [18 new general inputs](../docs/CONVENTIONAL.md#three-minute-comparison-o
 at 180 seconds, default, mixed and Kissat solved the same ten formulas.
 All completed answers were SAT.
 
+On the [held-out J30 comparison](../docs/CONVENTIONAL.md#held-out-j30-results),
+selective closure with paired modes and binary cover solved 9/14 runs
+with either stable restart setting. Default solved seven and Kissat six.
+All settings reached five of the seven distinct formulas.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 41
-experiments, 30,548 solver calls produced 15,944 checked SAT models, 3,360
-checked UNSAT proofs and 11,244 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 42
+experiments, 30,646 solver calls produced 15,988 checked SAT models, 3,368
+checked UNSAT proofs and 11,290 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

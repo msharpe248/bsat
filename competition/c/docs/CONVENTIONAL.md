@@ -1077,3 +1077,37 @@ Mixed ran Gripper in 26.70 s against default's 49.99 s, but needed
 123.09 s for grid against 67.97 s. One seed gives no estimate of
 repeatability on either formula. Retain default for general use.
 Replay with `python3 -B ai/study_report.py general`.
+
+### Held-out J30 results
+
+The [J30 comparison](../ai/results/study-j30.jsonl.gz) tested all seven
+remaining historical encodings of three projects at 45 seconds per solver
+and seed (1033 and 1039). The five experimental rows combine paired modes
+and binary cover. The [project-scheduling profile](SEARCH.md#decisions-and-restarts)
+adds selective closure and counts stable restarts in conflicts.
+
+| Setting | Solved runs | Formulas solved at least once | Solved on both seeds | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 7/14 | 5/7 | 2/7 | 59.03 |
+| Paired modes and binary cover | 7/14 | 5/7 | 2/7 | 51.09 |
+| With full closure | 7/14 | 5/7 | 2/7 | 58.88 |
+| With selective closure | 9/14 | 5/7 | 4/7 | 41.48 |
+| With conflict-based stable restarts | 7/14 | 5/7 | 2/7 | 58.77 |
+| Project scheduling | 9/14 | 5/7 | 4/7 | 42.65 |
+| Kissat | 6/14 | 5/7 | 1/7 | 58.99 |
+
+**Selective closure improved repeatability on this sample.** It gained
+the same two runs over the paired control with either restart setting,
+without losing a run. Both gains were encodings of project `j3037_1`.
+Counting stable restart intervals in conflicts changed the times but
+added no solves. The profile beat Kissat on four runs Kissat missed and
+missed one UNSAT run Kissat finished. Kissat was faster on three of the
+five shared solves. Every setting timed out on inputs 3 and 4 on both seeds.
+
+Use `--profile project-scheduling` for the named experiment, or add
+`--no-stable-conflicts` to reproduce the lowest mean PAR-2 row. The
+estimated PAR-2 saving for the named profile versus Kissat was 27.70%
+(95% interval 0.00% to 37.82% resampling whole projects). With just
+three projects this is preliminary evidence. Leave general routing and
+the existing `scheduling` profile unchanged. Replay with
+`python3 -B ai/study_report.py j30`.
