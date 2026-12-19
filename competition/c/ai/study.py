@@ -39,6 +39,8 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "closure": ["default", "--binary-closure"],
+    "mixed-closure": ["mixed", "--binary-closure"],
     "cover-paired": ["paired-modes", "--binary-cover"],
     "focused-stable": ["focused-averages", "--stable-conflicts"],
     "reason-off": ["default", "--reason-bump=off"],
@@ -113,6 +115,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
     "modes": MODE_CASES,
+    "closure": MODE_CASES,
     "scheduling": tuple(range(54, 60)),
     "crosscheck": CROSSCHECK,
     "mixed": CROSSCHECK,
@@ -123,6 +126,9 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "closure":
+        return "wide", WIDE, [(20, (991, 997), ("default", "closure", "mixed",
+                                                "mixed-closure", "kissat"))]
     if stage == "endurance":
         return "fresh", FRESH, [(120, (977, 983), ("default", "specialists", "mixed", "kissat"))]
     if stage == "breadth":
@@ -409,7 +415,7 @@ def worker(job):
                     if line.startswith("c "+profile.title()+" "):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules", "specialists", "mixed"):
+            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules", "specialists", "mixed", "mixed-closure"):
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c time-choice "):
                         row["action"] = line.split()[2]
@@ -439,7 +445,8 @@ def worker(job):
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
-                            "c Stall restarts", "c Pair resolvents", "c Binary covers"):
+                            "c Stall restarts", "c Pair resolvents", "c Binary covers",
+                            "c Closure checks", "c Closure removed", "c Binary minimize removed"):
                         counters[label[2:].strip()] = int(value)
                 row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):

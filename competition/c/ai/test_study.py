@@ -246,6 +246,30 @@ class Study(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inconsistent selectors"):
             validated("endurance", rows)
 
+    def test_closure(self):
+        counts = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                "Deleted clauses", "Eliminated variables", "Binary minimize removed"), 10)
+        rows = []
+        for k, _ in schedule("closure"):
+            metrics = counts.copy()
+            if k["mode"] in ("closure", "mixed-closure"):
+                metrics.update({"Closure removed": 3, "Closure checks": 8})
+            rows.append(dict(k, cpu=1, par2=1, status=10, rss_kib=22, counters=metrics,
+                             profile="paired-modes"))
+        self.assertEqual(len(rows), 90)
+        groups, _ = validated("closure", rows)[20]
+        self.assertEqual(len(groups), 18)
+        for g in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        row = next(r for r in rows if r["mode"] == "mixed-closure")
+        row["profile"] = "factored"
+        with self.assertRaisesRegex(ValueError, "inconsistent closure routes"):
+            validated("closure", rows)
+        row["profile"] = "paired-modes"
+        row["counters"]["Closure removed"] = 9
+        with self.assertRaisesRegex(ValueError, "invalid closure counts"):
+            validated("closure", rows)
+
     def test_mixed_control(self):
         rows = []
         for key, _ in schedule("mixed"):

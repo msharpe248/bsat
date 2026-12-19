@@ -87,7 +87,12 @@ each input. This selection includes the PCMAX development case. Use the
 [separate local evaluation](../docs/CONVENTIONAL.md#automatic-specialist-selection)
 to judge transfer to other inputs.
 
-Run `study-modes` and `study-implications` with the wide pack.
+Run `study-modes`, `study-implications` and `study-closure` with the wide pack.
+The last stage reuses the nine mode cases with seeds 991 and 997 at 20
+seconds. Compare default and mixed to their respective `--binary-closure`
+variants on the same core, with Kissat as a reference. Only completed
+runs reliably print statistics, so count extra inspections and removals
+separately from timing all runs, including timeouts.
 Use the baseline pack for `study-crosscheck`, `study-scheduling` and `study-mixed`.
 Use the [fresh pack](results/study-fresh.json) for `study-breadth`.
 The breadth check includes all 69 inputs, with six seconds per trial
@@ -98,7 +103,7 @@ Each has two new seeds (977 and 983) and a 120-second limit. Each
 formula–seed pair runs on one core. Resample whole formulas across
 families and keep the two seeds together. Report this selected subset
 separately from the full sample.
-These compare [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
+For context see [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
 Run each stage on both hosts. The label `cover-paired` is shorthand for
 `--profile paired-modes --binary-cover`.
 

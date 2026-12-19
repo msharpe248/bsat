@@ -133,6 +133,16 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
+                    if stage == "closure" and run["status"]:
+                        if "Binary minimize removed" not in counts:
+                            raise ValueError(("missing binary minimization counts", key))
+                        if mode in ("closure", "mixed-closure"):
+                            if not {"Closure checks", "Closure removed"} <= counts.keys() or (
+                                    counts["Closure removed"] > min(counts["Closure checks"],
+                                                                  counts["Binary minimize removed"])):
+                                raise ValueError(("invalid closure counts", key))
+                        elif "Closure checks" in counts or "Closure removed" in counts:
+                            raise ValueError(("closure enabled in control", key))
                     if mode in ("binary-cover", "cover-paired") and run["status"] and "Binary covers" not in counts:
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
@@ -142,6 +152,11 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
+                if stage == "closure":
+                    route = rows["mixed"].get("profile")
+                    if route not in ("paired-modes", "packing-sweep", "pair-resolution", "factored", "group-cover") or (
+                            route != rows["mixed-closure"].get("profile")):
+                        raise ValueError(("inconsistent closure routes", key))
                 if stage in ("breadth", "endurance"):
                     direct = rows["specialists"].get("profile")
                     if direct not in ("default", "packing-sweep", "pair-resolution", "factored", "group-cover"):
@@ -402,6 +417,23 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
+        if stage in ("endurance", "closure"):
+            for mode in modes:
+                hits = Counter(k[:2] for k, g in groups.items() if g[mode]["status"])
+                print(mode, "formulas solved on either seed", len(hits),
+                      "on both", sum(n == 2 for n in hits.values()))
+            print("Default vs kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(sample, "default", "kissat"))
+        if stage == "closure":
+            for ref, variant in (("default", "closure"), ("mixed", "mixed-closure")):
+                report(groups, (ref, variant), ref, "Closure comparison")
+                print(variant, "vs", ref, head_to_head(groups, variant, ref))
+                print(variant, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, variant, ref))
+                finished = [g[variant]["counters"] for g in groups.values() if g[variant]["status"]]
+                print(variant, "completed runs", len(finished),
+                      {k: sum(c[k] for c in finished) for k in
+                       ("Closure checks", "Closure removed", "Binary minimize removed")})
         if stage in ("mixed", "breadth", "endurance"):
             for mode in ("specialists", "mixed"):
                 print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))
