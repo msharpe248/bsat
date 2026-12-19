@@ -115,13 +115,15 @@ configurations timed out on both coloring formulas at six seconds.
 Combining [binary coverage and paired modes](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules)
 gained one run over default on nine wide inputs and two runs on 18
 different baseline inputs. Kissat trailed by two runs on the former
-and led by four on the latter.
+and led by four on the latter. In the separate [J30 check](../docs/CONVENTIONAL.md#j30-check),
+default won on solved runs (7 against 5 for the combination) while
+the combination covered more distinct inputs (4 against 3).
 
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 34
-experiments, 29,366 solver calls produced 15,436 checked SAT models, 3,218
-checked UNSAT proofs and 10,712 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 35
+experiments, 29,420 solver calls produced 15,445 checked SAT models, 3,225
+checked UNSAT proofs and 10,750 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

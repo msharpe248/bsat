@@ -466,6 +466,26 @@
       "source": "9d0f1998454b65b0cc21d13d6df8615b09edbccafa4fc1a7e58d77d45534a8fa"
     }
   ],
+  "scheduling": [
+    {
+      "checker": "59f86fcf2ea0c9403850ecab4deaa3ca9cac7ac1247622442ae07dd1b6bcb608",
+      "folder": "20261219T205703Z-study-scheduling",
+      "host": "ai01",
+      "kissat": "289be30c517c51fac2386fd2d5343d3331db7250e605a1d073de2710a18fafe1",
+      "platform": "x86_64",
+      "solver": "1133fa968394fd58f216c39bc25939d278bc70e4dd7aa1309870d28d2ab4c615",
+      "source": "84fa2a3fbfa18a0374a490cc501714e95042c4ca58d09280e8c2522435f4cb98"
+    },
+    {
+      "checker": "27aa8654499ef79479bbe0172bec381cb91780853c560175ec0901a5a3e89a8c",
+      "folder": "20261219T205702Z-study-scheduling",
+      "host": "ai02",
+      "kissat": "9b5eeaf7db8f3899d4fb767bd843fe9bf6613a490ce2f963fc3cd3daf6291be3",
+      "platform": "x86_64",
+      "solver": "656b1124301f3fb5e4f2fff987041542029591728c355ae54605cdf232617813",
+      "source": "dfd55e5567f5ef22294b3e60517aa2f4d8726076a4bc0ac315b297365b1bfac8"
+    }
+  ],
   "school": [
     {
       "checker": "d6c0670c5815d7ec3fdf383ad0e775de02aa40e9abb3c1c5a68772606a00e4af",

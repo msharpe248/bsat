@@ -857,3 +857,22 @@ to replay. Intervals resample whole formulas with their seeds together.
 Each formula and seed shares one pinned Linux core across all settings.
 These selected samples support further testing of the combination.
 The intervals include regressions, so keep it opt-in.
+
+### J30 check
+
+The two extra finishes against Kissat on the wide implication panel both
+came from J30 16. We therefore ran all six baseline J30 formulas with
+seeds 929, 937 and 941 at 45 seconds, including case 59 from the shorter
+replication. This [scheduling comparison](../ai/results/study-scheduling.jsonl.gz)
+uses the same combined settings and three new seeds.
+
+| Mode | Solved runs | Distinct formulas | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 7/18 | 3/6 | 62.64 |
+| Combined | 5/18 | 4/6 | 72.28 |
+| Kissat | 4/18 | 2/6 | 74.86 |
+
+The combined settings reached one more distinct formula than default,
+but lost every seed on case 55. Default was more reliable across seeds
+on this sample. There is no basis here for a scheduling-wide switch.
+Replay with `python3 -B ai/study_report.py scheduling`.
