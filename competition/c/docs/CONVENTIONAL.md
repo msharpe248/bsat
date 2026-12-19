@@ -44,6 +44,15 @@ by themselves.
 Use `bin/bsat --profile NAME --stats input.cnf`. These profiles leave
 the competition policy unchanged. They use conventional search on CPU.
 
+* `group-cover` tries to cover positive clauses by selecting one variable
+  per column. Each positive clause must have the same width (4 to 96)
+  and each variable must stay in one column. Other clauses must be
+  negative binary exclusions. The bounded search swaps one choice at
+  a time and increases the weight of uncovered rows. It checks the
+  entire original input before accepting a model, including exclusions
+  across columns. A mismatch or four failed attempts of up to 2,048
+  moves each returns control to ordinary solving. This path cannot
+  declare UNSAT. The `Group cover` statistic reports moves and outcome.
 * `watch-local` enables watch caching and skips prefetching the next
   long clause if its blocker is already true. During learned clause
   reduction, use the two watched literals of each dropped clause to

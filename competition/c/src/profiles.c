@@ -37,7 +37,8 @@ static const char *names[ALL_PROFILES] = {
     [WATCH_TIGHT] = "watch-tight",
     [WATCH_LOCAL] = "watch-local",
     [MODE_TIERS] = "mode-tiers",
-    [EAGER_PREP] = "eager-prep"
+    [EAGER_PREP] = "eager-prep",
+    [GROUP_COVER] = "group-cover"
 };
 
 int profile_find(const char *name) {
@@ -54,6 +55,9 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case GROUP_COVER:
+            o->group_cover = true;
+            break;
         case EAGER_PREP:
             if (!set.factor_limit) o->factor_max_variables = 4096;
             o->early_elim = o->var_elim && o->inprocess && o->preprocess_budget;
@@ -256,6 +260,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->walk_policy) printf(" walk-policy=%u", (unsigned)o->walk_policy);
     if (o->witness) printf(" witness=1");
     if (o->lean) printf(" lean=1");
+    if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1");
     if (o->compact_watches) printf(" compact-watches=1");

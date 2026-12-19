@@ -1143,6 +1143,9 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.walk_policy == WALK_PROGRESS || s->opts.walk_policy == WALK_PATIENCE)
         printf("c Walk windows       : %u windows, %u cut\n",
                s->stats.walk_windows, s->stats.walk_cut);
+    if (s->opts.group_cover)
+        printf("c Group cover        : %llu moves, %s\n", (unsigned long long)s->stats.group_moves,
+               s->stats.group_found ? "solved" : "fallback");
     if (s->opts.timetable)
         printf("c Timetable          : %llu moves, %s\n", (unsigned long long)s->stats.timetable_moves,
                s->stats.timetable_found ? "solved" : "fallback");
@@ -3369,7 +3372,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
          s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk ||
          s->opts.assignment_walk || s->opts.assignment_cover || s->opts.label_tables ||
-         s->opts.cover_bp || s->opts.witness || s->opts.timetable || s->opts.packing) &&
+         s->opts.cover_bp || s->opts.witness || s->opts.group_cover || s->opts.timetable || s->opts.packing) &&
         !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
@@ -3379,6 +3382,13 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             solver_account_end(s, ACCOUNT_PREPROCESS, started);
             if (s->error || s->interrupted) return UNDEF;
             if (s->stats.witness_found) return TRUE;
+        }
+        if (s->opts.group_cover) {
+            double started = solver_account_begin(s);
+            s->stats.group_found = solver_group_cover(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (s->stats.group_found) return TRUE;
         }
         if (s->opts.timetable) {
             double started = solver_account_begin(s);

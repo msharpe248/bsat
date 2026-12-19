@@ -137,6 +137,27 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_group_cover(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/"cover.cnf"
+            def solve(clauses, code, *flags):
+                p.write_text("p cnf 8 %d\n" % len(clauses) +
+                             "".join(" ".join(map(str, row))+" 0\n" for row in clauses))
+                return cli("--profile", "group-cover", "--stats", *flags, p, code=code)
+            rows = [[1, 3, 5, 7], [2, 4, 6, 8], [1, 4, 5, 8], [2, 3, 6, 7]]
+            exclusions = [[-i, -i-1] for i in range(1, 9, 2)]
+            out = solve(rows+exclusions, 10)
+            self.assertIn("moves, solved", out)
+            values = {int(v) for line in out.splitlines() if line.startswith("v ")
+                      for v in line.split()[1:]}
+            self.assertTrue(all(set(row) & values for row in rows+exclusions))
+            # Extra exclusions invalidate every cover. Only CDCL can refute it.
+            impossible = [[-a, -b] for a, b in combinations(range(1, 9), 2)]
+            self.assertIn("moves, fallback", solve(rows+impossible, 20))
+            for flags in (("-c", "100"), ("--preprocess-budget=0",)):
+                self.assertIn("0 moves, fallback", solve(rows+exclusions, 10, *flags))
+            self.assertIn("0 moves, fallback", solve(rows+exclusions+[[3, 1, 5, 7]], 10))
+
     def test_conventional_profiles(self):
         for mode, key, flag in (("watch-local", "watch-cache=1", "--no-watch-cache"),
                                 ("mode-tiers", "mode-tiers=1", "--no-protect-used"),
