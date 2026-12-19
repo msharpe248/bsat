@@ -34,6 +34,9 @@ Keep the original outcome when retrying with a higher checker limit.
 
 ## Compare with Kissat
 
+For the 36-formula experiment with two seeds, CPU affinity and independent
+checks of all answers, see the [30-second comparison](../ai/LONG.md).
+
 ```sh
 python3 scripts/fetch_corpora.py fetch satcomp-a89ca16
 python3 scripts/compare_pinned.py --kissat /path/to/kissat --workers 9 \

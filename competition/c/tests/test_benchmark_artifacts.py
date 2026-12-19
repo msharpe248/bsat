@@ -50,6 +50,29 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     seen.add(key)
                     self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
 
+    def test_long_comparison(self):
+        ai = self.root.parent / 'ai'
+        with patch.object(sys, 'path', [str(ai), *sys.path]):
+            from long_report import read, validate
+        records = list(read(ai / 'results' / 'long.jsonl'))
+        machines, groups = validate(records)
+        self.assertEqual(set(machines), {'ai01', 'ai02'})
+        self.assertEqual(len(groups), 72)
+        self.assertEqual(len(records), 2 + 36 * 2 * 3)
+        for invalid in (records[:-1], records[1:], records + [records[-1]], records[:-6]):
+            with self.assertRaises(ValueError):
+                validate(invalid)
+        row = records[-1]
+        for change in (dict(core=0), dict(host='other'), dict(mode='unplanned'),
+                       dict(seed=0), dict(expected=0), dict(status=30-row['expected'], par2=1),
+                       dict(status=0, par2=30), dict(status=row['expected'], par2=31),
+                       dict(cpu=float('nan')), dict(rss_kib=0)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(records[:-1] + [dict(row, **change)])
+        for change in (dict(manifest='bad'), dict(seconds=4), dict(siblings={})):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate([dict(records[0], **change), *records[1:]])
+
     def test_samples(self):
         traces = self.load('satcomp-search-samples.json')
         baseline = self.load('satcomp-support-paired.json')
@@ -265,7 +288,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(json.loads(report.read_text())["baseline"], "sat")
 
     def test_frozen_manifests_are_disjoint(self):
-        seen = set()
+        seen, hashes = set(), set()
         for name, (count, _) in fetch_corpora.FROZEN_PACKS.items():
             report = fetch_corpora.SCRIPT_DIR.parent / 'benchmark_results' / (name + '.json')
             cases = json.loads(report.read_text())['cases']
@@ -275,16 +298,21 @@ class ArtifactTests(unittest.TestCase):
                 self.assertNotIn(key, seen)
                 seen.add(key)
                 self.assertRegex(case['sha256'], r'^[a-f0-9]{64}$')
+                self.assertNotIn(case['sha256'], hashes)
+                hashes.add(case['sha256'])
                 if name == 'satcomp-scpc':
                     self.assertIn('-SCPC-', case['path'])
                     self.assertEqual(case['expected'], 'SAT')
-            if name == 'satcomp-large':
+            if name in ('satcomp-large', 'satcomp-long'):
                 for year in fetch_corpora.SATCOMP_TRACKS:
                     for verdict in ('SAT', 'UNSAT'):
                         group = [c for c in cases if c['path'].startswith(year + '/')
                                  and c['expected'] == verdict]
-                        self.assertEqual(len(group), 5)
-                        self.assertTrue(all(2 << 20 <= c['compressed_bytes'] <= 6 << 20 for c in group))
+                        self.assertEqual(len(group), 5 if name == 'satcomp-large' else 6)
+                        if name == 'satcomp-large':
+                            self.assertTrue(all(2 << 20 <= c['compressed_bytes'] <= 6 << 20 for c in group))
+                        else:
+                            self.assertTrue(all(0 < c['compressed_bytes'] <= 8 << 20 for c in group))
 
     def test_frozen_competition_pack(self):
         sample = self.root / 'satcomp-2025'

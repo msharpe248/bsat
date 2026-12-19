@@ -11,7 +11,8 @@ paired results, see [General CPU advice](GENERAL.md).
 For repeated decisions during longer searches and their fixed heap control,
 see [Branching during long searches](HORIZON.md). The [heap timing and policy
 study](HEAP.md) compares switch times, restart trail reuse and a single
-learned departure from heap branching.
+learned departure from heap branching. The [30-second comparison](LONG.md)
+tests the fixed switch against default BSAT and Kissat on 36 fresh formulas.
 
 ## Roadmap and acceptance criteria
 
