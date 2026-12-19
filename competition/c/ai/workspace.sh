@@ -43,6 +43,12 @@ if [[ $action == n-distill ]]; then
     scratch/env/bin/python -u "$source_dir/ai/general_distill.py" "$run" 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == n-audit ]]; then
+    manifests=(keep/*-n-collect/manifest.gz)
+    echo "$run"
+    python3 "$source_dir/ai/general_audit.py" "${manifests[-1]}" | tee "$run/log"
+    exit
+fi
 if [[ $action == n-teacher ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/general_train.py" "$run" 2>&1 | tee "$run/log"
@@ -61,6 +67,11 @@ fi
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
+    if [[ $action == n-validate ]]; then
+        echo "$run"
+        python3 "$source_dir/ai/general_validate.py" "$run" 2>&1 | tee "$run/log"
+        exit
+    fi
     if [[ $action == dynamics || $action == dynamics-test ]]; then
         start=400
         if [[ $action == dynamics-test ]]; then start=464; fi

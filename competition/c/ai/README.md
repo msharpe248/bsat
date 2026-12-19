@@ -5,6 +5,9 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
+For the larger three-head model, solver-feedback policy, CPU costs and
+paired results, see [General CPU advice](GENERAL.md).
+
 ## Roadmap and acceptance criteria
 
 1. **AI-1** Give conventional and experimental configurations names, expose
@@ -45,7 +48,7 @@ temperature check before starting or resuming training.
 
 ## Using the pilot
 
-Run these commands from `competition/c`. All inference uses embedded float
+Run these commands from `competition/c`. All inference uses embedded float or int8
 arrays. Building and running BSAT requires no GPU, Python or model download.
 
 ```sh
@@ -58,6 +61,8 @@ bin/bsat --profile online --stats example.cnf
 bin/bsat --profile assignment --stats example.cnf
 bin/bsat --profile neural --no-ai-order example.cnf
 bin/bsat --profile adaptive --ai-rank example.cnf
+bin/bsat --profile general --no-general-retain example.cnf
+bin/bsat --profile general-hybrid --stats example.cnf
 make test-ai
 ```
 
@@ -75,6 +80,8 @@ make test-ai
 | `assignment` | Combine the timed selector with assignment cover and assignment walk |
 | `scaled` | Select from the same five options using larger training formulas and absolute time differences |
 | `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
+| `general` | Distilled phase, priority and retention advice with confidence thresholds |
+| `general-hybrid` | Use solver rewards to select a subset of general advice or abstain |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
 

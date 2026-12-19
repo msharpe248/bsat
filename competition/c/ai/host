@@ -14,7 +14,7 @@ case ${2:-} in
     n-distill)
         [[ $1 == ai01 ]]
         paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" student.npz) ;;
-    n-teacher) [[ $1 == ai02 ]] ;;
+    n-audit|n-teacher) [[ $1 == ai02 ]] ;;
     n-collect|n-policy)
         [[ $1 == ai02 ]]
         paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" supplement.jsonl.gz) ;;
@@ -34,7 +34,7 @@ case ${2:-} in
         [[ $1 == ai02 ]] || { echo "Score on ai02 only" >&2; exit 2; }
         : "${BSAT_MODEL_DIR:?Set BSAT_MODEL_DIR to the directory containing weights.pt}"
         paths+=(-C "$BSAT_MODEL_DIR" weights.pt) ;;
-    online-test|starts|guard|transfer|replicate|explore|dynamics|dynamics-test)
+    n-validate|online-test|starts|guard|transfer|replicate|explore|dynamics|dynamics-test)
         : "${DRAT_TRIM_DIR:?Set DRAT_TRIM_DIR to a directory containing drat-trim.c}"
         paths+=(-C "$DRAT_TRIM_DIR" drat-trim.c)
         if [[ $2 == explore ]]; then
@@ -42,7 +42,7 @@ case ${2:-} in
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
     *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-scale, fit-online, fit-race, fit-partial," >&2
-       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-teacher, n-policy, n-distill or clean" >&2
+       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate or clean" >&2
        exit 2 ;;
 esac
 remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")
