@@ -89,6 +89,7 @@ typedef struct SolverOpts {
     bool     glucose_restart;    // Use Glucose-style adaptive restarts
     bool     restart_assumptions; // Retain established assumption prefix at restarts
     bool     reuse_trail;       // Experimental priority-based restart prefix reuse
+    bool     dynamic_chrono;   // Opt-in decision-window tuning of the jump threshold
     bool     chrono;            // Experimental chronological backtracking
     uint32_t chrono_levels;     // Maximum ordinary jump before keeping the prefix
     bool     luby_restart;       // Use Luby restart sequence (vs geometric/glucose)
@@ -411,6 +412,7 @@ typedef struct Solver {
         uint64_t factor_work, factor_added, factor_deleted;
         uint64_t factor_candidates, factor_pruned;
         uint32_t factor_variables;
+        uint64_t dynamic_windows, dynamic_picks[4];
         uint64_t chronological, chrono_retained, chrono_rewatched, chrono_lower_conflicts;
         uint64_t lbd_updates;
         uint64_t clock_checks;      // Actual CPU deadline clock reads

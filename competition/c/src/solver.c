@@ -1065,6 +1065,13 @@ void solver_print_stats(const Solver* s) {
         printf("c Factoring deleted: %llu\n",(unsigned long long)s->stats.factor_deleted);
     }
     if (s->opts.chrono) {
+        if (s->opts.dynamic_chrono) {
+            printf("c Dynamic windows   : %llu picks",
+                   (unsigned long long)s->stats.dynamic_windows);
+            for (unsigned i = 0; i < 4; ++i)
+                printf(" %llu", (unsigned long long)s->stats.dynamic_picks[i]);
+            putchar('\n');
+        }
         printf("c Chronological backtracks: %llu\n", (unsigned long long)s->stats.chronological);
         printf("c Chronological retained assignments: %llu\n", (unsigned long long)s->stats.chrono_retained);
         printf("c Chronological repaired watches: %llu\n", (unsigned long long)s->stats.chrono_rewatched);
@@ -3226,6 +3233,45 @@ static bool dense_factor_candidate(Solver *s) {
     return short_count * 4 >= s->num_clauses * 3;
 }
 
+/* DynamicSAT-inspired UCB for the next 100 decisions. Keep chronological
+   reason levels and watch repair active even when suppressing new short
+   backtracks. Changing that invariant mid-trail would invalidate old reasons. */
+typedef struct {
+    bool active;
+    unsigned arm;
+    uint64_t changed, lbd, learned, samples, count[4];
+    double reward[4];
+} DynamicJump;
+
+static uint32_t dynamic_jump(Solver *s, DynamicJump *j) {
+    static const uint32_t levels[] = {100, 90, 110, UINT32_MAX};
+    uint64_t changes = s->stats.learned_clauses + s->stats.deleted_clauses;
+    uint64_t threshold = ((uint64_t)s->num_original * 3 + 9) / 10;
+    if (j->active && j->learned) {
+        /* Subtracting the same constant from every arm leaves UCB unchanged. */
+        j->reward[j->arm] -= (double)j->lbd / j->learned;
+        ++j->count[j->arm];
+        ++j->samples;
+        ++s->stats.dynamic_windows;
+    }
+    if ((!j->active || j->samples >= 8) && changes - j->changed >= threshold)
+        *j = (DynamicJump){.active = true, .changed = changes};
+    if (!j->active) return s->opts.chrono_levels;
+
+    j->lbd = j->learned = 0;
+    double best = -INFINITY;
+    for (unsigned i = 0; i < 4; ++i) {
+        if (!j->count[i]) { j->arm = i; break; }
+        double score = j->reward[i] / j->count[i] +
+                       2 * sqrt(log((double)j->samples) / j->count[i]);
+        if (score > best) { best = score; j->arm = i; }
+    }
+    ++s->stats.dynamic_picks[j->arm];
+    if (s->opts.training_trace)
+        printf("c dynamic %llu %u\n", (unsigned long long)s->stats.decisions, j->arm);
+    return levels[j->arm];
+}
+
 static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps);
 static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     if (s->lrat) lrat_sync_level0_units(s, 0);
@@ -3486,6 +3532,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     /* Leave easy instances to propagation and short CDCL runs. The circuit
        check reads only the original input, independent of the current trail. */
+    const bool dynamic = s->opts.dynamic_chrono && s->opts.chrono && !n_assumps &&
+                         !s->opts.reuse_learnts;
+    DynamicJump jump = {0};
+    uint32_t jump_limit = s->opts.chrono_levels;
     const bool horizon = s->opts.horizon && !n_assumps && !s->opts.reuse_learnts;
     const uint64_t first_window = s->opts.horizon_heap ? s->opts.heap_after : HORIZON_FIRST;
     if (horizon && !first_window) ai_horizon(s);
@@ -3560,6 +3610,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             }
 #endif
             record_lbd(s,lbd);
+            if (dynamic && jump.active) {
+                jump.lbd += lbd;
+                ++jump.learned;
+            }
             bump_reason_side_literals(s, learnt, n);
             /* Put the highest remaining decision level in watch position 1. */
             backtrack=0;
@@ -3568,7 +3622,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 Lit tmp=learnt[1];learnt[1]=learnt[i];learnt[i]=tmp;
             }
             Level assertion_level=backtrack;
-            if (s->opts.chrono && s->decision_level-1-backtrack>s->opts.chrono_levels) {
+            if (s->opts.chrono && s->decision_level-1-backtrack>jump_limit) {
                 backtrack=s->decision_level-1;
                 ++s->stats.chronological;
             }
@@ -3821,6 +3875,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 if (!s->error && !s->interrupted) result=TRUE;
                 break;
             }
+            if (dynamic && !(s->stats.decisions % 100))
+                jump_limit = dynamic_jump(s, &jump);
             solver_maybe_save_best_phases(s);
         }
         if ((s->opts.max_conflicts && s->stats.conflicts>=s->opts.max_conflicts) ||

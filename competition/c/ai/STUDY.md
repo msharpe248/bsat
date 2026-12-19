@@ -39,3 +39,17 @@ wait
 
 Each host saves checked JSONL rows by core alongside a source snapshot
 under keep. Only scratch contains bulk derived inputs and build products.
+
+## Adaptive backtracking
+
+`--profile dynamic` applies the [DynamicSAT](https://doi.org/10.4230/LIPIcs.CP.2025.34)
+clause-change trigger and UCB reward to BSAT. Every 100 decisions, count
+learned additions and reduction deletions. At 30% of the current original
+clause count start an epoch. Sample thresholds 100, 90, 110 and suppression
+of new chronological jumps, then maximize negative mean window LBD plus
+twice the square root of log(total samples) divided by arm count under
+the radical. Exclude empty windows. Restart estimation after another 30%
+change and at least eight samples. Deterministic exploration replaces the
+paper's random warm-up. The off arm preserves reason levels and watch repair
+for earlier chronological assignments. Explicit `--chrono-levels` or
+`--no-chrono` disables tuning. No tuning on assumptions or learned reuse.

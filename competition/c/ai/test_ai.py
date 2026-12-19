@@ -593,6 +593,28 @@ class Tests(unittest.TestCase):
             self.assertRegex(out, r"[1-9][0-9]* ranked ")
             self.assertNotIn("c general ", cli("-c", "1", path, code=0))
 
+    def test_dynamic(self):
+        from general_corpus import formula as sample
+        flags = ["--profile", "dynamic"]
+        self.assertIn("dynamic-chrono=1", cli(*flags, "--show-profile"))
+        for opt in ["--no-chrono", "--chrono-levels=10"]:
+            for args in [flags+[opt], [opt]+flags]:
+                self.assertIn("dynamic-chrono=0", cli(*args, "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*sample("uniform", 1)))
+            args = ["--preprocess-budget", "0", "--training-trace", "--stats", path]
+            def picks(options):
+                out = cli(*options, *args, code=20)
+                return [tuple(map(int, line.split()[2:])) for line in out.splitlines()
+                        if line.startswith("c dynamic ")]
+            self.assertEqual(picks([]), [])
+            self.assertEqual(picks(flags + ["--chrono-levels=100"]), [])
+            trace = picks(flags)
+            self.assertEqual(trace, picks(flags))
+            self.assertEqual([arm for _, arm in trace[:4]], list(range(4)))
+            self.assertTrue(all(i % 100 == 0 and 0 <= arm <= 3 for i, arm in trace))
+
     def test_features(self):
         with tempfile.TemporaryDirectory() as tmp:
             cnf = Path(tmp) / "tiny.cnf"

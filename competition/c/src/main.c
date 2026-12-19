@@ -138,6 +138,7 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
     printf("  --profile heap-policy     Heap after 1024 learns with one optional learned change\n");
     printf("  --profile horizon         Revisit branching after 1024 learns, then every 8192\n");
@@ -734,6 +735,7 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "no-chrono") == 0) {
                     opts.chrono = false;
                 } else if (strcmp(long_options[option_index].name, "chrono-levels") == 0) {
+                    overrides.chrono = true;
                     opts.chrono_levels = (uint32_t)strtoul(optarg,NULL,10);
                 } else if (strcmp(long_options[option_index].name, "vmtf") == 0) {
                     opts.vmtf = true;
