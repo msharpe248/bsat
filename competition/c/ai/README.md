@@ -21,6 +21,10 @@ The [mixed workload experiment](DIVERSE.md) compares training on 6,000
 and 10,000 formulas. It includes a separate test of the deployed CPU
 selector, `--profile diverse`, against `--profile diverse-rules`.
 
+The [search decision study](DECISIONS.md) compares variable, phase and
+restart interventions with linear and neural scoring on identical
+search prefixes. It includes a fresh comparison with Kissat.
+
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
 

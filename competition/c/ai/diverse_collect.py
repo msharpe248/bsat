@@ -86,8 +86,8 @@ def run(host, folder, cases, modes=MODES, seeds=SEEDS, seconds=LIMIT):
 if __name__ == "__main__":
     cases = {"diverse-collect": roster, "diverse-expand": expansion}
     if sys.argv[3].startswith("decision-"):
-        from decision_data import FIT, TEST, plan
-        stage, modes, seeds, limit = {k[0]: k for k in (FIT, TEST)}[sys.argv[3]]
+        from decision_data import FIT, REPEAT, TEST, plan
+        stage, modes, seeds, limit = {k[0]: k for k in (FIT, TEST, REPEAT)}[sys.argv[3]]
         run(sys.argv[1], Path(sys.argv[2]), [(f, i) for f, i, _ in plan(stage)], modes, seeds, limit)
     elif sys.argv[3] == "diverse-confirm":
         run(sys.argv[1], Path(sys.argv[2]), confirmation(), CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)

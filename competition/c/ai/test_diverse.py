@@ -81,6 +81,27 @@ class Diverse(unittest.TestCase):
                  ("coloring", dict(diverse=.2, control=.4))]
         self.assertEqual(paired(pairs, "control"), (50., 50., 50.))
 
+    def test_decision_audit(self):
+        import math
+        from decision_data import FORCED
+        from decision_report import check_points
+        # A live auxiliary variable may have an ID beyond the input header.
+        row = dict(family="timetable", index=0, variables=100, runs=[
+            dict(seed=3, mode=mode, status=10, work=[9, 4, 5],
+                 points=[[32, 45, 24, 101, k, math.log1p(101)]+[0.]*15])
+            for k, mode in enumerate(FORCED)])
+        check_points(row, [3])
+        point = row["runs"][2]["points"][0]
+        for index, value in [(0, 20), (2, 102), (3, 24), (4, 1), (6, .25), (8, float("nan"))]:
+            old = point[index]
+            point[index] = value
+            with self.assertRaises(ValueError):
+                check_points(row, [3])
+            point[index] = old
+        row["runs"].append(dict(seed=3, mode="default", status=10, work=[8, 4, 5]))
+        with self.assertRaises(ValueError):
+            check_points(row, [3])
+
     def test_instance(self):
         for family in FAMILIES:
             data, row = instance(family, 77)

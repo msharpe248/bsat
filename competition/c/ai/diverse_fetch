@@ -4,8 +4,7 @@ set -euo pipefail
 d=${BSAT_DATA_DIR:?}
 action=${1:?}
 case $action in
-    diverse-collect|diverse-expand|diverse-confirm) report=ai/diverse_report.py ;;
-    decision-collect|decision-test) report=ai/diverse_report.py ;;
+    diverse-collect|diverse-expand|diverse-confirm|decision-collect|decision-test|decision-replicate) ;;
     *) exit 2 ;;
 esac
 for h in ai01 ai02; do
@@ -19,4 +18,4 @@ for h in ai01 ai02; do
         "cd $root/$folder && cat machine.json core-*.jsonl" >"$d/$action-$h.jsonl"
     echo "$folder" >"$d/$action-$h.folder"
 done
-python3 -B "$report" save "$action" "$d"
+python3 -B ai/diverse_report.py save "$action" "$d"

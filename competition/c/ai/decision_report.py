@@ -1,9 +1,8 @@
 """Validate paired decision points before using their costs for learning."""
-from collections import Counter
 import math
 from statistics import mean
 
-from decision_data import FIT, TEST, FORCED, plan
+from decision_data import FIT, FORCED, plan
 from diverse_report import load
 
 
@@ -64,15 +63,6 @@ def examples():
     return parts
 
 
-if __name__ == "__main__":
-    for part, pairs in examples().items():
-        y = [times for _, times in pairs]
-        print(part, len(y), "matched states", "different outcomes",
-              sum(min(c) <= FIT[3] < max(c) for c in y))
-        print("mean ms", [round(1e3*mean(c), 3) for c in zip(*y)],
-              "oracle", round(1e3*mean(map(min, y)), 3))
-
-
 def parameters():
     import re
     from diverse_report import RESULTS
@@ -96,3 +86,12 @@ def rule(x):
     if x[11] < -.25:
         return 1
     return 2 if x[13]*x[14] < -.25 else 0
+
+
+if __name__ == "__main__":
+    for part, pairs in examples().items():
+        y = [times for _, times in pairs]
+        print(part, len(y), "matched states", "different outcomes",
+              sum(min(c) <= FIT[3] < max(c) for c in y))
+        print("mean ms", [round(1e3*mean(c), 3) for c in zip(*y)],
+              "oracle", round(1e3*mean(map(min, y)), 3))

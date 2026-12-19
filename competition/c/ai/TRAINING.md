@@ -136,6 +136,15 @@ Stage diverse.h, diverse.pt and diverse.json under ai/models,
 ai/checkpoints and ai/results, then update the source manifest.
 The fixed diverse-rules control has no weights.
 
+### In-search decision policies
+
+Follow [the decision experiment](DECISIONS.md#reproduce) to regenerate
+the measured labels. With the shipped archives, run
+`ai/host ai02 decision-fit` to initialize and train both the linear
+and ReLU models. The two models share one checkpoint and header.
+Stage decision.h, decision.pt and decision.json under ai/models,
+ai/checkpoints and ai/results, then update the source manifest.
+
 ### Structural profile selection
 
 Generate four synthetic classes and train a classifier on 1,280 examples.
