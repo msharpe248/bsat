@@ -138,6 +138,27 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows)
 
+    def test_cdcl(self):
+        counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                  "Deleted clauses", "Eliminated variables"), 2)
+        rows = [dict(k, cpu=1., par2=1., rss_kib=100, status=10, counters=counters.copy())
+                for k, _ in schedule("cdcl")]
+        self.assertEqual(len(rows), 90)
+        self.assertEqual(len({r["gbd"] for r in rows}), 9)
+        self.assertEqual(len({(r["host"], r["core"]) for r in rows}), 18)
+        groups, _ = validated("cdcl", rows)[180]
+        for group in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+        local = next(r for r in rows if r["mode"] == "watch-local")
+        local["counters"]["Decisions"] += 1
+        with self.assertRaises(ValueError):
+            validated("cdcl", rows)
+        local.update(status=0, par2=360, counters={})
+        validated("cdcl", rows)
+        rows.append(local)
+        with self.assertRaises(ValueError):
+            validated("cdcl", rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

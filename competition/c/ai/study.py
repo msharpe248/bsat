@@ -65,7 +65,16 @@ CLASSIC = ("default", "decision-phase", "decision-branch", "decision-restart", "
 PHASES = ("default", "decision-phase", "phase-transient", "phase-sparse", "watch-tight")
 
 
+# Five historical misses and four controls from other families. One
+# formula/seed per CPU, with all solvers on that same pinned CPU.
+MISSES = (6, 9, 36, 47, 115)
+CDCL_CASES = MISSES + (4, 15, 48, 59)
+CDCL_MODES = ("default", "watch-local", "mode-tiers", "eager-prep", "kissat")
+
+
 def design(stage):
+    if stage == "cdcl":
+        return "baseline", BASE, [(180, (601, 607), CDCL_MODES)]
     if stage == "extended":
         return "baseline", BASE, [(30, (587, 593), ("default", "decision-hold", "decision-net", "decision-phase"))]
     if stage == "phases":
@@ -149,7 +158,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "extended":
+            if stage == "cdcl":
+                if i not in CDCL_CASES:
+                    continue
+            elif stage == "extended":
                 # Rotate size ranks by family, excluding the classic long panel.
                 family = i//6
                 pick = family*6 + family%6
@@ -161,6 +173,9 @@ def schedule(stage, root=ROOT):
             elif stage not in ("baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
+                if stage == "cdcl":
+                    slot = CDCL_CASES.index(i) + len(CDCL_CASES)*seeds.index(seed)
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 order = list(modes)
                 random.Random(f"{i}/{seed}").shuffle(order)
                 for mode in order:
@@ -182,7 +197,7 @@ def archive_cases(root, pack, pin):
 
 
 def worker(job):
-    run, root, pack, core, tasks = job
+    run, root, pack, core, tasks, stage = job
     if tasks[0][0]["host"] != "local":
         os.sched_setaffinity(0, {core})
     cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
@@ -250,6 +265,14 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
+            if stage == "cdcl" and key["mode"] != "kissat":
+                counters = {}
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    label, sep, value = line.partition(":")
+                    if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
+                            "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions"):
+                        counters[label[2:].strip()] = int(value)
+                row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c decision-point "):
@@ -286,7 +309,7 @@ def run(host, folder, stage, root=ROOT):
     print(stage, host, sum(map(len, jobs.values())), "trials", flush=True)
     pack = design(stage)[0]
     with ProcessPoolExecutor(len(jobs)) as pool:
-        errors = sum(pool.map(worker, [(folder, root, pack, c, tasks) for c, tasks in jobs.items()]))
+        errors = sum(pool.map(worker, [(folder, root, pack, c, tasks, stage) for c, tasks in jobs.items()]))
     if errors:
         raise ValueError(f"{errors} unverified trials")
     print("completed", stage, host)
