@@ -149,6 +149,9 @@ static void print_usage(const char* program) {
     printf("  --profile restart-neural  Reseed phases at selected CDCL restarts\n");
     printf("  --profile restart-random  Randomize the same restart phase mask\n");
     printf("  --profile walk-evolved    Apply an offline-evolved flip rule\n");
+    printf("  --profile walk-vector     Use a transposed rollout scorer\n");
+    printf("  --profile walk-table      Use a distilled flip table\n");
+    printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");

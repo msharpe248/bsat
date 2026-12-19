@@ -86,6 +86,17 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(epoch in (1, 4, 16, 64) for epoch, _, _ in learned))
             self.assertEqual(events("restart-neural", "--no-ai-phase"), [])
 
+    def test_walk_memory(self):
+        from walk_data import formula
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"triples.cnf"
+            for i in range(4):
+                _, clauses = formula(18540+i, 600, 4.5)
+                path.write_text(dimacs(601, clauses))  # Include an unused variable.
+                for mode in ("walk-vector", "walk-future", "walk-table", "walk-short"):
+                    out = cli("--profile", mode, "--stats", path, code=10)
+                    check_model(601, clauses, out)
+
     def test_walk_handoff(self):
         n, clauses = generate("uniform", 1)
         with tempfile.TemporaryDirectory() as d:

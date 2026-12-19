@@ -44,7 +44,8 @@ typedef struct {
     double seconds;
 } HorizonState;
 
-typedef enum { WALK_BASE, WALK_SIGN, WALK_FUTURE, WALK_PROGRESS, WALK_PATIENCE, WALK_EVOLVED } WalkPolicy;
+typedef enum { WALK_BASE, WALK_SIGN, WALK_FUTURE, WALK_PROGRESS, WALK_PATIENCE, WALK_EVOLVED,
+               WALK_VECTOR, WALK_TABLE, WALK_SHORT } WalkPolicy;
 
 typedef struct SolverOpts {
     bool horizon, horizon_heap, horizon_no_bursts, heap_policy, stall_policy;

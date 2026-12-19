@@ -4,6 +4,7 @@
 #include "../include/local_search.h"
 #include "../include/advice.h"
 #include "../ai/models/walk.h"
+#include "../ai/walk_table.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -200,22 +201,47 @@ float ai_walk_score(WalkPolicy policy, const float x[6]) {
     return y;
 }
 
-static float candidate_score(LocalSearchState *ls, WalkPolicy policy,
-                             Var v, unsigned broken, unsigned exposed, uint64_t *work) {
-    bool pos = ls->assignment[v];
-    uint32_t *gain = pos ? ls->neg_occs[v] : ls->pos_occs[v];
-    uint32_t count = pos ? ls->neg_occ_count[v] : ls->pos_occ_count[v];
-    uint32_t lose = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+/* Transpose once per solve. Independent hidden units can share SIMD
+   instructions. Keep both reductions in training order. */
+typedef struct { float w[6][12]; } WalkMatrix;
+
+static inline float vector_score(const WalkMatrix *matrix, const float x[6]) {
+    float h[12];
+    for (unsigned i = 0; i < 12; ++i) h[i] = ai_future_0_bias[i];
+    for (unsigned j = 0; j < 6; ++j)
+        for (unsigned i = 0; i < 12; ++i) h[i] += x[j]*matrix->w[j][i];
+    float y = ai_future_2_bias[0];
+    for (unsigned i = 0; i < 12; ++i)
+        if (h[i] > 0) y += ai_future_2_weight[i]*h[i];
+    return y;
+}
+
+/* The 3-CNF walk never mutates clauses. Reuse arena triples directly
+   and keep occurrences in one contiguous span for each signed literal. */
+typedef struct {
+    uint32_t *start, *occ;
+    uint8_t *count;
+    bool *bits;
+} Triples;
+
+static inline uint32_t degree(Triples w, Lit l) {
+    return w.start[l+1]-w.start[l];
+}
+
+static float candidate_score(Triples w, WalkPolicy policy, const WalkMatrix *matrix,
+                             Lit l, unsigned broken, unsigned exposed, uint64_t *work) {
+    uint32_t *gain = w.occ + w.start[l];
+    uint32_t count = degree(w, l), lose = degree(w, neg(l));
     unsigned made = 0, saved = 0;
     for (uint32_t i = 0; i < count; ++i) {
-        unsigned k = ls->num_true_lits[gain[i]];
+        unsigned k = w.count[gain[i]];
         made += k == 0;
         saved += k == 1;
     }
     *work += count;
     float x[] = {broken*.25f, made*.25f, exposed*.125f, saved*.125f,
                  lose*.0625f, count*.0625f};
-    return ai_walk_score(policy, x);
+    return policy == WALK_VECTOR ? vector_score(matrix, x) : ai_walk_score(policy, x);
 }
 
 /* Focus on an unsatisfied clause and sample a flip with probability
@@ -230,20 +256,37 @@ bool solver_witness(Solver *s) {
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr) ||
             CLAUSE_SIZE(s->arena, cr) != 3) return false;
     }
-    LocalSearchState *ls = local_search_init(s);
-    uint32_t *items = calloc(2*m, sizeof *items);
+    uint32_t rng = s->opts.seed ^ 0xa511e9b3u;
+    uint32_t *items = calloc(5*m, sizeof *items);
+    Triples w = {.start = calloc(2*n+3, sizeof(uint32_t)), .count = malloc(m),
+                 .bits = calloc(n+1, sizeof(bool))};
     bool found = false;
-    if (!ls || !items) goto done;
+    if (!items || !w.start || !w.bits || !w.count) goto done;
     IndexSet unsat = {items, items+m, 0};
-    for (Var v = 1; v <= n; ++v)
-        ls->assignment[v] = ls->pos_occ_count[v] >= ls->neg_occ_count[v];
+    w.occ = items+2*m;
     for (uint32_t i = 0; i < m; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted_now(s)) goto done;
+        const Lit *c = CLAUSE_LITS(s->arena, s->clauses[i]);
+        for (unsigned j = 0; j < 3; ++j) ++w.start[c[j]];
+    }
+    for (Lit l = 2; l <= 2*n+2; ++l) w.start[l] += w.start[l-1];
+    /* Fill backwards to preserve clause order and seeded trajectories. */
+    for (uint32_t i = m; i-- > 0;) {
+        if (!(i & 4095) && solver_budget_exhausted_now(s)) goto done;
+        const Lit *c = CLAUSE_LITS(s->arena, s->clauses[i]);
+        for (unsigned j = 0; j < 3; ++j) w.occ[--w.start[c[j]]] = i;
+    }
+    for (Var v = 1; v <= n; ++v)
+        w.bits[v] = degree(w, mkLit(v, false)) >= degree(w, mkLit(v, true));
+    for (uint32_t i = 0; i < m; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted_now(s)) goto done;
+        const Lit *c = CLAUSE_LITS(s->arena, s->clauses[i]);
         uint32_t count = 0;
         for (unsigned j = 0; j < 3; ++j) {
-            Lit l = ls->clause_lits[i][j];
-            count += ls->assignment[var(l)] != sign(l);
+            Lit l = c[j];
+            count += w.bits[var(l)] != sign(l);
         }
-        ls->num_true_lits[i] = count;
+        w.count[i] = count;
         membership(&unsat, i, !count);
     }
     uint32_t weight[256];
@@ -251,10 +294,15 @@ bool solver_witness(Solver *s) {
         weight[i] = 1 + (uint32_t)(10000000.0 / pow(1.0+i, 2.3));
     uint64_t work = 0;
     WalkPolicy policy = s->opts.walk_policy;
-    bool score = policy == WALK_SIGN || policy == WALK_FUTURE || policy == WALK_EVOLVED;
+    WalkMatrix matrix;
+    if (policy == WALK_VECTOR)
+        for (unsigned i = 0; i < 12; ++i)
+            for (unsigned j = 0; j < 6; ++j) matrix.w[j][i] = ai_future_0_weight[6*i+j];
+    bool score = policy == WALK_VECTOR || policy == WALK_SIGN || policy == WALK_FUTURE || policy == WALK_EVOLVED;
     bool monitor = policy == WALK_PROGRESS || policy == WALK_PATIENCE;
     unsigned best = unsat.size, before = best, prev = best, stale = 0;
-    for (uint32_t step = 0; unsat.size && step < 250*n && work < 80000000; ++step) {
+    unsigned limit = (policy == WALK_SHORT ? 8 : 250)*n;
+    for (uint32_t step = 0; unsat.size && step < limit && work < 80000000; ++step) {
         if (!(step & 255) && solver_budget_exhausted_now(s)) goto done;
         if (monitor && !(step % 128)) {
             if (step) stale = best < before ? 0 : stale+1;
@@ -272,24 +320,32 @@ bool solver_witness(Solver *s) {
                 break;
             }
         }
-        uint32_t id = items[bsat_random(&ls->random_state) % unsat.size];
-        Lit *lits = ls->clause_lits[id];
+        uint32_t id = items[bsat_random(&rng) % unsat.size];
+        const Lit *lits = CLAUSE_LITS(s->arena, s->clauses[id]);
         uint32_t sums[3], total = 0;
         float scores[3];
         for (unsigned j = 0; j < 3; ++j) {
-            Var v = var(lits[j]);
-            bool pos = ls->assignment[v];
-            uint32_t *list = pos ? ls->pos_occs[v] : ls->neg_occs[v];
-            uint32_t len = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+            Lit l = lits[j];
+            uint32_t *list = w.occ + w.start[neg(l)];
+            uint32_t len = degree(w, neg(l));
             unsigned broken = 0, exposed = 0;
             for (uint32_t i = 0; i < len; ++i) {
-                unsigned count = ls->num_true_lits[list[i]];
+                unsigned count = w.count[list[i]];
                 broken += count == 1;
                 exposed += count == 2;
             }
             work += len;
             sums[j] = weight[MIN(255u, broken)];
-            if (score) scores[j] = candidate_score(ls, policy, v, broken, exposed, &work);
+            if (policy == WALK_TABLE) {
+                /* Read only the degree of the opposite list. No second
+                   scan, floating-point network or per-move exponential. */
+                uint32_t gain = degree(w, l);
+                int delta = (int)gain-(int)len;
+                unsigned key = 128*MIN(7u, broken) + 16*MIN(7u, exposed) +
+                               (unsigned)MAX(0, MIN(15, 8+delta));
+                sums[j] = MAX(1u, (uint32_t)(((uint64_t)sums[j]*walk_multiplier[key]) >> 12));
+            } else if (score)
+                scores[j] = candidate_score(w, policy, &matrix, l, broken, exposed, &work);
         }
         /* A bounded residual preserves exploration and keeps the sum
            inside uint32_t even when every candidate breaks zero clauses. */
@@ -303,26 +359,29 @@ bool solver_witness(Solver *s) {
             }
             sums[j] = total += sums[j];
         }
-        uint32_t pick = bsat_random(&ls->random_state) % total;
+        uint32_t pick = bsat_random(&rng) % total;
         Var v = var(lits[pick < sums[0] ? 0 : pick < sums[1] ? 1 : 2]);
-        ls->assignment[v] = !ls->assignment[v];
+        w.bits[v] = !w.bits[v];
         ++s->stats.witness_moves;
         for (unsigned pos = 0; pos < 2; ++pos) {
-            uint32_t *list = pos ? ls->pos_occs[v] : ls->neg_occs[v];
-            uint32_t len = pos ? ls->pos_occ_count[v] : ls->neg_occ_count[v];
+            Lit l = mkLit(v, !pos);
+            uint32_t *list = w.occ + w.start[l];
+            uint32_t len = degree(w, l);
             work += len;
             for (uint32_t i = 0; i < len; ++i) {
                 uint32_t c = list[i];
-                if (ls->assignment[v] == pos) ++ls->num_true_lits[c];
-                else --ls->num_true_lits[c];
-                membership(&unsat, c, !ls->num_true_lits[c]);
+                if (w.bits[v] == pos) ++w.count[c];
+                else --w.count[c];
+                membership(&unsat, c, !w.count[c]);
             }
         }
         if (monitor && unsat.size < best) best = unsat.size;
     }
-    if (!unsat.size) found = solver_try_model(s, ls->assignment);
+    if (!unsat.size) found = solver_try_model(s, w.bits);
 done:
     free(items);
-    local_search_free(ls);
+    free(w.start);
+    free(w.count);
+    free(w.bits);
     return found;
 }

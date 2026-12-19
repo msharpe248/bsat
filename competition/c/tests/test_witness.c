@@ -34,6 +34,9 @@ int main(void) {
     check(WALK_SIGN);
     assert(fabsf(ai_walk_score(WALK_FUTURE, x) - 5.9308276f) < .00001f);
     check(WALK_FUTURE);
+    check(WALK_VECTOR);
+    check(WALK_TABLE);
+    check(WALK_SHORT);
     assert(ai_walk_score(WALK_EVOLVED, x) == 1);
     check(WALK_EVOLVED);
     const float state[] = {.1875f, .1875f, 0, 0, 0, 1};

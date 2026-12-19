@@ -34,6 +34,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(weight([0, .25, 0, .5, .1, .1], rule), 2)
         self.assertEqual(weight([0, .25, 4, .5, .1, .1], rule), .25)
 
+    def test_walk_table(self):
+        from walk_table import scorer, index
+        x = [1, .25, .125, .25, .5625, .375]
+        self.assertAlmostEqual(scorer()(x), 5.9308276, places=5)
+        self.assertEqual(index(x), 128*4+16+5)
+        self.assertEqual(index([100, 0, 100, 0, 0, 100]), 1023)
+        self.assertEqual(index([0, 0, 0, 0, 100, 0]), 0)
+
     def test_repeat(self):
         self.assertEqual(collect(121), collect(121))
         self.assertEqual(trajectory(256, 128, 20, 19, 24, 2),
