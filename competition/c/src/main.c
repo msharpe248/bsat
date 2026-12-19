@@ -267,6 +267,7 @@ static void print_usage(const char* program) {
     printf("  --inprocess-interval <n>  Conflicts between inprocessing (default: 10000)\n");
     printf("\n");
     printf("Local search hybridization:\n");
+    printf("  --[no-]assignment-walk    Try min-conflicts on binary-linked choices\n");
     printf("  --no-choice-walk          Skip the disjoint choice model search\n");
     printf("  --weighted-walk <n>       Sparse 3/4-CNF flips (default: 3000000 at 1024+ clauses)\n");
     printf("  --no-exact-cover         Skip the regular cover model trial\n");
@@ -302,6 +303,8 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"assignment-walk", no_argument, 0, 0},
+    {"no-assignment-walk", no_argument, 0, 0},
     {"ai-phase", no_argument, 0, 0},
     {"no-ai-phase", no_argument, 0, 0},
     {"ai-order", no_argument, 0, 0},
@@ -578,6 +581,7 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
+                else if (!strcmp(key, "assignment-walk")) opts.assignment_walk = on;
                 else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
                 else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
                 else if (!strcmp(key, "ai-reuse")) opts.ai_reuse = on;

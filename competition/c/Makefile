@@ -125,6 +125,7 @@ pgo-generate: clean dirs
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/exact_cover.o $(SRCDIR)/exact_cover.c
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/circuit.o $(SRCDIR)/circuit.c
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/weighted_walk.o $(SRCDIR)/weighted_walk.c
+	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/assignment_walk.o $(SRCDIR)/assignment_walk.c
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/choice_walk.o $(SRCDIR)/choice_walk.c
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/lrat.o $(SRCDIR)/lrat.c
 	$(CC) $(CFLAGS) -O3 -march=native -fprofile-instr-generate -c -o $(OBJDIR)/maxsat.o $(SRCDIR)/maxsat.c
@@ -186,6 +187,7 @@ pgo-use: dirs
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/exact_cover.o $(SRCDIR)/exact_cover.c
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/circuit.o $(SRCDIR)/circuit.c
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/weighted_walk.o $(SRCDIR)/weighted_walk.c
+	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/assignment_walk.o $(SRCDIR)/assignment_walk.c
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/choice_walk.o $(SRCDIR)/choice_walk.c
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/lrat.o $(SRCDIR)/lrat.c
 	$(CC) $(CFLAGS) -O3 -march=native -flto -fprofile-instr-use=pgo_data/default.profdata -c -o $(OBJDIR)/maxsat.o $(SRCDIR)/maxsat.c
@@ -427,6 +429,7 @@ wide-test: $(TARGET)
 	python3 scripts/suite_runner.py --corpus $(CORPUS) --timeout $(TIMEOUT) --workers $(WORKERS) --solver bsat=$(TARGET)
 
 .PHONY: test-ai
-test-ai: all $(TEST_BINDIR)/test_feedback
+test-ai: all $(TEST_BINDIR)/test_feedback $(TEST_BINDIR)/test_assignment_walk
 	$(TEST_BINDIR)/test_feedback
+	$(TEST_BINDIR)/test_assignment_walk
 	BSAT_AI_SOLVER=$(TARGET) python3 -B ai/test_ai.py

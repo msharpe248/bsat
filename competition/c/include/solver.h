@@ -135,6 +135,7 @@ typedef struct SolverOpts {
     bool     var_elim;          // Enable variable elimination (true)
 
     // Local search hybridization
+    bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples
     uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)
     uint32_t exact_cover;       // Conflict limit for the private exact-cover trial
@@ -346,7 +347,8 @@ typedef struct Solver {
         uint64_t probing_calls, probing_work;
         uint64_t burst_decisions, guided, ranked;
         Continuation chosen;
-        uint64_t choice_moves;
+        uint64_t choice_moves, assignment_moves;
+        bool assignment_found;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
         uint64_t conflicts;
@@ -554,6 +556,7 @@ uint32_t solver_congruence_inproc(Solver* s);
 bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
+bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
 lbool solver_support_search(Solver *s);
 uint32_t solver_factor(Solver* s);

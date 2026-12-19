@@ -7,7 +7,7 @@ case ${1:-} in
     ai02) root=/opt/msharpe/bsat-ai ;;
     *) echo "Usage: ai/host ai01|ai02 ACTION" >&2; exit 2 ;;
 esac
-paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c)
+paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c)
 case ${2:-} in
     setup|status|clean) paths=() ;;
     verify|collect|train|measure|fit|prefix|scale) ;;

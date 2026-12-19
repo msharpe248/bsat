@@ -1083,6 +1083,9 @@ void solver_print_stats(const Solver* s) {
                (unsigned long long)s->policy.count[0], (unsigned long long)s->policy.count[1]);
     if (s->opts.random_bursts || s->opts.ai_bandit || s->stats.chosen == CONTINUE_BURSTS)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
+    if (s->opts.assignment_walk)
+        printf("c Assignment walk    : %llu moves, %s\n", (unsigned long long)s->stats.assignment_moves,
+               s->stats.assignment_found ? "solved" : "fallback");
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
     if (s->opts.weighted_walk)
@@ -3155,10 +3158,17 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     if (s->error || s->interrupted) return UNDEF;
     if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
-         s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk) &&
+         s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk || s->opts.assignment_walk) &&
         !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
+        if (s->opts.assignment_walk) {
+            double started = solver_account_begin(s);
+            s->stats.assignment_found = solver_assignment_walk(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (s->stats.assignment_found) return TRUE;
+        }
         if (s->opts.matching) {
             double started = solver_account_begin(s);
             bool conflict = solver_matching_conflict(s);

@@ -55,6 +55,7 @@ bin/bsat --profile structured --no-factor --show-profile
 bin/bsat --profile timed --show-profile --features example.cnf
 bin/bsat --profile coloring --ai-reuse example.cnf
 bin/bsat --profile online --stats example.cnf
+bin/bsat --profile timed --assignment-walk example.cnf
 bin/bsat --profile neural --no-ai-order example.cnf
 bin/bsat --profile adaptive --ai-rank example.cnf
 make test-ai
@@ -105,6 +106,25 @@ heuristic and cannot detect every unfamiliar combination.
 The policy skips actions that conflict with explicit options. A conflicting
 forced action is an error. Nonfinite scores or a failed LRB allocation
 leave the search unchanged. Multi-query and parallel modes are excluded.
+
+### Assignment walk
+
+Use `--assignment-walk` on its own or with a profile. It tries a
+min-conflicts search before ordinary preprocessing. A positive clause
+represents a row of choices. Binary implications through auxiliary
+variables reveal which choices exclude each other. The walk starts
+greedily and repairs a conflicting row at a time. It checks the complete
+assignment against the input before returning SAT and never infers UNSAT.
+The solver resumes its normal path if the trial fails or does not apply.
+
+The trial requires disjoint positive rows, binary clauses for all other
+constraints, at least one mixed-sign implication and no root assignments.
+It skips assumptions, LRAT and conflict- or decision-limited solves.
+The caps in `src/assignment_walk.c` include 350,000 variables, 8,192 rows,
+128 choices per row, four million directed exclusions, 50,000 moves and
+a work counter. Use `--stats` to inspect the move count and outcome.
+`fallback` includes inputs that failed the eligibility checks.
+The option defaults to off. It can be cancelled with `--no-assignment-walk`.
 
 ## Reproducing training
 

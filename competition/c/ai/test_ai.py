@@ -56,6 +56,28 @@ class Tests(unittest.TestCase):
                 out = cli("--profile", "coloring", path, code=10)
                 check_model(n, clauses, out)
 
+    def test_assignment_walk(self):
+        self.assertEqual(cli("--show-profile"),
+                         cli("--assignment-walk", "--no-assignment-walk", "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            # Exhaust every binary exclusion graph on two pairs of choices.
+            for mask in range(16):
+                clauses = [[1, 2], [3, 4], [-1, 5], [-2, 6]]
+                clauses.extend([-(5+i//2), -(3+i%2)] for i in range(4) if mask & (1 << i))
+                for binary in (False, True):
+                    flags = ["--assignment-walk"]
+                    if binary:
+                        flags.append("--binary-proof")
+                    failure = run_case(SOLVER, 6, clauses, flags, Path(tmp),
+                                       checker=os.getenv("BSAT_AI_CHECKER"))
+                    self.assertIsNone(failure, (mask, binary, failure))
+            n, clauses = scale_formula("lessons", 212)
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(n, clauses))
+            out = cli("--profile", "timed", "--assignment-walk", "--stats", path, code=10)
+            self.assertRegex(out, r"Assignment walk +: [0-9]+ moves, solved")
+            check_model(n, clauses, out)
+
     def test_training_split(self):
         rows = [dict(family="lessons", index=i, limit=1.5, runs={"a": [[10, .1, .2]]})
                 for i in (0, 2)]
