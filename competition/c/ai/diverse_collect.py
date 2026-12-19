@@ -12,9 +12,10 @@ import tempfile
 from types import SimpleNamespace
 
 from competition import ROOT
-from diverse import LIMIT, MODES, SEEDS, expansion, instance, placement, roster
+from diverse import (CONFIRM_LIMIT, CONFIRM_MODES, CONFIRM_SEEDS, LIMIT, MODES, SEEDS,
+                     confirmation, expansion, instance, placement, roster)
 from general_eval import trial
-from long_eval import digest
+from long_eval import KISSAT, digest
 
 
 def collect(cfg, path, family, i, modes, seeds):
@@ -29,7 +30,11 @@ def collect(cfg, path, family, i, modes, seeds):
         for mode in order:
             r = trial(cfg, path, seed, mode)
             sample = {k: r[k] for k in ("seed", "mode", "status", "par2", "cpu", "rss_kib")}
-            if r["status"]:
+            if mode.startswith("diverse"):
+                match = re.search(r"^c diverse-choice (\S+)", path.with_suffix(".out").read_text(), re.M)
+                if match:
+                    sample["action"] = match[1]
+            if r["status"] and mode != "kissat":
                 stats = dict(re.findall(r"^c (Conflicts|Decisions|Propagations) +: (\d+)",
                                         path.with_suffix(".out").read_text(), re.M))
                 sample["work"] = [int(stats[k]) for k in ("Conflicts", "Decisions", "Propagations")]
@@ -40,7 +45,7 @@ def collect(cfg, path, family, i, modes, seeds):
 def worker(job):
     folder, core, cases, modes, seeds, seconds = job
     os.sched_setaffinity(0, {core})
-    cfg = SimpleNamespace(solver=ROOT/"bin/bsat", checker=ROOT/"checker", seconds=seconds)
+    cfg = SimpleNamespace(solver=ROOT/"bin/bsat", checker=ROOT/"checker", kissat=KISSAT, seconds=seconds)
     with (folder/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:
         for j, (family, i) in enumerate(cases):
             try:
@@ -62,6 +67,8 @@ def run(host, folder, cases, modes=MODES, seeds=SEEDS, seconds=LIMIT):
             jobs[core].append((family, i))
     info = dict(host=host, solver=digest(ROOT/"bin/bsat"), checker=digest(ROOT/"checker"),
                 source=digest(folder/"source.tar.gz"), modes=modes, seeds=seeds, seconds=seconds)
+    if "kissat" in modes:
+        info["kissat"] = digest(KISSAT)
     (folder/"machine.json").write_text(json.dumps(info)+"\n")
     print(host, sum(map(len, jobs.values())), "formulas", flush=True)
     with ProcessPoolExecutor(len(jobs)) as pool:
@@ -72,4 +79,7 @@ def run(host, folder, cases, modes=MODES, seeds=SEEDS, seconds=LIMIT):
 
 if __name__ == "__main__":
     cases = {"diverse-collect": roster, "diverse-expand": expansion}
-    run(sys.argv[1], Path(sys.argv[2]), cases[sys.argv[3]]())
+    if sys.argv[3] == "diverse-confirm":
+        run(sys.argv[1], Path(sys.argv[2]), confirmation(), CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)
+    else:
+        run(sys.argv[1], Path(sys.argv[2]), cases[sys.argv[3]]())

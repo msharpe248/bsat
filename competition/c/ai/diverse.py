@@ -107,6 +107,16 @@ def expansion():
             for family in ("uniform", "coloring", "timetable", "packing")]
 
 
+def confirmation():
+    return [(family, i) for i in range(2000, 2100) for family in FAMILIES]
+
+
+CONFIRM = "3fcaadfb6e27b45cf7bc59b60444dccd95fba697ca0d4b5038a70b5f5e8b0952"
+CONFIRM_MODES = MODES + ("diverse-rules", "diverse", "kissat")
+CONFIRM_SEEDS = (487, 491)
+CONFIRM_LIMIT = .30
+
+
 def identity(record):
     return (record["family"], record["index"], record["split"], record["variables"],
             record["clauses"], record["sha256"], record["canonical"])
@@ -132,8 +142,9 @@ if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
 
     with ProcessPoolExecutor(6) as workers:
-        rows = list(workers.map(regenerate, roster()+expansion(), chunksize=10))
+        rows = list(workers.map(regenerate, roster()+expansion()+confirmation(), chunksize=10))
     manifest(rows)
-    if manifest(rows[:10000]) != PILOT or manifest(rows[10000:]) != EXTRA:
+    if (manifest(rows[:10000]) != PILOT or manifest(rows[10000:14000]) != EXTRA
+            or manifest(rows[14000:]) != CONFIRM):
         raise ValueError("generator drift")
-    print("10,000 pilot and 4,000 extra distinct formulas", PILOT, EXTRA)
+    print("10,000 pilot, 4,000 extra and 1,000 confirmation formulas", PILOT, EXTRA, CONFIRM)

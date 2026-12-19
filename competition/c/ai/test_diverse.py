@@ -9,7 +9,9 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-from diverse import FAMILIES, MODES, SEEDS, TRANSFER, expansion, formula, instance, manifest, placement, roster, split
+from diverse import (CONFIRM_LIMIT, CONFIRM_MODES, CONFIRM_SEEDS, FAMILIES, MODES, SEEDS,
+                     TRANSFER, confirmation, expansion, formula, instance, manifest,
+                     placement, roster, split)
 
 
 class Diverse(unittest.TestCase):
@@ -55,6 +57,29 @@ class Diverse(unittest.TestCase):
             validate(dict(row, runs=row["runs"][:-1]))
         with self.assertRaises(ValueError):
             validate(dict(row, runs=row["runs"]+[row["runs"][0]]))
+
+    def test_confirmation(self):
+        from diverse_report import validate
+        self.assertEqual(len(set(confirmation())), 1000)
+        self.assertFalse(set(roster()+expansion()) & set(confirmation()))
+        _, row = instance(*confirmation()[0])
+        row.update(features=[0]*10, runs=[
+            dict(seed=s, mode=m, status=10, par2=.01, cpu=.01, rss_kib=100, work=[0]*3,
+                 action="router-rules") for s in CONFIRM_SEEDS for m in CONFIRM_MODES])
+        validate(row, CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)
+        trial = next(t for t in row["runs"] if t["mode"] == "diverse")
+        trial["work"][1] += 1
+        with self.assertRaises(ValueError):
+            validate(row, CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)
+        trial.update(work=[0]*3, action="random")
+        with self.assertRaises(ValueError):
+            validate(row, CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT)
+
+    def test_paired_control(self):
+        from diverse_eval import paired
+        pairs = [("school", dict(diverse=.1, control=.2)),
+                 ("coloring", dict(diverse=.2, control=.4))]
+        self.assertEqual(paired(pairs, "control"), (50., 50., 50.))
 
     def test_instance(self):
         for family in FAMILIES:

@@ -8,7 +8,8 @@ import re
 from statistics import mean
 import sys
 
-from diverse import (EXTRA, LIMIT, MODES, PILOT, SEEDS, SEEN, expansion, manifest, placement,
+from diverse import (CONFIRM, CONFIRM_LIMIT, CONFIRM_MODES, CONFIRM_SEEDS, EXTRA, LIMIT,
+                     MODES, PILOT, SEEDS, SEEN, confirmation, expansion, manifest, placement,
                      roster, split)
 
 RESULTS = Path(__file__).resolve().parent/"results"
@@ -19,6 +20,8 @@ def design(action):
         return roster(), MODES, SEEDS, LIMIT, PILOT
     if action == "diverse-expand":
         return expansion(), MODES, SEEDS, LIMIT, EXTRA
+    if action == "diverse-confirm":
+        return confirmation(), CONFIRM_MODES, CONFIRM_SEEDS, CONFIRM_LIMIT, CONFIRM
     raise ValueError(action)
 
 
@@ -29,21 +32,37 @@ def validate(row, modes=MODES, seeds=SEEDS, limit=LIMIT):
         raise ValueError(("bad input", family, i))
     expected = {(s, m) for s in seeds for m in modes}
     verdicts = set()
+    choices = {}
+    runs = {}
     for run in row["runs"]:
         key = run["seed"], run["mode"]
         if key not in expected:
             raise ValueError(("duplicate or unexpected observation", key))
         expected.remove(key)
+        runs[key] = run
         code, cost, cpu = run["status"], run["par2"], run["cpu"]
         if (code not in (0, 10, 20) or not (0 < cost <= limit if code else cost == 2*limit)
                 or not math.isfinite(cpu) or cpu < 0 or run["rss_kib"] <= 0):
             raise ValueError(("bad cost or status", family, i, run))
         if code:
             verdicts.add(code)
+            if run["mode"] == "kissat":
+                continue
             if len(run["work"]) != 3 or not all(isinstance(v, int) and v >= 0 for v in run["work"]):
                 raise ValueError(("bad counters", run))
     if expected or len(verdicts) > 1:
         raise ValueError(("incomplete or conflicting", family, i))
+    for (seed, mode), run in runs.items():
+        if not mode.startswith("diverse"):
+            continue
+        action = run.get("action")
+        if action is None and not run["status"]:
+            continue  # Timeout before the choice was printed.
+        if action not in MODES or choices.setdefault(mode, action) != action:
+            raise ValueError(("inconsistent selection", mode, family, i))
+        ref = runs[seed, action]
+        if run["status"] and ref["status"] and run["work"] != ref["work"]:
+            raise ValueError(("different search counters", family, i, mode, action))
     if 20 in verdicts and family in ("planted", "balanced", "weak", "latin"):
         raise ValueError(("known SAT instance refuted", family, i))
 
@@ -53,6 +72,8 @@ def checked(action, machines, rows):
     if set(machines) != {"ai01", "ai02"}:
         raise ValueError("missing machine")
     for host, meta in machines.items():
+        if "kissat" in modes and not re.fullmatch("[0-9a-f]{64}", meta["kissat"]):
+            raise ValueError("missing Kissat build")
         if (meta["host"] != host or tuple(meta["modes"]) != modes or tuple(meta["seeds"]) != seeds
                 or meta["seconds"] != seconds or not all(re.fullmatch("[0-9a-f]{64}", meta[k])
                                                        for k in ("source", "solver", "checker"))):
