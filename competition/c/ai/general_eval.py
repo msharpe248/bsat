@@ -77,7 +77,7 @@ def trial(cfg, path, seed, name):
             raise ValueError((name, seed, detail))
     elif status == 20:
         result = subprocess.run([cfg.checker, path, proof], capture_output=True,
-                                text=True, timeout=180)
+                                text=True, timeout=getattr(cfg, "check_timeout", 180))
         if not checker_verified(result):
             raise ValueError((name, seed, "proof", result.stdout[-300:], result.stderr[-300:]))
     elif status != 0 or elapsed < cfg.seconds*.99:

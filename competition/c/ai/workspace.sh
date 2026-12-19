@@ -36,7 +36,16 @@ run=keep/$(date -u +%Y%m%dT%H%M%SZ)-$action
 mkdir "$run"
 source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
-tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c
+extras=()
+if [[ $action == long ]]; then
+    extras=(scripts/suite_runner.py benchmark_results/satcomp-long.json)
+    (cd "$source_dir" && sha256sum -c <<'SUMS'
+9268b6daaf76ea34ea9da503338beddc5539eb783d1a83a37a7af2a028f3b236  kissat.tar.gz
+d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee  drat-trim.c
+SUMS
+    )
+fi
+tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
 if [[ $action == h-collect || $action == heap-collect ]]; then
     flags=()
     if [[ $action == heap-collect ]]; then flags=(heap); fi
@@ -85,6 +94,14 @@ fi
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
+    if [[ $action == long ]]; then
+        echo "$run"
+        mkdir "$source_dir/kissat"
+        tar -xzf "$source_dir/kissat.tar.gz" --strip-components=1 -C "$source_dir/kissat"
+        (cd "$source_dir/kissat" && ./configure && make -s -j6) >"$run/kissat-build.log" 2>&1
+        python3 -u "$source_dir/ai/long_eval.py" "$host" "$run" 2>&1 | tee "$run/log"
+        exit
+    fi
     if [[ $action == heap-check || $action == heap-delay || $action == heap-restart ]]; then
         echo "$run"
         python3 -u "$source_dir/ai/heap_check.py" "$host" "$run" "$action" 2>&1 | tee "$run/log"
