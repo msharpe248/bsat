@@ -241,6 +241,49 @@ class Tests(unittest.TestCase):
             self.assertNotIn("diversify=1", cli(*a, flag))
             self.assertEqual(cli(flag, *a), cli(*a, flag))
 
+    def test_binary_cover(self):
+        args = ["--profile", "binary-cover"]
+        off = "--no-binary-cover"
+        self.assertIn("binary-cover=1", cli(*args, "--show-profile"))
+        self.assertEqual(cli(*args, off, "--show-profile"), cli(off, *args, "--show-profile"))
+        self.assertNotIn("binary-cover=1", cli(*args, off, "--show-profile"))
+        links = [[-1, 5], [-2, 5], [-3, -6], [-4, -6]]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"case.cnf"
+            for rows, count in (([[1, 2, 3, 4]]+links, 1),
+                                ([[1, 2, 3, 4]]+links[:-1], 0),
+                                ([[1, 2, 3]]+links[:2], 1),
+                                ([[1, 2, 3]]+links[:2]+[[-3, 5]], 1),
+                                ([[1, 2, 3, 4], [5, -6]]+links, 0)):
+                path.write_text(dimacs(6, rows))
+                out = cli(*args, "--stats", path, code=10)
+                self.assertRegex(out, rf"Binary covers +: {count}\n")
+                for opt in ("--conflicts=100", "--preprocess-budget=0"):
+                    self.assertRegex(cli(*args, opt, "--stats", path, code=10),
+                                     r"Binary covers +: 0\n")
+                self.assertIsNone(run_case(SOLVER, 6, rows, args, Path(tmp)))
+
+    def test_binary_cover_differential(self):
+        rng = random.Random(887)
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(128):
+                rows = [[1, 2, 3, 4], [-1, 5], [-2, 5], [-3, -6], [-4, -6]]
+                if i % 2:
+                    rows += [[-5, 7], [-5, -7], [6, 8], [6, -8]]
+                if i % 3 == 0:
+                    rows.pop(rng.randrange(1, 5))
+                for _ in range(i % 13):
+                    rows.append([rng.choice((-v, v)) for v in rng.sample(range(1, 9), 3)])
+                perm = rng.sample(range(1, 9), 8)
+                signs = [rng.choice((-1, 1)) for _ in perm]
+                case = [[perm[abs(x)-1]*signs[abs(x)-1]*(1 if x > 0 else -1)
+                         for x in row] for row in rows]
+                rng.shuffle(case)
+                args = ["--binary-cover"] + (["--binary-proof"] if i % 4 >= 2 else [])
+                failure = run_case(SOLVER, 8, case, args, Path(tmp),
+                                   checker=os.getenv("BSAT_AI_CHECKER"))
+                self.assertIsNone(failure, (i, failure))
+
     def test_pair_resolution(self):
         flags = ["--profile", "pair-resolution"]
         self.assertIn("pair-resolution=1", cli(*flags, "--show-profile"))

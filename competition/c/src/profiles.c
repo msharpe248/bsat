@@ -48,6 +48,7 @@ static const char *names[ALL_PROFILES] = {
     [SPECIALISTS] = "specialists",
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
+    [BINARY_COVER] = "binary-cover",
     [PAIR_RESOLUTION] = "pair-resolution",
     [FOCUSED_AVERAGES] = "focused-averages"
 };
@@ -74,6 +75,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case PAIRED_MODES:
             o->search_clock = o->alternating && o->restart_first != UINT32_MAX;
             o->paired_modes = o->search_clock && p == PAIRED_MODES;
+            break;
+        case BINARY_COVER:
+            if (!set.binary_cover) o->binary_cover = true;
             break;
         case PAIR_RESOLUTION:
             o->pair_resolution = true;
@@ -373,6 +377,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->paired_modes) printf(" paired-modes=1");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
+    if (o->binary_cover) printf(" binary-cover=1");
     if (o->pair_resolution) printf(" pair-resolution=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");

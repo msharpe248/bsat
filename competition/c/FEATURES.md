@@ -17,6 +17,11 @@ or `both` to also move them up the variable queue. The experimental
 `--profile focused-averages` excludes stable search from the focused
 restart statistics. See [the comparisons](docs/CONVENTIONAL.md#conflict-priorities-and-restart-averages).
 
+Use [`--profile search-clock` or `--profile paired-modes`](docs/SEARCH.md#decisions-and-restarts)
+to change focused and stable phase lengths. Add
+[`--binary-cover`](docs/PREPROCESSING.md#covering-a-clause-with-binary-implications)
+to try bounded hyper-binary resolution before search.
+
 The opt-in [`pair-resolution` profile](docs/PREPROCESSING.md#binary-alternatives)
 looks for short clauses implied by both sides of a binary clause.
 Use `--stats` to see how many resolvents passed the propagation check.

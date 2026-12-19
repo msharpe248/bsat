@@ -20,6 +20,24 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
+### Covering a clause with binary implications
+
+Use `--profile binary-cover` or add `--binary-cover` to a search profile.
+The [pass](../src/binary_cover.c) considers clauses with 3–64 literals.
+For example, suppose a clause requires one of a, b, c or d. If a and b
+each imply x, while c and d each imply y, the solver can learn (x ∨ y).
+A common consequence of all choices yields a unit. Each choice also
+counts as implying itself. The solver checks each candidate by reverse
+unit propagation before insertion and records additions in DRAT mode.
+
+The index uses temporary 64-bit masks for the unassigned alternatives
+of one clause at a time. There is no restriction on literal signs.
+The pass skips inputs above 300,000 variables and rows above 1,024
+distinct targets. It stops after four million index visits or 2,048
+checked additions. `--stats` reports the latter as `Binary covers`.
+The eligibility restrictions above apply. `--no-binary-cover` overrides
+the profile in either argument order. The default leaves the pass off.
+
 ### Binary alternatives
 
 `--profile pair-resolution` runs [bounded hyper-resolution](../src/pair_resolution.c)

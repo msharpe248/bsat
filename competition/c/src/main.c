@@ -156,6 +156,8 @@ static void print_usage(const char* program) {
     printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
     printf("  --profile search-clock     Start the first mode after preprocessing\n");
     printf("  --profile paired-modes     Match stable work to the preceding focused phase\n");
+    printf("  --[no-]binary-cover       Toggle implication coverage before search\n");
+    printf("  --profile binary-cover     Derive short clauses from shared implications\n");
     printf("  --profile pair-resolution  Derive common consequences of binary alternatives\n");
     printf("  --profile focused-averages   Exclude stable runs from focused restart averages\n");
     printf("  --profile fused-stable    Fuse VSIDS ramp and count stable conflicts\n");
@@ -395,6 +397,8 @@ static struct option long_options[] = {
     {"no-ai-order", no_argument, 0, 0},
     {"ai-rank", no_argument, 0, 0},
     {"no-ai-rank", no_argument, 0, 0},
+    {"binary-cover", no_argument, 0, 0},
+    {"no-binary-cover", no_argument, 0, 0},
     {"ai-reuse", no_argument, 0, 0},
     {"no-ai-reuse", no_argument, 0, 0},
     {"ai-bandit", no_argument, 0, 0},
@@ -672,7 +676,11 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "var-decay")) overrides.decay = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
-                if (!strcmp(key, "heap-after")) {
+                if (!strcmp(key, "binary-cover")) {
+                    opts.binary_cover = on;
+                    overrides.binary_cover = true;
+                }
+                else if (!strcmp(key, "heap-after")) {
                     opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);
                     heap_after_set = true;
                 }

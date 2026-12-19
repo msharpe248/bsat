@@ -180,6 +180,7 @@ typedef struct SolverOpts {
     WalkPolicy walk_policy;
     bool witness;  // Try a bounded break-count walk on 3-CNF
     bool lean;  // Allocate initial DIMACS watches in two passes
+    bool binary_cover; // Infer short clauses from shared binary implications
     bool pair_resolution; // Derive short clauses from binary alternatives
     bool group_cover;  // Repair grouped positive covers before CDCL
     bool timetable;  // Repair room and teacher conflicts before CDCL
@@ -414,6 +415,7 @@ typedef struct Solver {
         bool witness_found;
         unsigned walk_windows;
         bool walk_cut;
+        uint64_t binary_covers;
         uint64_t pair_resolvents;
         uint64_t group_moves;
         bool group_found;
@@ -635,6 +637,7 @@ bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
 bool solver_witness(Solver *s);
+void solver_binary_cover(Solver *s);
 void solver_pair_resolution(Solver *s);
 bool solver_group_cover(Solver *s);
 bool solver_timetable(Solver *s);
