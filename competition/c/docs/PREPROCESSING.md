@@ -13,12 +13,39 @@ tautologies. An empty clause establishes a contradiction. The solver propagates
 root assignments before trying any of the shortcuts below.
 
 [The CLI](../src/main.c) tries the enabled searches in the order below.
-The two assignment searches are opt-in. Library defaults leave all these
+Label tables and both assignment searches are opt-in. Library defaults leave all these
 searches off. All require a nonzero preprocessing budget, no assumptions, no
 retained learning, no certificate journal, no LRAT or elimination state, and
 no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. Hitting a
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
+
+### Label tables
+
+Use [`--label-tables`](../src/label_tables.c) for problems where all
+input labels must differ and all pairwise results must also differ.
+For example, in graceful graph labeling, the result on each edge is
+the absolute difference between its endpoint labels. The solver discovers
+the relation by propagation. It does not assume a particular arithmetic
+rule, literal polarity, variable numbering or clause order.
+
+The trial looks for 2–16 input rows and a square grid of result selectors.
+Each result selector occurs in two wide rows, one for its relation and one
+for its value. Rows must have width 8–32. A private solver probes the
+input labels to align the choices that exclude each other across rows.
+Short clauses linking their auxiliary variables suggest pairs and a case
+split to try on each pair. When the probes identify a unique result for
+every pair of distinct labels, search starts with the result having the
+fewest supporting pairs. Assigning labels also checks all other relations
+whose endpoints now have labels.
+
+The trial skips root assignments, more than 4,096 variables or more than
+300,000 input entries including terminators. Limits are 128 million probe
+work units, two million search nodes, 128 million support visits and 1,024
+private conflicts to complete the first candidate. Only worker zero tries
+this in a portfolio. The original solver checks the complete model. Any
+incomplete or inconsistent table, failed completion or local limit returns
+control to ordinary solving without writing proof steps.
 
 ### Binary-linked choices
 

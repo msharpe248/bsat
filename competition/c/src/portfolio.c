@@ -222,6 +222,7 @@ static SolverOpts make_worker_opts(const SolverOpts *base, uint32_t id, bool *ca
      * learned clause is globally entailed by the original formula and safe to share! */
     o.choice_walk = false;
     o.exact_cover = 0;
+    o.label_tables = false;
     o.circuit = false;  /* Only worker zero enumerates the original inputs. */
     o.var_elim = false;
     o.elim = false;

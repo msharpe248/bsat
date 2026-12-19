@@ -270,6 +270,7 @@ static void print_usage(const char* program) {
     printf("  --inprocess-interval <n>  Conflicts between inprocessing (default: 10000)\n");
     printf("\n");
     printf("Local search hybridization:\n");
+    printf("  --[no-]label-tables       Probe and search all-different label relations\n");
     printf("  --[no-]assignment-cover   Try exact cover on binary-linked choices\n");
     printf("  --[no-]assignment-walk    Try min-conflicts on binary-linked choices\n");
     printf("  --no-choice-walk          Skip the disjoint choice model search\n");
@@ -307,6 +308,8 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"label-tables", no_argument, 0, 0},
+    {"no-label-tables", no_argument, 0, 0},
     {"assignment-cover", no_argument, 0, 0},
     {"no-assignment-cover", no_argument, 0, 0},
     {"assignment-walk", no_argument, 0, 0},
@@ -599,6 +602,7 @@ int main(int argc, char** argv) {
                     overrides.adaptive_walk = true;
                     opts.adaptive_walk = on;
                 }
+                else if (!strcmp(key, "label-tables")) opts.label_tables = on;
                 else if (!strcmp(key, "assignment-cover")) {
                     overrides.assignment_cover = true;
                     opts.assignment_cover = on;

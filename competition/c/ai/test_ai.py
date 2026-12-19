@@ -79,6 +79,59 @@ class Tests(unittest.TestCase):
             self.assertRegex(out, r"Assignment walk +: [0-9]+ moves, solved")
             check_model(n, clauses, out)
 
+    def test_label_tables(self):
+        self.assertEqual(cli("--show-profile"),
+                         cli("--label-tables", "--no-label-tables", "--show-profile"))
+        self.assertIn("label-tables=1", cli("--label-tables", "--show-profile"))
+        # Label a path. Input labels and the absolute differences between
+        # neighbors must each be distinct. Encode the relation as a table
+        # split on an auxiliary variable, with a parity bit for each input.
+        size = 8
+        inputs = [list(range(i*9+1, i*9+10)) for i in range(size+1)]
+        outputs = [list(range(i*8+82, i*8+90)) for i in range(size)]
+        bits, gates = range(146, 155), range(155, 163)
+        clauses = inputs + outputs + list(map(list, zip(*outputs)))
+        for row in clauses + list(zip(*inputs)):
+            clauses.extend([-x, -y] for x, y in combinations(row, 2))
+        for row, bit in zip(inputs, bits):
+            clauses.extend([-x, bit if a % 2 else -bit] for a, x in enumerate(row))
+        for i, gate in enumerate(gates):
+            clauses.append([bits[i], bits[i+1], gate])
+            for a, x in enumerate(inputs[i]):
+                for b, y in enumerate(inputs[i+1]):
+                    if a != b:
+                        z = outputs[i][abs(a-b)-1]
+                        clauses.extend([[-x, -y, gate, z], [-x, -y, -gate, z]])
+        rng = random.Random(8331)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"case.cnf", Path(tmp)/"proof"
+            for binary in (False, True):
+                perm = list(range(1, 163))
+                rng.shuffle(perm)
+                perm = [0] + [rng.choice((x, -x)) for x in perm]
+                rows = [[perm[abs(x)] * (1 if x > 0 else -1) for x in c] for c in clauses]
+                for row in rows:
+                    rng.shuffle(row)
+                rng.shuffle(rows)
+                args = ["--label-tables", "--proof", proof]
+                if binary:
+                    args.append("--binary-proof")
+                path.write_text(dimacs(162, rows))
+                out = cli(*args, path, code=10)
+                self.assertRegex(out, r"Label tables +: 8 relations, [1-9]\d* nodes, solved")
+                check_model(162, rows, out)
+                self.assertEqual(proof.read_bytes(), b"")
+                # A separate contradiction invalidates every candidate.
+                # Only the original proof-producing search may refute it.
+                rows.extend([[x, y] for x in (163, -163) for y in (164, -164)])
+                path.write_text(dimacs(164, rows))
+                out = cli(*args, path, code=20)
+                self.assertRegex(out, r"Label tables +: 8 relations, [1-9]\d* nodes, fallback")
+                verify_proof(rows, proof.read_bytes(), binary)
+                if checker := os.getenv("BSAT_AI_CHECKER"):
+                    checked = subprocess.run([checker, path, proof], capture_output=True, text=True)
+                    self.assertTrue(checker_verified(checked))
+
     def test_assignment_cover(self):
         self.assertEqual(cli("--show-profile"),
                          cli("--assignment-cover", "--no-assignment-cover", "--show-profile"))

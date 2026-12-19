@@ -857,6 +857,21 @@ static inline void push_trail(Solver* s, Lit lit) {
     }
 }
 
+/* Temporary conjunction for the private label-table solver. The caller
+ * reads the implications and backtracks to zero even on conflict. */
+bool solver_probe_literals(Solver *s, const Lit *choices, unsigned count) {
+    ASSERT(!s->decision_level);
+    s->decision_level = 1;
+    s->trail_lims[1] = s->trail_size;
+    for (unsigned i = 0; i < count; ++i) {
+        Lit x = choices[i];
+        lbool value = lxor(s->values[var(x)], sign(x));
+        if (value == FALSE) return false;
+        if (value == UNDEF) push_trail(s, x);
+    }
+    return solver_propagate(s) == INVALID_CLAUSE;
+}
+
 void solver_backtrack(Solver* s, Level level) {
     if (level >= s->decision_level) return;
     uint32_t pos = s->trail_lims[level + 1];
@@ -1089,6 +1104,10 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.ai_partial)
         printf("c Partial phases     : %u scored, %u changed\n",
                s->stats.partial_scored, s->stats.partial_changes);
+    if (s->opts.label_tables)
+        printf("c Label tables       : %u relations, %llu nodes, %s\n",
+               s->stats.label_relations, (unsigned long long)s->stats.label_nodes,
+               s->stats.label_found ? "solved" : "fallback");
     if (s->opts.assignment_cover)
         printf("c Assignment cover   : %llu nodes, %s\n",
                (unsigned long long)s->stats.assignment_cover_nodes,
@@ -3195,10 +3214,17 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     if (s->error || s->interrupted) return UNDEF;
     if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
          s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk ||
-         s->opts.assignment_walk || s->opts.assignment_cover) &&
+         s->opts.assignment_walk || s->opts.assignment_cover || s->opts.label_tables) &&
         !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
+        if (s->opts.label_tables) {
+            double started = solver_account_begin(s);
+            s->stats.label_found = solver_label_tables(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (s->stats.label_found) return TRUE;
+        }
         if (s->opts.assignment_walk || s->opts.assignment_cover) {
             double started = solver_account_begin(s);
             s->stats.assignment_found = solver_assignment_walk(s);
