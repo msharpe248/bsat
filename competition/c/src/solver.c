@@ -1159,6 +1159,8 @@ void solver_print_stats(const Solver* s) {
                s->stats.walk_windows, s->stats.walk_cut);
     if (s->opts.diversify)
         printf("c Stall restarts     : %llu\n", (unsigned long long)s->stats.stall_restarts);
+    if (s->opts.pair_resolution)
+        printf("c Pair resolvents    : %llu\n", (unsigned long long)s->stats.pair_resolvents);
     if (s->opts.group_cover)
         printf("c Group cover        : %llu moves, %s\n", (unsigned long long)s->stats.group_moves,
                s->stats.group_found ? "solved" : "fallback");
@@ -3397,6 +3399,15 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
+    if (s->opts.pair_resolution && !n_assumps && !s->opts.reuse_learnts &&
+        !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
+        !s->opts.max_decisions && s->opts.preprocess_budget) {
+        double started = solver_account_begin(s);
+        solver_pair_resolution(s);
+        solver_account_end(s, ACCOUNT_PREPROCESS, started);
+        if (s->error || s->interrupted) return UNDEF;
+        if (s->result == FALSE) { s->base_unsat = true; return FALSE; }
+    }
     if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
          s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk ||
          s->opts.assignment_walk || s->opts.assignment_cover || s->opts.label_tables ||

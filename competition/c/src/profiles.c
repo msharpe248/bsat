@@ -46,6 +46,7 @@ static const char *names[ALL_PROFILES] = {
     [PACKING_SWEEP] = "packing-sweep",
     [FACTORED] = "factored",
     [SPECIALISTS] = "specialists",
+    [PAIR_RESOLUTION] = "pair-resolution",
     [FOCUSED_AVERAGES] = "focused-averages"
 };
 
@@ -67,6 +68,9 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case PAIR_RESOLUTION:
+            o->pair_resolution = true;
+            break;
         case FOCUSED_AVERAGES:
             o->focused_averages = o->alternating && o->glucose_restart &&
                                   !o->luby_restart && o->restart_first != UINT32_MAX;
@@ -346,6 +350,7 @@ void profile_show(Profile p, const SolverOpts *o) {
         printf(" vsids-rounding=%s", o->vsids_rounding == VSIDS_FUSED ? "fused" : "split");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
+    if (o->pair_resolution) printf(" pair-resolution=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
     if (p == PACKING_VSIDS || p == PACKING_SWEEP)

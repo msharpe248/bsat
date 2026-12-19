@@ -73,7 +73,7 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
-        if stage in ("block", "tiles") and status == 20:
+        if stage in ("block", "tiles", "grid") and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
                 raise ValueError(("missing proof measurements", key))
@@ -117,14 +117,16 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
-                    if mode == "kissat" and stage not in ("tiles", "reasons"):
+                    if mode == "kissat" and stage not in ("tiles", "reasons", "grid"):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
+                    if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
+                        raise ValueError(("missing resolution count", key))
                     if mode == "diversify" and run["status"] and "Stall restarts" not in counts:
                         raise ValueError(("missing stall count", key))
                     if (run["status"] and not expected.issubset(counts) or
@@ -340,7 +342,7 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("block", "tiles"):
+        if stage in ("block", "tiles", "grid"):
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
                 if stage == "tiles":
@@ -369,7 +371,7 @@ def analyze(stage, records):
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
             report(groups, ("stable-conflicts", "focused-stable"), "stable-conflicts", "Stable control")
-        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages"):
+        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

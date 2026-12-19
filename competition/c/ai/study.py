@@ -106,6 +106,8 @@ AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)
 
 
 def design(stage):
+    if stage == "grid":
+        return "baseline", BASE, [(6, (857, 859), ("default", "pair-resolution", "kissat"))]
     if stage == "averages":
         return "wide", WIDE, [(30, (839, 853), ("default", "stable-conflicts",
                                                "focused-averages", "focused-stable"))]
@@ -216,7 +218,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "averages":
+            if stage == "grid":
+                if case["family"] != "grid":
+                    continue
+            elif stage == "averages":
                 if i not in AVERAGE_CASES:
                     continue
             elif stage == "picks":
@@ -249,7 +254,9 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "averages":
+                if stage == "grid":
+                    host, core = ("ai01", "ai02")[seeds.index(seed)], 1 + i % 6
+                elif stage == "averages":
                     slot = AVERAGE_CASES.index(i) + len(AVERAGE_CASES)*seeds.index(seed)
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 elif stage == "picks":
@@ -302,7 +309,7 @@ def worker(job):
     if tasks[0][0]["host"] != "local":
         os.sched_setaffinity(0, {core})
     cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
-                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in ("tiles", "reasons"))
+                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in ("tiles", "reasons", "grid"))
     errors = 0
     known = {}
     with (run/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:
@@ -382,16 +389,16 @@ def worker(job):
                                          "c eliminated", "c substituted", "c vivified"):
                         counters[label[2:].capitalize()] = int(value.split()[0])
                 row["counters"] = counters
-            if stage in ("block", "tiles") and row["status"] == 20:
+            if stage in ("block", "tiles", "grid") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
-                            "c Stall restarts"):
+                            "c Stall restarts", "c Pair resolvents"):
                         counters[label[2:].strip()] = int(value)
                 row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):

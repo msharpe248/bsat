@@ -20,6 +20,24 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
+### Binary alternatives
+
+`--profile pair-resolution` runs [bounded hyper-resolution](../src/pair_resolution.c)
+after root propagation. For a binary clause (x ∨ y), look for (¬x ∨ C)
+and (¬y ∨ C) where C has two or three literals. Both alternatives
+imply C. Assigning every literal of C false would force ¬x and ¬y,
+contradicting the binary. The solver checks this by unit propagation
+before it inserts C and records the step in a DRAT proof.
+
+New binary and ternary clauses can trigger further deductions. The pass
+uses a temporary literal occurrence index and keeps the original clauses.
+It skips inputs over 400,000 clauses or one million variables. It stops
+after 24 million index operations or when the table reaches three times
+the original clause count. Normal solving continues with any checked
+clauses if the pass finishes without a contradiction. The eligibility
+rules above apply, including `--preprocess-budget=0` to disable the pass.
+No filename or benchmark identifier is used.
+
 ### Column-based covers
 
 [`--profile group-cover`](../src/group_cover.c) tries one choice per

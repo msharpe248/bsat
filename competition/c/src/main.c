@@ -154,6 +154,7 @@ static void print_usage(const char* program) {
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
     printf("  --profile phase-transient Invert once and preserve the previous saved phase\n");
     printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
+    printf("  --profile pair-resolution  Derive common consequences of binary alternatives\n");
     printf("  --profile focused-averages   Exclude stable runs from focused restart averages\n");
     printf("  --profile fused-stable    Fuse VSIDS ramp and count stable conflicts\n");
     printf("  --profile diversify       Restart from root after a focused search stall\n");

@@ -17,6 +17,10 @@ or `both` to also move them up the variable queue. The experimental
 `--profile focused-averages` excludes stable search from the focused
 restart statistics. See [the comparisons](docs/CONVENTIONAL.md#conflict-priorities-and-restart-averages).
 
+The opt-in [`pair-resolution` profile](docs/PREPROCESSING.md#binary-alternatives)
+looks for short clauses implied by both sides of a binary clause.
+Use `--stats` to see how many resolvents passed the propagation check.
+
 For binary-linked choices, `--profile assignment` combines the timed
 selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-choices).
 Use `--stats` to see the cover nodes, walk moves and outcomes.

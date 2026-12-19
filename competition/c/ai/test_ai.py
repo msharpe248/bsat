@@ -222,6 +222,37 @@ class Tests(unittest.TestCase):
             self.assertNotIn("diversify=1", cli(*a, flag))
             self.assertEqual(cli(flag, *a), cli(*a, flag))
 
+    def test_pair_resolution(self):
+        flags = ["--profile", "pair-resolution"]
+        self.assertIn("pair-resolution=1", cli(*flags, "--show-profile"))
+        # Two alternatives imply a third pair, which in turn forces a
+        # fourth. Deleting any of the four links removes the contradiction.
+        links = [[-a, -b, 5, 6] for a in (1, 2) for b in (3, 4)]
+        rows = [[1, 2], [3, 4], [-5, 7, 8], [-6, 7, 8], [-7], [-8]]
+        rng = random.Random(857)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"chain.cnf"
+            path.write_text(dimacs(8, rows+links))
+            out = cli(*flags, "--stats", path, code=20)
+            self.assertRegex(out, r"Pair resolvents +: [1-9]")
+            self.assertRegex(out, r"Conflicts +: 0\n")
+            for opt in ("--preprocess-budget=0", "--conflicts=100"):
+                self.assertRegex(cli(*flags, opt, "--stats", path, code=20),
+                                 r"Pair resolvents +: 0\n")
+            for i in range(96):
+                perm = rng.sample(range(1, 9), 8)
+                signs = [rng.choice((-1, 1)) for _ in perm]
+                def rename(x):
+                    j = abs(x)-1
+                    return perm[j]*signs[j]*(1 if x > 0 else -1)
+                case = rows + [link for j, link in enumerate(links) if i & (1 << j)]
+                case = [[rename(x) for x in row] for row in case]
+                rng.shuffle(case)
+                args = flags + (["--binary-proof"] if i % 32 >= 16 else [])
+                failure = run_case(SOLVER, 8, case, args, Path(tmp),
+                                   checker=os.getenv("BSAT_AI_CHECKER"))
+                self.assertIsNone(failure, (i, failure))
+
     def test_focused_averages(self):
         flags = ["--profile", "focused-averages", "--show-profile"]
         self.assertIn("focused-averages=1", cli(*flags))

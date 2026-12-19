@@ -47,7 +47,9 @@ under keep. Only scratch contains bulk derived inputs and build products.
 See the [search results](../docs/CONVENTIONAL.md) for budgets, switches,
 seed lists and checks. To repeat the restart and packing comparisons,
 use the baseline pack above and run `study-switch` or `study-tiles`
-on both hosts. The separate `study-wide` comparison uses the
+on both hosts. The same pack supports `study-grid` for binary alternatives
+and `study-reasons` for priority updates. Use the wide pack for
+`study-averages` to compare focused restart sampling. The separate `study-wide` comparison uses the
 [wide manifest](results/study-wide.json). Build it with the two SSH
 commands above, replacing `baseline` with `wide`. The pack builder
 excludes the baseline and fresh cases and skips the block puzzle family.
