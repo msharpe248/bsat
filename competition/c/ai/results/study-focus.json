@@ -1,0 +1,362 @@
+[
+  {
+    "family": "packing",
+    "name": "blockpuzzle_5x10_s2_free5.cnf.xz",
+    "sha256": "e345efacbc11903cb5739c955cd9dd7e9468dc344da004fb7b6d93a93550ee3f"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_5x10_s3_free4.cnf.xz",
+    "sha256": "8deda92d689fb0bc4654084d1b2fd065965d0317b510b77ca9b6e9bda5aec64c"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_5x10_s7_free4.cnf.xz",
+    "sha256": "24440ff76e056b2462745c3aeb4d3eabb4c9bb2bd0edd950304691c400c43569"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_5x10_s8_free3.cnf.xz",
+    "sha256": "cb91e13edd34b9f384d9a25fca4be4e701586781b8105afc80e25ded4d1f3a58"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_7x10_s7_free8.cnf.xz",
+    "sha256": "8ab675d6ca54bfacf5d0d64fcf74e6baaf41dbc8c6747ee33c1695fa93b5ccf9"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_7x10_s9_free6.cnf.xz",
+    "sha256": "a53fb316b30679f65ad649737fe7f5aa39e11848c616b3cb11bd6dcb17814f02"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_8x8_s1_free4.cnf.xz",
+    "sha256": "d9f79748f68c4db63dda14421b3eb3b3b0b22919638e2555b9bb0aaa767798e6"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s1_free10.cnf.xz",
+    "sha256": "cde7cdc7c0bb3752c407f7097d600ebfc05d9b10a493c232e07bc7d9567efd6d"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s1_free7.cnf.xz",
+    "sha256": "e656c56982135f4f534437a3fe6e25acd52ab42201f8e4256528bcda6ebbb832"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s4_free3.cnf.xz",
+    "sha256": "880b2addb4c435e7bf0d97521131410345a5146d7e067deee850cdce87e27c82"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s7_free8.cnf.xz",
+    "sha256": "a5d1100b95a177e415553f8fd13cae13628036225fd94d3730cee24753c85321"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s7_free9.cnf.xz",
+    "sha256": "e358624c0dfbd7bd2ade3aa0bd01bbabf10610f0850afa0ca17c180ef427507b"
+  },
+  {
+    "family": "packing",
+    "name": "blockpuzzle_9x9_s8_free3.cnf.xz",
+    "sha256": "0edff98b3100f061ca934e1d8d722298150d802435afd60cfdfe1675a7073f01"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-3-8-2-4-5-10-0.1-0.2-731.cnf.xz",
+    "sha256": "3ab07f1915b89b22e5241db66cc2a131a20014e2ac187e110b1ef932b734b26a"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-4-9-2-4-5-10-0.1-0.2-732.cnf.xz",
+    "sha256": "063b71d720c70c48c6a872776160a62b457ae23dffba45c4a2b2521f2705f068"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-8-2-4-5-10-0.1-0.2-733.cnf.xz",
+    "sha256": "70cc304b82fcd89769c793a63777e9ddef01a0e041d48e8ce69810d83674c680"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-9-2-4-5-10-0.1-0.2-734.cnf.xz",
+    "sha256": "180d92f17a4f453a888b37ef2546faba6d7d1fcf540687e975134d599d51619b"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-3-8-2-4-5-10-0.1-0.2-735.cnf.xz",
+    "sha256": "1aae4f17fb4bc91243cda2c68061b92981a2aa3d3bd68c8dc30555b204a57d40"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-4-9-2-4-5-10-0.1-0.2-736.cnf.xz",
+    "sha256": "b5f84b212462b62e8fa9aed91f1b81afaec3c1161e434941cfa643b12822664c"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-8-2-4-5-10-0.1-0.2-737.cnf.xz",
+    "sha256": "fdd758165296a7f4216c4d3e381236fa49385d909b6b9ed7a544d9adc3b133f3"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-9-2-4-5-10-0.1-0.2-738.cnf.xz",
+    "sha256": "1c6960d5bdac36925bb1d9079e74281ec2ddd34489b0468f24036cf50fd79813"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-3-8-2-4-5-10-0.1-0.2-739.cnf.xz",
+    "sha256": "d0c7be70323ca5a37f5c9e77f3c9b2e09dc2f9a6c633c1132db3f2401b2aedec"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-4-9-2-4-5-10-0.1-0.2-740.cnf.xz",
+    "sha256": "9a12304f27875ee6c6e72179e809ca6b2c4d09285053556447fbf90a9b1c7073"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-8-2-4-5-10-0.1-0.2-741.cnf.xz",
+    "sha256": "b4f134dd8eb9e781e99600f566d6737538d22a61f3547a1008fb0c482902cfaf"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-9-2-4-5-10-0.1-0.2-742.cnf.xz",
+    "sha256": "6a1aa6a0d49e2dc7f330059602ffffc559d3d723582da81ef583aa3f6f7c4ae6"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-3-8-2-4-5-10-0.1-0.2-743.cnf.xz",
+    "sha256": "7709f09bb9cb2ba6c2c53570a656260ed3e02c8376981066ccaca6fcbc38e31f"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-4-9-2-4-5-10-0.1-0.2-744.cnf.xz",
+    "sha256": "99f1c5edea938423d4ca823ca8588c9b4a3c9471e967e3c5867efab8af5e1aa5"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-8-2-4-5-10-0.1-0.2-745.cnf.xz",
+    "sha256": "aa2ba770b6217cc7c0f12c1422d8cea81e0f8b9335e33bff09194ebf8f35c523"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-9-2-4-5-10-0.1-0.2-746.cnf.xz",
+    "sha256": "0d2f3a3cbff59cdf8e54157a3c21866af2134d1bd1c73efdc3c8f995a2f44898"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-3-8-2-4-5-10-0.1-0.2-747.cnf.xz",
+    "sha256": "8f87383a3545c83077daa6b686e69c20348468503644c7b4ed28fe5427aaad2d"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-4-9-2-4-5-10-0.1-0.2-748.cnf.xz",
+    "sha256": "1b5fb4ed6af394e49eaa00706efe4f1bba0aa0cc2b7ecff278fe6ed0b917316b"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-8-2-4-5-10-0.1-0.2-749.cnf.xz",
+    "sha256": "87890d7333ad5fe690141290bde1c09ecfa74861099335bcf16e395dd75fedc7"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-9-2-4-5-10-0.1-0.2-750.cnf.xz",
+    "sha256": "e19721fb3f7ff2d44f384b50dbf5ba236d334735f90e294000b0fcf4a54642b3"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-7-2-3-2-4-0.1-2.2-751.cnf.xz",
+    "sha256": "fa9b75f8682da1002aebc684e636a481622f2cd58693a50350211954f160c5cc"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-752.cnf.xz",
+    "sha256": "9f0a7991452812752c32cd06e1c4f157e4e12ad619fd243d93144edf0a7aafa9"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-753.cnf.xz",
+    "sha256": "bf3eb367f7df3851e14feb60a1c1a2eb3aef2d89ef6b9635a2411ca3c2e18204"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-7-2-3-2-4-0.1-2.2-754.cnf.xz",
+    "sha256": "3ae8af652b009a36e56c8a5afc8e7f75d0ec54c120baf343263c508705cac55f"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-755.cnf.xz",
+    "sha256": "22bd3a8a860947fb1b8246fac8d635b2ce5e507b9934f0677323aa034f7fa9aa"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-756.cnf.xz",
+    "sha256": "ccefd1f11be72c1eaaf392fecb3b488daf30475bd2c164c4ee8e4a9161b624ee"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-7-2-3-2-4-0.1-2.2-757.cnf.xz",
+    "sha256": "626b479034e89325fd4cba236b69c99e4bbdf94c18d1b167ee65bc177cb5c1c1"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-758.cnf.xz",
+    "sha256": "a5fac77ba4858f155fb7b5503d52dc8ba91759891b341451a823b2abdcc11876"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-759.cnf.xz",
+    "sha256": "f0b512a8e1b10947753bdae55689c8041b7c95502ca98c24ebf88c7f10fd7888"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-7-2-3-2-4-0.1-2.2-760.cnf.xz",
+    "sha256": "674c9e23f80ea76909f167a99cf41d65693e4b94ac292bc07022167701ffa34e"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-761.cnf.xz",
+    "sha256": "27f4f5dafe6fdc18746dc76bcc0097f10fb2e0d6df9da5080da96193a77b26f4"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-762.cnf.xz",
+    "sha256": "a565ad0330e0265eaee56317db088535be10349efea3ce7a89370263acaf8da2"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-7-2-3-2-4-0.1-2.2-763.cnf.xz",
+    "sha256": "093663e6a3e5e409f0784127019be19a941d641edbc7bfce358c6fce939de3d6"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-764.cnf.xz",
+    "sha256": "7b6d5434027df2cf26828c1ddfeefd25431dee9d7fbb7670b31e6792a71ab634"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-765.cnf.xz",
+    "sha256": "645bbabde6fa5d8f48926155cef36e12487f426f84117b581d9e5e4a203061b3"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-7-2-3-2-4-0.1-2.2-766.cnf.xz",
+    "sha256": "19864425d6dd840d56f0fad8ee324a94249d893b2afe549372695768fa7fc595"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-5-6-2-3-2-4-0.1-2.2-767.cnf.xz",
+    "sha256": "55cddea20c6205e23d5f283ca09ed691732cab8f2873c51f90c27e40aebf47e8"
+  },
+  {
+    "family": "school",
+    "name": "schooltt-5-6-6-2-3-2-4-0.1-2.2-768.cnf.xz",
+    "sha256": "29312b8059bcf2a480fadd8ba6d496104ce7cdbf02ccc161a7b76658bcaa01b5"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60100.cnf.xz",
+    "sha256": "ea4c9a3385bbc826f25e3d792d5dedf00490e8061be926c4425b2873a29eefed"
+  },
+  {
+    "family": "planted",
+    "name": "planted-4500-60101.cnf.xz",
+    "sha256": "314933a55e5b3d8a2f52f8f18434d9eacfb81b7e15b67f1f057047678e61d57f"
+  },
+  {
+    "family": "planted",
+    "name": "planted-6000-60102.cnf.xz",
+    "sha256": "195c0dd2128b933f3cab3db1148bb14606729e0369144baf45390a413e9b4401"
+  },
+  {
+    "family": "planted",
+    "name": "planted-7500-60103.cnf.xz",
+    "sha256": "dfb2526523ed594ee1aecbdf749d57b6e59b7f4e3fbd3896c6a2f85290470193"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60104.cnf.xz",
+    "sha256": "d8f54f6559789a9f0d801a754bcb06cd483716408826cf6cc376d01a08ef8ba4"
+  },
+  {
+    "family": "planted",
+    "name": "planted-4500-60105.cnf.xz",
+    "sha256": "232ba108248825f57ed0af0f10cc3abcd1dfdf864dbdedb9f6e390237913a749"
+  },
+  {
+    "family": "planted",
+    "name": "planted-6000-60106.cnf.xz",
+    "sha256": "b6ac549e7252c7a76ecd5b824d6f6214b91ee5fad77dafe965cf4420b904e7db"
+  },
+  {
+    "family": "planted",
+    "name": "planted-7500-60107.cnf.xz",
+    "sha256": "5fbc22b22b67432693834c1f0350c6b6cdb2ef6bec1b46d0f580b8863e913035"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60108.cnf.xz",
+    "sha256": "9b8330919d399cd338b4f6fdc887a1fb7705776454bc0a9b7ee6fde602ea1b68"
+  },
+  {
+    "family": "planted",
+    "name": "planted-4500-60109.cnf.xz",
+    "sha256": "97a5b3ceea37c29fb485ce1a1a83eb36d73b01181beee65c041c03b36f44d3bf"
+  },
+  {
+    "family": "planted",
+    "name": "planted-6000-60110.cnf.xz",
+    "sha256": "7c73fdc5a48c5c1e1a6014a22c49fc7246e7d385a64f72843ba04c5f23aab4ba"
+  },
+  {
+    "family": "planted",
+    "name": "planted-7500-60111.cnf.xz",
+    "sha256": "56e01a8fe01ab01a9acc43cace07394bd7ea879ebbe2b38568ed56507d032b88"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60112.cnf.xz",
+    "sha256": "9d44370588282f5e2683afc1f66e06572103e530f756215d0c03b842ce20c7ae"
+  },
+  {
+    "family": "planted",
+    "name": "planted-4500-60113.cnf.xz",
+    "sha256": "2a843923f94ee41c7f477c09f2d3b542f9c8a4ac75688f41a251e47110856b81"
+  },
+  {
+    "family": "planted",
+    "name": "planted-6000-60114.cnf.xz",
+    "sha256": "95dc5ad3ebfabc5fe7cc3b623d58431623e57411a5071ccc0cbcee55a7845624"
+  },
+  {
+    "family": "planted",
+    "name": "planted-7500-60115.cnf.xz",
+    "sha256": "c8642920db342978a31109302f57c17576e2b1ea7812fd9fac36821eeec8c8b7"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60116.cnf.xz",
+    "sha256": "4c19ca8bd9e15e18da23e040bb702295612c8e1da95d6fa6486c494eb0d26a94"
+  },
+  {
+    "family": "planted",
+    "name": "planted-4500-60117.cnf.xz",
+    "sha256": "2e73f570378afbcbddd23190263da86b67171c4eac805a96c1decc9919552a1e"
+  },
+  {
+    "family": "planted",
+    "name": "planted-6000-60118.cnf.xz",
+    "sha256": "062dc14337691e7a12945eb3e342a97d1bf8ef14e670c1451c3524db27e45373"
+  },
+  {
+    "family": "planted",
+    "name": "planted-7500-60119.cnf.xz",
+    "sha256": "b036c4db132565ff3d0bc1bb3a3544e01c178ca94239b4d040b759e7326aa411"
+  },
+  {
+    "family": "planted",
+    "name": "planted-3000-60120.cnf.xz",
+    "sha256": "d709aa3ef220562db90955cf419ff1b32745e90a6f76a25a91f1ec9c33a0cca0"
+  }
+]

@@ -15,6 +15,8 @@ case ${2:-} in
     backbone-fit)
         [[ $1 == ai02 ]]
         paths+=(-C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" backbone.jsonl.gz) ;;
+    study-focus)
+        paths+=(scripts/suite_runner.py -C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" kissat.tar.gz drat-trim.c focus) ;;
     study-final)
         paths+=(scripts/suite_runner.py -C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" kissat.tar.gz drat-trim.c final) ;;
     study-baseline|study-neural)
@@ -65,7 +67,7 @@ case ${2:-} in
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
     *) echo "Expected setup, status, verify, weights, collect, train, measure, fit, prefix, scale, fit-scale, fit-online, fit-race, fit-partial," >&2
-       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check, heap-delay, heap-restart, heap-check, heap-collect, heap-fit, stall-collect, stall-fit, stall-long, long, backbone-fit, study-baseline, study-neural, study-final or clean" >&2
+       echo "score-online, online-test, starts, guard, transfer, replicate, explore, dynamics, dynamics-test, n-collect, n-audit, n-teacher, n-policy, n-distill, n-validate, h-collect, h-fit, h-check, heap-delay, heap-restart, heap-check, heap-collect, heap-fit, stall-collect, stall-fit, stall-long, long, backbone-fit, study-baseline, study-neural, study-final, study-focus or clean" >&2
        exit 2 ;;
 esac
 remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$1.homeip.net")

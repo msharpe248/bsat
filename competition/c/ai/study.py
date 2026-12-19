@@ -49,7 +49,13 @@ SPECIAL = NEURAL+("backbone-planted", "backbone-listcolor")
 REPEAT = ("default", "backbone-target", "backbone-target-random")
 
 
+FOCUS = "66159ba09e7779a0544373d8578a00682b7d0a1fce78419138e9860b515fbf06"
+SPECIALIST = {"planted": "witness", "school": "timetable", "packing": "packing"}
+
+
 def design(stage):
+    if stage == "focus":
+        return "focus", FOCUS, [(8, (317, 331), ("default", "lean", "specialist", "kissat"))]
     if stage == "baseline":
         return "baseline", BASE, [(3, (211, 223), BROAD), (90, (227,), LONG)]
     if stage == "final":
@@ -106,7 +112,7 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage not in ("baseline", "neural", "final"):
+            if stage not in ("baseline", "neural", "final", "focus"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)
@@ -122,7 +128,11 @@ def archive_cases(root, pack, pin):
         path = ROOT/f"ai/results/study-{pack}.json"
     if digest(path) != pin:
         raise ValueError("pack mismatch")
-    return json.loads(path.read_text())
+    cases = json.loads(path.read_text())
+    if pack == "focus":
+        for case in cases:
+            case["gbd"] = case["name"].removesuffix(".cnf.xz")
+    return cases
 
 
 def worker(job):
@@ -151,6 +161,8 @@ def worker(job):
                         raise ValueError(gbd)
                 last = gbd
             cfg.seconds = key["seconds"]
+            if pack == "focus":
+                cfg.profiles = {"specialist": [SPECIALIST[key["family"]]]}
             try:
                 row = trial(cfg, path, key["seed"], key["mode"])
             except Exception as err:
@@ -163,6 +175,13 @@ def worker(job):
                         _, _, count, selected, changed, elapsed = line.split()
                         row.update(scored=int(count), phase=int(selected), changed=int(changed),
                                    advice=float(elapsed))
+            if key["mode"] == "specialist":
+                profile = SPECIALIST[key["family"]]
+                row["profile"] = profile
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c "+profile.title()+" "):
+                        row["moves"] = int(line.split(":")[1].split()[0])
+                        row["direct"] = line.endswith(" solved")
             if key["mode"] == "dynamic":
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c Dynamic windows"):

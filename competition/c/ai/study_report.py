@@ -4,11 +4,12 @@ import gzip
 import json
 import math
 from pathlib import Path
+from statistics import median
 import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, FINAL, NATIVE, schedule
+from study import ROOT, FINAL, NATIVE, SPECIALIST, schedule
 
 
 def validated(stage, records, root=ROOT):
@@ -34,6 +35,13 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
+        if stage == "focus":
+            if row["family"] == "planted" and status == 20:
+                raise ValueError(("planted problem refuted", key))
+            if row["mode"] == "specialist" and row.get("profile") != SPECIALIST[row["family"]]:
+                raise ValueError(("wrong specialist", key))
+            if row.get("direct") and status not in (0, 10):
+                raise ValueError(("invalid model result", key))
         by_limit[limit].append(row)
     if plan:
         raise ValueError(("missing cells", len(plan), next(iter(plan))))
@@ -126,10 +134,17 @@ def analyze(stage, records):
         if "backbone-target-random" in modes:
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
-        if stage in ("special", "graphs"):
+        if stage in ("special", "graphs", "focus"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)
+                if stage == "focus":
+                    direct = sum(g["specialist"].get("direct", False) and
+                                 g["specialist"]["status"] == 10 for g in subset.values())
+                    change = median(100*(1-g["lean"]["rss_kib"]/g["default"]["rss_kib"])
+                                    for g in subset.values())
+                    print(SPECIALIST[family], "direct solves", direct,
+                          "median paired RSS reduction with lean %.2f%%" % change)
         if "kissat" in modes:
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})

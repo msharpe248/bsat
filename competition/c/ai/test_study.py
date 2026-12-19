@@ -3,7 +3,7 @@ import unittest
 
 from hashlib import sha256
 
-from study import schedule, special_input
+from study import SPECIALIST, schedule, special_input
 from study_report import selections, validated
 
 
@@ -41,6 +41,20 @@ class Study(unittest.TestCase):
         self.assertEqual(len(groups[60][0]), 144)
         self.assertEqual({k["mode"] for k in cells},
                          {"auto", "jump110", "backbone", "default", "kissat"})
+
+    def test_focus(self):
+        rows = []
+        for key, pin in schedule("focus"):
+            row = dict(key, cpu=.1, rss_kib=10, status=10, par2=1)
+            if key["mode"] == "specialist":
+                row.update(profile=SPECIALIST[key["family"]], moves=1, direct=True)
+            rows.append(row)
+        self.assertEqual(len(rows), 576)
+        self.assertEqual(len({pin for _, pin in schedule("focus")}), 72)
+        self.assertEqual(len(validated("focus", rows)[8][0]), 144)
+        next(r for r in rows if r["mode"] == "specialist")["profile"] = "default"
+        with self.assertRaises(ValueError):
+            validated("focus", rows)
 
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
