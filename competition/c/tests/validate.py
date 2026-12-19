@@ -122,22 +122,32 @@ def proof_steps(data, binary=False):
             yield marker == ord('d'), clause
 
 
-def verify_proof(clauses, data, binary=False, require_empty=True):
+def rat(active, clause, pivot):
+    # DRAT takes the first emitted literal as pivot. Check every resolvent,
+    # including those from clauses introduced earlier in the proof.
+    return all(rup(active, (clause - {pivot}) | (other - {-pivot}))
+               for other in active if -pivot in other)
+
+
+def verify_proof(clauses, data, binary=False, require_empty=True, allow_rat=False):
     active = [frozenset(c) for c in clauses]
     empty = False
     for deletion, c in proof_steps(data, binary):
+        pivot = c[0] if c else None
         c = frozenset(c)
         if deletion:
             if c in active:
                 active.remove(c)
         else:
-            assert rup(active, c), f'non-RUP clause {sorted(c)}'
+            if not rup(active, c):
+                assert allow_rat and pivot and rat(active, c, pivot), (
+                    f'invalid proof step {sorted(c)} on pivot {pivot}')
             active.append(c)
             empty |= not c
     assert empty or not require_empty, 'missing empty clause'
 
 
-def run_case(solver, n, clauses, options, directory, checker=None, text=None):
+def run_case(solver, n, clauses, options, directory, checker=None, text=None, allow_rat=False):
     inp, proof = directory/'input.cnf', directory/'proof.drat'
     inp.write_text(text if text is not None else cnf_text(n, clauses))
     cmd = [solver, *options, '--proof', str(proof), str(inp)]
@@ -148,9 +158,10 @@ def run_case(solver, n, clauses, options, directory, checker=None, text=None):
         assert 'runtime error:' not in r.stderr and 'AddressSanitizer' not in r.stderr, r.stderr
         if expected:
             assert model_valid(clauses, r.stdout), f'invalid model: {r.stdout}'
-            verify_proof(clauses, proof.read_bytes(), '--binary-proof' in options, require_empty=False)
+            verify_proof(clauses, proof.read_bytes(), '--binary-proof' in options, require_empty=False,
+                         allow_rat=allow_rat)
         else:
-            verify_proof(clauses, proof.read_bytes(), '--binary-proof' in options)
+            verify_proof(clauses, proof.read_bytes(), '--binary-proof' in options, allow_rat=allow_rat)
             if checker:
                 checked = subprocess.run([checker, str(inp), str(proof)], capture_output=True, text=True, timeout=20)
                 assert checker_verified(checked), checked.stdout + checked.stderr

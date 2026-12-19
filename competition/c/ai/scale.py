@@ -8,7 +8,7 @@ import tempfile
 
 from corpus import dimacs
 from generalize import formula
-from measure import timed
+from measure import FAMILIES as ORIGINAL, LIMIT as ORIGINAL_LIMIT, timed
 
 FAMILIES = ("lessons", "latin-grid", "rooks", "traffic", "independent")
 LIMIT = 1.5
@@ -150,6 +150,39 @@ def collect(host):
     temp.replace(path)
 
 
+def validate_split(rows, families, indices, limit):
+    expected = {(f, i) for f in families for i in indices}
+    for row in rows:
+        key = row["family"], row["index"]
+        if key not in expected or row["limit"] != limit:
+            raise ValueError(("unexpected or duplicate training example", key))
+        expected.remove(key)
+        if key[0] in ("lessons", "latin-grid", "rooks"):
+            if any(status == 20 for runs in row["runs"].values() for status, _, _ in runs):
+                raise ValueError(("lost planted solution", key))
+    if expected:
+        raise ValueError(("incomplete training set", len(expected)))
+
+
+def merge(odd):
+    base = Path("scratch")
+    batches = [(base/"timed.jsonl", ORIGINAL, range(100), ORIGINAL_LIMIT),
+               (base/"scale.jsonl", FAMILIES, range(0, 80, 2), LIMIT),
+               (odd, FAMILIES, range(1, 80, 2), LIMIT)]
+    dest = base/"scaled.jsonl"
+    tmp = dest.with_suffix(".tmp")
+    with tmp.open("w") as fp:
+        for path, families, indices, cap in batches:
+            rows = [json.loads(s) for s in path.read_text().splitlines()]
+            validate_split(rows, families, indices, cap)
+            for row in rows:
+                print(json.dumps(row), file=fp)
+    tmp.replace(dest)
+
+
 if __name__ == "__main__":
     import sys
-    collect(sys.argv[1])
+    if sys.argv[1] == "merge":
+        merge(Path(sys.argv[2]))
+    else:
+        collect(sys.argv[1])

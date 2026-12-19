@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online"
+    "neural", "adaptive", "auto", "timed", "online", "scaled"
 };
 
 int profile_find(const char *name) {

@@ -1,0 +1,8 @@
+{
+  "task": "scaled",
+  "examples": 1200,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3080 Ti",
+  "data": "5a9dcd39a30b9a472976bbbc3acb46e7dfd4eef585b957ae8abec40c9ae3229a"
+}

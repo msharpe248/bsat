@@ -69,6 +69,7 @@ make test-ai
 | `random` | Disable alternating modes, probing and symmetry |
 | `auto` | Select one of the five conventional configurations after DIMACS parsing |
 | `timed` | Select from the same five options using a policy fitted to CPU time |
+| `scaled` | Select from the same five options using larger training formulas and absolute time differences |
 | `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
@@ -78,7 +79,7 @@ independently, or prefix a name with `no-` to disable it. Only one clause
 ranker can be active. Choose `--ai-rank` for recent use or `--ai-reuse`
 for predicted use in the next interval. An explicit burst switch
 overrides the adaptive profile. The last named profile wins. Inspect
-`auto` or `timed` with an input file to see the chosen profile. Proof restrictions
+`auto`, `timed` or `scaled` with an input file to see the chosen profile. Proof restrictions
 take precedence. These are CLI presets. The public library ABI is unchanged.
 
 For a single CNF, `--profile online` keeps the trail, learned clauses and
@@ -149,6 +150,13 @@ For the second round, use `measure` instead of `collect` and `fit` instead of
 exports `timed.h` and the 3090 exports `reuse.h`. Their manifests record the
 SHA-256 of the training data. The header and manifest naming convention is
 the same as for the first round.
+
+For `scaled`, retain the ai01 measurements from `ai/host ai01 measure`.
+Run `ai/host ai01 scale` and `ai/host ai02 scale` on the same checkout.
+Then run `ai/host ai01 fit-scale`. The launcher copies the ai02 timing
+records under the job lock, stages them in a local temporary directory
+and removes that copy on exit. The merged data lives in ai01 scratch.
+Use `keep/*-fit-scale/` for the checkpoint, exported header, log and manifest.
 
 For the continuation policy, run `ai/host ai01 prefix` and
 `ai/host ai02 prefix`. Both run eight generators with seeds 1 and 2, a
@@ -471,6 +479,35 @@ python3 -B ai/generalize.py --start 128 --count 32 --seeds 1 2 --kissat "$KISSAT
 python3 -B ai/generalize.py --start 160 --count 32 --seeds 3 4 --kissat "$KISSAT" --checker "$CHECKER" --out /tmp/repeat.jsonl
 python3 -B ai/paired.py --expected 640 --by-family --reference kissat /tmp/controls.jsonl /tmp/repeat.jsonl
 ```
+
+### Larger training formulas
+
+The `scaled` selector keeps the ten inputs and 12 hidden units of `timed`.
+It adds 400 examples to the original 800. The new examples include lesson
+scheduling, Latin square completion, disjoint rook placements, grid
+routing and independent sets. The largest training formula had 207,796
+variables. Each fixed profile ran with seeds 1 and 2 and a 1.5 s CPU
+limit. Training checks SAT models and answer consistency. Independent
+UNSAT proof checking is part of the live evaluation.
+
+The [cross-host comparison](results/scaled-training.csv) uses both seeds
+for each formula. Each fold tests the larger examples from one host
+after fitting on the original data and the other host's larger examples.
+The five choice columns count formulas. Scores look up measured costs
+and omit inference. The original policy was refit with its original seed
+and data. Expanded changes only the dataset. Scaled also weights the
+loss by the difference in seconds between the slowest and fastest mean
+CPU PAR-2 on each formula, giving little weight to near-ties.
+
+| Policy | Solved runs | Mean CPU PAR-2 |
+| --- | ---: | ---: |
+| Timed | 665/800 | 0.713 s |
+| Expanded | 651/800 | 0.752 s |
+| Scaled | 662/800 | 0.724 s |
+| Best fixed by PAR-2 (competition) | 656/800 | 0.750 s |
+
+The final scaled model fits all 1,200 training examples. These folds guided
+model development. Use separate formulas to judge performance.
 
 ### Reproduction
 

@@ -78,8 +78,13 @@ if [[ $action == score-online ]]; then
         "$source_dir/weights.pt" 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == fit-scale ]]; then
+    [[ $host == ai01 ]]
+    python3 "$source_dir/ai/scale.py" merge "$source_dir/odd.jsonl"
+fi
 task=selector
 if [[ $host == ai02 ]]; then task=graph; fi
+if [[ $action == fit-scale ]]; then task=scaled; fi
 if [[ $action == fit-online ]]; then [[ $host == ai01 ]]; task=online; fi
 if [[ $action == measure || $action == fit ]]; then
     task=timed

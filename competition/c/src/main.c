@@ -832,7 +832,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "Error: select only one of --ai-rank and --ai-reuse\n");
         return 1;
     }
-    bool select_profile = profile == AUTOMATIC || profile == TIMED;
+    bool select_profile = profile == AUTOMATIC || profile == TIMED || profile == SCALED;
     profile_apply(profile, &opts, overrides);
     if ((opts.continuation && profile != ONLINE) ||
         (opts.excluded_actions & (1u << opts.continuation))) {

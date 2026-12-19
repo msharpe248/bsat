@@ -12,6 +12,12 @@ int main(void) {
     assert(ai_select(TIMED, x, scores) == PROFILE_DEFAULT);
     for (unsigned i = 0; i < PROFILE_COUNT; ++i)
         assert(fabsf(scores[i] - expected[i]) < 1e-5f);
+    float scaled_input[FEATURE_COUNT];
+    for (unsigned i = 0; i < FEATURE_COUNT; ++i) scaled_input[i] = (i+1)/16.f;
+    const float scaled[] = {.27045047f, -.14884758f, -.41471791f, .69626892f, 1.62551022f};
+    assert(ai_select(SCALED, scaled_input, scores) == RANDOM_CNF);
+    for (unsigned i = 0; i < PROFILE_COUNT; ++i)
+        assert(fabsf(scores[i] - scaled[i]) < 1e-5f);
     assert(fabsf(ai_reuse(14, 8, 2.3f, 0) + 2.55641699f) < 1e-5f);
     assert(fabsf(ai_reuse(6, 4, 52, 1) + .32523176f) < 1e-5f);
     assert(fabsf(ai_reuse(18, 8, 0, 0) + 2.72872305f) < 1e-5f);

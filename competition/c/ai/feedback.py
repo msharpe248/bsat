@@ -25,12 +25,15 @@ def timing_rows(rows):
     return tensor([row["features"] for row in rows]), tensor(times)
 
 
-def fit_policy(x, times, guard):
+def fit_policy(x, times, guard, *, absolute=False):
     # Smooth differences near the process startup floor. All-timeout rows
     # carry no preference. Use a soft target to avoid unstable near-ties.
     costs = (times + .002).log()
     advantage = costs.min(1, keepdim=True).values - costs
-    weights = (-advantage.min(1).values).clamp(max=1)
+    if absolute:
+        weights = times.max(1).values - times.min(1).values
+    else:
+        weights = (-advantage.min(1).values).clamp(max=1)
     target = (advantage/.4).softmax(1)
     mean = x.mean(0)
     scale = x.std(0).clamp_min(.02)
@@ -67,6 +70,39 @@ def fit_timed(rows, guard):
     model = fit_policy(x, times, guard)
     print("fitted choices", model(x).argmax(1).bincount(minlength=len(ARMS)).tolist())
     return {"timed": model}
+
+
+def fit_scaled(rows, guard):
+    # Compare the timing loss with a version weighted by absolute CPU
+    # seconds at stake. Each fold holds out a complete measurement host.
+    x, costs = timing_rows(rows)
+    large = tensor(["variables" in r for r in rows], torch.bool)
+    odd = tensor([r["index"] % 2 for r in rows], torch.bool)
+    solved = tensor([[sum(bool(p[0]) for p in r["runs"][a]) for a in ARMS] for r in rows])
+    base = fit_policy(x[~large], costs[~large], guard)
+    policies = {"timed": base(x).argmax(1)}
+    for name, absolute in [("expanded", False), ("scaled", True)]:
+        chosen = torch.zeros(len(rows), device="cuda", dtype=torch.long)
+        for parity in (False, True):
+            test = large & (odd == parity)
+            torch.manual_seed(142)
+            model = fit_policy(x[~test], costs[~test], guard, absolute=absolute)
+            chosen[test] = model(x[test]).argmax(1)
+        policies[name] = chosen
+    for i, arm in enumerate(ARMS):
+        policies[arm] = torch.full_like(chosen, i)
+    print("policy,subset,runs,solved,mean_cpu_par2," + ",".join(ARMS))
+    for name, choices in policies.items():
+        for label, mask in [("ai01", large & ~odd), ("ai02", large & odd), ("both", large)]:
+            selected = costs.gather(1, choices[:, None])[mask]
+            count = int(solved.gather(1, choices[:, None])[mask].sum().item())
+            print(name, label, 2*len(selected), count, round(selected.mean().item(), 6),
+                  *choices[mask].bincount(minlength=len(ARMS)).tolist(), sep=",")
+    print("oracle mean", costs[large].min(1).values.mean().item())
+    torch.manual_seed(142)
+    model = fit_policy(x, costs, guard, absolute=True)
+    print("reference", model(tensor([(i+1)/16 for i in range(10)])).tolist())
+    return {"scaled": model}
 
 
 def train_reuse(x, y, guard):

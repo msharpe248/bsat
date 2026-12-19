@@ -3,6 +3,7 @@
 #include "../ai/models/graph.h"
 #include "../ai/models/selector.h"
 #include "../ai/models/timed.h"
+#include "../ai/models/scaled.h"
 #include "../ai/models/reuse.h"
 #include "../ai/models/online.h"
 #include <math.h>
@@ -20,7 +21,10 @@ static void dense(unsigned n, unsigned m, const float *x, const float *w,
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]) {
     float h[12];
-    if (policy == TIMED) {
+    if (policy == SCALED) {
+        dense(FEATURE_COUNT, 12, x, ai_scaled_0_weight, ai_scaled_0_bias, h, true);
+        dense(12, PROFILE_COUNT, h, ai_scaled_2_weight, ai_scaled_2_bias, scores, false);
+    } else if (policy == TIMED) {
         dense(FEATURE_COUNT, 12, x, ai_timed_0_weight, ai_timed_0_bias, h, true);
         dense(12, PROFILE_COUNT, h, ai_timed_2_weight, ai_timed_2_bias, scores, false);
     } else {

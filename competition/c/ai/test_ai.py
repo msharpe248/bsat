@@ -15,7 +15,7 @@ from online import ACTIONS
 from cooling import Cooling
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
-from scale import generate as scale_formula
+from scale import generate as scale_formula, validate_split
 from paired import by_family, pair, summary
 from corpus import check_model, generate, dimacs
 
@@ -55,6 +55,20 @@ class Tests(unittest.TestCase):
                 path.write_text(dimacs(n, clauses))
                 out = cli("--profile", "coloring", path, code=10)
                 check_model(n, clauses, out)
+
+    def test_training_split(self):
+        rows = [dict(family="lessons", index=i, limit=1.5, runs={"a": [[10, .1, .2]]})
+                for i in (0, 2)]
+        def validate(records):
+            validate_split(records, ["lessons"], range(0, 4, 2), 1.5)
+
+        validate(rows)
+        for replacement in (dict(index=1), dict(index=0), dict(index=80),
+                            dict(limit=.35), dict(runs={"a": [[20, .1, .2]]})):
+            with self.assertRaises(ValueError):
+                validate([rows[0], {**rows[1], **replacement}])
+        with self.assertRaises(ValueError):
+            validate(rows[:1])
 
     def test_pairs(self):
         baseline = dict(family="example", index=1, seed=1, mode="competition", status=0, par2=2.)
@@ -111,6 +125,21 @@ class Tests(unittest.TestCase):
                 out = cli("--profile", name, cnf, code=10)
                 check_model(3, [[1, -2], [1, 2, 3]], out)
 
+    def test_scaled_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(3, [[1, -2], [2, 3]]))
+            flags = ["--show-profile", "--features", "-q"]
+            for name in ("auto", "timed", "scaled"):
+                profile = ["--profile", name]
+                original = cli(*profile, *flags, path).splitlines()[0]
+                self.assertIn(original.split()[2], ("competition", "structured", "coloring",
+                                                     "scheduling", "random"))
+                override = "--no-probing" if "probing=1" in original else "--probing"
+                after = cli(*profile, override, *flags, path)
+                self.assertNotEqual(original, after.splitlines()[0])
+                self.assertEqual(after, cli(override, *profile, *flags, path))
+
     def test_online(self):
         args = ["--profile", "online"]
         cli("--continuation", "lrb", "--show-profile", code=1)
@@ -165,6 +194,16 @@ class Tests(unittest.TestCase):
                 self.assertNotIn("c prefix-outside-training-range", out)
                 check_model(n, clauses, out)
 
+    def test_factoring_proof_steps(self):
+        # The fresh pivot is legal, the reverse direction needs [1, 2].
+        prefix = b"-3 1 0\n3 2 0\n"
+        verify_proof([[1, 2]], prefix, require_empty=False, allow_rat=True)
+        for base, proof in [([], prefix), ([[-1]], b"1 -3 0\n"), ([], b"0\n")]:
+            with self.assertRaises(AssertionError):
+                verify_proof(base, proof, require_empty=False, allow_rat=True)
+        with self.assertRaises(AssertionError):
+            verify_proof([[1, 2]], prefix, require_empty=False)
+
     def test_small_proofs(self):
         rng = random.Random(142)
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,13 +211,15 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "structured"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if i % 2:
                         flags.extend(["--preprocess-budget", "0", "--binary-proof"])
+                    # Factoring introduces fresh variables with RAT steps.
+                    can_factor = profile in ("auto", "timed", "scaled", "structured")
                     failure = run_case(SOLVER, n, clauses, flags, Path(tmp),
-                                       checker=os.getenv("BSAT_AI_CHECKER"))
+                                       checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=can_factor)
                     self.assertIsNone(failure, (profile, i, failure))
 
     def test_torch_reference(self):
