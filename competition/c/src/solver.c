@@ -460,7 +460,15 @@ static void decay_var_inc(Solver* s) {
     // Dynamic VSIDS decay: start fast (0.80) for early focus, ramp smoothly to var_decay.
     double decay = s->order.var_decay;
     if (!s->opts.lrb && decay > 0.80 && s->stats.conflicts < 15000) {
-        decay = 0.80 + (decay - 0.80) * ((double)s->stats.conflicts / 15000.0);
+        double progress = (double)s->stats.conflicts / 15000.0;
+        if (s->opts.vsids_rounding == VSIDS_FUSED)
+            decay = fma(decay - 0.80, progress, 0.80);
+        else if (s->opts.vsids_rounding == VSIDS_SPLIT) {
+            /* Force rounding before the add even on contracting targets. */
+            volatile double step = (decay - 0.80) * progress;
+            decay = 0.80 + step;
+        } else
+            decay = 0.80 + (decay - 0.80) * progress;
     }
     s->order.var_inc /= decay;
 }
@@ -491,6 +499,7 @@ void solver_configure_lrat(SolverOpts *opts) {
 Solver* solver_new_with_opts(const SolverOpts* opts) {
     if (!opts || (opts->proof_path && opts->lrat_path) ||
         (opts->congruence && opts->no_congruence) || (opts->no_gauss && opts->adaptive_gauss) ||
+        (unsigned)opts->vsids_rounding > VSIDS_SPLIT ||
         !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
         !isfinite(opts->var_inc) || opts->var_inc <= 0 ||
         !isfinite(opts->clause_decay) || opts->clause_decay <= 0 || opts->clause_decay > 1 ||

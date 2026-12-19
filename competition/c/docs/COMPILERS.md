@@ -53,6 +53,13 @@ make -j6 CC=gcc OBJDIR=build/gcc-contract BINDIR=bin/gcc-contract \
 bin/gcc-contract/bsat --seed=601 --stable-conflicts --stats input.cnf
 ```
 
+The current solver also supports a per-run choice for this expression.
+`--vsids-rounding=fused` calls C `fma` and `--vsids-rounding=split`
+rounds the product before addition. The default `native` leaves the choice
+to the compiler. The switch is limited to the initial VSIDS ramp below
+15,000 conflicts with decay above 0.80. Other floating-point operations
+and branch policies can still differ across platforms.
+
 Keep separate build directories when changing flags. Make does not track
 flag changes as dependencies. Native binaries target the build machine.
 

@@ -47,6 +47,8 @@ typedef struct {
 typedef enum { WALK_BASE, WALK_SIGN, WALK_FUTURE, WALK_PROGRESS, WALK_PATIENCE, WALK_EVOLVED,
                WALK_VECTOR, WALK_TABLE, WALK_SHORT } WalkPolicy;
 
+typedef enum { VSIDS_NATIVE, VSIDS_FUSED, VSIDS_SPLIT } VsidsRounding;
+
 typedef struct SolverOpts {
     bool horizon, horizon_heap, horizon_no_bursts, heap_policy, stall_policy;
     uint32_t heap_after;
@@ -87,6 +89,7 @@ typedef struct SolverOpts {
     // Branching heuristic
     bool     vmtf;              // Experimental move-to-front variable queue
     bool     lrb;                // Use LRB/CHB instead of VSIDS (false)
+    VsidsRounding vsids_rounding; // Rounding during the initial VSIDS decay ramp
     double   var_decay;          // Variable activity decay for VSIDS (0.95)
     double   var_inc;            // Variable activity increment (1.0)
     double   clause_decay;       // Clause activity decay (0.999)

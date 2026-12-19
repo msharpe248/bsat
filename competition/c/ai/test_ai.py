@@ -137,6 +137,17 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_vsids_rounding(self):
+        cli("--vsids-rounding=random", "--show-profile", code=1)
+        self.assertEqual(cli("--show-profile"), cli("--vsids-rounding=native", "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode in ("fused", "split"):
+                flag = "--vsids-rounding="+mode
+                self.assertIn(flag[2:], cli(flag, "--show-profile"))
+                for rows in ([[1, 2], [-1, 2], [1, -2]],
+                             [[1, 2], [-1, 2], [1, -2], [-1, -2]]):
+                    self.assertIsNone(run_case(SOLVER, 2, rows, [flag], Path(tmp)))
+
     def test_group_cover(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/"cover.cnf"

@@ -263,6 +263,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->walk_policy) printf(" walk-policy=%u", (unsigned)o->walk_policy);
     if (o->witness) printf(" witness=1");
     if (o->lean) printf(" lean=1");
+    if (o->vsids_rounding != VSIDS_NATIVE)
+        printf(" vsids-rounding=%s", o->vsids_rounding == VSIDS_FUSED ? "fused" : "split");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1 inprocess=%d", o->inprocess);

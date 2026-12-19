@@ -208,6 +208,7 @@ static void print_usage(const char* program) {
     printf("  -j, --threads <n>         Parallel clause-sharing portfolio threads (default: 1)\n");
     printf("\n");
     printf("VSIDS parameters:\n");
+    printf("  --vsids-rounding <mode>   Decay ramp: native (default), fused or split\n");
     printf("  --var-decay <f>           Variable activity decay (default: 0.95)\n");
     printf("  --var-inc <f>             Variable activity increment (default: 1.0)\n");
     printf("\n");
@@ -406,6 +407,7 @@ static struct option long_options[] = {
     {"decisions",       required_argument, 0, 'd'},
     {"time",            required_argument, 0, 't'},
     {"threads",         required_argument, 0, 'j'},
+    {"vsids-rounding", required_argument, 0, 0},
     {"var-decay",       required_argument, 0, 0},
     {"var-inc",         required_argument, 0, 0},
     {"restart-first",   required_argument, 0, 0},
@@ -561,6 +563,7 @@ int main(int argc, char** argv) {
         if (optarg && c != 'P' && c != 'C' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
                                    !strcmp(long_options[option_index].name, "lrat") ||
                                    !strcmp(long_options[option_index].name, "models") ||
+                                   !strcmp(long_options[option_index].name, "vsids-rounding") ||
                                    !strcmp(long_options[option_index].name, "project")))) {
             const char *name = c == 0 ? long_options[option_index].name : "";
             bool floating = c == 't' || strstr(name, "decay") || strstr(name, "alpha") ||
@@ -734,6 +737,11 @@ int main(int argc, char** argv) {
                     opts.subsume_budget = (uint32_t)atol(optarg);
                 } else if (strcmp(long_options[option_index].name, "debug") == 0) {
                     opts.debug = true;
+                } else if (!strcmp(flag, "vsids-rounding")) {
+                    if (!strcmp(optarg, "native")) opts.vsids_rounding = VSIDS_NATIVE;
+                    else if (!strcmp(optarg, "fused")) opts.vsids_rounding = VSIDS_FUSED;
+                    else if (!strcmp(optarg, "split")) opts.vsids_rounding = VSIDS_SPLIT;
+                    else { fprintf(stderr, "Error: invalid VSIDS rounding mode '%s'\n", optarg); return 1; }
                 } else if (strcmp(long_options[option_index].name, "var-decay") == 0) {
                     opts.var_decay = atof(optarg);
                 } else if (strcmp(long_options[option_index].name, "var-inc") == 0) {

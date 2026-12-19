@@ -109,6 +109,7 @@ excludes `--portfolio`. Use `--project` only with `--models`.
 --alternating / --no-alternating       Focused (VMTF) / Stable (VSIDS) alternation (default ON)
 --vmtf / --lrb / --vsids               Select VMTF or LRB/CHB. --vsids only clears --lrb
 --var-decay <f>                        VSIDS decay factor (default 0.95)
+--vsids-rounding native|fused|split    Compiler choice (default), one rounding, or separate multiply and add
 --var-inc <f>                          VSIDS initial increment (default 1.0)
 --chrono / --no-chrono                 Chronological backtracking (default ON)
 --chrono-levels <n>                    Backjump gap threshold (default 100)
