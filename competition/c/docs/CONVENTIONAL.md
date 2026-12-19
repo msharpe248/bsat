@@ -90,3 +90,35 @@ python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-local.csv
 make -j8 all
 python3 -B scripts/watch_local.py "$BSAT_DATA_DIR/new.csv" --collect "$BSAT_DATA_DIR/baseline"
 ```
+
+## Subsumption cost
+
+The subsumption pass uses a variable signature and clause size to reject
+candidates before loading the clause header. Grouping these fields
+reduces the candidate record from 32 to 24 bytes on arm64 macOS.
+This internal implementation change applies to all profiles. The sort
+order, work accounting and clause transformations are unchanged.
+
+The [local measurements](../benchmark_results/cdcl/subsume.csv.gz) compare
+the release build at dd057b4 with this change on all 144 pinned inputs.
+Use four workers, a 300-conflict cap and three shuffled repetitions per
+formula and build. During collection the 864 runs agreed within each
+formula on exit status, model, proof digest, subsumption count and
+search counters. A total of 684 launches hit the cap.
+
+| Inclusive CPU time | Before (s) | After (s) | Reduction | Lower on |
+|---|---:|---:|---:|---:|
+| Initial subsumption | 8.466 | 6.833 | 19.28% | 134 / 144 |
+| Preprocessing | 39.593 | 38.064 | 3.86% | 111 / 144 |
+| Search | 42.724 | 41.256 | 3.44% | 109 / 144 |
+
+The totals sum per-input medians. Early search emphasizes preprocessing.
+The long Linux comparison used the earlier layout in every BSAT mode.
+It cannot measure this optimization's end-to-end benefit.
+
+```sh
+python3 -B scripts/compare_subsumption.py benchmark_results/cdcl/subsume.csv.gz
+# For fresh timings, build dd057b4 and the updated code with the same compiler.
+python3 -B scripts/compare_subsumption.py "$BSAT_DATA_DIR/new.csv.gz" --collect \
+    "$BSAT_DATA_DIR/baseline" /path/to/old/bsat bin/bsat
+```

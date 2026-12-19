@@ -536,9 +536,11 @@ typedef struct {
     uint32_t size, cap;
 } InprocOcc;
 
+/* Group the signature and the small rejection fields together. The
+ * occurrence scans usually reject a candidate before touching its clause. */
 typedef struct {
-    CRef cref;
     uint64_t sig;
+    CRef cref;
     uint32_t size;
     uint32_t slot;
     bool learned;
@@ -586,14 +588,14 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         uint32_t sz = CLAUSE_SIZE(s->arena, cr);
         if (sz < 2 || sz > 64) continue;
-        cands[nc++] = (CandClause){cr, clause_sig(CLAUSE_LITS(s->arena, cr), sz), sz, i, false};
+        cands[nc++] = (CandClause){clause_sig(CLAUSE_LITS(s->arena, cr), sz), cr, sz, i, false};
     }
     for (uint32_t i = 0; i < s->num_learnts; ++i) {
         CRef cr = s->learnts[i];
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         ClauseHeader *h = CLAUSE_HEADER(s->arena, cr);
         if (h->size < 2 || h->size > 32 || h->lbd > 6) continue;
-        cands[nc++] = (CandClause){cr, clause_sig(CLAUSE_LITS(s->arena, cr), h->size), h->size, i, true};
+        cands[nc++] = (CandClause){clause_sig(CLAUSE_LITS(s->arena, cr), h->size), cr, h->size, i, true};
     }
 
     if (nc < 2) { free(cands); free(occs); free(marks); return true; }
@@ -639,10 +641,9 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
         for (uint32_t oi = 0; oi < sub_list->size && s->work < end_work; ++oi) {
             uint32_t di = sub_list->clauses[oi];
             if (di == ci) continue;
+            if ((csig & ~cands[di].sig) != 0 || cands[di].size < csize) continue;
             CRef dr = cands[di].cref;
             if (dr == INVALID_CLAUSE || clause_deleted(s->arena, dr)) continue;
-            if (cands[di].size < csize) continue;
-            if ((csig & ~cands[di].sig) != 0) continue; /* 64-bit bloom reject */
             s->work += cands[di].size;
 
             const Lit *dlits = CLAUSE_LITS(s->arena, dr);
@@ -687,10 +688,9 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
                 for (uint32_t oi = 0; oi < ssr_list->size && s->work < end_work; ++oi) {
                     uint32_t di = ssr_list->clauses[oi];
                     if (di == ci) continue;
+                    if ((csig_wo & ~cands[di].sig) != 0 || cands[di].size < csize) continue;
                     CRef dr = cands[di].cref;
                     if (dr == INVALID_CLAUSE || clause_deleted(s->arena, dr)) continue;
-                    if (cands[di].size < csize) continue;
-                    if ((csig_wo & ~cands[di].sig) != 0) continue;
                     s->work += cands[di].size;
 
                     const Lit *dlits = CLAUSE_LITS(s->arena, dr);
