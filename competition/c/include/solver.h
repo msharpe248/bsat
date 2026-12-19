@@ -52,6 +52,7 @@ typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
     bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
+    bool backbone_target;  // Seed stable-mode targets as well as saved polarities
     unsigned backbone;  // 0 off, 1 pooled, 2 planted, 3 list coloring, 4 random control
     bool ai_phase, ai_order, ai_rank, ai_reuse, ai_bandit;
     // Core parameters

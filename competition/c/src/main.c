@@ -138,6 +138,7 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
@@ -341,6 +342,7 @@ static struct option long_options[] = {
     {"no-adaptive-walk", no_argument, 0, 0},
     {"compact-watches", no_argument, 0, 0},
     {"no-compact-watches", no_argument, 0, 0},
+    {"backbone-target", no_argument, 0, 0},
     {"watch-cache", no_argument, 0, 0},
     {"no-watch-cache", no_argument, 0, 0},
     {"ai-partial", no_argument, 0, 0},
@@ -637,6 +639,7 @@ int main(int argc, char** argv) {
                     overrides.compact = true;
                     opts.compact_watches = on;
                 }
+                else if (!strcmp(key, "backbone-target")) opts.backbone_target = true;
                 else if (!strcmp(key, "watch-cache")) opts.watch_cache = on;
                 else if (!strcmp(key, "adaptive-walk")) {
                     overrides.adaptive_walk = true;
@@ -916,6 +919,10 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
+    if (opts.backbone_target && !opts.backbone) {
+        fprintf(stderr, "Error: --backbone-target requires an active backbone profile\n");
+        return 1;
+    }
     if (heap_after_set && !opts.horizon_heap) {
         fprintf(stderr, "Error: --heap-after requires an active horizon-heap profile\n");
         return 1;

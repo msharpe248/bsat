@@ -4,7 +4,6 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import lzma
 import os
-from hashlib import sha256
 from pathlib import Path
 import random
 import shutil
@@ -27,18 +26,27 @@ heap-policy stall kissat""".split())
 LONG = ("default", "horizon-heap", "kissat")
 
 
-CONTROLS = {
+FIXED = {
     "jump90": ["default", "--chrono-levels=90"],
     "jump110": ["default", "--chrono-levels=110"],
     "jump-off": ["default", "--chrono-levels=4294967295"],
     "no-probe": ["default", "--no-probing"],
     "heap-no-probe": ["horizon-heap", "--no-probing"],
 }
-NATIVE = ("default", "compact", "dynamic", "horizon-heap", *CONTROLS)
+NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 
+CONTROLS = {
+    **FIXED,
+    "backbone-target": ["backbone", "--backbone-target"],
+    "backbone-target-random": ["backbone-random", "--backbone-target"],
+}
 NEURAL = ("default", "backbone", "backbone-random")
+TARGETS = NEURAL+("backbone-target", "backbone-target-random")
 SPECIAL = NEURAL+("backbone-planted", "backbone-listcolor")
+
+
+REPEAT = ("default", "backbone-target", "backbone-target-random")
 
 
 def design(stage):
@@ -52,6 +60,12 @@ def design(stage):
         return "baseline", BASE, [(10, (239, 241), NEURAL), (300, (251,), NEURAL)]
     if stage == "graphs":
         return "baseline", BASE, [(10, (277, 281), SPECIAL)]
+    if stage == "repeat":
+        return None, None, [(5, (307, 311), REPEAT)]
+    if stage == "transfer":
+        return "baseline", BASE, [(10, (307, 311), REPEAT)]
+    if stage == "target":
+        return None, None, [(5, (283, 293), TARGETS)]
     if stage == "large":
         return None, None, [(5, (277, 281), SPECIAL)]
     if stage == "special":
@@ -62,7 +76,8 @@ def design(stage):
 def special_input(i):
     if i >= 96:
         n = (3000, 4500, 6000, 7500)[i % 4]
-        return dimacs(n, generate("planted", 30000+i, n)).encode()
+        offset = 50000 if i >= 192 else 40000 if i >= 144 else 30000
+        return dimacs(n, generate("planted", offset+i, n)).encode()
     family = FAMILIES[i % 2]
     n = (180, 240, 300, 360)[(i//2) % 4]
     return dimacs(n, generate(family, 20000+i, n)).encode()
@@ -70,23 +85,28 @@ def special_input(i):
 
 def schedule(stage, root=ROOT):
     pack, pin, rounds = design(stage)
+    start = 0
     if not pack:
-        cases = [dict(family="planted" if stage == "large" else FAMILIES[i % 2], gbd=f"generated-{i}",
-                      sha256=sha256(special_input(i)).hexdigest()) for i in (range(96, 144) if stage == "large" else range(96))]
+        pins = ROOT/"ai/results/study-generated.sha256"
+        if digest(pins) != "ba20962d0410fcbfdbe8527d571c4d2ab011a39b11c23cec6e761676901e8851":
+            raise ValueError("generated pack mismatch")
+        hashes = [line.split()[0] for line in pins.read_text().splitlines()]
+        start, count = {"large": (96, 48), "target": (144, 48),
+                        "special": (0, 96), "repeat": (192, 192)}[stage]
+        cases = [dict(family="planted" if start else FAMILIES[i % 2], gbd=f"generated-{i}",
+                      sha256=hashes[i]) for i in range(start, start+count)]
     else:
         cases = archive_cases(root, pack, pin)
     for seconds, seeds, modes in rounds:
-        for i, case in enumerate(cases):
+        for i, case in enumerate(cases, start):
             if stage == "graphs" and case["family"] not in ("clqcolor", "fclqcolor", "grid", "frb"):
                 continue
-            if stage == "large":
-                i += 96
             # Two long cases on each core, rotating through the size strata.
             if stage == "neural" and seconds == 300 and (i%18+i//18) % 4:
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage in ("native", "special", "large", "graphs"):
+            if stage not in ("baseline", "neural", "final"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)

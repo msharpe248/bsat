@@ -595,6 +595,30 @@ class Tests(unittest.TestCase):
             self.assertRegex(out, r"[1-9][0-9]* ranked ")
             self.assertNotIn("c general ", cli("-c", "1", path, code=0))
 
+    def test_stable_phase_targets(self):
+        from study import special_input
+        target = "--backbone-target"
+        cli(target, "--show-profile", code=1)
+        cli(target, "--profile", "backbone", "--no-ai-phase", "--show-profile", code=1)
+        for name in ("backbone", "backbone-random", "backbone-listcolor", "backbone-planted"):
+            opts = ["--profile", name, "--show-profile"]
+            self.assertIn("backbone-target=1", cli(target, *opts))
+            self.assertEqual(cli(target, *opts), cli(*opts, target))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_bytes(special_input(107))
+
+            def trace(profile, *extra):
+                out = cli("--profile", profile, *extra, "--training-trace",
+                          "--stats", "-c", "30", path, code=0)
+                return [line for line in out.splitlines() if line.startswith("c decide ")][:48]
+
+            predicted = trace("backbone", target)
+            self.assertTrue(predicted)
+            self.assertEqual(predicted, trace("backbone", target))
+            self.assertNotEqual(predicted, trace("backbone-random", target))
+            self.assertNotEqual(predicted, trace("backbone"))
+
     def test_dynamic(self):
         from general_corpus import formula as sample
         flags = ["--profile", "dynamic"]

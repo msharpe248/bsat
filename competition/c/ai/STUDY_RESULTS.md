@@ -154,3 +154,19 @@ Pooled PAR-2 savings versus default were 0.73% (−0.17% to 1.91%) and
 samples and seeds, so this is not a time series. These results test the
 compact BSAT implementation. They cannot establish that the published
 NeuroBack result is incorrect.
+
+### Does targeting stable phases help?
+
+The separate `--backbone-target` experiment changed actual decisions.
+The apparent gain on the first sample reversed on new generated formulas.
+
+| Sample | Default solves | Learned targets | Random targets | Learned PAR-2 saving vs default |
+|---|---:|---:|---:|---:|
+| [48 planted formulas](results/study-target.jsonl.gz) | 59/96 | 62/96 | 60/96 | 10.06% (−3.78% to 23.25%) |
+| [192 fresh planted formulas](results/study-repeat.jsonl.gz) | 249/384 | 244/384 | 247/384 | −2.90% (−10.19% to 3.85%) |
+| [144 historical formulas](results/study-transfer.jsonl.gz) | 133/288 | 130/288 | 133/288 | −1.50% (−2.91% to −0.24%) |
+
+The repeat gained 20 runs and lost 25. Relative to randomized targets
+its PAR-2 saving was −0.22% (−6.56% to 5.99%). The historical test gained
+zero and lost three. Updating stable targets is useful as an experimental
+control. Leave it off for competition.

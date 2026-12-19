@@ -114,6 +114,7 @@ void profile_show(Profile p, const SolverOpts *o) {
         if (o->horizon_no_bursts) printf(" horizon-bursts=0");
     }
     if (p >= BACKBONE && p <= BACKBONE_RANDOM) printf(" backbone=%u", o->backbone);
+    if (o->backbone_target) printf(" backbone-target=1");
     if (p == DYNAMIC) printf(" dynamic-chrono=%d", o->dynamic_chrono);
     if (o->general_policy) printf(" general-policy=1");
     if (o->general & GENERAL_PHASE) printf(" general-phase=1");

@@ -147,6 +147,10 @@ void backbone_guide(Solver *s) {
         ++selected;
         changed += s->vars[v].polarity != phase;
         s->vars[v].polarity = phase;
+        /* In stable mode a target from an earlier walk takes precedence.
+           Keep the best saved trail intact for subsequent rephasing. */
+        if (s->opts.backbone_target && s->rephase.target_phase)
+            s->rephase.target_phase[v] = phase ? TRUE : FALSE;
     }
     if (s->opts.stats && !s->opts.quiet) {
         printf("c backbone-event %u %u %u %.9f\n", scored, selected, changed,

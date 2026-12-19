@@ -191,3 +191,11 @@ with saved phases alone or with target phases too. Freeze the repeat on
 and 311. Compare default with the two target interventions. On the same
 seeds repeat that three-way comparison on all 144 historical inputs at
 10 s. Keep these separate from the frozen five-arm 2026 comparison.
+
+Reproduce locally using the native launch command with stages `target`,
+`repeat` and `transfer` and distinct output folders. Add `--backbone-target`
+to a backbone profile to enable the intervention. It leaves the best
+saved trail unmodified. The generated studies pin the exact DIMACS bytes
+using [the input digests](results/study-generated.sha256). The stable
+target switch was developed separately and was absent from the frozen
+holdout binary.
