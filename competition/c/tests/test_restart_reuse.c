@@ -115,7 +115,28 @@ static void assumption_prefixes(void) {
     }
 }
 
+/* A single learned unit before a root conflict is enough to distinguish
+   restart sampling from conflict accounting in both modes. */
+static void focused_samples(void) {
+    for (unsigned i = 0; i < 4; ++i) {
+        SolverOpts o = default_opts();
+        o.preprocess_budget = 0;
+        o.probing = false;
+        o.focused_averages = (i & 1) != 0;
+        Solver *s = solver_new_with_opts(&o);
+        assert(s);
+        assert(dimacs_parse_string(s, "p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n") == DIMACS_OK);
+        s->stable_mode = (i & 2) != 0;
+        assert(solver_solve(s) == FALSE && !s->error);
+        assert(s->stats.conflicts > 0);
+        assert(s->lbd_samples == (i == 3 ? 0u : 1u));
+        assert(s->restart.lbd_count == s->lbd_samples);
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    focused_samples();
     prefixes(false);prefixes(true);implications();assumptions();assumption_prefixes();
     puts("PASS: heap and queue restart prefix boundaries, fallbacks and order recovery");
     return 0;

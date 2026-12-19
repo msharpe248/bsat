@@ -39,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "focused-stable": ["focused-averages", "--stable-conflicts"],
     "reason-off": ["default", "--reason-bump=off"],
     "reason-both": ["default", "--reason-bump=both"],
     "fused": ["default", "--vsids-rounding=fused"],
@@ -100,9 +101,14 @@ RECHECK_ORDER = (2, 3, 11, 15, 16, 17, 23, 24, 26, 27, 30, 31, 32, 33, 37, 38, 3
 
 # All wide inputs where the frozen specialists selector changes the profile.
 PICKS = (0, 1, 10, 11, 22, 23)
+# Nontrivial runs with variable search or restart outcomes on the wide panel.
+AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)
 
 
 def design(stage):
+    if stage == "averages":
+        return "wide", WIDE, [(30, (839, 853), ("default", "stable-conflicts",
+                                               "focused-averages", "focused-stable"))]
     if stage == "reasons":
         return "baseline", BASE, [(15, (821, 823), ("default", "reason-off", "reason-both", "kissat"))]
     if stage == "picks":
@@ -210,7 +216,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "picks":
+            if stage == "averages":
+                if i not in AVERAGE_CASES:
+                    continue
+            elif stage == "picks":
                 if i not in PICKS:
                     continue
             elif stage in ("switch", "reasons"):
@@ -240,7 +249,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "picks":
+                if stage == "averages":
+                    slot = AVERAGE_CASES.index(i) + len(AVERAGE_CASES)*seeds.index(seed)
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+                elif stage == "picks":
                     host = ("ai01", "ai02")[(PICKS.index(i)+seeds.index(seed)) % 2]
                     core = 1 + PICKS.index(i)
                 elif stage == "recheck":
@@ -373,7 +385,7 @@ def worker(job):
             if stage in ("block", "tiles") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "tiles") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

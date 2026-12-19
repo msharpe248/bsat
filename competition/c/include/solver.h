@@ -126,6 +126,7 @@ typedef struct SolverOpts {
     bool     phase_saving;       // Enable phase saving (true)
     uint32_t phase_reset_period; // Reset saved phases periodically (10000)
     bool     random_bursts;      // Diversify variable order after focused restarts
+    bool     focused_averages;   // Learn restart averages only during focused search
     bool     stable_conflicts;   // Count conflicts for stable restart intervals
     bool     random_phase;       // Use random phase selection (false)
     double   random_phase_prob;  // Probability of random phase (0.01)

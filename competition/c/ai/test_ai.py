@@ -222,6 +222,13 @@ class Tests(unittest.TestCase):
             self.assertNotIn("diversify=1", cli(*a, flag))
             self.assertEqual(cli(flag, *a), cli(*a, flag))
 
+    def test_focused_averages(self):
+        flags = ["--profile", "focused-averages", "--show-profile"]
+        self.assertIn("focused-averages=1", cli(*flags))
+        for flag in ("--no-restarts", "--no-alternating", "--luby-restart"):
+            self.assertNotIn("focused-averages=1", cli(*flags, flag))
+            self.assertEqual(cli(flag, *flags), cli(*flags, flag))
+
     @staticmethod
     def conflict_input():
         rng = random.Random(193)

@@ -198,7 +198,7 @@ class Study(unittest.TestCase):
         wide = {pin for _, pin in schedule("wide")}
         self.assertFalse(old & wide)
         self.assertEqual(len(wide), 46)
-        for stage, n, seconds in (("switch", 180, 10), ("reasons", 144, 15), ("wide", 184, 60), ("recheck", 368, 60)):
+        for stage, n, seconds in (("switch", 180, 10), ("reasons", 144, 15), ("averages", 72, 30), ("wide", 184, 60), ("recheck", 368, 60)):
             rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
                     for k, _ in schedule(stage)]
             self.assertEqual(len(rows), n)

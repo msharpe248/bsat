@@ -3755,7 +3755,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 } else s->accounting.focused_lbd += lbd;
             }
 #endif
-            record_lbd(s,lbd);
+            /* Stable restarts use a separate countdown. Keep their LBD
+               and trail distribution out of the focused trigger on request. */
+            if (!s->opts.focused_averages || !s->stable_mode) record_lbd(s,lbd);
             if (dynamic && jump.active) {
                 jump.lbd += lbd;
                 ++jump.learned;
