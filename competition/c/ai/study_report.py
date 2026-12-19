@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, schedule
+from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, digest, schedule
 
 
 def validated(stage, records, root=ROOT):
@@ -69,7 +69,21 @@ def validated(stage, records, root=ROOT):
         raise ValueError(("missing cells", len(plan), next(iter(plan))))
     results = {limit: pair(rows, "default") for limit, rows in sorted(by_limit.items())}
     for groups, _ in results.values():
+        selections = {}
         for key, rows in groups.items():
+            if stage == "runtime":
+                chosen = rows["walk-time"]
+                action = chosen["action"]
+                if selections.setdefault(key[:2], action) != action:
+                    raise ValueError(("nondeterministic runtime selection", key))
+                control = rows[action]
+                if action != "default" and chosen["status"] and (
+                        "moves" not in chosen or "direct" not in chosen):
+                    raise ValueError(("missing walk counters", key))
+                if chosen["status"] and control["status"] and (
+                        chosen.get("moves"), chosen.get("direct")) != (
+                        control.get("moves"), control.get("direct")):
+                    raise ValueError(("runtime action mismatch", key))
             for name in ("backbone-random", "backbone-target", "backbone-target-random"):
                 if name not in rows:
                     continue
@@ -111,9 +125,12 @@ def audit(root=ROOT/"ai/results"):
     """Cross-check studies, including answers across budgets and frozen choices."""
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
-              "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost"}
+              "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
+    fit = json.loads((root/"runtime.json").read_text())
+    if tuple(fit["actions"]) != COST_MODES or fit["timings"] != digest(root/"study-cost.jsonl.gz"):
+        raise ValueError("runtime fit does not match the timing archive")
     seen, counts, winners = {}, Counter(), {}
     for stage in sorted(stages):
         rows = list(records([root/f"study-{stage}.jsonl.gz"]))
@@ -137,7 +154,7 @@ def audit(root=ROOT/"ai/results"):
             paired, modes = groups[5 if stage == "native" else 3]
             choices = NATIVE[1:] if stage == "native" else sorted(set(modes)-{"kissat"})
             winners[stage] = min(choices, key=lambda m: sum(g[m]["par2"] for g in paired.values()))
-        print(stage, len(rows))
+        print(stage, sum(len(row["samples"]) for row in rows) if stage == "cost" else len(rows))
     if set(FINAL) != {"default", "backbone", "kissat", *winners.values()}:
         raise ValueError(("holdout roster does not match screening", winners))
     print("Total", sum(counts.values()), "SAT", counts[10], "UNSAT", counts[20],
@@ -189,6 +206,7 @@ def analyze(stage, records):
         if stage == "runtime":
             print("Selections", dict(Counter(g["walk-time"]["action"] for g in groups.values())))
             for mode, ref in (("walk-time", "witness"), ("walk-time", "walk-table"),
+                              ("walk-time", "walk-future"), ("walk-table", "witness"),
                               ("walk-vector", "walk-future"), ("walk-table", "walk-future")):
                 print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(groups, mode, ref))

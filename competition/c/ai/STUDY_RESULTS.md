@@ -60,11 +60,16 @@ trials. On fresh 3-CNF the conventional walk matched the best solve
 count. Fixed routing matched manual specialist selection on the reused
 development set.
 
+The [timing study](RUNTIME.md) adds 6,480 training and validation calls
+and 1,728 held-out calls. Distillation reduced the full network's CPU
+cost. Neither the distilled policy nor the time-trained selector beat
+the conventional walk reliably on the fresh generated inputs.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across thirteen
-experiments, 17,316 solver calls produced 7,087 checked SAT models, 2,040
-checked UNSAT proofs and 8,189 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across fifteen
+experiments, 25,524 solver calls produced 14,116 checked SAT models, 2,612
+checked UNSAT proofs and 8,796 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

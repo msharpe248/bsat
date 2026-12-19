@@ -100,6 +100,31 @@ python3 -B ai/walk_data.py "$BSAT_DATA_DIR/walk.jsonl.gz"
 ai/host ai02 walk-fit
 ```
 
+### Distillation and training on solving time
+
+After staging the new `ai/models/walk.h`, distill the training split into
+a 2 KiB table. It is a deterministic export with no separate checkpoint.
+
+```sh
+python3 -B ai/walk_table.py "$BSAT_DATA_DIR/walk.jsonl.gz" ai/walk_table.h
+make -j6 all
+```
+
+For the selector, the committed cost manifest and timing archive supply
+all features and labels. To measure fresh labels after changing any walk,
+follow [the timing procedure](RUNTIME.md#reproduce) through the cost stage
+before fitting. The managed job initializes a new network on ai02 and
+applies the usual GPU cooldown.
+
+```sh
+ai/host ai02 runtime-fit
+```
+
+Copy runtime.h, runtime.pt and runtime.json from the printed keep directory
+into ai/models, ai/checkpoints and ai/results respectively. Update the
+checkpoint source manifest for the staged files. Run `make -j6 all test-ai`
+before the independent runtime stage.
+
 ### Structural profile selection
 
 Generate four synthetic classes and train a classifier on 1,280 examples.

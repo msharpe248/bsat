@@ -89,6 +89,21 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("cost", rows)
 
+    def test_runtime_choices(self):
+        rows = [dict(k, cpu=.01, rss_kib=100, status=10, par2=.1, action="witness",
+                     moves=123, direct=True) for k, _ in schedule("runtime")]
+        self.assertEqual(len(validated("runtime", rows)[1][0]), 216)
+        r = next(r for r in rows if r["mode"] == "walk-time")
+        del r["moves"]
+        with self.assertRaises(ValueError):
+            validated("runtime", rows)
+        r["moves"] = 124
+        with self.assertRaises(ValueError):
+            validated("runtime", rows)
+        r.update(moves=123, action="walk-table")
+        with self.assertRaises(ValueError):
+            validated("runtime", rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

@@ -5,6 +5,9 @@
 number of flips on planted inputs, but increased elapsed time. For
 known satisfiable 3-CNF, witness remains the first profile to try.
 
+See the [follow-up timing study](RUNTIME.md) for a faster walk layout,
+a distilled lookup table and a selector trained on end-to-end time.
+
 ## Flip policies and handoff to CDCL
 
 The [transfer panel](results/study-walk.json) contains 18 fresh planted

@@ -1,5 +1,8 @@
 """Recompute walk state and paired interventions independently of the trainer."""
+import math
+from pathlib import Path
 import random
+import re
 import unittest
 from walk_data import Walk, formula, collect, trajectory
 
@@ -41,6 +44,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(index(x), 128*4+16+5)
         self.assertEqual(index([100, 0, 100, 0, 0, 100]), 1023)
         self.assertEqual(index([0, 0, 0, 0, 100, 0]), 0)
+
+    def test_distilled_weights(self):
+        header = Path(__file__).with_name("walk_table.h").read_text()
+        weights = [int(x) for x in re.findall(r"\d+", header.split("{", 1)[1])]
+        self.assertEqual(len(weights), 1024)
+        # The teacher's clipped log adjustment is in [-1, 1].
+        self.assertTrue(all(round(4096/math.e) <= w <= round(4096*math.e) for w in weights))
 
     def test_repeat(self):
         self.assertEqual(collect(121), collect(121))

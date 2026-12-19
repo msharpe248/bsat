@@ -7,13 +7,15 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
-The [competition study results](STUDY_RESULTS.md) summarize 17,316 trials,
+The [competition study results](STUDY_RESULTS.md) summarize 25,524 solver calls,
 including independent 2026 checks against Kissat. The [protocol](STUDY.md)
 covers dynamic backtracking, compact watches, CPU backbone prediction
 and specialist training. The [family comparisons](FOCUS.md) cover the
 optional witness, timetable, packing and lean profiles. See the
 [local search and routing results](WALK.md) for neural flips, predicted
 progress, learned restart phases, offline rule search and automatic routing.
+The [timing study](RUNTIME.md) covers the 2 KiB flip table, training on
+elapsed time, comparisons with fixed policies and data sources in the literature.
 
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
