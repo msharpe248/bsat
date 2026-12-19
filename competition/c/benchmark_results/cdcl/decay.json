@@ -1,0 +1,127 @@
+{
+  "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+  "platform": "arm64 macOS",
+  "rows": [
+    {
+      "counts": {
+        "Conflicts": 12000,
+        "Decisions": 77822,
+        "Propagations": 1893035
+      },
+      "cpu": 0.24190299999999998,
+      "index": 6,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "cff0110ea79197d30e3ce047d2923f2828c5bd019e467fa47658f97b44da442b",
+      "rss": 85168,
+      "status": 0,
+      "variant": "decay",
+      "wall": 0.36644079100000004
+    },
+    {
+      "counts": {
+        "Conflicts": 12000,
+        "Decisions": 89857,
+        "Propagations": 1924511
+      },
+      "cpu": 0.23864,
+      "index": 6,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "0f20b255ada1267daaaa87ac27cb69b8d8778d11300474296efc75f7c966ab98",
+      "rss": 83360,
+      "status": 0,
+      "variant": "off",
+      "wall": 0.2902166250000029
+    },
+    {
+      "counts": {
+        "Conflicts": 12000,
+        "Decisions": 77822,
+        "Propagations": 1893035
+      },
+      "cpu": 0.24012799999999998,
+      "index": 6,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "cff0110ea79197d30e3ce047d2923f2828c5bd019e467fa47658f97b44da442b",
+      "rss": 85296,
+      "status": 0,
+      "variant": "on",
+      "wall": 0.3634953750000003
+    },
+    {
+      "counts": {
+        "Conflicts": 12000,
+        "Decisions": 89857,
+        "Propagations": 1924511
+      },
+      "cpu": 0.23867,
+      "index": 6,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "0f20b255ada1267daaaa87ac27cb69b8d8778d11300474296efc75f7c966ab98",
+      "rss": 81872,
+      "status": 0,
+      "variant": "split",
+      "wall": 0.29665708399999957
+    },
+    {
+      "counts": {
+        "Conflicts": 416271,
+        "Decisions": 8638998,
+        "Propagations": 123235160
+      },
+      "cpu": 16.934329,
+      "index": 115,
+      "model": "137b100875a2f30dccaac5be8449159414abdb2a1dd243456b2029941b1909aa",
+      "proof": "59abf26179cf00022fe42644ed8bfc99b808d013ebdecf2b43950ac5159c9c2f",
+      "rss": 483712,
+      "status": 10,
+      "variant": "decay",
+      "wall": 16.964024583
+    },
+    {
+      "counts": {
+        "Conflicts": 1360605,
+        "Decisions": 13535849,
+        "Propagations": 363367118
+      },
+      "cpu": 75.10338300000001,
+      "index": 115,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "1714902c5476e98d00382e07428eb4a372cce608e781b140d643c7e13ae66e14",
+      "rss": 1341200,
+      "status": 0,
+      "variant": "off",
+      "wall": 75.18651899999999
+    },
+    {
+      "counts": {
+        "Conflicts": 416271,
+        "Decisions": 8638998,
+        "Propagations": 123235160
+      },
+      "cpu": 16.948568,
+      "index": 115,
+      "model": "137b100875a2f30dccaac5be8449159414abdb2a1dd243456b2029941b1909aa",
+      "proof": "59abf26179cf00022fe42644ed8bfc99b808d013ebdecf2b43950ac5159c9c2f",
+      "rss": 462048,
+      "status": 10,
+      "variant": "on",
+      "wall": 16.979691084
+    },
+    {
+      "counts": {
+        "Conflicts": 1360543,
+        "Decisions": 13535769,
+        "Propagations": 363358499
+      },
+      "cpu": 75.10625499999999,
+      "index": 115,
+      "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proof": "6f9bea933444dc071cd3b7c33c95fcca040aaf1592b41647279451a25e1c2734",
+      "rss": 1407200,
+      "status": 0,
+      "variant": "split",
+      "wall": 75.173880708
+    }
+  ],
+  "seed": 601
+}

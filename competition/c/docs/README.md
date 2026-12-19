@@ -14,6 +14,7 @@ in these guides run from `competition/c` unless indicated otherwise.
 | Set limits, checkpoint a journal or recover a worker | [Service operation](SERVICE.md) |
 | Find a regression test or run the fuzzers | [Test coverage](../tests/FEATURE_COVERAGE.md) |
 | Investigate the remaining Kissat gaps | [Conventional search profiles and results](CONVENTIONAL.md) |
+| Compare GCC, Clang, LTO and PGO | [Linux compiler results](COMPILERS.md) |
 | Compare solvers or interpret timing and memory | [Benchmarking](BENCHMARKING.md) |
 | Evaluate a build for deployment | [Release gates](../PRODUCTION_READINESS.md) |
 

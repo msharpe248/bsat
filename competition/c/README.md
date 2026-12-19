@@ -21,7 +21,9 @@ python3 tests/validate.py --solver bin/bsat --cases 100
 
 `make all test MODE=debug` enables ASan and UBSan. `MODE=diagnostic` adds
 detailed counters. `make pgo` uses Clang profile-guided optimization and
-runs `clean` first. See the [test index](tests/FEATURE_COVERAGE.md) for
+runs `clean` first. The [Linux compiler comparison](docs/COMPILERS.md)
+covers isolated GCC and Clang builds, CPU tuning, LTO and PGO.
+See the [test index](tests/FEATURE_COVERAGE.md) for
 external proof checks, fault injection, fuzzing and concurrency tests.
 
 ## Run

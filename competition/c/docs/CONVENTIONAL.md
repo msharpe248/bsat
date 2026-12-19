@@ -331,9 +331,9 @@ An additional arm64 macOS check on 115 with seed 601 and a 60 s budget
 found a verified model in 18.15 s with `--stable-conflicts` (416,271
 conflicts). Default timed out and Kissat took 15.26 s. The local check
 used the same input digest and proof-producing options. It is outside
-the Linux archive. The cause of the difference remains open. Compare
-decision and preprocessing traces across builds before tuning this
-schedule further.
+the Linux archive. The [compiler comparison](COMPILERS.md) reproduced
+the difference on Linux and traced it to floating-point rounding in
+the VSIDS decay update.
 
 ## Block puzzle proofs
 
