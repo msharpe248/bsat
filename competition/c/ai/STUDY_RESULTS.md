@@ -107,11 +107,16 @@ The [conflict priority and restart experiments](../docs/CONVENTIONAL.md#conflict
 support keeping both defaults. BSAT led Kissat by one run on the
 15-second screen and trailed by one distinct formula.
 
+On [six Grid inputs](../docs/CONVENTIONAL.md#binary-alternatives-on-grid),
+pair-resolution and Kissat each solved eight of 12 runs against six for
+default. The new profile was faster on each joint finish. All three
+configurations timed out on both coloring formulas at six seconds.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 30
-experiments, 28,988 solver calls produced 15,236 checked SAT models, 3,156
-checked UNSAT proofs and 10,596 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 31
+experiments, 29,024 solver calls produced 15,236 checked SAT models, 3,178
+checked UNSAT proofs and 10,610 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

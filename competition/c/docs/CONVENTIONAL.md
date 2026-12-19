@@ -8,7 +8,9 @@ search accounted for the entire margin.
 recovered two missed Battleship runs. [Packing-vsids](#packing-with-vsids)
 cut mean solve time by 83.7% on two block puzzles. The
 [independent watch panel](#independent-watch-validation) gave no
-additional solves. Each comparison below uses its own inputs and budget.
+additional solves. On [Grid](#binary-alternatives-on-grid), pair-resolution
+matched Kissat's eight solves in 12 runs and improved on default by two.
+Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
 
@@ -768,3 +770,39 @@ archive. For new measurements, use a clean Linux study build with
 `python3 -B ai/queue_bench.py ai01 baseline` or substitute `ai02` and
 `wide`. The runner builds the other cutoff in temporary storage, pins
 workers on cores 1–7 and writes results to stdout and hashes to stderr.
+
+## Binary alternatives on Grid
+
+Use `--profile pair-resolution` to try [short deductions from binary
+alternatives](PREPROCESSING.md#binary-alternatives) before search. This
+was developed on baseline Grid 47. The [Linux comparison](../ai/results/study-grid.jsonl.gz)
+included all six baseline Grid formulas. Each mode ran with seed 857 on
+ai01 and 859 on ai02, on the same core per input and host, in shuffled
+order with a six-second limit. The explicit profile was tested before
+the queue cutoff and specialist selector updates.
+
+| Mode | Solved runs | Distinct formulas | Mean PAR-2 (s) | Verified proof total (MiB) |
+|---|---:|---:|---:|---:|
+| Default | 6/12 | 3/6 | 6.241 | 31.95 |
+| Kissat | 8/12 | 4/6 | 4.552 | 38.93 |
+| Pair resolution | 8/12 | 4/6 | 4.026 | 3.50 |
+
+Kissat and pair resolution finished the same eight runs. Pair resolution
+was faster on each, with no search conflicts on 42, 43, 44 or 47. On
+the two coloring cases, 45 and 46, all modes timed out on both hosts.
+The small sample and shared structure limit what we can infer about
+performance on other families.
+
+| Grid 47 | Default | Kissat | Pair resolution | Kissat conflicts |
+|---|---:|---:|---:|---:|
+| ai01 | Timeout | 2.834 s | 0.132 s | 45,818 |
+| ai02 | Timeout | 2.865 s | 0.121 s | 48,914 |
+
+On each host the pass inserted 155,621 checked clauses and wrote a
+1,561,187-byte proof. DRAT-trim verified it in about 0.19 seconds.
+Checking the two Kissat proofs took 262 and 206 seconds respectively.
+All checker times are separate from solver wall times and PAR-2.
+
+Run `python3 -B ai/study_report.py grid` to replay, or run
+`ai/host ai01 study-grid` and `ai/host ai02 study-grid` with the
+[baseline pack](../ai/STUDY.md) to collect new measurements.
