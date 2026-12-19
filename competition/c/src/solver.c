@@ -539,8 +539,8 @@ Solver* solver_new_with_opts(const SolverOpts* opts) {
     s->inprocess_ticks_span = 5000000;
     s->next_inprocess_ticks = 5000000;
     s->inprocess_rounds = 0;
-    s->tier1_lbd = 2;
-    s->tier2_lbd = 6;
+    s->tier1_lbd[0] = s->tier1_lbd[1] = 2;
+    s->tier2_lbd[0] = s->tier2_lbd[1] = 6;
     s->ignore_clause = INVALID_CLAUSE;
     s->next_rephase = opts->rephase_interval;
     s->clause_inc = 1.0;
@@ -1764,8 +1764,9 @@ static void improve_clause_lbd(Solver *s, CRef cr) {
     }
     if (s->opts.protect_used) {
         uint32_t clamped = h->lbd < 64 ? h->lbd : 64;
-        s->tier_used[clamped]++;
-        uint32_t t2 = s->tier2_lbd >= 6 ? s->tier2_lbd : 6;
+        unsigned mode = s->opts.mode_tiers && s->stable_mode;
+        s->tier_used[mode][clamped]++;
+        uint32_t t2 = MAX(6u, s->tier2_lbd[mode]);
         if (h->lbd <= 4) {
             h->used = 2;
             h->flags |= CLAUSE_FROZEN;
@@ -2593,11 +2594,11 @@ static void sweep_reduction(Solver *s, ClauseScore *deleted, uint32_t count) {
     for (Lit l = 0; l < 2 * (vars + 1); ++l) sweep_watch_list(s, l);
 }
 
-static void recalculate_tiers(Solver *s) {
+static void recalculate_tiers(Solver *s, unsigned mode) {
     if (!s->opts.protect_used || s->opts.glue_lbd != 2) return;
     if (s->num_vars < 300) return;
     uint64_t total = 0;
-    for (unsigned i = 0; i <= 64; ++i) total += s->tier_used[i];
+    for (unsigned i = 0; i <= 64; ++i) total += s->tier_used[mode][i];
     if (total < 1000) return;
     uint64_t acc = 0;
     uint32_t t1 = 2, t2 = 6;
@@ -2605,25 +2606,30 @@ static void recalculate_tiers(Solver *s) {
     uint64_t ninety = (total * 9) / 10;
     bool got1 = false;
     for (unsigned i = 0; i <= 64; ++i) {
-        acc += s->tier_used[i];
+        acc += s->tier_used[mode][i];
         if (!got1 && acc >= half) {
             t1 = i < 2 ? 2 : (i > 3 ? 3 : i);
             got1 = true;
         }
         if (acc >= ninety) {
-            t2 = i < 5 ? 5 : (i > 8 ? 8 : i);
+            /* Permit a wider band of recently reused stable clauses.
+             * Permanent glue protection has the same cap in both modes. */
+            t2 = MAX(5u, MIN(i, mode ? 16u : 8u));
             break;
         }
     }
-    s->tier1_lbd = t1;
-    s->tier2_lbd = t2;
+    s->tier1_lbd[mode] = t1;
+    s->tier2_lbd[mode] = t2;
+    if (s->opts.mode_tiers)
+        for (unsigned i = 0; i <= 64; ++i) s->tier_used[mode][i] >>= 1;
 }
 
 static void solver_reduce_db_account_impl(Solver* s) {
     s->stats.reduces++;
-    recalculate_tiers(s);
-    uint32_t core_lbd = (s->opts.glue_lbd == 2 && s->opts.protect_used) ? s->tier1_lbd : s->opts.glue_lbd;
-    uint32_t mid_lbd = (s->opts.glue_lbd == 2 && s->opts.protect_used) ? s->tier2_lbd : 6;
+    unsigned mode = s->opts.mode_tiers && s->stable_mode;
+    recalculate_tiers(s, mode);
+    uint32_t core_lbd = (s->opts.glue_lbd == 2 && s->opts.protect_used) ? s->tier1_lbd[mode] : s->opts.glue_lbd;
+    uint32_t mid_lbd = (s->opts.glue_lbd == 2 && s->opts.protect_used) ? s->tier2_lbd[mode] : 6;
     ClauseScore *scores = malloc((s->num_learnts ? s->num_learnts : 1) * sizeof *scores);
     if (!scores) { s->error = true; return; }
     uint32_t n = 0;

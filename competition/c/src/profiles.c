@@ -35,7 +35,8 @@ static const char *names[ALL_PROFILES] = {
     [PHASE_TRANSIENT] = "phase-transient",
     [PHASE_SPARSE] = "phase-sparse",
     [WATCH_TIGHT] = "watch-tight",
-    [WATCH_LOCAL] = "watch-local"
+    [WATCH_LOCAL] = "watch-local",
+    [MODE_TIERS] = "mode-tiers"
 };
 
 int profile_find(const char *name) {
@@ -52,6 +53,9 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case MODE_TIERS:
+            o->mode_tiers = o->protect_used && o->glue_lbd == 2;
+            break;
         case WATCH_LOCAL:
             o->local_watches = true;
             if (!set.watch_cache) o->watch_cache = true;
@@ -250,6 +254,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1");
     if (o->compact_watches) printf(" compact-watches=1");
+    if (o->mode_tiers) printf(" mode-tiers=1");
     if (o->local_watches) printf(" local-watches=1");
     if (o->watch_cache) printf(" watch-cache=1");
     if (o->ai_partial) printf(" ai-partial=1");

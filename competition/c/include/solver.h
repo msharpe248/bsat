@@ -54,6 +54,7 @@ typedef struct SolverOpts {
     bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
+    bool mode_tiers;          // Learn retention cutoffs per search mode
     bool local_watches;       // Sweep only lists touched by learned-clause deletion
     bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
     unsigned decision_policy;  // Optional focused search intervention
@@ -553,8 +554,8 @@ typedef struct Solver {
     uint64_t next_rephase, mode_ticks_span, next_mode_ticks;
     uint64_t next_inprocess_ticks, inprocess_ticks_span;
     uint32_t inprocess_rounds, proof_root_units;
-    uint64_t tier_used[65];
-    uint32_t tier1_lbd, tier2_lbd;
+    uint64_t tier_used[2][65];
+    uint32_t tier1_lbd[2], tier2_lbd[2];
     CRef     ignore_clause;
     double   clause_inc;
     uint32_t subsume_cursor, vivify_cursor;

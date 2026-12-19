@@ -107,7 +107,35 @@ static void tied_boundary(bool local, bool relocate) {
     assert(s->stats.deleted_clauses==4 && solver_check_model(s));solver_free(s);
 }
 
+static void mode_tiers(void) {
+    Solver *s = solver_new(); assert(s);
+    for (Var i = 1; i <= 300; ++i) assert(solver_new_var(s) == i);
+    s->opts.mode_tiers = true;
+    s->opts.reduce_fraction = 0;
+    s->tier_used[0][2] = 1100;
+    s->tier_used[1][12] = 1200;
+    s->stable_mode = true;
+    Lit lits[12];
+    for (unsigned i = 0; i < 12; ++i) lits[i] = mkLit(i+1, false);
+    CRef cr = arena_alloc(s->arena, lits, 12, true); assert(cr != INVALID_CLAUSE);
+    set_clause_lbd(s->arena, cr, 12);
+    CLAUSE_HEADER(s->arena, cr)->used = 1;
+    s->learnts = malloc(sizeof *s->learnts); assert(s->learnts);
+    s->learnts[0] = cr; s->learnts_size = s->num_learnts = 1;
+    watch_add(s->watches, lits[0], cr, lits[1]);
+    watch_add(s->watches, lits[1], cr, lits[0]);
+    solver_reduce_db(s);
+    assert(s->tier_used[1][12] == 600 && s->tier_used[0][2] == 1100);
+    assert(s->tier2_lbd[1] == 12 && s->num_learnts == 1);
+    s->stable_mode = false;
+    solver_reduce_db(s);
+    assert(s->tier2_lbd[0] == 5 && s->tier2_lbd[1] == 12);
+    assert(!s->num_learnts && s->stats.deleted_clauses == 1);
+    solver_free(s);
+}
+
 int main(void) {
+    mode_tiers();
     unsigned order[] = {2, 3, 4, 5, 6, 7};permute(order, 0);
     assert(cases == 51840);
     tied_boundary(false, true);

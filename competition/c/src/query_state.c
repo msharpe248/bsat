@@ -110,7 +110,8 @@ bool solver_prepare_next(Solver *s, double start) {
     s->rephase.conflicts_since=0;s->next_rephase=s->opts.rephase_interval;
     s->mode_limit=1000;s->mode_ticks_span=1000000;s->next_mode_ticks=s->work+1000000;s->stable_mode=false;
     s->inprocess_ticks_span=5000000;s->next_inprocess_ticks=s->work+5000000;s->inprocess_rounds=0;s->ignore_clause=INVALID_CLAUSE;
-    memset(s->tier_used,0,sizeof s->tier_used);s->tier1_lbd=2;s->tier2_lbd=6;
+    memset(s->tier_used,0,sizeof s->tier_used);s->tier1_lbd[0]=s->tier1_lbd[1]=2;
+    s->tier2_lbd[0]=s->tier2_lbd[1]=6;
     s->has_solved=false;s->last_assumptions=0;s->result=unsat?FALSE:UNDEF;
     ++s->reused_solves;
     return true;
