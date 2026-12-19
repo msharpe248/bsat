@@ -47,6 +47,11 @@ SUMS
     )
 fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
+if [[ $action == weights ]]; then
+    echo "$run"
+    CUDA_VISIBLE_DEVICES="" scratch/env/bin/python -u "$source_dir/ai/checkpoint_verify.py" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == backbone-fit ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/backbone_train.py" "$run" 2>&1 | tee "$run/log"

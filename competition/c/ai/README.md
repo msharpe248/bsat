@@ -1,5 +1,7 @@
 # Optional learning for BSAT
 
+[Rebuild every model from scratch](TRAINING.md) or verify the shipped checkpoints.
+
 The current competition CLI remains the baseline. A profile bundles option
 defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
