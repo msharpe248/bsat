@@ -11,7 +11,7 @@ typedef enum {
     DECISION_HOLD, DECISION_BRANCH, DECISION_PHASE, DECISION_RESTART, DECISION_RULE,
     DECISION_LINEAR, DECISION_NET, DECISION_REPEAT,
     PHASE_TRANSIENT, PHASE_SPARSE, WATCH_TIGHT, WATCH_LOCAL, MODE_TIERS, EAGER_PREP, GROUP_COVER, PACKING_STATIC, FUSED_STABLE, DIVERSIFY, PACKING_VSIDS,
-    PACKING_SWEEP, ALL_PROFILES
+    PACKING_SWEEP, FACTORED, SPECIALISTS, ALL_PROFILES
 } Profile;
 
 typedef struct {
@@ -21,9 +21,11 @@ typedef struct {
 } Overrides;
 
 int profile_find(const char *name);
+const char *profile_name(Profile p);
 void profile_apply(Profile p, SolverOpts *opts, Overrides overrides);
 void profile_show(Profile p, const SolverOpts *opts);
 void profile_list(void);
+Profile profile_specialist(const Solver *s);
 
 enum { FEATURE_COUNT = 10 };
 void formula_features(const Solver *solver, float *out);

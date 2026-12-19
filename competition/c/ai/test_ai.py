@@ -137,6 +137,31 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_specialists(self):
+        cells = [[1, 2, 3, 4], [5, 6, 7, 8]]
+        exclusions = [[-a, -b] for row in cells for a, b in combinations(row, 2)]
+        paired = [[1, 2, 3, 4], [1], [-1, -2], [-1, 2, 3], [-1, -2, 3]]
+        paired += [[-a, -b, -c] for a, b, c in combinations(range(1, 5), 3)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"anonymous.cnf"
+            for name, n, rows in (("packing-sweep", 8, cells+exclusions+[[-1, 5], [-5, 1]]),
+                                  ("group-cover", 8, cells+exclusions),
+                                  ("factored", 4, paired),
+                                  ("default", 4, paired+[[1, 2, -3]]),
+                                  ("default", 8, cells+exclusions+[[-1, 5], [-1, -2, 3, 4]])):
+                path.write_text(dimacs(n, rows))
+                args = ["--profile", "specialists", "--stats", "--features", "--show-profile"]
+                self.assertIn("c route "+name+"\n", cli(*args, path))
+                self.assertIn("c route default\n", cli(*args, "--preprocess-budget=0", path))
+                flags = ["--phase-saving", "--alternating", "--var-decay=.91", "--no-factor"]
+                out = cli(*flags, *args, path)
+                self.assertEqual(cli(*args, *flags, path).split("c route ")[1],
+                                 out.split("c route ")[1])
+                self.assertIn("factor=0", out)
+                if name == "packing-sweep":
+                    self.assertIn("phase-saving=1 var-decay=0.91", out)
+                self.assertIsNone(run_case(SOLVER, n, rows, ["--profile", "specialists"], Path(tmp)))
+
     def test_packing_sweep(self):
         args = ["--profile", "packing-sweep"]
         self.assertEqual(cli(*args, "--show-profile").replace("packing-sweep", "packing-vsids"),

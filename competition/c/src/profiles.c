@@ -43,7 +43,9 @@ static const char *names[ALL_PROFILES] = {
     [FUSED_STABLE] = "fused-stable",
     [DIVERSIFY] = "diversify",
     [PACKING_VSIDS] = "packing-vsids",
-    [PACKING_SWEEP] = "packing-sweep"
+    [PACKING_SWEEP] = "packing-sweep",
+    [FACTORED] = "factored",
+    [SPECIALISTS] = "specialists"
 };
 
 int profile_find(const char *name) {
@@ -51,6 +53,10 @@ int profile_find(const char *name) {
     for (int i = 0; i < ALL_PROFILES; ++i)
         if (!strcmp(name, names[i])) return i;
     return -1;
+}
+
+const char *profile_name(Profile p) {
+    return p == PROFILE_DEFAULT ? "default" : names[p];
 }
 
 void profile_list(void) {
@@ -226,6 +232,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case ADAPTIVE:
             if (!set.bandit && !set.bursts) o->ai_bandit = true;
             break;
+        case FACTORED:
+            if (!set.factor) o->factor = true;
+            break;
         case STRUCTURED:
             if (!set.factor) o->factor = true;
             if (!set.stable) o->stable_conflicts = true;
@@ -256,6 +265,49 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             break;
         default: break;
     }
+}
+
+/* Select from the original clauses, independently of filenames and labels.
+   These tests only set search defaults. Each model finder still validates
+   its own encoding and the candidate assignment. */
+Profile profile_specialist(const Solver *s) {
+    if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
+        s->lrat || s->opts.lrat_path || s->num_vars > 250000) return PROFILE_DEFAULT;
+    unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
+    unsigned triples[4] = {0};
+    bool uniform = true;
+    for (size_t i = 0; i < s->input_size;) {
+        unsigned n = 0, neg = 0;
+        while (s->input[i]) {
+            neg += sign(s->input[i++]);
+            if (++n > 128) return PROFILE_DEFAULT;
+        }
+        ++i;
+        if (!n) return PROFILE_DEFAULT;
+        if (n == 1) ++units;
+        else if (n == 2 && neg == 2) ++exclusions;
+        else if (n == 2 && neg == 1) ++links;
+        else if (n == 3) ++triples[neg];
+        else if (neg) return PROFILE_DEFAULT;
+        else {
+            if (rows && n != width) uniform = false;
+            width = n;
+            ++rows;
+        }
+    }
+    if (!exclusions || !rows) return PROFILE_DEFAULT;
+    /* Scheduling choices plus paired ternary transitions and forbidden triples. */
+    if (units && !links && triples[1] && triples[1] == triples[2] &&
+        triples[3] >= triples[1] && triples[3] >= s->num_vars)
+        return FACTORED;
+    if (!uniform || width < 4 || triples[0] || triples[1] || triples[2] || triples[3])
+        return PROFILE_DEFAULT;
+    if (links && rows <= 128 && rows * width == s->num_vars &&
+        exclusions >= (uint64_t)rows * width * (width-1) / 2)
+        return PACKING_SWEEP;
+    if (!links && !units && width <= 96 && rows <= 2048 && s->num_vars <= 4096)
+        return GROUP_COVER;
+    return PROFILE_DEFAULT;
 }
 
 void profile_show(Profile p, const SolverOpts *o) {
