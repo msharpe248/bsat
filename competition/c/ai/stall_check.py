@@ -26,26 +26,47 @@ def evaluate(path, checker, jobs):
                 print(i, "of", len(KEYS), flush=True)
 
 
-def audit(path):
+def load_generated(path):
     expected = {(f, i, seed): "local" for f, i in KEYS for seed in (1, 13)}
-    groups = load_matrix([path], False, MODES, set(expected), expected, limit=LIMIT)
+    return load_matrix([path], False, MODES, set(expected), expected, limit=LIMIT)
+
+
+def audit(path):
+    groups = load_generated(path)
     changed = wins = losses = 0
+    breakdown = {a: [0, 0, 0, 0] for a in ("keep", "queue", "burst")}
     for key, group in groups.items():
         fixed, policy = group["horizon-heap"], group["stall"]
         for row in group.values():
             cost = int(row["propagations"])+5*int(row["decisions"])+20*int(row["conflicts"])
             if int(row["conflicts"]) > LIMIT or int(row["work"]) != cost:
                 raise ValueError((key, "work"))
-        departures = sum(int(policy[a]) for a in ("keep", "queue", "burst"))
+        if any(int(fixed[a]) for a in breakdown) or any(int(policy[a]) not in (0, 1) for a in breakdown):
+            raise ValueError((key, "invalid action count"))
+        departures = sum(int(policy[a]) for a in breakdown)
         if departures > 1 or (departures and int(policy["conflicts"]) < FIRST+SPAN):
             raise ValueError((key, "unexpected intervention"))
         if not departures and any(fixed[k] != policy[k] for k in ("status", "conflicts", "work", *EXTRA)):
             raise ValueError((key, "diverged without intervention"))
         changed += departures
-        wins += bool(policy["status"]) and not fixed["status"]
-        losses += bool(fixed["status"]) and not policy["status"]
+        if departures:
+            action = next(a for a in breakdown if int(policy[a]))
+            delta = bool(policy["status"])-bool(fixed["status"])
+            wins += delta > 0
+            losses += delta < 0
+            record = breakdown[action]
+            record[0] += 1
+            record[1] += delta > 0
+            record[2] += delta < 0
+            record[3] += int(policy["work"])-int(fixed["work"])
     report(groups, False, MODES)
     print("stall vs fixed, changed", changed, "gains", wins, "losses", losses)
+    for action, values in breakdown.items():
+        print(action, "runs, gains, losses, work delta", *values)
+    for mode in MODES:
+        covered = {k[:2] for k, g in groups.items() if g[mode]["status"]}
+        both = sum(all(groups[(*key, seed)][mode]["status"] for seed in (1, 13)) for key in covered)
+        print(mode, "both seeds", both, "one seed", len(covered)-both)
     print("work", [sum(int(g[m]["work"]) for g in groups.values()) for m in MODES])
 
 

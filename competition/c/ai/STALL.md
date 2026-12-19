@@ -108,3 +108,47 @@ include nine SAT and nine UNSAT formulas from 2023–2024, selected by name
 and compressed size before timing. The pinned 60-second runs use seeds 137
 and 193. This sample measures transfer on a small selection of formulas.
 It does not establish full competition performance.
+
+## Fresh generated evaluation
+
+The [3,360 matched trials](results/stall-generated.csv) cover 560 formulas.
+Every SAT witness and UNSAT proof passed independent checks. The Mac
+release binary at `da1c8fb` had SHA-256
+`ea8fc603fb51de42cec96a003ccc2e8a1cfa15b6c076ad790d3d74460471a909`.
+Each mode had 1,120 trials. Both seeds count toward runs, while coverage
+counts a formula once if either seed solved it.
+
+| Mode | Runs | Formulas | Both seeds | SAT | UNSAT | Work, millions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 991 | 499 | 492 | 519 | 472 | 1,881.9 |
+| Delayed heap | 1,008 | 508 | 500 | 520 | 488 | 1,708.8 |
+| Stall | 1,005 | 509 | 496 | 518 | 487 | 1,717.8 |
+
+The student changed 116 runs. Against delayed heap, queue gained one
+and lost four, alternation gained one and lost one, and bursts gained
+two and lost two. Those are observational groups chosen by the network.
+The comparison does not say which other action would have worked in each
+state. On every run without an intervention, status, work, conflicts,
+decisions, propagations, restarts, learned literals and glue counts
+matched delayed heap. Work is propagations plus five times decisions plus
+twenty times conflicts. Measured controller time was 0.0037% of aggregate
+solver CPU time on runs reaching the initial switch.
+
+To separate detection from intervention, we replayed the [first eligible
+checkpoint](results/stall-risk.csv) on all 286 runs where the control
+passed 9,216 conflicts. The target comes from the uninterrupted fixed
+control at 25,600 conflicts. It stalled 197 times. Brier score was 0.11291
+against 0.21550 for the training frequency. The 247 runs from training
+families scored 0.10393 versus 0.19771. The other 39 runs (planted,
+partition and NAE) scored 0.16982 versus 0.32816. The detector transferred
+better than the choice of intervention.
+
+Recheck the committed data with these commands. To generate new files
+at unused paths, pass `--checker /path/to/drat-trim` to the first command
+and `--replay` to the second. Search paths can vary across platforms,
+so replay with the solver build used for the original comparison.
+
+```sh
+python3 -B ai/stall_check.py ai/results/stall-generated.csv
+python3 -B ai/stall_risk.py ai/results/stall-generated.csv ai/results/stall-risk.csv
+```
