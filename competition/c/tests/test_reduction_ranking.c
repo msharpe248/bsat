@@ -89,7 +89,8 @@ static void tied_boundary(bool local, bool relocate) {
     if (relocate) arena_delete(s->arena,dead);
     s->learnts=malloc(8*sizeof *s->learnts);assert(s->learnts);s->learnts_size=8;
     for(unsigned id=0;id<8;++id) {
-        Lit c[]={mkLit(id+1,false),mkLit(9,false),mkLit(10,false),mkLit(11,false)};
+        /* Both signs of the highest variable share the last bitmap byte. */
+        Lit c[]={mkLit(id+1,false),mkLit(11,id&1),mkLit(10,false),mkLit(9,false)};
         CRef cr=arena_alloc(s->arena,c,4,true);assert(cr!=INVALID_CLAUSE);
         set_clause_lbd(s->arena,cr,3);CLAUSE_HEADER(s->arena,cr)->activity=1;
         s->learnts[s->num_learnts++]=cr;
@@ -103,7 +104,8 @@ static void tied_boundary(bool local, bool relocate) {
     }
     assert(ids==((1u<<7)|(1u<<1)|(1u<<2)|(1u<<3)));
     for(unsigned id=0;id<8;++id)assert(watch_list(s->watches,mkLit(id+1,false))->size==!!(ids&(1u<<id)));
-    assert(watch_list(s->watches,mkLit(9,false))->size==4);
+    assert(watch_list(s->watches,mkLit(11,false))->size==1);
+    assert(watch_list(s->watches,mkLit(11,true))->size==3);
     assert(s->stats.deleted_clauses==4 && solver_check_model(s));solver_free(s);
 }
 

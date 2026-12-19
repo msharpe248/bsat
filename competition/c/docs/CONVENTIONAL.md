@@ -267,3 +267,36 @@ restarts sped up both runs on 119, lost both on 116 and missed 115
 twice. Keep the default schedule for this family. The combined average
 would obscure those two losses. Replay with `python3 -B ai/study_report.py repair`
 or use `study-repair` with the baseline pack on both hosts.
+
+### Watch stores and capacity
+
+The hot propagation loop defers writing the second watch until it
+knows whether a replacement exists. On unit and conflict exits it
+skips copying a watch already in its destination. Selective cleanup
+marks one bit per literal, reducing the temporary buffer from one byte
+per variable to one per four variables, rounded up including index zero.
+
+The [135 measurements](../benchmark_results/cdcl/watch-stores.csv)
+repeat the fixed-work protocol with a reference executable from before
+these changes (solver sources at 24ff19a). All runs reached the
+20,000-conflict cap. Proof prefixes and recorded counters matched per
+formula across builds and modes. These are unfinished proof prefixes.
+
+| Build and settings | Propagation CPU (s) | Search CPU (s) | Watch capacity (MiB) | Total capacity (MiB) |
+|---|---:|---:|---:|---:|
+| Reference default | 3.356 | 9.696 | 99.48 | 280.21 |
+| Revised default | 3.347 | 9.674 | 99.48 | 280.21 |
+| Reference watch-local | 3.315 | 9.571 | 99.48 | 280.21 |
+| Revised watch-local | 3.350 | 9.617 | 99.48 | 280.21 |
+| Revised watch-local with `--compact-watches` | 3.343 | 9.615 | 87.42 | 268.15 |
+
+Search CPU shifted by less than 0.5% in opposite directions for the two
+build comparisons. There is no clear speedup. Compact growth reduced
+summed watch capacity by 12.1% and total owned capacity by 4.3%.
+Index 47 used 5.3% more watch space. The capacity columns sum the
+per-formula median final allocations, excluding temporary buffers.
+They do not measure peak RSS.
+
+Replay with `python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-stores.csv`.
+To repeat, add `--reference /path/to/previous/bsat` to the collection
+command above and choose an unused output path.

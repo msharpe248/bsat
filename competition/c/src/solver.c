@@ -1377,9 +1377,11 @@ static CRef solver_propagate_account_impl(Solver* s) {
                 /* One watch is neg_p. Recover the other without a swap branch. */
                 Lit first = lits[0] ^ lits[1] ^ neg_p;
                 lits[0] = first;
-                lits[1] = neg_p;
+                /* A successful search writes the replacement directly.
+                 * Only restore the old second watch on the other exits. */
                 uint8_t fval = lval[first];
                 if (fval == TRUE) {
+                    lits[1] = neg_p;
                     watches[j++] = (Watch){cref, first};
                     i++;
                     continue;
@@ -1420,7 +1422,9 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     continue;
                 }
 
-                watches[j++] = w;
+                lits[1] = neg_p;
+                if (j != i) watches[j] = w;
+                ++j;
                 i++;
 
                 if (fval == UNDEF) {
@@ -2578,15 +2582,16 @@ static void sweep_watch_list(Solver *s, Lit l) {
 static void sweep_reduction(Solver *s, ClauseScore *deleted, uint32_t count) {
     uint32_t vars = s->watches->num_vars;
     if (s->opts.local_watches && count < vars) {
-        uint8_t *seen = calloc((size_t)vars + 1, 1);
+        /* A literal is 2*variable + sign. Four variables per byte. */
+        uint8_t *seen = calloc((size_t)(vars >> 2) + 1, 1);
         if (seen) {
             for (uint32_t i = 0; i < count; ++i) {
                 const Lit *lits = CLAUSE_LITS(s->arena, deleted[i].cref);
                 for (unsigned j = 0; j < 2; ++j) {
                     Lit l = lits[j];
-                    uint8_t bit = 1u << sign(l);
-                    if (seen[var(l)] & bit) continue;
-                    seen[var(l)] |= bit;
+                    uint8_t bit = 1u << (l & 7);
+                    if (seen[l >> 3] & bit) continue;
+                    seen[l >> 3] |= bit;
                     sweep_watch_list(s, l);
                 }
             }

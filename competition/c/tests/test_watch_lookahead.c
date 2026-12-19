@@ -5,12 +5,15 @@
 /* Mix all watch encodings around short-list/read-ahead boundaries. */
 int main(void) {
     unsigned checks=0;
+    for(unsigned cache=0;cache<=2;++cache)
     for(unsigned compact=0;compact<=2;++compact)
     for(unsigned count=0;count<=16;++count)
     for(unsigned rotation=0;rotation<3;++rotation)
     for(unsigned conflict=0;conflict<=count;++conflict) {
         Solver *s=solver_new();assert(s);
         s->watches->compact=compact;
+        s->opts.watch_cache=cache!=0;
+        s->opts.local_watches=cache==2;
         for(unsigned v=0;v<2*count+1;++v) assert(solver_new_var(s));
         CRef refs[16];unsigned kinds[16];
         unsigned moved=0;
@@ -45,6 +48,11 @@ int main(void) {
         if(conflict==count) assert(result==INVALID_CLAUSE);
         else assert(result==(kinds[conflict]==0?BINARY_CONFLICT:refs[conflict]));
         for(unsigned i=0;i<conflict;++i) {
+            if(kinds[i]==2 && compact) {
+                const Lit *lits=CLAUSE_LITS(s->arena,refs[i]);
+                assert(lits[0]==mkLit(2+i,false));
+                assert(lits[1]==mkLit(compact==2?2+count+i:1,false));
+            }
             if(compact==2 && kinds[i]==2) continue;
             assert(s->values[2+i]==TRUE);
             assert(s->vars[2+i].reason==(kinds[i]==0?INVALID_CLAUSE:refs[i]));
