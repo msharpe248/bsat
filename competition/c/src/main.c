@@ -168,6 +168,7 @@ static void print_usage(const char* program) {
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
+    printf("  --profile packing-static  Use packing with inprocessing off\n");
     printf("  --profile packing         Try a bounded placement search before CDCL\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
@@ -649,6 +650,7 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "probing")) overrides.probing = true;
                 if (!strcmp(key, "factor")) overrides.factor = true;
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
+                if (!strcmp(key, "inprocess")) overrides.inprocess = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "heap-after")) {

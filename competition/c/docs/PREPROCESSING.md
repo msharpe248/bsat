@@ -20,6 +20,13 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
+### Column-based covers
+
+[`--profile group-cover`](../src/group_cover.c) tries one choice per
+column in equally wide positive clauses with negative binary exclusions.
+The search accepts only complete models checked against the input.
+See [limits and measured results](CONVENTIONAL.md#opt-in-profiles).
+
 ### Overlapping covers
 
 [`--cover-bp`](../src/cover_bp.c) tries to choose exactly one literal

@@ -160,6 +160,7 @@ class Tests(unittest.TestCase):
 
     def test_conventional_profiles(self):
         for mode, key, flag in (("watch-local", "watch-cache=1", "--no-watch-cache"),
+                                ("packing-static", "inprocess=0", "--inprocess"),
                                 ("mode-tiers", "mode-tiers=1", "--no-protect-used"),
                                 ("mode-tiers", "mode-tiers=1", "--glue-lbd=3"),
                                 ("eager-prep", "early-elim=1", "--preprocess-budget=0"),

@@ -38,7 +38,8 @@ static const char *names[ALL_PROFILES] = {
     [WATCH_LOCAL] = "watch-local",
     [MODE_TIERS] = "mode-tiers",
     [EAGER_PREP] = "eager-prep",
-    [GROUP_COVER] = "group-cover"
+    [GROUP_COVER] = "group-cover",
+    [PACKING_STATIC] = "packing-static"
 };
 
 int profile_find(const char *name) {
@@ -153,7 +154,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case TIMETABLE:
             o->timetable = true;
             break;
+        case PACKING_STATIC:
         case PACKING:
+            if (p == PACKING_STATIC && !set.inprocess) o->inprocess = false;
             o->packing = true;
             o->equiv = true;
             if (!set.equiv_budget) o->equiv_budget = 20000000;
@@ -262,7 +265,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->lean) printf(" lean=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
-    if (o->packing) printf(" packing=1");
+    if (o->packing) printf(" packing=1 inprocess=%d", o->inprocess);
     if (o->compact_watches) printf(" compact-watches=1");
     if (p == EAGER_PREP) printf(" early-elim=%d factor-max-variables=%u", o->early_elim,
                                 o->factor_max_variables);

@@ -44,6 +44,12 @@ by themselves.
 Use `bin/bsat --profile NAME --stats input.cnf`. These profiles leave
 the competition policy unchanged. They use conventional search on CPU.
 
+* `packing-static` combines the existing packing search and its extended
+  binary equivalence budget with `--no-inprocess`. This skips passes
+  gated on inprocessing, including some initial simplifications.
+  `--inprocess` restores the regular packing configuration and
+  `--equiv-budget` still overrides the budget. Only ordinary solver
+  reasoning can refute the input after a failed packing attempt.
 * `group-cover` tries to cover positive clauses by selecting one variable
   per column. Each positive clause must have the same width (4 to 96)
   and each variable must stay in one column. Other clauses must be

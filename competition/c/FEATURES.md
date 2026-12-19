@@ -16,7 +16,9 @@ selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-cho
 Use `--stats` to see the cover nodes, walk moves and outcomes.
 
 See [conventional search](docs/CONVENTIONAL.md#opt-in-profiles) for
-`watch-local`, `mode-tiers` and `eager-prep` and their override flags.
+`watch-local`, `mode-tiers`, `eager-prep`, `group-cover` and `packing-static`.
+The last is equivalent to `--profile packing --no-inprocess` unless
+`--inprocess` explicitly restores inprocessing.
 
 ## Feature Summary
 
