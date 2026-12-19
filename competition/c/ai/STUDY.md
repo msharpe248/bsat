@@ -180,3 +180,14 @@ compressed, one million variables and two million clauses. Rebuild with
 `final` in place of `baseline` in the pack and transfer commands. Run
 `ai/host ai01 study-final` and `ai/host ai02 study-final`. Score only the
 full 720-cell matrix.
+
+### Stable phase follow-up
+
+The stable-mode diagnostic motivated a separate local experiment with
+both phase stores updated. The 48-formula exploratory comparison uses
+5 s on seeds 283 and 293 for default, pooled and matched random phases
+with saved phases alone or with target phases too. Freeze the repeat on
+192 fresh planted formulas, 3,000 to 7,500 variables, 5 s on seeds 307
+and 311. Compare default with the two target interventions. On the same
+seeds repeat that three-way comparison on all 144 historical inputs at
+10 s. Keep these separate from the frozen five-arm 2026 comparison.
