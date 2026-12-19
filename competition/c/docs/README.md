@@ -13,6 +13,7 @@ in these guides run from `competition/c` unless indicated otherwise.
 | Change assumptions or reuse learned clauses | [Incremental solving and IPASIR](INCREMENTAL.md) |
 | Set limits, checkpoint a journal or recover a worker | [Service operation](SERVICE.md) |
 | Find a regression test or run the fuzzers | [Test coverage](../tests/FEATURE_COVERAGE.md) |
+| Investigate the remaining Kissat gaps | [Conventional search profiles and results](CONVENTIONAL.md) |
 | Compare solvers or interpret timing and memory | [Benchmarking](BENCHMARKING.md) |
 | Evaluate a build for deployment | [Release gates](../PRODUCTION_READINESS.md) |
 

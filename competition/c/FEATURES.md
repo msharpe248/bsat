@@ -15,6 +15,9 @@ For binary-linked choices, `--profile assignment` combines the timed
 selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-choices).
 Use `--stats` to see the cover nodes, walk moves and outcomes.
 
+See [conventional search](docs/CONVENTIONAL.md#opt-in-profiles) for
+`watch-local`, `mode-tiers` and `eager-prep` and their override flags.
+
 ## Feature Summary
 
 | Feature | Default | Enable | Disable |

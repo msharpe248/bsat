@@ -38,3 +38,55 @@ disable automatic dense factoring.
 These observations motivate testing watch maintenance, learned-clause
 retention and simplification separately. They do not identify a cause
 by themselves.
+
+## Opt-in profiles
+
+Use `bin/bsat --profile NAME --stats input.cnf`. These profiles leave
+the competition policy unchanged. They use conventional search on CPU.
+
+* `watch-local` enables watch caching and skips prefetching the next
+  long clause if its blocker is already true. During learned clause
+  reduction, use the two watched literals of each dropped clause to
+  identify lists to clean. Keep list order stable. Relocation already
+  rebuilds the lists. A large batch or failed temporary allocation falls
+  back to the full sweep. `--no-watch-cache` isolates selective cleanup.
+* `mode-tiers` tracks separate histograms of learned clause reuse in
+  focused and stable search. After at least 1,000 uses it updates the
+  active mode's median and 90th percentile LBD cutoffs and halves its
+  counts. The upper limit on temporary protection rises from 8 to 16
+  in stable search. The permanent tier still caps at 3. Binary clauses
+  and active reasons stay protected. `--no-protect-used` or a nonstandard
+  `--glue-lbd` disables the policy.
+* `eager-prep` allows up to 2, 4 and then 8 extra resolvents per eliminated
+  variable across successive rounds, advancing the existing schedule by
+  one round. LRAT keeps the original schedule. The factoring variable
+  cap rises from 1,024 to 4,096 where factoring already applies.
+  `--factor-max-variables` overrides the cap. `--no-inprocess` disables
+  early elimination. `--no-elim` controls only standalone elimination.
+
+## Fixed-work watch comparison
+
+On arm64 macOS, the [108 measurements](../benchmark_results/cdcl/watch-local.csv)
+use the same nine cases as the long study, seed 601, three shuffled
+rounds and up to 20,000 conflicts. All settings agreed per formula on
+return status, model and proof digests, decision, propagation, conflict,
+reduction and deletion counts. This is a parity check. Hitting the
+conflict limit leaves the answer unknown.
+
+| Setting | Propagation CPU (s) | Reduction CPU (s) | Search CPU (s) |
+|---|---:|---:|---:|
+| Default | 3.277 | 0.138 | 9.680 |
+| Existing watch cache | 3.243 | 0.139 | 9.634 |
+| Selective cleanup alone | 3.310 | 0.079 | 9.672 |
+| Watch-local | 3.245 | 0.078 | 9.576 |
+
+Each column sums per-formula medians. Inclusive phases overlap. Reduction
+CPU time fell 43.5% with watch-local. Overall search CPU time fell 1.1%.
+The cache-only control was close on propagation time. Accounting overhead,
+background activity and measurement noise can affect these small differences.
+
+```sh
+python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-local.csv
+make -j8 all
+python3 -B scripts/watch_local.py "$BSAT_DATA_DIR/new.csv" --collect "$BSAT_DATA_DIR/baseline"
+```
