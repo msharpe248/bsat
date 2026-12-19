@@ -15,7 +15,8 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_ROUTER] = "router",
     [PROFILE_ROUTER_RULES] = "router-rules",
     [PROFILE_RESTART_NEURAL] = "restart-neural",
-    [PROFILE_RESTART_RANDOM] = "restart-random"
+    [PROFILE_RESTART_RANDOM] = "restart-random",
+    [PROFILE_WALK_EVOLVED] = "walk-evolved"
 };
 
 int profile_find(const char *name) {
@@ -67,6 +68,10 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
                 o->backbone_target = true;
                 o->backbone = 4;
             }
+            break;
+        case PROFILE_WALK_EVOLVED:
+            o->witness = true;
+            o->walk_policy = WALK_EVOLVED;
             break;
         case WITNESS:
             o->witness = true;

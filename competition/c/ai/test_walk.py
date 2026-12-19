@@ -28,6 +28,12 @@ class Tests(unittest.TestCase):
             self.assertEqual(vars(saved), vars(w))
             w.step(rng, c)
 
+    def test_evolved_rule(self):
+        from walk_evolve import weight
+        rule = (0, 0, -1, 1, 0)
+        self.assertEqual(weight([0, .25, 0, .5, .1, .1], rule), 2)
+        self.assertEqual(weight([0, .25, 4, .5, .1, .1], rule), .25)
+
     def test_repeat(self):
         self.assertEqual(collect(121), collect(121))
         self.assertEqual(trajectory(256, 128, 20, 19, 24, 2),

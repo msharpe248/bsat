@@ -181,6 +181,9 @@ typedef struct { const float *w, *b, *out, *bias; } WalkNet;
                         ai_##name##_2_weight, ai_##name##_2_bias}
 
 float ai_walk_score(WalkPolicy policy, const float x[6]) {
+    /* ai/walk_evolve.py selected saved minus exposed clauses, clipped
+       to eight in either direction. No learned parameters at runtime. */
+    if (policy == WALK_EVOLVED) return fminf(8, fmaxf(-8, 8*(x[3]-x[2])));
     static const WalkNet sign_model = WALK_NET(flip);
     static const WalkNet progress_model = WALK_NET(progress);
     static const WalkNet future_model = WALK_NET(future);
@@ -248,7 +251,7 @@ bool solver_witness(Solver *s) {
         weight[i] = 1 + (uint32_t)(10000000.0 / pow(1.0+i, 2.3));
     uint64_t work = 0;
     WalkPolicy policy = s->opts.walk_policy;
-    bool score = policy == WALK_SIGN || policy == WALK_FUTURE;
+    bool score = policy == WALK_SIGN || policy == WALK_FUTURE || policy == WALK_EVOLVED;
     bool monitor = policy == WALK_PROGRESS || policy == WALK_PATIENCE;
     unsigned best = unsat.size, before = best, prev = best, stale = 0;
     for (uint32_t step = 0; unsat.size && step < 250*n && work < 80000000; ++step) {
@@ -291,7 +294,9 @@ bool solver_witness(Solver *s) {
         /* A bounded residual preserves exploration and keeps the sum
            inside uint32_t even when every candidate breaks zero clauses. */
         for (unsigned j = 0; j < 3; ++j) {
-            if (score) {
+            if (policy == WALK_EVOLVED) {
+                sums[j] = 1 + (uint32_t)(sums[j]*exp2f(scores[j]*.25f));
+            } else if (score) {
                 float diff = scores[j] - (scores[0]+scores[1]+scores[2])/3;
                 diff = fminf(2, fmaxf(-2, diff));
                 sums[j] = 1 + (uint32_t)(sums[j]*expf(.5f*diff));
