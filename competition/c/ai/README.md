@@ -17,6 +17,10 @@ progress, learned restart phases, offline rule search and automatic routing.
 The [timing study](RUNTIME.md) covers the 2 KiB flip table, training on
 elapsed time, comparisons with fixed policies and data sources in the literature.
 
+The [mixed workload experiment](DIVERSE.md) compares training on 6,000
+and 10,000 formulas. It includes a separate test of the deployed CPU
+selector, `--profile diverse`, against `--profile diverse-rules`.
+
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
 

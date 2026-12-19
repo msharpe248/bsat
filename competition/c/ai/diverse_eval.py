@@ -67,8 +67,10 @@ def report(rows, meta, paid=False):
     formulas = Counter()
     wins, losses = Counter(), Counter()
     counts = Counter()
+    changes = 0
     for r in rows:
         picks = {name: choice(model, r) for name, model in meta["parameters"].items()}
+        changes += picks["pilot"] != picks["expanded"]
         picks["diverse-rules"] = rule(r)
         picks["diverse"] = picks[meta["selected"]]
         counts[picks["diverse"]] += 1
@@ -97,6 +99,7 @@ def report(rows, meta, paid=False):
               "+%d -%d" % (wins[mode], losses[mode]), "SAT", verdicts[10],
               "UNSAT", verdicts[20], "PAR-2 ms %.3f" % (1000*mean(t["par2"] for t in trials)))
     if not paid:
+        print("formulas with a changed choice after expansion", changes)
         print("expanded vs pilot %.2f%% [%.2f, %.2f]" % paired(pairs, "pilot", "expanded"))
     if paid:
         for ref in ("router-rules", "diverse-rules", "default", "kissat"):

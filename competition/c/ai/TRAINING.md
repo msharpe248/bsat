@@ -125,6 +125,17 @@ into ai/models, ai/checkpoints and ai/results respectively. Update the
 checkpoint source manifest for the staged files. Run `make -j6 all test-ai`
 before the independent runtime stage.
 
+### Mixed workloads
+
+The [mixed workload procedure](DIVERSE.md#reproducing-the-experiment)
+covers generating the 10,000-example pilot, collecting the 4,000 extra
+training examples and checking transfer. To rebuild the selector from
+the two committed timing archives, run `ai/host ai02 diverse-fit`.
+The job fits both networks from scratch and selects on validation.
+Stage diverse.h, diverse.pt and diverse.json under ai/models,
+ai/checkpoints and ai/results, then update the source manifest.
+The fixed diverse-rules control has no weights.
+
 ### Structural profile selection
 
 Generate four synthetic classes and train a classifier on 1,280 examples.
