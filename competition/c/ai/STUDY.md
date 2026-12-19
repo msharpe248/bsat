@@ -172,3 +172,11 @@ uses 48 larger planted inputs of 3,000 to 7,500 variables and five
 seconds. Stage `graphs` uses 24 historical development formulas from
 clqcolor, fclqcolor, grid and frb at ten seconds. These are exploratory
 transfer checks and do not change the frozen holdout decision.
+
+The frozen comparison uses `--chrono-levels=110` and `--profile auto`
+alongside default, backbone and Kissat. The [72 eligible cases](results/study-final.json)
+come from the general-purpose family allowlist and are capped at 8 MiB
+compressed, one million variables and two million clauses. Rebuild with
+`final` in place of `baseline` in the pack and transfer commands. Run
+`ai/host ai01 study-final` and `ai/host ai02 study-final`. Score only the
+full 720-cell matrix.

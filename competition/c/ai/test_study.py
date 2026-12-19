@@ -17,6 +17,16 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("neural", rows)
 
+    def test_holdout(self):
+        baseline = {k["gbd"] for k, _ in schedule("baseline")}
+        cells = [k for k, _ in schedule("final")]
+        final = {k["gbd"] for k in cells}
+        self.assertFalse(final & baseline)
+        self.assertEqual(len(final), 72)
+        self.assertEqual(len(cells), 720)
+        self.assertEqual({k["mode"] for k in cells},
+                         {"auto", "jump110", "backbone", "default", "kissat"})
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

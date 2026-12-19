@@ -4,8 +4,8 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import lzma
 import os
-from pathlib import Path
 from hashlib import sha256
+from pathlib import Path
 import random
 import shutil
 import sys
@@ -19,6 +19,8 @@ from general_eval import trial
 from long_eval import KISSAT, digest
 
 BASE = "9b46a72c218929ec60bbb87a8386c1bbffe0b8dda28f2d4a6477339fdc139b97"
+HOLDOUT = "c3d593de80a028fbe0ec97b3ddf5760b4966a8dbb92942f8edf73f41ec0eabd6"
+FINAL = ("default", "jump110", "auto", "backbone", "kissat")
 BROAD = tuple("""default structured coloring scheduling random neural adaptive auto timed
 online scaled assignment race hybrid general general-hybrid horizon horizon-heap
 heap-policy stall kissat""".split())
@@ -42,6 +44,8 @@ SPECIAL = NEURAL+("backbone-planted", "backbone-listcolor")
 def design(stage):
     if stage == "baseline":
         return "baseline", BASE, [(3, (211, 223), BROAD), (90, (227,), LONG)]
+    if stage == "final":
+        return "final", HOLDOUT, [(60, (269, 271), FINAL)]
     if stage == "native":
         return "baseline", BASE, [(5, (229, 233), NATIVE)]
     if stage == "neural":
