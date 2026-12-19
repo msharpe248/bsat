@@ -340,6 +340,7 @@ def fetch_satlib_pack(pack_name: str, force: bool = False) -> Path:
 
 
 FROZEN_PACKS = {
+    "satcomp-stall": ("18", "Fresh 2023–2024 long-search sample, nine per verdict"),
     "satcomp-long": ("36", "Pinned single-core comparisons, six per year and verdict"),
     "satcomp-multiseed": ("90", "Disjoint 2023–2025 sample, fifteen per year and verdict"),
     "satcomp-validation": ("60", "Second disjoint 2023–2025 sample, ten per year and verdict"),
