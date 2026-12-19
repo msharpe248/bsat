@@ -52,6 +52,11 @@ if [[ $action == diverse-collect || $action == diverse-expand || $action == deci
 fi
 if [[ $action == runtime-fit ]]; then extras+=(scripts/suite_runner.py); fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
+if [[ $action == decision-fit ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/decision_train.py" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == diverse-fit ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/diverse_train.py" "$run" 2>&1 | tee "$run/log"

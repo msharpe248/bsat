@@ -23,8 +23,13 @@ def check_points(row, seeds):
             if len(points) > (8 if mode == "decision-repeat" else 1):
                 raise ValueError(("too many interventions", mode))
             for p in points:
-                if (len(p) != 21 or not all(map(math.isfinite, p)) or p[0] < 32 or p[1] < 1
-                        or p[2] == p[3] or not all(1 <= v <= row["variables"] for v in p[2:4])
+                if len(p) != 21 or not all(map(math.isfinite, p)) or not 0 < p[5] < 15:
+                    raise ValueError(("bad features", p))
+                # Factoring and bounded variable addition may introduce fresh IDs.
+                # x[0] logs the live variable count at this search point.
+                live = round(math.expm1(p[5]))
+                if (live < row["variables"] or p[0] < 32 or p[1] < 1
+                        or p[2] == p[3] or not all(1 <= v <= live for v in p[2:4])
                         or p[4] not in range(4) or last is not None and p[0] < last+256):
                     raise ValueError(("bad state", p))
                 if mode in FORCED and p[4] != FORCED.index(mode):
