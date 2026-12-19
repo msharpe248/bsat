@@ -636,7 +636,29 @@ It selected packing-sweep for all 13 packing inputs. Direct runs on
 those inputs solved three with packing-vsids and four with packing-sweep.
 The additional success was focus index 8. Keep selection opt-in.
 
-Replay with `python3 -B ai/specialists.py benchmark_results/cdcl/specialists.json`.
+### Targeted Linux check
+
+We ran [24 additional trials](../ai/results/study-picks.jsonl.gz) on
+all six wide inputs where the selector changed settings, using new
+seeds 797 and 809 and a 60-second limit. The two modes shared a pinned
+core per formula and seed. Each host ran one seed of each formula.
+
+| Family and wide indices | Choice | Default solved | Specialists solved |
+|---|---|---:|---:|
+| Battleship 0, 1 | group-cover | 4/4 | 4/4 |
+| FRB 10, 11 | group-cover | 1/4 | 1/4 |
+| PCMAX 22, 23 | factored | 0/4 | 2/4 |
+| Total | | 5/12 | 7/12 |
+
+Both gains were on development case 22. The selector produced verified
+UNSAT proofs in 33.17 seconds on ai01 and 28.98 seconds on ai02.
+Each run introduced 477 factoring variables. The remaining outcomes
+matched. Mean PAR-2 fell from 74.34 to 59.57 seconds on this targeted
+subset. Its selection and seeds differ from the three-seed comparison,
+so keep the scores separate.
+
+Replay the Linux check with `python3 -B ai/study_report.py picks`.
+Replay the local panel with `python3 -B ai/specialists.py benchmark_results/cdcl/specialists.json`.
 To repeat the runs, pass the fresh directory, focus directory, solver,
 DRAT-trim executable and a new output path to the same script. For local
 PCMAX and packing diagnostics, use the [trial runner](../ai/general_eval.py)
