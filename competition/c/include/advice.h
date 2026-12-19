@@ -17,6 +17,7 @@ void ai_partial(Solver *s);
 float ai_walk_score(WalkPolicy policy, const float features[6]);
 float ai_partial_score(const float x[8]);
 
+Profile ai_runtime(const Solver *s);
 Profile ai_route(const Solver *s, bool rules, float logits[4]);
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);
 void backbone_guide(Solver *s);

@@ -65,6 +65,12 @@
     "host": "ai01",
     "source": "keep/20261219T090908Z-router-fit/router.pt"
   },
+  "runtime": {
+    "checkpoint": "d963a367df4304fc22fdb970062acf46281e3aa836277cd48df8d70ca9b3e625",
+    "header": "34ce59949beb8c613802f70e0bd76559b206069ac5ace633228d6e156c59790f",
+    "host": "ai02",
+    "source": "keep/20261219T092239Z-runtime-fit/runtime.pt"
+  },
   "scaled": {
     "checkpoint": "4b17dea25e3cdcb99eb643f82890a16abd5819f109fcd21b91954144892935cc",
     "header": "ae8ccf765f220a28accf7327ca2b683f2ca0d4060b53da4e924693ac6855afb6",

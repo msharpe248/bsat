@@ -73,6 +73,22 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows)
 
+    def test_runtime_panel(self):
+        train = {pin for _, pin in schedule("cost")}
+        test = {pin for _, pin in schedule("runtime")}
+        self.assertEqual((len(train), len(test)), (216, 72))
+        self.assertFalse(train & test)
+        rows = [dict(k, cpu=.01, rss_kib=100, status=10, par2=.1,
+                     samples=[[.11, 10, .01, 100], [.1, 10, .01, 100], [.09, 10, .01, 100]])
+                for k, _ in schedule("cost")]
+        self.assertEqual(len(validated("cost", rows)[.25][0]), 432)
+        rows[0]["samples"][0][0] = .01
+        with self.assertRaises(ValueError):
+            validated("cost", rows)
+        rows[0]["samples"][0] = [.11, 20, .01, 100]
+        with self.assertRaises(ValueError):
+            validated("cost", rows)
+
     def test_schedule(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
         self.assertEqual(len(rows), 6480)

@@ -1,5 +1,6 @@
 #include "../include/advice.h"
 #include "../ai/models/router.h"
+#include "../ai/models/runtime.h"
 #include <math.h>
 #include <string.h>
 
@@ -19,7 +20,8 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_WALK_EVOLVED] = "walk-evolved",
     [PROFILE_WALK_VECTOR] = "walk-vector",
     [PROFILE_WALK_TABLE] = "walk-table",
-    [PROFILE_WALK_SHORT] = "walk-short"
+    [PROFILE_WALK_SHORT] = "walk-short",
+    [PROFILE_WALK_TIME] = "walk-time"
 };
 
 int profile_find(const char *name) {
@@ -87,6 +89,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case PROFILE_WALK_SHORT:
             o->witness = true;
             o->walk_policy = WALK_SHORT;
+            break;
+        case PROFILE_WALK_TIME:
+            /* Applied after the CLI reads the CNF. */
             break;
         case WITNESS:
             o->witness = true;
@@ -306,4 +311,79 @@ Profile ai_route(const Solver *s, bool rules, float logits[4]) {
     if (best == 2 && packing) return PACKING;
     if (best == 3 && school) return TIMETABLE;
     return PROFILE_DEFAULT;
+}
+
+/* Match runtime_pack.features on triples. The eight features all come
+   from the original CNF and require no speculative solver runs. */
+static bool runtime_features(const Solver *s, float x[8]) {
+    uint32_t n = s->num_vars, m = s->input_clauses;
+    if (!n || n > 65536 || !m || m > 8*n || s->input_size != 4*m ||
+        !s->opts.preprocess_budget || s->opts.max_decisions || s->opts.max_conflicts ||
+        s->opts.reuse_learnts || s->lrat || s->proof_journal) return false;
+    uint32_t *occ = calloc(2*n+2, sizeof *occ);
+    if (!occ) return false;
+    for (size_t i = 0; i < s->input_size; i += 4) {
+        const Lit *c = s->input+i;
+        if (!c[0] || !c[1] || !c[2] || c[3]) {
+            free(occ);
+            return false;
+        }
+        for (unsigned j = 0; j < 3; ++j) ++occ[c[j]];
+    }
+    double imbalance = 0;
+    unsigned pure = 0, tied = 0, hist[4] = {0};
+    for (Var v = 1; v <= n; ++v) {
+        unsigned a = occ[mkLit(v, false)], b = occ[mkLit(v, true)];
+        double d = (double)a-b;
+        imbalance += d*d/MAX(1u, a+b);
+        pure += !a || !b;
+        tied += a == b;
+    }
+    for (size_t i = 0; i < s->input_size; i += 4) {
+        unsigned count = 0;
+        for (unsigned j = 0; j < 3; ++j) {
+            Lit l = s->input[i+j];
+            count += occ[l] > occ[neg(l)] || (occ[l] == occ[neg(l)] && !sign(l));
+        }
+        ++hist[count];
+    }
+    free(occ);
+    x[0] = log2(n)/15;
+    x[1] = (double)m/n-4.25;
+    x[2] = imbalance/n-1;
+    x[3] = (float)pure/n;
+    x[4] = (float)tied/n;
+    x[5] = (float)hist[0]/m;
+    x[6] = (float)hist[1]/m;
+    x[7] = (float)hist[3]/m;
+    return true;
+}
+
+Profile ai_runtime(const Solver *s) {
+    /* Keep this order in sync with COST_MODES in ai/study.py. */
+    static const Profile actions[] = {PROFILE_DEFAULT, WITNESS, PROFILE_WALK_SHORT,
+                                     PROFILE_WALK_VECTOR, PROFILE_WALK_TABLE};
+    unsigned best = 0;
+    float x[8], hidden[12], scores[5];
+    if (runtime_features(s, x)) {
+        for (unsigned i = 0; i < 12; ++i) {
+            float z = ai_runtime_0_bias[i];
+            for (unsigned j = 0; j < 8; ++j) z += x[j]*ai_runtime_0_weight[8*i+j];
+            hidden[i] = fmaxf(z, 0);
+        }
+        for (unsigned i = 0; i < 5; ++i) {
+            float z = ai_runtime_2_bias[i];
+            for (unsigned j = 0; j < 12; ++j) z += hidden[j]*ai_runtime_2_weight[12*i+j];
+            scores[i] = z;
+            if (z > scores[best]) best = i;
+        }
+        if (s->opts.training_trace)
+            printf("c time-logits %.9g %.9g %.9g %.9g %.9g\n",
+                   scores[0], scores[1], scores[2], scores[3], scores[4]);
+    }
+    if (s->opts.stats && !s->opts.quiet) {
+        printf("c time-choice %s\n", best ? names[actions[best]] : "default");
+        fflush(stdout);
+    }
+    return actions[best];
 }

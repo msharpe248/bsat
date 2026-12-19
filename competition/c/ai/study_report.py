@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, FINAL, NATIVE, SPECIALIST, schedule
+from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, schedule
 
 
 def validated(stage, records, root=ROOT):
@@ -35,6 +35,21 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
+        if stage in ("cost", "runtime"):
+            if stage == "cost":
+                samples = row.get("samples", [])
+                if len(samples) != 3 or sorted(samples, key=lambda s: s[0])[1] != [
+                        cost, status, row["cpu"], row["rss_kib"]]:
+                    raise ValueError(("wrong timing median", key))
+                for t, result, cpu, rss in samples:
+                    if (result not in (0, 10, 20) or not (0 < t <= limit if result else t == 2*limit)
+                            or not math.isfinite(cpu) or cpu < 0 or rss <= 0
+                            or result and known.setdefault(row["gbd"], result) != result):
+                        raise ValueError(("invalid repeated timing", key))
+            if row["family"] != "uniform" and known.get(row["gbd"]) == 20:
+                raise ValueError(("generated SAT problem refuted", key))
+            if row["mode"] == "walk-time" and row.get("action") not in COST_MODES:
+                raise ValueError(("missing runtime selection", key))
         if stage in ("focus", "walk", "route"):
             if row["family"] in ("planted", "balanced") and status == 20:
                 raise ValueError(("planted problem refuted", key))
@@ -96,7 +111,7 @@ def audit(root=ROOT/"ai/results"):
     """Cross-check studies, including answers across budgets and frozen choices."""
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
-              "repeat", "transfer", "neural", "final", "focus", "route", "walk"}
+              "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     seen, counts, winners = {}, Counter(), {}
@@ -114,7 +129,10 @@ def audit(root=ROOT/"ai/results"):
             status, identity = row["status"], row["gbd"]
             if status and seen.setdefault(identity, status) != status:
                 raise ValueError(("cross-study disagreement", identity))
-            counts[status] += 1
+            if stage == "cost":
+                counts.update(s[1] for s in row["samples"])
+            else:
+                counts[status] += 1
         if stage in ("native", "baseline"):
             paired, modes = groups[5 if stage == "native" else 3]
             choices = NATIVE[1:] if stage == "native" else sorted(set(modes)-{"kissat"})
@@ -168,7 +186,13 @@ def analyze(stage, records):
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         if stage in ("walk", "route"):
             intervention_report(stage, groups)
-        if stage in ("special", "graphs", "focus", "walk", "route"):
+        if stage == "runtime":
+            print("Selections", dict(Counter(g["walk-time"]["action"] for g in groups.values())))
+            for mode, ref in (("walk-time", "witness"), ("walk-time", "walk-table"),
+                              ("walk-vector", "walk-future"), ("walk-table", "walk-future")):
+                print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(groups, mode, ref))
+        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)

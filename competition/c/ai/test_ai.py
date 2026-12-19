@@ -86,6 +86,28 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(epoch in (1, 4, 16, 64) for epoch, _, _ in learned))
             self.assertEqual(events("restart-neural", "--no-ai-phase"), [])
 
+    def test_runtime_selector(self):
+        from runtime_pack import case
+        import lzma
+        with tempfile.TemporaryDirectory() as d:
+            record = case((Path(d), "cost", 168))
+            path = Path(d)/"validation.cnf"
+            path.write_bytes(lzma.decompress((Path(d)/(record["gbd"]+".cnf.xz")).read_bytes()))
+            args = ["--stats", "--training-trace", "--profile", "walk-time"]
+            out = cli(*args, path, code=10)
+            raw = next(l for l in out.splitlines() if l.startswith("c time-logits"))
+            ref = json.loads((Path(__file__).parent/"results/runtime.json").read_text())
+            scores = list(map(float, raw.split()[2:]))
+            self.assertEqual(len(scores), len(ref["actions"]))
+            for actual, expected in zip(scores, ref["logits"]):
+                self.assertAlmostEqual(actual, expected, delta=2e-5)
+            self.assertIn("c time-choice "+ref["actions"][scores.index(max(scores))], out)
+            # Mixed clause lengths can have exactly four words per clause on average.
+            path.write_text(dimacs(4, [[1, 2], [1, 2, 3, 4]]))
+            out = cli(*args, path, code=10)
+            self.assertNotIn("time-logits", out)
+            self.assertIn("c time-choice default", out)
+
     def test_walk_memory(self):
         from walk_data import formula
         with tempfile.TemporaryDirectory() as d:

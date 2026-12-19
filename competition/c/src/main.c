@@ -152,6 +152,7 @@ static void print_usage(const char* program) {
     printf("  --profile walk-vector     Use a transposed rollout scorer\n");
     printf("  --profile walk-table      Use a distilled flip table\n");
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
+    printf("  --profile walk-time       Choose a 3-CNF walk by measured runtime\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
@@ -999,7 +1000,7 @@ int main(int argc, char** argv) {
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
         (profile == ONLINE && (queries || opb_mode || maxsat_mode || num_threads > 1 || portfolio_seconds)) ||
-        ((features || opts.training_trace || show_profile || route || select_profile) && (opb_mode || maxsat_mode)) ||
+        ((features || opts.training_trace || show_profile || route || selector == PROFILE_WALK_TIME || select_profile) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
@@ -1112,6 +1113,11 @@ int main(int argc, char** argv) {
             for (unsigned i = 0; i < PROFILE_COUNT; ++i) printf(" %.9g", scores[i]);
             puts("");
         }
+    }
+    if (selector == PROFILE_WALK_TIME) {
+        profile = ai_runtime(solver);
+        profile_apply(profile, &solver->opts, overrides);
+        if (opts.lrat_path) solver_configure_lrat(&solver->opts);
     }
     if (route) {
         float logits[4] = {0};
