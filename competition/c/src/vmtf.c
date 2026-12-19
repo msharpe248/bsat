@@ -67,7 +67,7 @@ void solver_vmtf_bump_batch(Solver *s, Var *vars, uint32_t count) {
         if (!vars[i] || vars[i] > s->num_vars) { s->error = true;return; }
     /* Sort by old age before moving anything, preserving the relative order
        of the conflict's variables. Reuse analysis scratch without allocating. */
-    if (count <= 16) {
+    if (count <= 64) {
         /* Most small reason sets fit in a short insertion sort. */
         for (uint32_t i = 1; i < count; ++i) {
             Var v = vars[i];

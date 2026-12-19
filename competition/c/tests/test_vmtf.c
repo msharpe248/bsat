@@ -64,15 +64,20 @@ static void ordered_batch(void) {
     Var order[N], batch[N], expected[N];uint32_t rng = 20260920;
     for (Var v = 1; v <= N; ++v) { assert(solver_new_var(s) == v);order[N-v] = v; }
     compare(s, order, N);
-    for (unsigned round = 0; round < 100; ++round) {
-        bool chosen[N+1] = {false};unsigned count = 0, out = 0;
-        for (Var v = 1; v <= N; ++v) {
+    static const unsigned sizes[] = {0, 1, 15, 16, 17, 63, 64, 65, 127, 128, 129, N};
+    for (unsigned round = 0; round < 120; ++round) {
+        bool chosen[N+1] = {false};unsigned out = 0;
+        unsigned count = sizes[round % (sizeof sizes / sizeof *sizes)];
+        for (unsigned i = 0; i < N; ++i) batch[i] = i+1;
+        for (unsigned i = 0; i < count; ++i) {
             rng ^= rng << 13;rng ^= rng >> 17;rng ^= rng << 5;
-            if (rng & 1) { chosen[v] = true;batch[count++] = v; }
+            unsigned j = i + rng % (N-i);
+            Var tmp = batch[i];batch[i] = batch[j];batch[j] = tmp;
+            chosen[batch[i]] = true;
         }
         for (unsigned i = 0; i < N; ++i) if (chosen[order[i]]) expected[out++] = order[i];
         for (unsigned i = 0; i < N; ++i) if (!chosen[order[i]]) expected[out++] = order[i];
-        if (round == 50) s->vmtf.stamp = UINT64_MAX;
+        if (round == 54 || round == 55) s->vmtf.stamp = UINT64_MAX;
         solver_vmtf_bump_batch(s, batch, count);
         for (unsigned i = 0; i < N; ++i) order[i] = expected[i];
         compare(s, order, N);

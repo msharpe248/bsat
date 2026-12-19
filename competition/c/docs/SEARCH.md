@@ -75,6 +75,9 @@ distance (LBD) counts distinct non-root levels represented in a clause.
 | Focused | [Variable move-to-front](../src/vmtf.c) queue | Saved polarity, fast and slow LBD averages, priority-based trail reuse |
 | Stable | VSIDS activity on an indexed 4-ary heap | Target polarity and reluctant doubling restarts |
 
+Focused search [preserves relative queue order](CONVENTIONAL.md#sorting-the-focused-queue)
+when moving a batch of conflict variables to the front.
+
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the
 restart. A mode switch also triggers a restart, so `--no-restarts` disables

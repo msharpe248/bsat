@@ -714,3 +714,39 @@ Replay with `python3 -B ai/study_report.py reasons` or substitute
 `averages`. To rerun, use `ai/host ai01 study-reasons` and repeat on ai02.
 Use `study-averages` for the second comparison. The managed hosts use
 the baseline and wide packs respectively for these studies.
+
+## Sorting the focused queue
+
+BSAT sorts a conflict batch by its previous queue order before moving
+the variables to the front. Insertion sort now handles batches of up to
+64 variables. Larger batches use heapsort. Both methods give the same
+order. The change affects the implementation of the queue only.
+
+The [Linux timing archive](../benchmark_results/cdcl/vmtf.json.gz)
+contains 720 runs. We compared cutoffs 16 and 64 on the same core, shuffled
+their order within each of three repeats, and stopped at a solution or
+30,000 conflicts. The table shows the geometric mean reduction in median
+process CPU time per input. Negative values indicate a slowdown.
+
+| Pack | Host and seed | All inputs | Only inputs reaching the cap | Faster at cap |
+|---|---|---:|---:|---:|
+| Baseline subset | ai01, 827 | 2.25% | 2.26% | 7/10 |
+| Baseline subset | ai02, 829 | 0.06% | −0.72% | 7/10 |
+| Wide | ai01, 827 | 0.37% | 0.98% | 21/31 |
+| Wide | ai02, 829 | 0.88% | 1.15% | 26/31 |
+
+The wide pack was separate from the 14 initial cases. Grid 47 in the
+initial subset slowed by 6.9% and 16.2%. Timings varied between repeats.
+The change showed a small benefit on both CPUs on the wider sample.
+Conflict, decision and propagation counts, verdicts, model digests and
+proof digests matched across all six trials of each host and input.
+Proof prefixes at the cap establish reproducibility only. Completed
+answers were checked independently during collection. These trials
+measure CPU cost and cannot establish a change in solved counts.
+
+Use `python3 -B ai/queue_bench.py report` to validate and summarize the
+archive. For new measurements, use a clean Linux study build with
+`bin/bsat`, `checker` and the unpacked study directory. Run
+`python3 -B ai/queue_bench.py ai01 baseline` or substitute `ai02` and
+`wide`. The runner builds the other cutoff in temporary storage, pins
+workers on cores 1–7 and writes results to stdout and hashes to stderr.
