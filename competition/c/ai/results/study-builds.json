@@ -217,6 +217,26 @@
       "source": "5abb9f7241bc3e4e071d51dbdfb58df39fbbbdc5c7b759b4e4fffca1d82c20ac"
     }
   ],
+  "repair": [
+    {
+      "checker": "3723b82f77adf88c090795db27120b918208ea2994a98cab311e50f55bcc0994",
+      "folder": "20261219T182157Z-study-repair",
+      "host": "ai01",
+      "kissat": "8e57c58247ac156c2e606173f7d77944673c57766f3bf7ec32a448c36a375760",
+      "platform": "x86_64",
+      "solver": "e5b8780e0578abba2090921a45a668cbc6e276c0e13e7b71c401529b49b1babf",
+      "source": "92e1b50c5e2c26b77d6a97206e7fe44afac619a17a4cdaaecc3e95f400a2efae"
+    },
+    {
+      "checker": "138178fabe604b86e51cc8d487fd76201a85f889fdc31f551b577b1a234ee8e1",
+      "folder": "20261219T182157Z-study-repair",
+      "host": "ai02",
+      "kissat": "0bcd5df5095ca6927dc94d6747bd0b7161d08fefb65221fa4664b78a1a9c128e",
+      "platform": "x86_64",
+      "solver": "fe572fc584e861b5834f721fd555454f683a0a09d91753fdcd337bc0c8fccf74",
+      "source": "8c5d11201b1955c0bfd4a0189bdf29deff52f86763998f26b6fb8489b082788a"
+    }
+  ],
   "repeat": [
     {
       "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",

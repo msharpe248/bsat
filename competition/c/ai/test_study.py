@@ -138,6 +138,33 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows)
 
+    def test_repair(self):
+        from study import REPAIR_OPTIONS
+        rows = [dict(k, cpu=1., par2=1., rss_kib=100, status=10,
+                     options=REPAIR_OPTIONS[k["family"]], direct=True, moves=12)
+                for k, _ in schedule("repair")]
+        self.assertEqual(len(validated("repair", rows)[60][0]), 20)
+        cover = next(r for r in rows if r["mode"] == "family-policy" and r["index"] == 4)
+        cover["moves"] = 8193
+        with self.assertRaises(ValueError):
+            validated("repair", rows)
+        cover.update(moves=1, options=["default"])
+        with self.assertRaises(ValueError):
+            validated("repair", rows)
+
+    def test_block(self):
+        counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                  "Deleted clauses", "Eliminated variables"), 2)
+        rows = [dict(k, cpu=1., par2=1., rss_kib=100, status=20, counters=counters,
+                     proof_bytes=92, check_seconds=.2) for k, _ in schedule("block")]
+        groups, _ = validated("block", rows)[150]
+        self.assertEqual(len(groups), 4)
+        for g in groups.values():
+            self.assertEqual(len({r["host"] for r in g.values()}), 1)
+        rows[0]["proof_bytes"] = 0
+        with self.assertRaises(ValueError):
+            validated("block", rows)
+
     def test_fresh(self):
         from collections import Counter
         old = {pin for stage in ("baseline", "focus", "final") for _, pin in schedule(stage)}

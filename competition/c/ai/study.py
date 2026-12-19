@@ -39,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "packing-static": ["packing", "--no-inprocess"],
     "sweep-only": ["watch-local", "--no-watch-cache"],
     "backbone-target": ["backbone", "--backbone-target"],
     "backbone-target-random": ["backbone-random", "--backbone-target"],
@@ -74,7 +75,20 @@ CDCL_CASES = MISSES + (4, 15, 48, 59)
 CDCL_MODES = ("default", "watch-local", "mode-tiers", "eager-prep", "kissat")
 
 
+# Satisfiable Battleship cases and the whole SC23 school timetable family.
+REPAIR_CASES = (1, 2, 4, 5, 114, 115, 116, 117, 118, 119)
+REPAIR_OPTIONS = {"battleship": ["group-cover"],
+                  "SC23_Timetable": ["default", "--stable-conflicts"]}
+
+
+BLOCK_CASES = (6, 9)
+
+
 def design(stage):
+    if stage == "block":
+        return "baseline", BASE, [(150, (641, 643), ("default", "packing", "packing-static", "kissat"))]
+    if stage == "repair":
+        return "baseline", BASE, [(60, (601, 607), ("default", "family-policy", "kissat"))]
     if stage == "fresh":
         return "fresh", FRESH, [(12, (613, 617), ("default", "watch-local", "sweep-only"))]
     if stage == "cdcl":
@@ -162,7 +176,13 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "cdcl":
+            if stage == "block":
+                if i not in BLOCK_CASES:
+                    continue
+            elif stage == "repair":
+                if i not in REPAIR_CASES:
+                    continue
+            elif stage == "cdcl":
                 if i not in CDCL_CASES:
                     continue
             elif stage == "extended":
@@ -177,12 +197,21 @@ def schedule(stage, root=ROOT):
             elif stage not in ("fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "cdcl":
+                if stage == "repair":
+                    slot = (REPAIR_CASES.index(i) + len(REPAIR_CASES)*seeds.index(seed)) % 18
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+                elif stage == "cdcl":
                     slot = CDCL_CASES.index(i) + len(CDCL_CASES)*seeds.index(seed)
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 order = list(modes)
                 random.Random(f"{i}/{seed}").shuffle(order)
                 for mode in order:
+                    if stage == "block":
+                        # Same machine per formula/seed. Rotate three BSAT
+                        # cores per puzzle. Share the seventh for Kissat.
+                        host = ("ai01", "ai02")[(BLOCK_CASES.index(i)+seeds.index(seed)) % 2]
+                        core = 7 if mode == "kissat" else (
+                            1 + 3*BLOCK_CASES.index(i) + (modes.index(mode)+seeds.index(seed)) % 3)
                     yield dict(host=host, core=core, index=i, family=case["family"], gbd=case["gbd"],
                                seconds=seconds, seed=seed, mode=mode), case["sha256"]
 
@@ -226,6 +255,8 @@ def worker(job):
                         raise ValueError(gbd)
                 last = gbd
             cfg.seconds = key["seconds"]
+            if stage == "repair":
+                cfg.profiles = {"family-policy": REPAIR_OPTIONS[key["family"]]}
             if pack == "focus":
                 cfg.profiles = {"specialist": [SPECIALIST[key["family"]]]}
             try:
@@ -249,6 +280,12 @@ def worker(job):
                         _, _, count, selected, changed, elapsed = line.split()
                         row.update(scored=int(count), phase=int(selected), changed=int(changed),
                                    advice=float(elapsed))
+            if key["mode"] == "family-policy":
+                row["options"] = cfg.profiles["family-policy"]
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c Group cover "):
+                        row["moves"] = int(line.split(":")[1].split()[0])
+                        row["direct"] = line.endswith(" solved")
             if key["mode"] == "specialist":
                 profile = SPECIALIST[key["family"]]
                 row["profile"] = profile
@@ -269,7 +306,10 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if stage in ("cdcl", "fresh") and key["mode"] != "kissat":
+            if stage == "block" and row["status"] == 20:
+                row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
+                row["check_seconds"] = cfg.last_check_seconds
+            if stage in ("cdcl", "fresh", "block") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

@@ -237,3 +237,27 @@ Sampling whole formulas within family keeps both seeds together.
 Watch-local improved the mean by nine milliseconds per run. The small
 gain and unchanged coverage warrant keeping it opt-in. The comparison
 with selective cleanup includes both caching and the prefetch change.
+
+## Battleship and school timetables
+
+The [repair study](../ai/results/study-repair.jsonl.gz) pairs the four
+satisfiable Battleship formulas and all six SC23 school timetables on
+seeds 601 and 607 with a 60 s wall limit. Each group used one pinned
+core with shuffled solver order. This is a targeted development panel.
+
+| Family | Default solves | Selected options | Option solves | Kissat solves |
+|---|---:|---|---:|---:|
+| Battleship | 6/8 | `--profile group-cover` | 8/8 | 8/8 |
+| School | 4/12 | `--stable-conflicts` | 2/12 | 5/12 |
+
+All eight Battleship models came from group-cover and passed independent
+verification. On index 4 it took 353 and 193 moves, about 4 ms each
+including process startup. Kissat took 52.44 and 6.93 seconds. Default
+timed out twice. These numbers concern satisfiable cases only.
+
+The school inputs have a different structure from the disjoint choice
+rows handled by `--profile timetable`. Counting conflicts for stable
+restarts sped up both runs on 119, lost both on 116 and missed 115
+twice. Keep the default schedule for this family. The combined average
+would obscure those two losses. Replay with `python3 -B ai/study_report.py repair`
+or use `study-repair` with the baseline pack on both hosts.

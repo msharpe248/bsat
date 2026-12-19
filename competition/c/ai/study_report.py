@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, digest, schedule
+from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
 def check_decisions(key, rows):
@@ -66,6 +66,17 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
+        if stage == "repair" and row["mode"] == "family-policy":
+            if row.get("options") != REPAIR_OPTIONS[row["family"]]:
+                raise ValueError(("wrong family options", key))
+            if status and row["family"] == "battleship" and (
+                    type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
+                    type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
+                raise ValueError(("invalid cover telemetry", key))
+        if stage == "block" and status == 20:
+            if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
+                    not 0 < row.get("check_seconds", 0) < math.inf):
+                raise ValueError(("missing proof measurements", key))
         if stage in ("cost", "runtime"):
             if stage == "cost":
                 samples = row.get("samples", [])
@@ -102,7 +113,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl"):
+            if stage in ("fresh", "cdcl", "block"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -173,7 +184,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -250,6 +261,19 @@ def analyze(stage, records):
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         sample = groups
+        if stage == "repair":
+            for family in REPAIR_OPTIONS:
+                subset = {k: g for k, g in groups.items() if k[0] == family}
+                report(subset, modes, "default", family)
+                if family == "battleship":
+                    print("direct covers", sum(g["family-policy"].get("direct", False)
+                                               for g in subset.values()))
+        if stage == "block":
+            for mode in modes:
+                proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
+                print(mode, len(proofs), "verified proofs, total MiB",
+                      round(sum(r["proof_bytes"] for r in proofs)/2**20, 2),
+                      "checker seconds", round(sum(r["check_seconds"] for r in proofs), 2))
         if stage == "fresh":
             print("watch-local vs sweep-only PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "watch-local", "sweep-only"))
@@ -265,10 +289,12 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
+        if stage in ("cdcl", "repair", "block"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)
                                  for m in modes])
+        if stage == "cdcl":
             both = [g for g in groups.values() if g["default"]["status"] and g["watch-local"]["status"]]
             if both:
                 print("Matched completed searches", len(both), "median watch-local wall saving %.2f%%" %

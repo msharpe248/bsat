@@ -79,9 +79,9 @@ matched BSAT's solved runs and lowered mean PAR-2 by 1.26%.
 
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty
-experiments, 27,912 solver calls produced 14,827 checked SAT models, 2,981
-checked UNSAT proofs and 10,104 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-one
+experiments, 27,972 solver calls produced 14,860 checked SAT models, 2,981
+checked UNSAT proofs and 10,131 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
