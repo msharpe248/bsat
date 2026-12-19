@@ -13,7 +13,9 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_WALK_PROGRESS] = "walk-progress",
     [PROFILE_WALK_PATIENCE] = "walk-patience",
     [PROFILE_ROUTER] = "router",
-    [PROFILE_ROUTER_RULES] = "router-rules"
+    [PROFILE_ROUTER_RULES] = "router-rules",
+    [PROFILE_RESTART_NEURAL] = "restart-neural",
+    [PROFILE_RESTART_RANDOM] = "restart-random"
 };
 
 int profile_find(const char *name) {
@@ -51,6 +53,20 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             break;
         case PROFILE_ROUTER_RULES:
             /* The CLI applies the selected profile after parsing. */
+            break;
+        case PROFILE_RESTART_NEURAL:
+            if (!set.phase && o->phase_saving) {
+                o->restart_advice = true;
+                o->backbone_target = true;
+                o->backbone = 1;
+            }
+            break;
+        case PROFILE_RESTART_RANDOM:
+            if (!set.phase && o->phase_saving) {
+                o->restart_advice = true;
+                o->backbone_target = true;
+                o->backbone = 4;
+            }
             break;
         case WITNESS:
             o->witness = true;
@@ -157,6 +173,7 @@ void profile_show(Profile p, const SolverOpts *o) {
         if (o->horizon_no_bursts) printf(" horizon-bursts=0");
     }
     if (p >= BACKBONE && p <= BACKBONE_RANDOM) printf(" backbone=%u", o->backbone);
+    if (o->restart_advice) printf(" restart-advice=%u", o->backbone);
     if (o->backbone_target) printf(" backbone-target=1");
     if (p == DYNAMIC) printf(" dynamic-chrono=%d", o->dynamic_chrono);
     if (o->general_policy) printf(" general-policy=1");

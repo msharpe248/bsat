@@ -3564,7 +3564,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         general_guide(s);
         if (s->error || s->interrupted) return UNDEF;
     }
-    if (s->opts.backbone && !n_assumps && !s->opts.reuse_learnts) {
+    if (s->opts.backbone && !s->opts.restart_advice && !n_assumps && !s->opts.reuse_learnts) {
         backbone_guide(s);
         if (s->error || s->interrupted) return UNDEF;
     }
@@ -3846,6 +3846,14 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                     level = MIN(s->decision_level, n_assumps);
                 solver_backtrack(s,level);
                 s->stats.restarts++;s->stats.reused_levels += level;
+                if (s->opts.restart_advice && !n_assumps && !s->opts.reuse_learnts &&
+                    !s->lrat && !s->proof_journal && s->opts.phase_saving) {
+                    uint64_t epoch = s->stats.restarts;
+                    if (epoch == 1 || epoch == 4 || epoch == 16 || epoch == 64) {
+                        backbone_guide(s);
+                        if (s->error || s->interrupted) break;
+                    }
+                }
                 if (s->opts.training_trace)
                     printf("c restart %llu %llu %u %.9f\n",
                            (unsigned long long)s->stats.conflicts,

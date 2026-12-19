@@ -146,6 +146,8 @@ static void print_usage(const char* program) {
     printf("  --profile walk-patience   Hand a stalled walk to CDCL after 16 flat windows\n");
     printf("  --profile router          Choose a model search from CNF structure\n");
     printf("  --profile router-rules    Use fixed structural routing rules\n");
+    printf("  --profile restart-neural  Reseed phases at selected CDCL restarts\n");
+    printf("  --profile restart-random  Randomize the same restart phase mask\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");

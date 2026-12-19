@@ -69,6 +69,23 @@ class Tests(unittest.TestCase):
             for actual, expected in zip(map(float, raw.split()[2:]), ref["logits"]):
                 self.assertAlmostEqual(actual, expected, places=5)
 
+    def test_restart_advice(self):
+        from walk_data import formula
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"restart.cnf"
+            path.write_text(dimacs(3600, formula(4223, 3600, 4.5)[1]))
+            def events(profile, *extra):
+                out = cli("--profile", profile, "--stats", "-c", "1200", *extra, path, code=0)
+                return [tuple(map(int, line.split()[2:])) for line in out.splitlines()
+                        if line.startswith("c restart-advice ")]
+            learned = events("restart-neural")
+            random = events("restart-random")
+            self.assertTrue(learned and random)
+            self.assertEqual(learned[0][:2], random[0][:2])
+            self.assertGreater(learned[0][2], 0)
+            self.assertTrue(all(epoch in (1, 4, 16, 64) for epoch, _, _ in learned))
+            self.assertEqual(events("restart-neural", "--no-ai-phase"), [])
+
     def test_walk_handoff(self):
         n, clauses = generate("uniform", 1)
         with tempfile.TemporaryDirectory() as d:

@@ -131,7 +131,10 @@ void backbone_guide(Solver *s) {
     }
     /* The random control uses the pooled mask and an independent RNG.
        Never consume search randomness or assert an inferred literal. */
-    uint32_t rng = s->opts.seed ^ 0x957af025u;
+    uint32_t epoch = s->opts.restart_advice ? (uint32_t)s->stats.restarts : 0;
+    uint32_t salt = epoch * 0x9e3779b9u;
+    uint32_t rng = s->opts.seed ^ 0x957af025u ^ salt;
+    uint32_t mask = s->opts.seed ^ 0xab70419bu ^ salt;
     unsigned scored = 0, selected = 0, changed = 0;
     for (Var v = 1; v <= s->num_vars; ++v) {
         if (!(v & 1023) && solver_budget_exhausted(s)) goto done;
@@ -143,6 +146,9 @@ void backbone_guide(Solver *s) {
         if (s->opts.training_trace) printf("c backbone-logit %u %.9g\n", v, y);
         ++scored;
         if (fabsf(y) <= 2.197224577f) continue; /* log(0.9 / 0.1) */
+        /* Diversify the restart without overwriting every saved phase.
+           The independent mask stream is identical in the random control. */
+        if (epoch && (bsat_random(&mask) & 1u)) continue;
         bool phase = mode == 4 ? (bsat_random(&rng) & 1u) != 0 : y > 0;
         ++selected;
         changed += s->vars[v].polarity != phase;
@@ -153,6 +159,7 @@ void backbone_guide(Solver *s) {
             s->rephase.target_phase[v] = phase ? TRUE : FALSE;
     }
     if (s->opts.stats && !s->opts.quiet) {
+        if (epoch) printf("c restart-advice %u %u %u\n", epoch, selected, changed);
         printf("c backbone-event %u %u %u %.9f\n", scored, selected, changed,
                solver_cpu_time()-start);
         fflush(stdout);
