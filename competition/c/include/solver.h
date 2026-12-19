@@ -161,6 +161,7 @@ typedef struct SolverOpts {
     bool label_tables;          // Probe functional relations between choice rows
     bool assignment_cover;      // Try an exact cover of inferred choice groups
     bool witness;  // Try a bounded break-count walk on 3-CNF
+    bool lean;  // Allocate initial DIMACS watches in two passes
     bool packing;               // Search disjoint placements before CDCL
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples
@@ -515,6 +516,7 @@ typedef struct Solver {
     Lit *conflict_clause;
     uint32_t conflict_size;
     Lit *input;
+    bool defer_watches;
     size_t input_size, input_capacity;
     float *general_credit;
     Var general_limit;

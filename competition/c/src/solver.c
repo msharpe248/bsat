@@ -1014,7 +1014,11 @@ bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
             Lit t = cl[alive]; cl[alive++] = cl[i]; cl[i] = t;
         }
     }
-    if (n == 2) {
+    if (s->defer_watches && n >= 2) {
+        /* Fresh DIMACS load only. Sizes temporarily count the endpoints. */
+        ++watch_list(s->watches, cl[0])->size;
+        ++watch_list(s->watches, cl[1])->size;
+    } else if (n == 2) {
         CRef bwatch = s->lrat ? arena_binary_watch_ref(cr) : INVALID_CLAUSE;
         watch_add(s->watches, cl[0], bwatch, cl[1]);
         watch_add(s->watches, cl[1], bwatch, cl[0]);

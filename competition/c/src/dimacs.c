@@ -56,6 +56,36 @@ static bool integer(const char *buf, long long *v) {
     return !errno && end != buf && !*end;
 }
 
+/* No propagation runs during the initial load. Replay the exact endpoints
+   chosen by solver_add_clause, including root simplification and XOR gates.
+   An unsuccessful reservation just falls back to normal list growth. */
+static void finish_watches(Solver *s) {
+    s->defer_watches = false;
+    WatchManager *wm = s->watches;
+    for (uint32_t i = 0; i < 2*(wm->num_vars+1); ++i) {
+        WatchList *list = wm->lists+i;
+        uint64_t count = list->size;
+        list->size = 0;
+        if (count <= list->capacity || count > SIZE_MAX/sizeof(Watch)) continue;
+        Watch *items = realloc(list->watches, count*sizeof(Watch));
+        if (items) {
+            list->watches = items;
+            list->capacity = (uint32_t)count;
+        }
+    }
+    if (s->error || wm->failed) return;
+    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+        CRef cr = s->clauses[i];
+        uint32_t n = CLAUSE_SIZE(s->arena, cr);
+        if (n < 2) continue;
+        Lit *cl = CLAUSE_LITS(s->arena, cr);
+        if (n == 2) cr = INVALID_CLAUSE;
+        watch_add(wm, cl[0], cr, cl[1]);
+        watch_add(wm, cl[1], cr, cl[0]);
+        if (wm->failed) { s->error = true; return; }
+    }
+}
+
 static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xor,
                                             uint32_t *out_header_vars) {
     if (!s || !file) return DIMACS_ERROR_FILE;
@@ -78,6 +108,8 @@ static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xo
     while (s->num_vars < (uint32_t)nvars) {
         if (!solver_new_var(s)) { result = DIMACS_ERROR_MEMORY; goto done; }
     }
+    s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved &&
+        !s->num_clauses && !s->input_size && !s->num_learnts && !s->watches->updates;
     for (;;) {
         int status = token(&reader, buf, sizeof buf, true);
         if (!status) break;
@@ -115,6 +147,10 @@ static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xo
     if (ferror(file)) result = DIMACS_ERROR_FILE;
     else if (!size && !is_xor && count == (uint32_t)nclauses) result = DIMACS_OK;
 done:
+    if (s->defer_watches) {
+        finish_watches(s);
+        if (s->error) result = DIMACS_ERROR_MEMORY;
+    }
     if (ferror(file)) result = DIMACS_ERROR_FILE;
     free(clause);
     return result;
