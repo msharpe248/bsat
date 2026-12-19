@@ -15,6 +15,7 @@ from online import ACTIONS
 from cooling import Cooling
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
+from scale import generate as scale_formula
 from paired import by_family, pair, summary
 from corpus import check_model, generate, dimacs
 
@@ -41,6 +42,19 @@ class Tests(unittest.TestCase):
         for family in TRANSFER_FAMILIES:
             n, clauses = formula(family, 4)
             self.assertTrue(all(1 <= abs(v) <= n for c in clauses for v in c))
+
+    def test_larger_models(self):
+        cases = [("lessons", 212), ("latin-grid", 203), ("rooks", 202),
+                 ("traffic", 200), ("independent", 208)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            for family, index in cases:
+                n, clauses = scale_formula(family, index)
+                self.assertEqual((n, clauses), scale_formula(family, index))
+                self.assertTrue(all(c and all(0 < abs(v) <= n for v in c) for c in clauses))
+                path.write_text(dimacs(n, clauses))
+                out = cli("--profile", "coloring", path, code=10)
+                check_model(n, clauses, out)
 
     def test_pairs(self):
         baseline = dict(family="example", index=1, seed=1, mode="competition", status=0, par2=2.)

@@ -10,7 +10,7 @@ esac
 paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c)
 case ${2:-} in
     setup|status|clean) paths=() ;;
-    verify|collect|train|measure|fit|prefix) ;;
+    verify|collect|train|measure|fit|prefix|scale) ;;
     fit-online)
         [[ $1 == ai01 ]] || { echo "Train on ai01 only" >&2; exit 2; } ;;
     score-online)
@@ -24,7 +24,7 @@ case ${2:-} in
             : "${BSAT_INSTANCE_DIR:?Set BSAT_INSTANCE_DIR to a directory containing input.cnf}"
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
-    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, fit-online," >&2
+    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-online," >&2
        echo "score-online, online-test, starts, guard, transfer, replicate, explore or clean" >&2
        exit 2 ;;
 esac

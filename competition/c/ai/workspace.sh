@@ -64,6 +64,10 @@ if [[ $action == verify ]]; then
     make -s -C "$source_dir" test-ai 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == scale ]]; then
+    python3 -u "$source_dir/ai/scale.py" "$host" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == prefix ]]; then
     python3 -u "$source_dir/ai/online.py" "$host" 2>&1 | tee "$run/log"
     exit

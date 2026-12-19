@@ -75,7 +75,7 @@ def validate(n, clauses, result):
         check_model(n, clauses, result.stdout)
 
 
-def timed(path, n, clauses, family, index):
+def timed(path, n, clauses, family, index, limit=LIMIT):
     # Each process pool worker has just one child at a time. Account for
     # process startup, loading, all preprocessing, search and proof logging.
     rng = random.Random(f"timed/{family}/{index}")
@@ -83,7 +83,7 @@ def timed(path, n, clauses, family, index):
     for seed in (1, 2):
         for arm in rng.sample(ARMS, len(ARMS)):
             args = [SOLVER, "--profile", arm, "--seed", str(seed), "--binary-proof",
-                    "--proof", path.with_suffix(".drat"), "-t", str(LIMIT), path]
+                    "--proof", path.with_suffix(".drat"), "-t", str(limit), path]
             before = resource.getrusage(resource.RUSAGE_CHILDREN)
             start = time.monotonic()
             result = subprocess.run(args, capture_output=True, text=True, timeout=15)
@@ -98,7 +98,7 @@ def timed(path, n, clauses, family, index):
     if not line.startswith("c features "):
         raise ValueError(line)
     features = list(map(float, line.split()[2:]))
-    return dict(features=features, runs=runs, limit=LIMIT)
+    return dict(features=features, runs=runs, limit=limit)
 
 
 def example(key):
