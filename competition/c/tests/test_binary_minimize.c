@@ -125,6 +125,35 @@ static void closure_limit(void) {
     solver_free(s);
 }
 
+static void selective_closure(void) {
+    SolverOpts o = default_opts();
+    assert(!o.selective_closure);
+    o.binary_closure = o.selective_closure = true;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (unsigned v = 1; v <= 32; ++v) assert(solver_new_var(s) == v);
+    Lit a = mkLit(1, false), b = mkLit(2, false), c = mkLit(3, false);
+    Lit via = mkLit(32, true);
+    watch_add(s->watches, a, INVALID_CLAUSE, neg(b));
+    watch_add(s->watches, a, INVALID_CLAUSE, neg(via));
+    watch_add(s->watches, via, INVALID_CLAUSE, neg(c));
+    const unsigned sizes[] = {10, 11, 30, 31};
+    for (unsigned i = 0; i < 4; ++i) {
+        Lit learnt[31];
+        uint32_t n = sizes[i];
+        for (unsigned j = 0; j < n; ++j) learnt[j] = mkLit(j + 1, false);
+        // Test the original size, before the direct removal.
+        unsigned removed = i == 0 ? 1 : i == 3 ? 0 : 2;
+        assert(solver_minimize_binary(s, learnt, &n, 6) == removed);
+        assert(n == sizes[i] - removed && learnt[0] == a);
+        for (unsigned j = 1; j < n; ++j) assert(var(learnt[j]) == j + 1 + removed);
+        for (unsigned v = 1; v <= 32; ++v) assert(!s->seen[v]);
+    }
+    assert(s->stats.closure_calls == 2 && s->stats.closure_skipped == 1);
+    assert(s->stats.closure_removed == 2 && s->stats.binary_minimize_removed == 5);
+    solver_free(s);
+}
+
 static void closure_unit(void) {
     SolverOpts o = default_opts();
     o.binary_closure = true;
@@ -182,6 +211,7 @@ int main(void) {
     }
     closure_limit();
     closure_unit();
+    selective_closure();
     unit_result();integration();
     puts("PASS: signed binary resolution, duplicate/deleted/long watches, budgets, cancellation and truth tables");
     return 0;

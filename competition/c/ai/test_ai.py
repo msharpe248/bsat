@@ -334,6 +334,16 @@ class Tests(unittest.TestCase):
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
 
+    def test_selective_closure(self):
+        sel = "--selective-closure"
+        show = "--show-profile"
+        self.assertIn("selective-closure=1", cli(sel, show))
+        self.assertIn("selective-closure=1", cli("--binary-closure", sel, show))
+        full = cli(sel, "--binary-closure", show)
+        self.assertIn("binary-closure=1", full)
+        self.assertNotIn("selective-closure=1", full)
+        self.assertNotIn("closure=1", cli(sel, "--no-binary-closure", show))
+
     def test_closure_proofs(self):
         # Force search and verify a removal was actually exercised in each proof.
         with tempfile.TemporaryDirectory() as tmp:

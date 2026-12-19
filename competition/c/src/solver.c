@@ -1208,6 +1208,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Binary minimize removed: %llu\n", (unsigned long long)s->stats.binary_minimize_removed);
     printf("c Minimize inspections: %llu\n", (unsigned long long)s->stats.minimize_inspections);
     if (s->opts.binary_closure) {
+        printf("c Closure calls: %llu\n", (unsigned long long)s->stats.closure_calls);
+        printf("c Closure skipped: %llu\n", (unsigned long long)s->stats.closure_skipped);
         printf("c Closure checks: %llu\n", (unsigned long long)s->stats.closure_checks);
         printf("c Closure removed: %llu\n", (unsigned long long)s->stats.closure_removed);
     }

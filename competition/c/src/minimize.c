@@ -631,8 +631,17 @@ uint32_t solver_minimize_binary(Solver *s, Lit *learnt, uint32_t *size, uint32_t
         s->seen[v] = 1 + sign(learnt[i]);
     }
     /* LRAT records only direct binary antecedents. */
-    if (s->opts.binary_closure && !s->lrat) minimize_closure(s, learnt, n);
-    else minimize_direct(s, learnt[0]);
+    if (!s->opts.binary_closure || s->lrat) {
+        minimize_direct(s, learnt[0]);
+    } else if (s->opts.selective_closure && n <= 10) {
+        /* Short clauses had few extra removals per watch inspected.
+           Preserve direct resolution and avoid setting up the queue. */
+        ++s->stats.closure_skipped;
+        minimize_direct(s, learnt[0]);
+    } else {
+        ++s->stats.closure_calls;
+        minimize_closure(s, learnt, n);
+    }
     uint32_t out = 1;
     for (uint32_t i = 1; i < n; ++i) {
         Lit lit = learnt[i]; Var v = var(lit);

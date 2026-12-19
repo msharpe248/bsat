@@ -59,6 +59,12 @@ Each additional root must remain in the clause so a cycle can never
 remove its own premise. The queue holds 64 signed literals. At most 256
 additional watch inspections come from the remaining binary minimization
 budget. Statistics report these checks and their removals separately.
+Use `--selective-closure` to restrict traversal to clauses with at least
+11 literals, measured before direct resolution. Shorter clauses retain
+direct resolution. `Closure skipped` counts eligible clauses sent to
+direct resolution by this size test. `Closure calls` counts traversals.
+The last of `--binary-closure`, `--selective-closure` and
+`--no-binary-closure` selects full, selective or disabled operation.
 Disabling minimization or binary minimization disables this extension.
 LRAT retains direct resolution because its hints record one binary reason
 per removal. Text and binary DRAT support the extension. The
