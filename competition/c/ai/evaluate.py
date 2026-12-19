@@ -106,7 +106,7 @@ def competition_cases(cfg, modes):
     if cfg.ablate:
         # Exploratory only. These two wins were identified in the extended run.
         selection = {"satcomp-validation": [0], "satcomp-multiseed": [51]}
-    if cfg.timetables:
+    if cfg.timetables or cfg.timetable_bursts:
         selection = {"satcomp-holdout": [23],
                      "satcomp-a89ca16": [32, 66, 73, 104, 108, 144],
                      "satcomp-multiseed": [9, 45, 52, 56, 75]}
@@ -133,6 +133,8 @@ def competition_cases(cfg, modes):
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
                     info = {} if name in ("online", "guarded") else None
+                    if cfg.timetable_bursts and name != "kissat":
+                        info = {"cover": True}
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                     if status and case["expected"] != ("SAT" if status == 10 else "UNSAT"):
                         raise RuntimeError(f"wrong result on {source.name}")
@@ -153,7 +155,7 @@ def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
     if any((cfg.competition, cfg.guard, cfg.online, cfg.scaled, cfg.extended, cfg.ablate,
-            cfg.timetables, cfg.misses)):
+            cfg.timetables, cfg.timetable_bursts, cfg.misses)):
         if cfg.scaled:
             modes.update(timed=["--profile", "timed"], scaled=["--profile", "scaled"])
             keep = (*ARMS, "timed", "scaled", "kissat")
@@ -169,6 +171,10 @@ def evaluate(cfg):
             keep = ("competition", "coloring", "keep", "lrb", "online", "kissat")
         elif cfg.misses:
             keep = (*ARMS, "neural", "adaptive", "phase", "order", "kissat")
+        elif cfg.timetable_bursts:
+            modes["assignment"] = ["--profile", "assignment", "--stats"]
+            modes["no-bursts"] = [*modes["assignment"], "--no-random-bursts"]
+            keep = ("assignment", "no-bursts", "kissat")
         elif cfg.timetables:
             modes.update(reuse=["--ai-reuse"], combined=["--profile", "coloring", "--ai-reuse"])
             keep = ("competition", "coloring", "reuse", "combined", "kissat")
@@ -240,6 +246,8 @@ if __name__ == "__main__":
     suite.add_argument("--extended", action="store_true")
     suite.add_argument("--ablate", action="store_true")
     suite.add_argument("--timetables", action="store_true")
+    suite.add_argument("--timetable-bursts", action="store_true",
+                       help="compare the assignment profile with and without random bursts")
     suite.add_argument("--misses", action="store_true")
     parser.add_argument("--feedback", action="store_true")
     parser.add_argument("--controls", action="store_true")

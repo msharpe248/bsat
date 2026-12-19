@@ -147,6 +147,9 @@ class Tests(unittest.TestCase):
                 explicit = cli("--profile", "timed", "--assignment-cover",
                                "--assignment-walk", "--show-profile", *opts)
                 self.assertEqual(explicit, cli(*args, *opts))
+                disabled = cli(*args, "--no-random-bursts", *opts)
+                self.assertIn("random-bursts=0", disabled)
+                self.assertEqual(disabled, cli("--no-random-bursts", *args, *opts))
                 self.assertEqual(cli("--profile", "timed", "--show-profile", *opts),
                                  cli(*args, "--no-assignment-cover", "--no-assignment-walk", *opts))
 

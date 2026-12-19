@@ -606,11 +606,25 @@ teacher and class has one lesson per slot. Cover found checked models on
 All configurations timed out on both seeds of timetable 166. Local test
 builds overlapped this check, so treat its timings as exploratory.
 
+A seed sensitivity check on the two missed formulas used seeds 17–48
+and one CPU second per run. The assignment profile found a verified
+cover on grid 145 in 1/32 runs on ai01 and timetable 166 in 11/32 runs
+on ai02. These selected repeats are excluded from the benchmark totals.
+
 These gains apply to specific encodings. All 12 competition inputs in
 [the timetable experiment](results/timetables.csv) have root assignments
 and mixed clauses wider than two literals. A short eligibility check with
 `--profile assignment --stats` reported zero cover nodes and zero walk
 moves on all 12. The generated results establish no competition-wide gain.
+
+On [those 12 competition timetables](results/timetable-bursts.csv), the
+timed selector picked coloring on every input. With seeds 15 and 16,
+a 20 s limit and 12 workers, assignment solved 3/24 through ordinary
+search. Disabling random bursts solved 0/24. Kissat solved 2/24. One
+formula switched winners between seeds. This small, timeout-heavy sample
+supports retaining the existing settings. It cannot establish a lead
+over Kissat. Compare within this run because earlier trials used fewer
+workers and different seeds.
 
 To reproduce, run `python3 -B ai/generalize.py --cover --jobs 7 --seconds 2
 --kissat "$KISSAT" --checker "$CHECKER"` with each row of options.
@@ -685,6 +699,7 @@ a separate output file. The pinned inputs must be installed locally.
 | Feedback | `--extended --feedback --seconds 12 --jobs 9 --seeds 1 2 3` |
 | Switches | `--ablate --seconds 15 --jobs 2 --seeds 1 2 3` |
 | Timetables | `--timetables --seconds 20 --jobs 6` |
+| Timetable random bursts | `--timetable-bursts --seconds 20 --jobs 12 --seeds 15 16` |
 | Misses | `--misses --seconds 12 --jobs 2` |
 
 Use `python3 -B ai/paired.py --expected 54 --csv summary.csv FILE.jsonl`
