@@ -51,11 +51,15 @@ against the released holdout. For the next round, use fresh development
 instances to study school timetabling, block packing and SAT search,
 and reserve another independent sample for confirmation.
 
+The [follow-up development comparison](FOCUS.md) adds 576 trials on
+separate inputs for packing, school scheduling and planted SAT. It
+leaves the holdout and the above selection unchanged.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across ten
-experiments, 14,940 solver calls produced 5,578 checked SAT models, 1,875
-checked UNSAT proofs and 7,487 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across eleven
+experiments, 15,516 solver calls produced 5,879 checked SAT models, 1,883
+checked UNSAT proofs and 7,754 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

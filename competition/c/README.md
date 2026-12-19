@@ -43,6 +43,8 @@ share lines. In XOR-CNF, write `x 1 2 3 0` with a separate `x` token.
 |---|---|
 | Limit a decision query to ten CPU seconds | `bin/bsat --time 10 input.cnf` |
 | Try the [assignment profile](ai/README.md#assignment-searches) | `bin/bsat --profile assignment --stats input.cnf` |
+| Try [packing, timetable, witness or lean](ai/FOCUS.md) | `bin/bsat --profile witness --stats input.cnf` |
+| Check [all model weights and rebuild instructions](ai/TRAINING.md) | `python3 -B ai/test_ai.py Tests.test_shipped_weights` |
 | Run four parallel workers | `bin/bsat -j 4 input.cnf` |
 | Write a binary DRAT proof | `bin/bsat --proof answer.drat --binary-proof input.cnf` |
 | Write native LRAT | `bin/bsat --lrat answer.lrat input.cnf` |
