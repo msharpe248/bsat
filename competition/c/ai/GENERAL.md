@@ -160,3 +160,69 @@ Every hybrid gain came from uniform 3-SAT. Both losses were planted 3-SAT.
 Mean work reward before the training deployment cost was −.0410 for general
 and +.0058 for general-hybrid. More solves under a fixed conflict budget can
 coexist with higher work on cases that both modes solve.
+
+## Timed comparison
+
+[Trial data](results/general.csv) covers 2,628 runs. Regenerate the summary
+and paired bootstrap intervals with
+`python3 ai/general_report.py ai/results/general.csv`.
+The 99 competition cases are the pinned TEST manifests, previously used
+in BSAT development. The 120 generated cases use indices 40000–40039 of each
+withheld family. Each formula ran under seeds 1 and 13. A solved run is one
+formula and seed. A solved formula needs at least one successful seed.
+
+All six modes ran serially per formula in shuffled order on an arm64 Mac,
+with eight formulas in parallel. Each process had two wall seconds including
+process startup, parsing, advice, solving and certificate output. SAT models
+were checked against the original CNF and UNSAT proofs with drat-trim outside
+the deadline. All reported answers passed. PAR2 is mean wall seconds with
+four seconds assigned to a timeout. Peak RSS is the maximum solver child RSS
+including timeouts, excluding the checker. This short screen does not
+estimate competition-length performance.
+
+| Competition | Solved / 198 | Formulas / 99 | SAT / 94 | UNSAT / 104 | PAR2 s | SAT / UNSAT PAR2 s | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| default | 37 | 20 | 17 | 20 | 3.38535 | 3.453 / 3.325 | 1,002 |
+| general | 36 | 20 | 16 | 20 | 3.39589 | 3.468 / 3.331 | 1,001 |
+| general-hybrid | 37 | 20 | 17 | 20 | 3.38500 | 3.453 / 3.324 | 998 |
+| hybrid | 35 | 19 | 13 | 22 | 3.39966 | 3.546 / 3.267 | 1,117 |
+| assignment | 35 | 18 | 15 | 20 | 3.41567 | 3.502 / 3.338 | 1,134 |
+| Kissat 4.0.4 | 21 | 12 | 7 | 14 | 3.63967 | 3.764 / 3.527 | 636 |
+
+Default and general-hybrid solved exactly the same runs. The policy applied
+advice on only two completed competition runs, both seeds of the same input.
+General gained two runs on multiseed index 68 and lost three elsewhere.
+Its relative PAR2 improvement was −0.31% with a paired 95% bootstrap interval
+of −2.52% to +2.27%. The hybrid policy's interval was −0.01% to +0.03%.
+Resampling keeps both seeds together within each manifest. Neither result
+supports enabling learned advice by default. Against Kissat, default had
+19 exclusive solves and Kissat had three.
+
+All modes solved all 240 generated runs, including 146 SAT and 94 UNSAT.
+The existing hybrid was fastest here. These short runs are sensitive to
+startup and scheduling noise.
+
+| Generated holdout | PAR2 ms | SAT / UNSAT PAR2 ms | Peak MiB |
+| --- | ---: | ---: | ---: |
+| default | 13.02 | 18.06 / 5.17 | 8.20 |
+| general | 12.85 | 18.09 / 4.72 | 8.20 |
+| general-hybrid | 12.85 | 18.05 / 4.77 | 8.81 |
+| hybrid | 8.90 | 11.54 / 4.78 | 8.17 |
+| assignment | 11.99 | 16.69 / 4.69 | 8.12 |
+| Kissat 4.0.4 | 11.81 | 15.10 / 6.69 | 4.03 |
+
+Advice time includes feature extraction, policy selection, student inference,
+initial updates and the extra reduction pass. Across completed competition
+runs, advice used 0.150% of solver process CPU for general and 0.002% for
+general-hybrid. Restricted to runs applying advice, these were 0.216% and
+0.697%. For generated cases the corresponding active shares were 0.126%
+and 0.180%. These aggregate measurements meet the 5% target on completed
+runs only. Killed processes provide no final counters. An empty advice field
+means missing telemetry and other counters in that row are placeholders.
+Changes to the search path can cost much more than evaluating the model.
+
+The tested solver was built at `9da2572`. Its SHA-256 was
+`27d4def588e3989bcce79929de1ce8e68018c4acd07a84d46de0ac52656a2978`.
+The Kissat and checker hashes were
+`12eedffe5f846a3771a03bf4d6ce069a47c9d9adb7bdb377370d71340d6f9cc6`
+and `6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1`.
