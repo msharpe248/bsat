@@ -43,13 +43,55 @@ raw DIMACS rows, so duplicate removal by the solver can affect the counts.
 
 Both initial passes are UNSAT, so they require a refutation. All 12
 previously studied competition timetables still reported zero assignment
-nodes and moves after the root projection change. The label-table trial
-below handles a subset of the overlaps. Regular exact covers with
-four memberships per option remain difficult. Branching on the smallest
-row with unit propagation and adding lookahead both stalled on development
-indices 13 and 22 of satcomp-a89ca16.
+nodes and moves after the root projection change. Belief propagation
+and label tables now handle two distinct subsets of the overlapping rows.
 Use `python3 -B ai/structure.py ai/results/competition-audit.csv shapes.csv`
 to repeat this check.
+
+### Overlapping exact covers
+
+[`--cover-bp`](../docs/PREPROCESSING.md#overlapping-covers) uses belief
+propagation to guide a bounded model search. It combines four overlapping
+rows into a single constraint before estimating the relative weight of
+each choice. The option needs no trained weights and is off in every
+profile. Use it when choices occur in four rows and the row intersections
+form cycles of length four.
+
+The [paired comparison](results/cover-bp.csv) covers all nine x9 inputs
+in the pinned manifests, eight SAT and one UNSAT. These are development
+formulas. Each ran with four fresh seeds, a four-second wall limit and
+proof output enabled. Every returned model passed an independent check.
+No arm solved the UNSAT case or either 600-variable case.
+
+| Arm | Solved runs | Distinct formulas solved | Mean PAR-2 |
+| --- | ---: | ---: | ---: |
+| Default BSAT | 6/36 | 3/9 | 6.839 s |
+| BSAT with `--cover-bp` | 9/36 | 3/9 | 6.136 s |
+| Kissat 4.0.4 | 8/36 | 3/9 | 6.530 s |
+
+All three arms solved the same three formulas at least once. The option
+gained three runs over default and lost none. Against Kissat it won two
+runs and lost one. The gain is in consistency across seeds. The 95%
+bootstrap interval for PAR-2 reduction against default spans 0–24.75%
+with only nine formulas, so keep this experiment opt-in.
+
+The private trial supplied seven of the nine BSAT answers. In a separate
+control build, replacing the message score with a uniform random score
+in `guide` yielded zero private answers on the same seeds at the same
+selection cap. Wall times could vary. In the two successful fallbacks, the
+option added about 0.17 s and 0.24 s relative to default. A timeout marked `unreported`
+ended before the harness received the final solver statistics.
+
+Run from `competition/c` with Kissat and drat-trim paths in the environment.
+Both BSAT arms used commit `0077cb5`, executable SHA-256
+`98ff5971a0e009f328b56eda70c5ffeb9d651cf18e286eb0a7a0f7e9d7b93e6f`.
+
+```sh
+python3 -B ai/evaluate.py --overlap --kissat "$KISSAT" --checker "$CHECKER" \
+  --seconds 4 --jobs 4 --seeds 41 42 43 44 --out /tmp/overlap.jsonl
+python3 -B ai/paired.py /tmp/overlap.jsonl --expected 36 --interval cover-bp \
+  --csv /tmp/overlap.csv
+```
 
 ### Graph labeling
 
