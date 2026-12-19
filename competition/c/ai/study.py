@@ -66,6 +66,8 @@ PHASES = ("default", "decision-phase", "phase-transient", "phase-sparse", "watch
 
 
 def design(stage):
+    if stage == "extended":
+        return "baseline", BASE, [(30, (587, 593), ("default", "decision-hold", "decision-net", "decision-phase"))]
     if stage == "phases":
         return "baseline", BASE, [(4, (571, 577), PHASES)]
     if stage == "classic":
@@ -114,6 +116,10 @@ def special_input(i):
     return dimacs(n, generate(family, 20000+i, n)).encode()
 
 
+def classic_long(i):
+    return i//18 == (5*(i%18)+3) % 8
+
+
 def schedule(stage, root=ROOT):
     pack, pin, rounds = design(stage)
     start = 0
@@ -139,11 +145,20 @@ def schedule(stage, root=ROOT):
             if stage == "phases" and (i//6+i) % 2:
                 continue
             # One long case per pinned core, chosen without consulting outcomes.
-            if stage == "classic" and seconds == 30 and i//18 != (5*(i%18)+3) % 8:
+            if stage == "classic" and seconds == 30 and not classic_long(i):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage not in ("baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
+            if stage == "extended":
+                # Rotate size ranks by family, excluding the classic long panel.
+                family = i//6
+                pick = family*6 + family%6
+                if classic_long(pick):
+                    pick = family*6 + (family+1)%6
+                if i != pick:
+                    continue
+                host, core = "ai02", 1 + family%11
+            elif stage not in ("baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)

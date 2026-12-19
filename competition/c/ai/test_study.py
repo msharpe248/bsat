@@ -106,14 +106,22 @@ class Study(unittest.TestCase):
 
     def test_phase_panels(self):
         from collections import Counter
-        for stage, counts in (("classic", {5: 864, 30: 108}), ("phases", {4: 720})):
+        classic = {r["gbd"] for r, _ in schedule("classic") if r["seconds"] == 30}
+        self.assertEqual(len(classic), 18)
+        for stage, counts in (("classic", {5: 864, 30: 108}), ("phases", {4: 720}),
+                              ("extended", {30: 192})):
             rows = [dict(k, cpu=.01, par2=.01, status=10, rss_kib=100)
                     for k, _ in schedule(stage)]
             self.assertEqual(Counter(r["seconds"] for r in rows), counts)
-            self.assertEqual(len({(r["host"], r["core"]) for r in rows}), 18)
+            if stage == "extended":
+                self.assertEqual(len({r["family"] for r in rows}), 24)
+                self.assertEqual(len({r["gbd"] for r in rows}), 24)
+                self.assertFalse(classic & {r["gbd"] for r in rows})
+            self.assertEqual(len({(r["host"], r["core"]) for r in rows}),
+                             11 if stage == "extended" else 18)
             for r in rows:
                 if r["mode"].startswith(("decision-", "phase-")):
-                    action = {"decision-branch": 1, "decision-restart": 3}.get(r["mode"], 2)
+                    action = {"decision-branch": 1, "decision-restart": 3, "decision-hold": 0}.get(r["mode"], 2)
                     r["point"] = [33, 70, 4, 9, action]
                 if r["mode"] == "phase-sparse":
                     r.update(point=[33, 70, 4, 9, 2], flips=[33, 264])

@@ -13,7 +13,7 @@ from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, digest, schedule
 
 
 def check_decisions(key, rows):
-    fixed = {"decision-branch": 1, "decision-restart": 3, "decision-phase": 2,
+    fixed = {"decision-hold": 0, "decision-branch": 1, "decision-restart": 3, "decision-phase": 2,
              "phase-transient": 2, "phase-sparse": 2}
     prefix = None
     for name, run in rows.items():
@@ -102,7 +102,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("classic", "phases"):
+            if stage in ("classic", "phases", "extended"):
                 check_decisions(key, rows)
             if stage == "runtime":
                 chosen = rows["walk-time"]
@@ -235,7 +235,7 @@ def analyze(stage, records):
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         sample = groups
-        if stage in ("classic", "phases"):
+        if stage in ("classic", "phases", "extended"):
             # The long panel has one formula per family. Resample whole
             # formulas across families there, keeping both seeds paired.
             if limit == 30:
@@ -244,9 +244,21 @@ def analyze(stage, records):
                 if mode.startswith(("decision-", "phase-")):
                     print(mode, "actions", dict(Counter(g[mode]["point"][4]
                                                         for g in groups.values() if "point" in g[mode])))
+            reached = [g["decision-phase"] for g in groups.values() if "point" in g["decision-phase"]]
+            if reached:
+                print("Flip reached", len(reached), "solved", sum(bool(r["status"]) for r in reached),
+                      "median conflicts at first action", median(r["point"][0] for r in reached))
+            if stage == "classic":
+                for mode, ref in (("default", "kissat"), ("kissat", "default")):
+                    print(mode, "exclusive vs", ref, dict(sorted(Counter(
+                        key[0] for key, g in groups.items()
+                        if g[mode]["status"] and not g[ref]["status"]).items())))
             if "decision-net" in modes:
                 print("Net vs flip PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(sample, "decision-net", "decision-phase"))
+            if "decision-hold" in modes:
+                print("Net vs hold PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, "decision-net", "decision-hold"))
             if stage == "phases":
                 change = median(100*(1-g["watch-tight"]["rss_kib"]/g["default"]["rss_kib"])
                                 for g in groups.values())
@@ -273,7 +285,7 @@ def analyze(stage, records):
                                     for g in subset.values())
                     print(SPECIALIST[family], "direct solves", direct,
                           "median paired RSS reduction with lean %.2f%%" % change)
-        if "kissat" in modes or stage == "phases":
+        if "kissat" in modes or stage in ("phases", "extended"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
         if "kissat" in modes:
