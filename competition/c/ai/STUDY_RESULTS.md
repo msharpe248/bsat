@@ -34,3 +34,37 @@ selection uncertainty from screening several options.
 Reduced [watch capacity](STUDY.md#watch-storage) did not translate to a
 process-level saving. Median RSS rose from 32,920 to 33,720 KiB. Keep
 the default unchanged.
+
+## Historical screen and selector ceiling
+
+The three-second screen has 6,048 observations, two seeds for each of
+144 formulas, 20 distinct BSAT profiles and Kissat. This historical sample
+weights older combinatorial families heavily. It is not a competition score.
+
+| Mode or selection rule | Solved / 288 | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default BSAT | 121 | 3.5794 |
+| Existing neural profile | 122 | 3.5829 |
+| Auto | 124 | 3.5200 |
+| Coloring | 124 | 3.5207 |
+| Online | 124 | 3.5211 |
+| Kissat | 91 | 4.1846 |
+| Global profile trained on 143 other formulas | 121 | 3.5687 |
+| Family profile trained on five other formulas | 124 | 3.5207 |
+| Best BSAT profile in hindsight per formula | 128 | 3.4355 |
+| Best BSAT profile in hindsight per run | 130 | 3.4016 |
+
+Auto advanced by the lowest PAR-2, with a negligible time gap to coloring.
+The two selection rules hold out both test seeds together. Family selection
+improved PAR-2 by 1.34% relative to global selection (−0.05% to 2.80%).
+It tied auto on solves. The hindsight rows optimize PAR-2 and use the
+answers to the test set. They bound potential savings from choosing among
+these profiles while ignoring selector overhead.
+
+Only three families accounted for the six extra runs over auto. The
+adaptive burst profile alone added a Schur run, heap-policy alone added
+one FRB run and general alone added a gripper run. Multiple profiles
+could rescue the other FRB run and two more gripper runs. Each rescue
+was seed-specific. A perfect choice per formula across both seeds saved
+only 2.40% in PAR-2 relative to auto. Larger gains require better search
+options or improvements within a run.
