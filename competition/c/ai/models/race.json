@@ -1,0 +1,8 @@
+{
+  "task": "race",
+  "examples": 155,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3080 Ti",
+  "data": "58722b3aaca88aa8042cedf1ab70ad87b4cbd0302de3544188e83c1e6a356e32"
+}

@@ -143,7 +143,7 @@ static void print_usage(const char* program) {
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
-    printf("  --[no-]adaptive-walk      Use trail progress to trigger walk rephasing\n");
+    printf("  --[no-]adaptive-walk      Extend rephase walks on stalled search\n");
     printf("  --[no-]watch-cache        Prefetch pending watches and skip redundant stores\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]ai-phase           Graph-guided initial phases\n");

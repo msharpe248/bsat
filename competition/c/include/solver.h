@@ -349,7 +349,6 @@ typedef struct Solver {
         uint64_t burst_decisions, guided, ranked;
         unsigned partial_scored, partial_changes;
         unsigned switch_best, switch_walks, switch_updates, switch_keep;
-        bool switch_cooldown;
         Continuation chosen;
         uint64_t choice_moves, assignment_moves;
         uint64_t assignment_cover_nodes;

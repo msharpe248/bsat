@@ -1,0 +1,8 @@
+{
+  "task": "partial",
+  "examples": 329,
+  "seed": 142,
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "data": "700820c2e4a30d4cdb1e26b9d1379922e72ca818ccc347fc5349803251f26b20"
+}

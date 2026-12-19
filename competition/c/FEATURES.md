@@ -42,6 +42,9 @@ Use `--stats` to see the cover nodes, walk moves and outcomes.
 | Standalone blocked clause elimination (BCE) | OFF | `--bce` | `--no-bce` |
 | Standalone BVE / SCC / congruence / factoring | OFF | `--elim` / `--equiv` / `--congruence` / `--factor` | `--no-elim` (standalone BVE only) |
 | Standalone WalkSAT local search hybridization | OFF | `--local-search` | — |
+| [Partial-state phase advice](ai/COMPETITION.md) | OFF | `--ai-partial` | `--no-ai-partial` |
+| Rephase walk extension on stalled search | OFF | `--adaptive-walk` | `--no-adaptive-walk` |
+| Watch prefetch and redundant store avoidance | OFF | `--watch-cache` | `--no-watch-cache` |
 | Inferred exact cover | OFF | `--assignment-cover` | `--no-assignment-cover` |
 | Min-conflicts assignment walk | OFF | `--assignment-walk` | `--no-assignment-walk` |
 | Pigeonhole matching | Automatic | — | `--no-matching` |

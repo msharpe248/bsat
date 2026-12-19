@@ -70,6 +70,8 @@ make test-ai
 | `random` | Disable alternating modes, probing and symmetry |
 | `auto` | Select one of the five conventional configurations after DIMACS parsing |
 | `timed` | Select from the same five options using a policy fitted to CPU time |
+| `race` | Select among the five fixed profiles with a network trained on competition timings |
+| `hybrid` | Use race with assignment cover and walk, partial-state phase advice and adaptive walk budgets |
 | `assignment` | Combine the timed selector with assignment cover and assignment walk |
 | `scaled` | Select from the same five options using larger training formulas and absolute time differences |
 | `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
@@ -143,6 +145,15 @@ The caps in `src/assignment_walk.c` include 350,000 variables, 8,192 rows,
 a shared 32 million work limit. Use `--stats` to inspect cover nodes,
 walk moves and outcomes. `fallback` includes inputs that failed the
 eligibility checks.
+
+### Competition trials
+
+See [competition experiments](COMPETITION.md) for the historical audit,
+training and evaluation splits, GPU commands, and paired measurements.
+`--profile race` and `--profile hybrid` are experimental. Use
+`--no-ai-partial`, `--no-adaptive-walk`, `--no-assignment-cover` or
+`--no-assignment-walk` to isolate changes in hybrid. The independent
+`--watch-cache` experiment can be added to any profile.
 
 ## Reproducing training
 

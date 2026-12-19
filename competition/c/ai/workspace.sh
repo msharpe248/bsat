@@ -41,9 +41,11 @@ make -s -C "$source_dir" -j6 all
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
-    if [[ $action == dynamics ]]; then
+    if [[ $action == dynamics || $action == dynamics-test ]]; then
+        start=400
+        if [[ $action == dynamics-test ]]; then start=464; fi
         echo "$run"
-        python3 -u "$source_dir/ai/dynamics.py" --host "$host" --solver "$source_dir/bin/bsat" \
+        python3 -u "$source_dir/ai/dynamics.py" --start "$start" --host "$host" --solver "$source_dir/bin/bsat" \
             --checker "$source_dir/checker" --out "$run/results.jsonl" 2>&1 | tee "$run/log"
         exit
     fi

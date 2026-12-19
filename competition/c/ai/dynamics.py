@@ -51,7 +51,7 @@ def one(cfg, key):
                 raise RuntimeError((key, mode, p.returncode, p.stderr[-500:]))
             stats = dict(re.findall(r"^c (Conflicts|Propagations|Decisions) +: (\d+)", p.stdout, re.M))
             changes = re.search(r"(\d+) changed", p.stdout)
-            walks = re.search(r"(\d+) walks, (\d+) updates", p.stdout)
+            walks = re.search(r"(\d+) extended, (\d+) updates", p.stdout)
             rows[mode] = dict(status=p.returncode, cpu=elapsed, counts=stats,
                               changes=int(changes[1]) if changes else 0,
                               walks=int(walks[1]) if walks else 0,
@@ -68,9 +68,10 @@ if __name__ == "__main__":
     parser.add_argument("--solver", required=True)
     parser.add_argument("--checker", required=True)
     parser.add_argument("--host", required=True, choices=["ai01", "ai02"])
+    parser.add_argument("--start", type=int, default=400)
     parser.add_argument("--out", type=Path, required=True)
     cfg = parser.parse_args()
-    keys = [(f, i) for i in range(400 + int(cfg.host == "ai02"), 464, 2)
+    keys = [(f, i) for i in range(cfg.start + int(cfg.host == "ai02"), cfg.start+64, 2)
             for f in ("uniform", "planted", "coloring", "queens")]
     with ProcessPoolExecutor(5) as pool, cfg.out.open("x") as fp:
         for i, row in enumerate(pool.map(partial(one, cfg), keys), 1):

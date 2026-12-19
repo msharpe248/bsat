@@ -1084,7 +1084,7 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.random_bursts || s->opts.ai_bandit || s->stats.chosen == CONTINUE_BURSTS)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
     if (s->opts.adaptive_walk)
-        printf("c Adaptive rephase   : %u kept, %u walks, %u updates\n",
+        printf("c Adaptive rephase   : %u kept, %u extended, %u updates\n",
                s->stats.switch_keep, s->stats.switch_walks, s->stats.switch_updates);
     if (s->opts.ai_partial)
         printf("c Partial phases     : %u scored, %u changed\n",
@@ -2013,26 +2013,21 @@ static void solver_rephase(Solver* s, bool one_shot) {
     if (!s->opts.rephase || !s->rephase.best_phase) return;
 
     unsigned phase_kind = s->rephase.rephase_count % 6;
-    /* Compare successive stable epochs at an existing root restart.
-     * Keep CDCL on progress. A stalled epoch may borrow phases from
-     * ProbSAT, followed by at least one epoch without a walk. */
+    /* Preserve the scheduled walk and phase cycle. On a stalled stable
+     * epoch, let ProbSAT search longer before returning control to CDCL.
+     * Keep the ordinary budget for improving or very large instances. */
     bool adaptive = one_shot && s->opts.adaptive_walk && s->opts.phase_saving &&
                     !s->opts.local_search && !s->lrat && !s->proof_journal &&
-                    s->num_vars <= 250000 && s->num_clauses >= 64 &&
-                    s->num_clauses <= 700000;
+                    s->num_vars <= 150000 && s->num_clauses >= 64 &&
+                    s->num_clauses <= 450000;
+    bool extend = false;
     if (adaptive) {
         unsigned reached = s->rephase.target_trail_size;
-        bool gain = reached > s->stats.switch_best;
-        if (gain) s->stats.switch_best = reached;
-        if (gain || s->stats.switch_cooldown || !s->rephase.rephase_count) {
-            s->stats.switch_cooldown = false;
-            ++s->stats.switch_keep;
-            phase_kind = 0;
-        } else {
-            s->stats.switch_cooldown = true;
-            ++s->stats.switch_walks;
-            phase_kind = 1;
-        }
+        extend = reached && reached <= s->stats.switch_best &&
+                 (phase_kind == 1 || phase_kind == 4);
+        if (reached > s->stats.switch_best) s->stats.switch_best = reached;
+        if (extend) ++s->stats.switch_walks;
+        else ++s->stats.switch_keep;
     }
     if (phase_kind == 0 || phase_kind == 3) {
         // B: Copy best phases to saved polarities, then reset best high-water mark
@@ -2046,11 +2041,11 @@ static void solver_rephase(Solver* s, bool one_shot) {
         // W: Bounded ProbSAT walk (falls back to flipping saved polarities if skipped)
         bool walked = false;
         if (!s->proof_journal && s->num_clauses >= 64 && !solver_budget_exhausted_now(s)) {
-            walked = solver_walk_rephase(s, adaptive ? 4000u : 10000u,
-                                         adaptive ? 4000000ULL : 15000000ULL);
-            if (adaptive && walked) ++s->stats.switch_updates;
+            walked = solver_walk_rephase(s, extend ? 30000u : 10000u,
+                                         extend ? 30000000ULL : 15000000ULL);
+            if (extend && walked) ++s->stats.switch_updates;
         }
-        if (!walked && !adaptive) {
+        if (!walked) {
             for (Var v = 1; v <= s->num_vars; v++) s->vars[v].polarity = !s->vars[v].polarity;
         }
     } else if (phase_kind == 2) {
