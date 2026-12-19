@@ -47,6 +47,28 @@ class Tests(unittest.TestCase):
                 header = ai/"models"/(name+".h")
                 self.assertEqual(sha256(header.read_bytes()).hexdigest(), record["header"], name)
 
+    def test_router(self):
+        from route_data import board, school
+        from walk_data import formula
+        samples = [("packing", board(10, 10, 2)), ("timetable", school(6, 8, 2, 3)),
+                   ("witness", (96, formula(5380, 96, 4.5)[1]))]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"anonymous.cnf"
+            for name, (n, clauses) in samples:
+                path.write_text(dimacs(n, clauses))
+                for profile in ("router", "router-rules"):
+                    out = cli("--profile", profile, "--stats", path, code=10)
+                    self.assertIn("c route "+name, out)
+                    check_model(n, clauses, out)
+            # First held-out feature vector recorded in results/router.json.
+            path.write_text(dimacs(12, [[1, 2, 3]] + [[-i, -i-1] for i in range(1, 10)]))
+            out = cli("--profile", "router", "--training-trace", "--stats", path, code=10)
+            self.assertIn("c route default", out)
+            raw = next(line for line in out.splitlines() if line.startswith("c route-logits"))
+            ref = json.loads((Path(__file__).parent/"results/router.json").read_text())
+            for actual, expected in zip(map(float, raw.split()[2:]), ref["logits"]):
+                self.assertAlmostEqual(actual, expected, places=5)
+
     def test_walk_handoff(self):
         n, clauses = generate("uniform", 1)
         with tempfile.TemporaryDirectory() as d:

@@ -144,6 +144,8 @@ static void print_usage(const char* program) {
     printf("  --profile walk-future     Score flips by learned rollout outcomes\n");
     printf("  --profile walk-progress   Hand a stalled walk to CDCL using predicted progress\n");
     printf("  --profile walk-patience   Hand a stalled walk to CDCL after 16 flat windows\n");
+    printf("  --profile router          Choose a model search from CNF structure\n");
+    printf("  --profile router-rules    Use fixed structural routing rules\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
@@ -926,6 +928,7 @@ int main(int argc, char** argv) {
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
+    bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
     if (opts.backbone_target && !opts.backbone) {
@@ -990,7 +993,7 @@ int main(int argc, char** argv) {
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
         (profile == ONLINE && (queries || opb_mode || maxsat_mode || num_threads > 1 || portfolio_seconds)) ||
-        ((features || opts.training_trace || show_profile || select_profile) && (opb_mode || maxsat_mode)) ||
+        ((features || opts.training_trace || show_profile || route || select_profile) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
@@ -1103,6 +1106,18 @@ int main(int argc, char** argv) {
             for (unsigned i = 0; i < PROFILE_COUNT; ++i) printf(" %.9g", scores[i]);
             puts("");
         }
+    }
+    if (route) {
+        float logits[4] = {0};
+        profile = ai_route(solver, selector == PROFILE_ROUTER_RULES, logits);
+        profile_apply(profile, &solver->opts, overrides);
+        if (opts.lrat_path) solver_configure_lrat(&solver->opts);
+        if (opts.training_trace)
+            printf("c route-logits %.9g %.9g %.9g %.9g\n",
+                   logits[0], logits[1], logits[2], logits[3]);
+        if (opts.stats && !opts.quiet)
+            printf("c route %s\n", profile == WITNESS ? "witness" :
+                   profile == TIMETABLE ? "timetable" : profile == PACKING ? "packing" : "default");
     }
     if (show_profile) profile_show(profile, &solver->opts);
     if (features || opts.training_trace) {

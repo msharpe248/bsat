@@ -59,6 +59,12 @@
     "host": "ai02",
     "source": "keep/20261218T230729Z-fit/weights.pt"
   },
+  "router": {
+    "checkpoint": "983421c3b3627dfcfab2978af3c759e6e093767216369bfe57c0087ffd6e932c",
+    "header": "f7cd106853e1eaad565189a923876f6c740f2fe2db19cec7e504bdbbc03ac825",
+    "host": "ai01",
+    "source": "keep/20261219T090908Z-router-fit/router.pt"
+  },
   "scaled": {
     "checkpoint": "4b17dea25e3cdcb99eb643f82890a16abd5819f109fcd21b91954144892935cc",
     "header": "ae8ccf765f220a28accf7327ca2b683f2ca0d4060b53da4e924693ac6855afb6",

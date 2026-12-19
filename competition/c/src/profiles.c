@@ -1,4 +1,5 @@
 #include "../include/advice.h"
+#include "../ai/models/router.h"
 #include <math.h>
 #include <string.h>
 
@@ -10,7 +11,9 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_WALK_NEURAL] = "walk-neural",
     [PROFILE_WALK_FUTURE] = "walk-future",
     [PROFILE_WALK_PROGRESS] = "walk-progress",
-    [PROFILE_WALK_PATIENCE] = "walk-patience"
+    [PROFILE_WALK_PATIENCE] = "walk-patience",
+    [PROFILE_ROUTER] = "router",
+    [PROFILE_ROUTER_RULES] = "router-rules"
 };
 
 int profile_find(const char *name) {
@@ -42,6 +45,12 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case PROFILE_WALK_PATIENCE:
             o->witness = true;
             o->walk_policy = WALK_PATIENCE;
+            break;
+        case PROFILE_ROUTER:
+            /* The CLI applies the selected profile after parsing. */
+            break;
+        case PROFILE_ROUTER_RULES:
+            /* The CLI applies the selected profile after parsing. */
             break;
         case WITNESS:
             o->witness = true;
@@ -206,4 +215,58 @@ void formula_features(const Solver *s, float *x) {
     x[7] = positive / (literals ? literals : 1);
     x[8] = horn / count;
     x[9] = log1p(squares / count) / 10;
+}
+
+/* Structural classification only. The rule control uses the same scan.
+   A low-confidence or incompatible prediction leaves CDCL unchanged. */
+Profile ai_route(const Solver *s, bool rules, float logits[4]) {
+    if (!s->input_size || s->input_size > 12000000 || !s->input_clauses ||
+        s->num_vars > 250000 || !s->opts.preprocess_budget) return PROFILE_DEFAULT;
+    uint32_t count[8] = {0};
+    for (size_t i = 0; i < s->input_size;) {
+        const Lit *c = s->input+i;
+        unsigned negs = 0, n = 0;
+        while (s->input[i]) {
+            negs += sign(s->input[i++]);
+            ++n;
+        }
+        ++i;
+        if (!n) return PROFILE_DEFAULT;
+        count[0] += n == 3;
+        count[1] += n == 2 && negs == 2;
+        count[2] += n > 3 && !negs;
+        count[3] += n == 2 && negs == 1;
+        count[4] += n == 4 && negs == 3 && !sign(c[3]);
+        count[5] += n == 4 && negs == 3 && !sign(c[2]);
+        count[6] += n == 1;
+        count[7] += n == 3 && !negs;
+    }
+    bool triples = count[0] == s->input_clauses && s->num_vars <= 65536;
+    bool packing = count[1] && count[2] && count[3] && !count[4] && !count[5] &&
+                   s->num_vars <= 16384;
+    bool school = count[4] && count[5];
+    if (rules) return triples ? WITNESS : school ? TIMETABLE : packing ? PACKING : PROFILE_DEFAULT;
+    const float scale[] = {1, 1, 8, 64, 16, 16, 64, 4};
+    float x[8], h[12];
+    for (unsigned j = 0; j < 8; ++j)
+        x[j] = fminf(1, (float)count[j]*scale[j]/s->input_clauses);
+    for (unsigned i = 0; i < 12; ++i) {
+        float z = ai_router_0_bias[i];
+        for (unsigned j = 0; j < 8; ++j) z += x[j]*ai_router_0_weight[8*i+j];
+        h[i] = fmaxf(0, z);
+    }
+    unsigned best = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        float z = ai_router_2_bias[i];
+        for (unsigned j = 0; j < 12; ++j) z += h[j]*ai_router_2_weight[12*i+j];
+        logits[i] = z;
+        if (z > logits[best]) best = i;
+    }
+    float denom = 0;
+    for (unsigned i = 0; i < 4; ++i) denom += expf(logits[i]-logits[best]);
+    if (denom > 1.25f) return PROFILE_DEFAULT;  /* confidence < 80% */
+    if (best == 1 && triples) return WITNESS;
+    if (best == 2 && packing) return PACKING;
+    if (best == 3 && school) return TIMETABLE;
+    return PROFILE_DEFAULT;
 }

@@ -100,6 +100,18 @@ python3 -B ai/walk_data.py "$BSAT_DATA_DIR/walk.jsonl.gz"
 ai/host ai02 walk-fit
 ```
 
+### Structural profile selection
+
+Generate four synthetic classes and train a classifier on 1,280 examples.
+The 320 remaining examples measure structure recognition. Solver speed
+requires a separate comparison against rule-based selection. Keep router.pt,
+router.h and router.json.
+
+```sh
+python3 -B ai/route_data.py "$BSAT_DATA_DIR/route.json"
+ai/host ai01 router-fit
+```
+
 ### Backbone phase models
 
 ```sh
