@@ -182,9 +182,11 @@ typedef struct { const float *w, *b, *out, *bias; } WalkNet;
 
 float ai_walk_score(WalkPolicy policy, const float x[6]) {
     static const WalkNet sign_model = WALK_NET(flip);
+    static const WalkNet progress_model = WALK_NET(progress);
     static const WalkNet future_model = WALK_NET(future);
     const WalkNet *net = policy == WALK_SIGN ? &sign_model :
-                         policy == WALK_FUTURE ? &future_model : NULL;
+                         policy == WALK_FUTURE ? &future_model :
+                         policy == WALK_PROGRESS ? &progress_model : NULL;
     if (!net) return 0;
     float y = *net->bias;
     for (unsigned i = 0; i < 12; ++i) {
@@ -245,13 +247,32 @@ bool solver_witness(Solver *s) {
     for (unsigned i = 0; i < 256; ++i)
         weight[i] = 1 + (uint32_t)(10000000.0 / pow(1.0+i, 2.3));
     uint64_t work = 0;
+    WalkPolicy policy = s->opts.walk_policy;
+    bool score = policy == WALK_SIGN || policy == WALK_FUTURE;
+    bool monitor = policy == WALK_PROGRESS || policy == WALK_PATIENCE;
+    unsigned best = unsat.size, before = best, prev = best, stale = 0;
     for (uint32_t step = 0; unsat.size && step < 250*n && work < 80000000; ++step) {
         if (!(step & 255) && solver_budget_exhausted_now(s)) goto done;
+        if (monitor && !(step % 128)) {
+            if (step) stale = best < before ? 0 : stale+1;
+            before = best;
+            float x[] = {(float)unsat.size/n, (float)best/n,
+                         ((float)unsat.size-prev)/n, MIN(stale, 16u)/16.f,
+                         fminf(1, (float)step/n/32), MIN(unsat.size, 32u)/32.f};
+            ++s->stats.walk_windows;
+            prev = unsat.size;
+            /* Always allow eight flips per variable. The neural trigger
+               needs four flat windows and P(improvement) below 10%. */
+            if (step >= 8*n && (policy == WALK_PATIENCE ? stale >= 16 :
+                stale >= 4 && ai_walk_score(policy, x) < -2.1972246f)) {
+                s->stats.walk_cut = true;
+                break;
+            }
+        }
         uint32_t id = items[bsat_random(&ls->random_state) % unsat.size];
         Lit *lits = ls->clause_lits[id];
         uint32_t sums[3], total = 0;
         float scores[3];
-        WalkPolicy policy = s->opts.walk_policy;
         for (unsigned j = 0; j < 3; ++j) {
             Var v = var(lits[j]);
             bool pos = ls->assignment[v];
@@ -265,12 +286,12 @@ bool solver_witness(Solver *s) {
             }
             work += len;
             sums[j] = weight[MIN(255u, broken)];
-            if (policy) scores[j] = candidate_score(ls, policy, v, broken, exposed, &work);
+            if (score) scores[j] = candidate_score(ls, policy, v, broken, exposed, &work);
         }
         /* A bounded residual preserves exploration and keeps the sum
            inside uint32_t even when every candidate breaks zero clauses. */
         for (unsigned j = 0; j < 3; ++j) {
-            if (policy) {
+            if (score) {
                 float diff = scores[j] - (scores[0]+scores[1]+scores[2])/3;
                 diff = fminf(2, fmaxf(-2, diff));
                 sums[j] = 1 + (uint32_t)(sums[j]*expf(.5f*diff));
@@ -292,6 +313,7 @@ bool solver_witness(Solver *s) {
                 membership(&unsat, c, !ls->num_true_lits[c]);
             }
         }
+        if (monitor && unsat.size < best) best = unsat.size;
     }
     if (!unsat.size) found = solver_try_model(s, ls->assignment);
 done:

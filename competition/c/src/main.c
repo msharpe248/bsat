@@ -142,6 +142,8 @@ static void print_usage(const char* program) {
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
     printf("  --profile walk-neural     Guide witness flips with learned signs\n");
     printf("  --profile walk-future     Score flips by learned rollout outcomes\n");
+    printf("  --profile walk-progress   Hand a stalled walk to CDCL using predicted progress\n");
+    printf("  --profile walk-patience   Hand a stalled walk to CDCL after 16 flat windows\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");

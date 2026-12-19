@@ -8,7 +8,9 @@ static const char *names[ALL_PROFILES] = {
     "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact",
     "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [TIMETABLE] = "timetable", [LEAN] = "lean", [WITNESS] = "witness",
     [PROFILE_WALK_NEURAL] = "walk-neural",
-    [PROFILE_WALK_FUTURE] = "walk-future"
+    [PROFILE_WALK_FUTURE] = "walk-future",
+    [PROFILE_WALK_PROGRESS] = "walk-progress",
+    [PROFILE_WALK_PATIENCE] = "walk-patience"
 };
 
 int profile_find(const char *name) {
@@ -32,6 +34,14 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case PROFILE_WALK_FUTURE:
             o->witness = true;
             o->walk_policy = WALK_FUTURE;
+            break;
+        case PROFILE_WALK_PROGRESS:
+            o->witness = true;
+            o->walk_policy = WALK_PROGRESS;
+            break;
+        case PROFILE_WALK_PATIENCE:
+            o->witness = true;
+            o->walk_policy = WALK_PATIENCE;
             break;
         case WITNESS:
             o->witness = true;

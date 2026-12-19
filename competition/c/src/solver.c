@@ -1138,6 +1138,9 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.witness)
         printf("c Witness            : %llu moves, %s\n", (unsigned long long)s->stats.witness_moves,
                s->stats.witness_found ? "solved" : "fallback");
+    if (s->opts.walk_policy == WALK_PROGRESS || s->opts.walk_policy == WALK_PATIENCE)
+        printf("c Walk windows       : %u windows, %u cut\n",
+               s->stats.walk_windows, s->stats.walk_cut);
     if (s->opts.timetable)
         printf("c Timetable          : %llu moves, %s\n", (unsigned long long)s->stats.timetable_moves,
                s->stats.timetable_found ? "solved" : "fallback");

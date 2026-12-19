@@ -47,6 +47,16 @@ class Tests(unittest.TestCase):
                 header = ai/"models"/(name+".h")
                 self.assertEqual(sha256(header.read_bytes()).hexdigest(), record["header"], name)
 
+    def test_walk_handoff(self):
+        n, clauses = generate("uniform", 1)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"uniform.cnf"
+            path.write_text(dimacs(n, clauses))
+            for policy in ("walk-progress", "walk-patience"):
+                out = cli("--profile", policy, "--stats", path, code=10)
+                self.assertIn("1 cut", out)
+                check_model(n, clauses, out)
+
     def test_training_corpus(self):
         for family in FAMILIES:
             n, clauses = instance(family, 7)
