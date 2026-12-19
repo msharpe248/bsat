@@ -65,11 +65,18 @@ and 1,728 held-out calls. Distillation reduced the full network's CPU
 cost. Neither the distilled policy nor the time-trained selector beat
 the conventional walk reliably on the fresh generated inputs.
 
+### Focused decisions on historical formulas
+
+The [follow-up](CLASSIC.md) compares conventional and learned decisions at
+four, five and thirty seconds. The network added no solves. The transient
+phase flip added one solved run at four seconds while matching default on
+the number of distinct formulas solved. Keep these profiles optional.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across fifteen
-experiments, 25,524 solver calls produced 14,116 checked SAT models, 2,612
-checked UNSAT proofs and 8,796 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across eighteen
+experiments, 27,408 solver calls produced 14,662 checked SAT models, 2,885
+checked UNSAT proofs and 9,861 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

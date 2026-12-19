@@ -43,6 +43,7 @@ share lines. In XOR-CNF, write `x 1 2 3 0` with a separate `x` token.
 |---|---|
 | Limit a decision query to ten CPU seconds | `bin/bsat --time 10 input.cnf` |
 | Try the [assignment profile](ai/README.md#assignment-searches) | `bin/bsat --profile assignment --stats input.cnf` |
+| Try [phase saving and watch profiles](ai/CLASSIC.md) | `bin/bsat --profile phase-transient --stats input.cnf` |
 | Try the [mixed workload selector](ai/DIVERSE.md) | `bin/bsat --profile diverse --stats input.cnf` |
 | Try the [time-trained 3-CNF selector](ai/RUNTIME.md) | `bin/bsat --profile walk-time --stats input.cnf` |
 | Try [packing, timetable, witness or lean](ai/FOCUS.md) | `bin/bsat --profile witness --stats input.cnf` |

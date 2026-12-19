@@ -7,7 +7,7 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
-The [competition study results](STUDY_RESULTS.md) summarize 25,524 solver calls,
+The [competition study results](STUDY_RESULTS.md) summarize 27,408 solver calls,
 including independent 2026 checks against Kissat. The [protocol](STUDY.md)
 covers dynamic backtracking, compact watches, CPU backbone prediction
 and specialist training. The [family comparisons](FOCUS.md) cover the
@@ -23,7 +23,9 @@ selector, `--profile diverse`, against `--profile diverse-rules`.
 
 The [search decision study](DECISIONS.md) compares variable, phase and
 restart interventions with linear and neural scoring on identical
-search prefixes. It includes a fresh comparison with Kissat.
+search prefixes. The [historical follow-up](CLASSIC.md) tests phase
+saving, branching, restarts and watch allocation. See also
+[what the published results measure](RUNTIME.md#what-the-published-improvements-measure).
 
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).

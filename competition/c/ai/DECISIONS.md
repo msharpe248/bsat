@@ -181,8 +181,8 @@ default (−3.42% to 3.39%). A single forced flip saved 3.16% (0.16% to
 6.31%) after saving 2.04% (−0.52% to 4.48%) on the first panel. The
 network flipped 447 phases among 618 eligible states. The direct
 network-versus-flip intervals include zero on both panels. The flip
-is a candidate for a longer independent comparison, with particular
-attention to regressions and the sensitivity to the conflict threshold.
+lost one run on a [longer historical comparison](CLASSIC.md).
+Its advantage on these generated problems did not transfer reliably.
 
 ## Reproduce
 

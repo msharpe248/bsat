@@ -158,7 +158,8 @@ def audit(root=ROOT/"ai/results"):
     """Cross-check studies, including answers across budgets and frozen choices."""
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
-              "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime"}
+              "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
+              "classic", "phases", "extended"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
