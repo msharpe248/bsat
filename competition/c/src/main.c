@@ -155,6 +155,7 @@ static void print_usage(const char* program) {
     printf("  --profile phase-transient Invert once and preserve the previous saved phase\n");
     printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
     printf("  --profile search-clock     Start the first mode after preprocessing\n");
+    printf("  --profile project-scheduling  Paired modes, conflict restarts, binary cover and selective closure\n");
     printf("  --profile paired-modes     Match stable work to the preceding focused phase\n");
     printf("  --[no-]binary-cover       Toggle implication coverage before search\n");
     printf("  --profile binary-cover     Derive short clauses from shared implications\n");
@@ -687,6 +688,7 @@ int main(int argc, char** argv) {
                     overrides.binary_cover = true;
                 }
                 else if (!strcmp(key, "binary-closure") || !strcmp(key, "selective-closure")) {
+                    overrides.closure = true;
                     opts.binary_closure = on;
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }

@@ -12,7 +12,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from validate import run_case, verify_proof, checker_verified
+from validate import run_case, verify_proof, checker_verified, model_valid
 from evaluate import record_choice
 from online import ACTIONS
 from cooling import Cooling
@@ -333,6 +333,48 @@ class Tests(unittest.TestCase):
                 failure = run_case(SOLVER, 8, rows, args, Path(tmp),
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
+
+    def test_project_scheduling(self):
+        name = "project-scheduling"
+        self.assertIn(name, cli("--list-profiles").split())
+        args = ["--profile", name]
+        control = ["--profile", "paired-modes", "--binary-cover",
+                   "--stable-conflicts", "--selective-closure"]
+        self.assertEqual(cli(*args, "--show-profile").replace(name, "paired-modes"),
+                         cli(*control, "--show-profile"))
+        for flag, setting in (("--no-binary-closure", "binary-closure=1"),
+                              ("--binary-closure", "selective-closure=1"),
+                              ("--no-stable-conflicts", "stable-conflicts=1"),
+                              ("--no-binary-cover", "binary-cover=1"),
+                              ("--no-alternating", "paired-modes=1"),
+                              ("--no-restarts", "paired-modes=1")):
+            self.assertNotIn(setting, cli(flag, *args, "--show-profile"))
+            self.assertNotIn(setting, cli(*args, flag, "--show-profile"))
+        with tempfile.TemporaryDirectory() as tmp:
+            for seed, n, code in ((5362, 83, 20), (5465, 86, 10)):
+                rng = random.Random(seed)
+                rows = [[rng.choice((-v, v)) for v in rng.sample(range(1, n+1), size)]
+                        for size in [2]*(n//4) + [3]*(4*n)]
+                if code == 10:
+                    for row in rows:
+                        if all(x < 0 for x in row):
+                            row[-1] *= -1
+                path, proof = Path(tmp)/"input.cnf", Path(tmp)/"proof.drat"
+                path.write_text(dimacs(n, rows))
+                for binary in (False, True):
+                    flags = ["--stats", "--no-probing", "--preprocess-budget=0", "--proof", proof]
+                    if binary:
+                        flags.append("--binary-proof")
+                    out = cli(*args, *flags, path, code=code)
+                    self.assertRegex(out, r"c Closure removed: [1-9]")
+                    self.assertRegex(out, r"c Closure skipped: [1-9]")
+                    if code == 10:
+                        self.assertTrue(model_valid(rows, out))
+                    verify_proof(rows, proof.read_bytes(), binary=binary, require_empty=code == 20)
+                    if code == 20 and os.getenv("BSAT_AI_CHECKER"):
+                        checked = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                                 text=True, capture_output=True, timeout=20)
+                        self.assertTrue(checker_verified(checked))
 
     def test_selective_closure(self):
         sel = "--selective-closure"

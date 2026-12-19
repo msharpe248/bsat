@@ -108,6 +108,17 @@ phase's measured work, including any overshoot before the restart check.
 Both profiles require alternation and restarts. They leave the restart
 triggers within each phase unchanged.
 
+For resource-constrained project scheduling, try the experimental
+`--profile project-scheduling`. It is shorthand for
+`--profile paired-modes --binary-cover --stable-conflicts --selective-closure`.
+It combines the paired phase schedule with binary preprocessing, counts
+stable restart intervals in conflicts, and follows binary implications
+on longer learned clauses. Use `--no-binary-cover`, `--no-stable-conflicts`
+or `--no-binary-closure` to remove a component, or `--binary-closure` to
+include shorter learned clauses. Explicit flags take precedence in either
+order. This profile must be requested by name. The existing `scheduling`
+profile still disables alternation.
+
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the
 restart. A mode switch also triggers a restart, so `--no-restarts` disables
