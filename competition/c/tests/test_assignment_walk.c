@@ -34,11 +34,71 @@ static Solver *fixture(unsigned seed, bool impossible) {
     return s;
 }
 
+/* Two-color a cycle. Each option consumes one incident edge of each
+ * direction for its color. Split one exclusion through an auxiliary. */
+static Solver *cycle(unsigned n) {
+    SolverOpts opts = default_opts();
+    assert(!opts.assignment_cover);
+    opts.assignment_cover = true;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    int aux = 2*n + 1;
+    for (int i = 1; i <= aux; ++i) assert(solver_new_var(s) == (Var)i);
+    for (unsigned i = 0; i < n; ++i) {
+        int x = 2*i+1, y = 2*((i+1)%n)+1;
+        pair(s, x, x+1);
+        if (i) pair(s, -x, -y);
+        else {
+            pair(s, -x, aux);
+            pair(s, -aux, -y);
+        }
+        pair(s, -x-1, -y-1);
+    }
+    return s;
+}
+
+static int stop_cover(void *state) {
+    return ((Solver *)state)->stats.assignment_cover_nodes > 0;
+}
+
+static void test_cover(void) {
+    Solver *s = cycle(4);
+    assert(solver_solve(s) == TRUE && s->stats.assignment_cover_found);
+    assert(s->stats.assignment_cover_nodes == 4 && solver_check_model(s));
+    solver_free(s);
+
+    s = cycle(5);
+    assert(!solver_assignment_walk(s) && s->stats.assignment_cover_nodes >= 2);
+    assert(!s->base_unsat && !s->trail_size && !s->stats.assignment_cover_found);
+    assert(solver_solve(s) == FALSE);
+    solver_free(s);
+
+    s = cycle(4);
+    Lit assumptions[] = {mkLit(1, false), mkLit(3, false)};
+    assert(solver_solve_with_assumptions(s, assumptions, 2) == FALSE);
+    assert(!s->stats.assignment_cover_nodes);
+    solver_free(s);
+
+    s = cycle(4097);
+    solver_set_terminate(s, s, stop_cover);
+    assert(!solver_assignment_walk(s) && s->cancelled && s->stats.assignment_cover_nodes);
+    assert(!s->base_unsat && !s->trail_size);
+    for (Var v = 1; v <= s->num_vars; ++v) assert(s->values[v] == UNDEF);
+    solver_free(s);
+
+    s = fixture(1, false);
+    s->opts.assignment_cover = true;
+    assert(solver_solve(s) == TRUE && s->stats.assignment_found);
+    assert(!s->stats.assignment_cover_nodes && solver_check_model(s));
+    solver_free(s);
+}
+
 static int stop(void *state) {
     return ((Solver *)state)->stats.assignment_moves > 0;
 }
 
 int main(void) {
+    test_cover();
     for (unsigned seed = 1; seed <= 32; ++seed) {
         Solver *s = fixture(seed, false);
         assert(solver_solve(s) == TRUE && s->stats.assignment_found);

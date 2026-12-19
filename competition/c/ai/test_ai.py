@@ -78,6 +78,46 @@ class Tests(unittest.TestCase):
             self.assertRegex(out, r"Assignment walk +: [0-9]+ moves, solved")
             check_model(n, clauses, out)
 
+    def test_assignment_cover(self):
+        self.assertEqual(cli("--show-profile"),
+                         cli("--assignment-cover", "--no-assignment-cover", "--show-profile"))
+        rng = random.Random(4242)
+        with tempfile.TemporaryDirectory() as tmp:
+            for size in (4, 5):
+                n = 2*size+1
+                for twist in (0, 1):
+                    clauses = [[1, 2], [-1, n], [-n, -3], [-2, -4]]
+                    for i in range(1, size):
+                        x, y = 2*i + 1, 2*((i+1) % size) + 1
+                        flip = twist if y == 1 else 0
+                        clauses.extend([[x, x+1], [-x, -y-flip], [-x-1, -y-1+flip]])
+                    for binary in (False, True):
+                        ids = [0] + rng.sample(range(1, n+1), n)
+                        permuted = [[ids[v] if v > 0 else -ids[-v] for v in row] for row in clauses]
+                        rng.shuffle(permuted)
+                        flags = ["--assignment-cover"]
+                        if binary:
+                            flags.append("--binary-proof")
+                        failure = run_case(SOLVER, n, permuted, flags, Path(tmp),
+                                           checker=os.getenv("BSAT_AI_CHECKER"))
+                        self.assertIsNone(failure, (size, twist, binary, failure))
+                        sat = size % 2 == twist
+                        out = cli(*flags, "--stats", Path(tmp)/"input.cnf", code=10 if sat else 20)
+                        outcome = "solved" if sat else "fallback"
+                        self.assertRegex(out, rf"Assignment cover +: [1-9][0-9]* nodes, {outcome}")
+
+    def test_assignment_restarts(self):
+        # Development case that requires multiple reshuffles with this seed.
+        n, clauses = scale_formula("latin-grid", 114)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(n, clauses))
+            out = cli("--assignment-cover", "--assignment-walk", "--seed=8",
+                      "--stats", path, code=10)
+            self.assertRegex(out, r"Assignment cover +: [1-9][0-9]* nodes, solved")
+            self.assertNotIn("Assignment walk ", out)
+            check_model(n, clauses, out)
+
     def test_training_split(self):
         rows = [dict(family="lessons", index=i, limit=1.5, runs={"a": [[10, .1, .2]]})
                 for i in (0, 2)]

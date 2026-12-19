@@ -67,6 +67,7 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
     if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));
     putchar('\n');

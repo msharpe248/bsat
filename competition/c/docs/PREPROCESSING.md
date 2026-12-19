@@ -12,12 +12,34 @@ count and terminators. Clause insertion removes duplicate literals and skips
 tautologies. An empty clause establishes a contradiction. The solver propagates
 root assignments before trying any of the shortcuts below.
 
-[The CLI](../src/main.c) enables these in order. Library defaults leave them
-off. All require a nonzero preprocessing budget, no assumptions, no
+[The CLI](../src/main.c) tries the enabled searches in the order below.
+The two assignment searches are opt-in. Library defaults leave all these
+searches off. All require a nonzero preprocessing budget, no assumptions, no
 retained learning, no certificate journal, no LRAT or elimination state, and
 no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. Hitting a
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
+
+### Binary-linked choices
+
+Use `--assignment-cover` and `--assignment-walk` independently or together.
+Both require disjoint positive clauses and binary constraints with at least
+one mixed-sign clause. Starting from each choice, follow binary implications
+through auxiliary variables to find conflicting choices in other rows.
+
+* [Assignment cover](../src/assignment_cover.c) tries to group the conflicts
+  into two mutually exclusive sets per choice. If there are exactly twice
+  as many inferred groups as rows, each option covers three columns, one
+  for the row and one for each group. The search branches on the column
+  with the fewest options left. It prefers choices that exclude fewer
+  alternatives and periodically reshuffles ties.
+* [Assignment walk](../src/assignment_walk.c) repairs conflicting rows
+  using min-conflicts. When both options are set, it runs second if the
+  cover search failed and work remains.
+
+Both trials share a work limit. They reconstruct auxiliary values and
+check every original clause before accepting SAT. Neither can infer UNSAT.
+See [assignment search limits and results](../ai/README.md#assignment-searches).
 
 ### Matching and support
 

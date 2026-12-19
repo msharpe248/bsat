@@ -107,9 +107,15 @@ The policy skips actions that conflict with explicit options. A conflicting
 forced action is an error. Nonfinite scores or a failed LRB allocation
 leave the search unchanged. Multi-query and parallel modes are excluded.
 
-### Assignment walk
+### Assignment searches
 
-Use `--assignment-walk` on its own or with a profile. It tries a
+Use either switch on its own, together or with a profile. For example,
+`bin/bsat --profile timed --assignment-cover --assignment-walk --stats input.cnf`
+tries an inferred exact cover, then a walk, then ordinary solving under
+the selected profile. Both switches default to off. The corresponding
+`--no-assignment-cover` and `--no-assignment-walk` switches cancel them.
+
+`--assignment-walk` tries a
 min-conflicts search before ordinary preprocessing. A positive clause
 represents a row of choices. Binary implications through auxiliary
 variables reveal which choices exclude each other. The walk starts
@@ -117,14 +123,21 @@ greedily and repairs a conflicting row at a time. It checks the complete
 assignment against the input before returning SAT and never infers UNSAT.
 The solver resumes its normal path if the trial fails or does not apply.
 
-The trial requires disjoint positive rows, binary clauses for all other
+`--assignment-cover` uses the same binary exclusions to infer two groups
+of mutually exclusive choices per option. With exactly two groups per
+row on average, it tries to cover every row and group once. It branches
+on the smallest remaining column and reshuffles ties after 2,048 plus
+four times the row count in search nodes. Only a checked SAT witness
+ends the solve. See [preprocessing](../docs/PREPROCESSING.md#binary-linked-choices).
+
+Each trial requires disjoint positive rows, binary clauses for all other
 constraints, at least one mixed-sign implication and no root assignments.
 It skips assumptions, LRAT and conflict- or decision-limited solves.
 The caps in `src/assignment_walk.c` include 350,000 variables, 8,192 rows,
 128 choices per row, four million directed exclusions, 50,000 moves and
-a work counter. Use `--stats` to inspect the move count and outcome.
-`fallback` includes inputs that failed the eligibility checks.
-The option defaults to off. It can be cancelled with `--no-assignment-walk`.
+a shared 32 million work limit. Use `--stats` to inspect cover nodes,
+walk moves and outcomes. `fallback` includes inputs that failed the
+eligibility checks.
 
 ## Reproducing training
 

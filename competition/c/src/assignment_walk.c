@@ -2,50 +2,15 @@
  * binary implications. An option can exclude another through auxiliary
  * variables (e.g. a sequential at-most-one encoding). Only a complete,
  * independently checked witness can end the solve. */
-#include "../include/solver.h"
+#include "../include/assignment.h"
 #include <limits.h>
-
-enum { MAX_ROWS = 8192, MAX_PEERS = 4000000, WORK_LIMIT = 32000000 };
-
-typedef struct {
-    Lit to;
-    unsigned next;
-} Arc;
-
-typedef struct {
-    unsigned start, end;
-    Var selected;
-} Choice;
-
-typedef struct {
-    unsigned row, first, end, cost, tabu;
-} Candidate;
-
-typedef struct {
-    Solver *s;
-    unsigned *head, *seen;
-    Arc *edges;
-    Lit *queue;
-    Choice *rows;
-    Candidate *options;
-    Var *peers;
-    unsigned count, capacity, used, work, poll;
-    uint32_t rng;
-} Assignment;
-
-static bool exhausted(Assignment *a) {
-    if (a->work >= WORK_LIMIT) return true;
-    if (a->work < a->poll) return false;
-    a->poll = a->work + 16384;
-    return solver_budget_exhausted_now(a->s);
-}
 
 static bool index_input(Assignment *a) {
     Solver *s = a->s;
     unsigned arcs = 0;
     bool implications = false;
     for (unsigned i = 0; i < s->input_size; ) {
-        if (exhausted(a)) return false;
+        if (assignment_exhausted(a)) return false;
         unsigned start = i;
         bool positive = true;
         while (s->input[i]) {
@@ -104,7 +69,7 @@ static bool exclusions(Assignment *a) {
         for (unsigned i = 0; i < tail; ++i) {
             for (unsigned e = a->head[a->queue[i]]; e; e = a->edges[e].next) {
                 ++a->work;
-                if (exhausted(a)) return false;
+                if (assignment_exhausted(a)) return false;
                 Lit to = a->edges[e].to;
                 if (a->seen[to] == x) continue;
                 a->seen[to] = x;
@@ -169,7 +134,7 @@ static bool complete(Assignment *a) {
     for (unsigned i = 0; i < tail; ++i) {
         for (unsigned e = a->head[a->queue[i]]; e; e = a->edges[e].next) {
             ++a->work;
-            if (exhausted(a)) goto done;
+            if (assignment_exhausted(a)) goto done;
             Lit to = a->edges[e].to;
             if (sign(to) || model[var(to)]) continue;
             model[var(to)] = true;
@@ -197,11 +162,19 @@ bool solver_assignment_walk(Solver *s) {
     bool found = false;
     if (!a.head || !a.seen || !a.queue || !a.edges || !a.options || !a.rows ||
         !index_input(&a) || !exclusions(&a)) goto done;
+    if (s->opts.assignment_cover) {
+        if (assignment_cover(&a) && complete(&a)) {
+            s->stats.assignment_cover_found = found = true;
+            goto done;
+        }
+        if (!s->opts.assignment_walk || assignment_exhausted(&a)) goto done;
+        for (unsigned r = 1; r <= a.count; ++r) a.rows[r].selected = 0;
+    }
     for (unsigned r = 1; r <= a.count; ++r) {
-        if (exhausted(&a)) goto done;
+        if (assignment_exhausted(&a)) goto done;
         choose_option(&a, &a.rows[r], 0);
     }
-    for (unsigned step = 1; step <= 50000 && !exhausted(&a); ++step) {
+    for (unsigned step = 1; step <= 50000 && !assignment_exhausted(&a); ++step) {
         unsigned r = 1 + bsat_random(&a.rng) % a.count;
         unsigned scanned = 0;
         while (!a.options[a.rows[r].selected].cost && scanned < a.count) {
