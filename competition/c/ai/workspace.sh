@@ -46,6 +46,10 @@ d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee  drat-trim.c
 SUMS
     )
 fi
+if [[ $action == diverse-collect ]]; then
+    (cd "$source_dir" && echo "d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee  drat-trim.c" | sha256sum -c)
+    extras+=(scripts/suite_runner.py)
+fi
 if [[ $action == runtime-fit ]]; then extras+=(scripts/suite_runner.py); fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
 if [[ $action == runtime-fit ]]; then
@@ -132,6 +136,11 @@ fi
 if [[ -f $source_dir/drat-trim.c ]]; then
     cc -O2 "$source_dir/drat-trim.c" -o "$source_dir/checker"
     sha256sum "$source_dir/drat-trim.c" >"$run/checker.sha256"
+    if [[ $action == diverse-collect ]]; then
+        echo "$run"
+        python3 -u "$source_dir/ai/diverse_collect.py" "$host" "$run" 2>&1 | tee "$run/log"
+        exit
+    fi
     if [[ $action == long || $action == stall-long || $action == study-* ]]; then
         echo "$run"
         mkdir "$source_dir/kissat"
