@@ -37,6 +37,7 @@ mkdir "$run"
 source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
 extras=()
+if [[ $action == compiler-* ]]; then extras+=(scripts/suite_runner.py); fi
 if [[ $action == long || $action == stall-long || $action == study-* || $action == diverse-confirm || $action == decision-test || $action == decision-replicate ]]; then
     extras=(scripts/suite_runner.py)
     if [[ $action != study-* && $action != diverse-confirm && $action != decision-test && $action != decision-replicate ]]; then extras+=("benchmark_results/satcomp-${action%-long}.json"); fi
@@ -52,6 +53,11 @@ if [[ $action == diverse-collect || $action == diverse-expand || $action == deci
 fi
 if [[ $action == runtime-fit ]]; then extras+=(scripts/suite_runner.py); fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
+if [[ $action == compiler-build || $action == compiler-bench ]]; then
+    echo "$run"
+    python3 -u "$source_dir/ai/${action/-/_}.py" "$host" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == decision-fit ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/decision_train.py" "$run" 2>&1 | tee "$run/log"
