@@ -325,7 +325,7 @@ class Tests(unittest.TestCase):
                     for row in rows:
                         row[0] = abs(row[0])
                         rng.shuffle(row)
-                args = [flag, "--no-probing", "--seed", str(i+1)]
+                args = [flag, "--no-probing", "--preprocess-budget=0", "--seed", str(i+1)]
                 if i & 2:
                     args += ["--binary-proof", "--no-shrink"]
                 if i & 4:
@@ -333,6 +333,22 @@ class Tests(unittest.TestCase):
                 failure = run_case(SOLVER, 8, rows, args, Path(tmp),
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
+
+    def test_closure_proofs(self):
+        # Force search and verify a removal was actually exercised in each proof.
+        with tempfile.TemporaryDirectory() as tmp:
+            for seed, code in ((2026, 10), (2034, 20)):
+                rng = random.Random(seed)
+                rows = [[rng.choice((-v, v)) for v in rng.sample(range(1, 11), size)]
+                        for size in [2]*5 + [3]*40]
+                for proof in ([], ["--binary-proof"]):
+                    args = ["--binary-closure", "--no-probing", "--preprocess-budget=0",
+                            "--no-shrink", *proof]
+                    self.assertIsNone(run_case(SOLVER, 10, rows, args, Path(tmp),
+                                                checker=os.getenv("BSAT_AI_CHECKER")))
+                    output = cli(*args, "--stats", "--proof", Path(tmp)/"proof.drat",
+                                 Path(tmp)/"input.cnf", code=code)
+                    self.assertRegex(output, r"c Closure removed: [1-9]")
 
     def test_pair_resolution(self):
         flags = ["--profile", "pair-resolution"]
