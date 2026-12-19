@@ -5,6 +5,11 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
+The [competition study results](STUDY_RESULTS.md) summarize 14,940 trials,
+including independent 2026 checks against Kissat. The [protocol](STUDY.md)
+covers dynamic backtracking, compact watches, CPU backbone prediction
+and specialist training.
+
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
 
@@ -751,5 +756,3 @@ For an exploratory screen use `python3 -B ai/explore.py input.cnf --checker
 as above and `BSAT_INSTANCE_DIR` to the absolute directory containing
 `input.cnf`, then use `ai/host ai02 explore`. Only use development data
 for choosing new configurations. Keep the final test set separate.
-
-See the [competition study](STUDY.md) for the archive sample and comparison protocol.

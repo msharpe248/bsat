@@ -1,11 +1,23 @@
 """Checks for the competition study and its controls."""
 import unittest
 
-from study import schedule
+from hashlib import sha256
+
+from study import schedule, special_input
 from study_report import selections, validated
 
 
 class Study(unittest.TestCase):
+    def test_generated_pins(self):
+        used = set()
+        for stage in ("special", "large", "target", "repeat"):
+            cases = {k["index"]: pin for k, pin in schedule(stage)}
+            self.assertFalse(used.intersection(cases))
+            used.update(cases)
+            i = min(cases)
+            self.assertEqual(sha256(special_input(i)).hexdigest(), cases[i])
+        self.assertEqual(len(used), 384)
+
     def test_neural(self):
         rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1, scored=3, phase=1,
                      changed=1, advice=.01) for k, _ in schedule("neural")]

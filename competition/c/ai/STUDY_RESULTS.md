@@ -6,6 +6,64 @@ PAR-2 is better. Gain and loss counts always refer to the same formula,
 seed and budget against default BSAT. Proof and model checks are separate
 from solver timing.
 
+## Decision from the independent 2026 sample
+
+**Keep default BSAT.** It solved 32 distinct formulas against Kissat's
+18 on the 72 eligible inputs. Pooled backbone guidance and the 110 jump
+threshold matched default on every solved and timed-out run. Neither
+earned promotion. All experimental behavior remains opt-in.
+
+[720 holdout observations](results/study-final.jsonl.gz) cover two seeds
+at 60 seconds each. The formula column counts a problem once if either
+seed solved it. SAT, UNSAT and the gain and loss columns count runs.
+
+| Mode | Formulas / 72 | Runs / 144 | SAT | UNSAT | Gains | Losses | PAR-2 (s) | Peak MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Default | 32 | 63 | 14 | 49 | 0 | 0 | 69.51 | 377.8 |
+| Pooled backbone | 32 | 63 | 14 | 49 | 0 | 0 | 69.52 | 382.8 |
+| Jump threshold 110 | 32 | 63 | 14 | 49 | 0 | 0 | 69.58 | 388.8 |
+| Auto | 29 | 56 | 15 | 41 | 2 | 9 | 74.59 | 371.2 |
+| Kissat 4.0.4 | 18 | 33 | 16 | 17 | 11 | 41 | 95.90 | 213.8 |
+
+At formula level, 13 were solved by both default and Kissat, 19 by
+default alone, five by Kissat alone and 35 by neither. At run level,
+default led 32 to 17 on seed 269 and 31 to 16 on seed 271. It reduced
+mean PAR-2 by 27.51% relative to Kissat (paired 95% interval 21.15% to
+33.11%). Default used more peak memory. Kissat solved two more SAT runs.
+BSAT's entire net advantage came from UNSAT runs.
+
+| Family or group | Runs | Default | Kissat |
+|---|---:|---:|---:|
+| adv_gc | 24 | 18 | 9 |
+| lightsout | 14 | 14 | 2 |
+| mexam | 12 | 12 | 0 |
+| clqcl and php_sudoku | 8 | 8 | 0 |
+| schooltt | 24 | 0 | 8 |
+| BubbleVsPancakeSort | 6 | 0 | 2 |
+| vdw | 22 | 1 | 2 |
+| Remaining families | 34 | 10 | 10 |
+
+The study selected 72 of 278 reserved IDs by the predeclared family and
+size filters. It excludes cryptographic and unclassified problems. The
+time limit, proof requirement and family distribution matter. This result
+does not establish a win over the full competition track. Do not tune
+against the released holdout. For the next round, use fresh development
+instances to study school timetabling, block packing and SAT search,
+and reserve another independent sample for confirmation.
+
+### Audit
+
+Run `python3 -B ai/study_report.py audit` from competition/c. Across ten
+experiments, 14,940 solver calls produced 5,578 checked SAT models, 1,875
+checked UNSAT proofs and 7,487 timeouts. No conclusive answers disagreed.
+The audit checks the schedule, verdict consistency, timing and resource
+fields, intervention masks when both are available, and selection of
+the two screening winners. Model and proof verification happened during
+collection. Rerunning the audit does not regenerate certificates.
+[Build digests](results/study-builds.json) identify binaries and remote
+source archives. The holdout used the same BSAT executable as the neural
+study on each Linux host. The [protocol](STUDY.md) describes reproduction.
+
 ## Native development comparison
 
 [2,592 checked observations](results/study-native.jsonl.gz) on 144

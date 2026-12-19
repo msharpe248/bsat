@@ -1,13 +1,14 @@
 """Audit study cells and estimate headroom from within-BSAT selection."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import gzip
 import json
 import math
 from pathlib import Path
+import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, schedule
+from study import ROOT, FINAL, NATIVE, schedule
 
 
 def validated(stage, records, root=ROOT):
@@ -76,6 +77,40 @@ def selections(groups, modes):
     return fixed, selected, list(choices)
 
 
+def audit(root=ROOT/"ai/results"):
+    """Cross-check studies, including answers across budgets and frozen choices."""
+    builds = json.loads((root/"study-builds.json").read_text())
+    stages = {"baseline", "native", "special", "large", "graphs", "target",
+              "repeat", "transfer", "neural", "final"}
+    if set(builds) != stages:
+        raise ValueError("unexpected study inventory")
+    seen, counts, winners = {}, Counter(), {}
+    for stage in sorted(stages):
+        rows = list(records([root/f"study-{stage}.jsonl.gz"]))
+        groups = validated(stage, rows)
+        machines = builds[stage]
+        if sorted(m["host"] for m in machines) != sorted({r["host"] for r in rows}):
+            raise ValueError(("wrong hosts", stage))
+        for m in machines:
+            hashes = ["solver", "checker"] + (["source", "kissat"] if m["host"] != "local" else [])
+            if any(not re.fullmatch("[0-9a-f]{64}", m[h]) for h in hashes):
+                raise ValueError(("missing digest", stage))
+        for row in rows:
+            status, identity = row["status"], row["gbd"]
+            if status and seen.setdefault(identity, status) != status:
+                raise ValueError(("cross-study disagreement", identity))
+            counts[status] += 1
+        if stage in ("native", "baseline"):
+            paired, modes = groups[5 if stage == "native" else 3]
+            choices = NATIVE[1:] if stage == "native" else sorted(set(modes)-{"kissat"})
+            winners[stage] = min(choices, key=lambda m: sum(g[m]["par2"] for g in paired.values()))
+        print(stage, len(rows))
+    if set(FINAL) != {"default", "backbone", "kissat", *winners.values()}:
+        raise ValueError(("holdout roster does not match screening", winners))
+    print("Total", sum(counts.values()), "SAT", counts[10], "UNSAT", counts[20],
+          "timeouts", counts[0], "screen winners", winners)
+
+
 def analyze(stage, records):
     for limit, (groups, modes) in validated(stage, records).items():
         report(groups, modes, "default", f"{limit}s")
@@ -95,6 +130,11 @@ def analyze(stage, records):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)
+        if "kissat" in modes:
+            solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
+            print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
+            print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(groups, "default", "kissat"))
         if stage == "baseline" and limit == 3:
             fixed, selected, derived = selections(groups, modes)
             report(selected, derived, fixed, "Selection")
@@ -124,5 +164,8 @@ def records(paths):
 
 if __name__ == "__main__":
     stage = sys.argv[1]
+    if stage == "audit":
+        audit()
+        sys.exit(0)
     paths = list(map(Path, sys.argv[2:])) or [ROOT/f"ai/results/study-{stage}.jsonl.gz"]
     analyze(stage, records(paths))
