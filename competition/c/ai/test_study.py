@@ -287,6 +287,20 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_refute(self):
+        cases = list(schedule("refute"))
+        self.assertEqual(len(cases), 108)
+        self.assertTrue({pin for _, pin in cases} < {pin for _, pin in schedule("proofs")})
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("refute", rows)[30]
+        self.assertEqual(len(groups), 18)
+        for group in groups.values():
+            self.assertEqual(set(group), {"default", "thin", "short", "thin-short", "heap-only", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+        rows[0].update(status=20, par2=1)
+        with self.assertRaisesRegex(ValueError, "missing proof measurements"):
+            validated("refute", rows)
+
     def test_calendar(self):
         cases = list(schedule("calendar"))
         used = {pin for stage in ("general", "proofs", "j30", "wide", "fresh", "baseline",

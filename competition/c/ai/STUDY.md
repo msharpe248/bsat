@@ -138,6 +138,23 @@ file names. Report proof sizes and checker times for common UNSAT solves
 separately. Bootstrap within families. Keep this targeted panel separate
 from the 180-second sample.
 
+The `study-refute` follow-up reuses the proofs pack and excludes the
+three inputs BSAT solved without CDCL conflicts. That leaves nine
+inputs, including earlier timeouts. Compare seeds 1087 and 1091 at
+30 seconds per solver on both hosts. These inputs were used during
+development. Report them separately from independent evidence.
+
+| Setting | Change from default |
+|---|---|
+| `short` | `--short-clauses` |
+| `thin` | `--reduce-fraction=.25 --reduce-increment=25` |
+| `thin-short` | Both changes |
+| `heap-only` | `--vsids --no-alternating` |
+
+Run default BSAT and Kissat alongside them. Compare conflicts and proof
+bytes only for matching verified UNSAT runs. Resample whole formulas
+across families, keeping seeds together.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.
