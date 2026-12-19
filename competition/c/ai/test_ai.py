@@ -158,6 +158,23 @@ class Tests(unittest.TestCase):
                 self.assertIn("0 moves, fallback", solve(rows+exclusions, 10, *flags))
             self.assertIn("0 moves, fallback", solve(rows+exclusions+[[3, 1, 5, 7]], 10))
 
+    def test_group_cover_differential(self):
+        # Include extra exclusions between columns. The heuristic does
+        # not use these to score moves, but every accepted model must.
+        rng = random.Random(293)
+        pairs = list(combinations(range(-8, 0), 2))
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(128):
+                rows = [[a+rng.randrange(2) for a in (1, 3, 5, 7)] for _ in range(8)]
+                rows.extend([[-a, -a-1] for a in (1, 3, 5, 7)])
+                rows.extend(map(list, rng.sample(pairs, i % 24)))
+                flags = ["--profile", "group-cover", "--seed=607"]
+                if i % 2:
+                    flags.append("--binary-proof")
+                failure = run_case(SOLVER, 8, rows, flags, Path(tmp),
+                                   checker=os.getenv("BSAT_AI_CHECKER"))
+                self.assertIsNone(failure, (i, failure))
+
     def test_conventional_profiles(self):
         for mode, key, flag in (("watch-local", "watch-cache=1", "--no-watch-cache"),
                                 ("packing-static", "inprocess=0", "--inprocess"),
