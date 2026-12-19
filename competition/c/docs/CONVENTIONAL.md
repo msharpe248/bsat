@@ -664,3 +664,53 @@ DRAT-trim executable and a new output path to the same script. For local
 PCMAX and packing diagnostics, use the [trial runner](../ai/general_eval.py)
 with the manifest indices, seeds, profiles and wall limits recorded
 in each CSV. The `factor` label means `--profile default --factor`.
+
+## Conflict priorities and restart averages
+
+Keep the default numeric activity bumps for variables found by following
+reasons after conflict minimization. Previously these variables were also
+queued after the conflict batch had been consumed. The next conflict
+cleared the pending count before the queue could use them. The default
+now skips this redundant work. The two experimental settings change only
+these extra bumps. Regular conflict variables keep their usual updates.
+
+On [18 historical inputs](../ai/results/study-reasons.jsonl.gz), each
+solver had 15 seconds per run with seeds 821 and 823. Formula coverage
+counts each input solved on either seed once. PAR-2 charges twice the
+limit per timeout. Lower is better.
+
+| Mode | Solved runs | Formula coverage | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 24/36 | 13/18 | 12.71 |
+| Kissat | 23/36 | 14/18 | 13.75 |
+| `--reason-bump=off` | 22/36 | 13/18 | 14.29 |
+| `--reason-bump=both` | 20/36 | 12/18 | 15.33 |
+
+Default won 13 of the 20 joint finishes. Four runs finished only with
+BSAT and three only with Kissat. The estimated PAR-2 saving of 7.55%
+had a bootstrap interval of −6.04% to 20.50%. The lead is uncertain.
+On Grid 47, Kissat used 46–51 thousand conflicts while BSAT needed
+1.50–1.81 million. On FRB 36 BSAT used fewer conflicts on both seeds.
+
+The [restart comparison](../ai/results/study-averages.jsonl.gz) used
+nine selected wide inputs, seeds 839 and 853 and a 30-second limit.
+`--profile focused-averages` updates the LBD and trail averages for
+Glucose restarts only in focused search. Stable restarts still use their
+own countdown. Disabling alternation or restarts, or selecting Luby
+restarts, disables the profile's intervention.
+
+| Mode | Solved runs | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 10/18 | 34.56 |
+| Focused averages | 9/18 | 35.87 |
+| `--stable-conflicts` | 10/18 | 33.79 |
+| Both | 8/18 | 38.14 |
+
+Stable conflict counting gained three runs and lost three. Excluding
+stable samples lost both runs on FRB 10 and gained only one on case 16.
+Keep the mixed averages for general use.
+
+Replay with `python3 -B ai/study_report.py reasons` or substitute
+`averages`. To rerun, use `ai/host ai01 study-reasons` and repeat on ai02.
+Use `study-averages` for the second comparison. The managed hosts use
+the baseline and wide packs respectively for these studies.

@@ -1,4 +1,24 @@
 {
+  "averages": [
+    {
+      "checker": "a23fbef05ead7308fb0b65066cc8540fb8858228e487eb695e79df1fed6e38b9",
+      "folder": "20261219T202409Z-study-averages",
+      "host": "ai01",
+      "kissat": "2bea4c26e619d5fb66ad7b256f03fb89f3f339228ecdafdaad8ab4c796495327",
+      "platform": "x86_64",
+      "solver": "692c4dc42200badab4da9f782ea317515748a4fdf11a76f12716c118769f67d1",
+      "source": "74d81103fb558997be8653c58e691af01314d2862c964d27d7a5d0459f2257cd"
+    },
+    {
+      "checker": "b9624a883232467f052689b759aa672fb48adae1beb1bb6417d84f9e82ced0dd",
+      "folder": "20261219T202713Z-study-averages",
+      "host": "ai02",
+      "kissat": "37c612a233dee0770dc0d8aac80af2972edfe59a9f60b9e3100277c63fe3adaa",
+      "platform": "x86_64",
+      "solver": "1093db8e40e4910e7d99ef8dfea6f4acf05dbec5120996f62bcfc18260839cef",
+      "source": "10ab2fb483913976ca86acae0f717196da8cd1b19127defc8d78c7e1815b012f"
+    }
+  ],
   "baseline": [
     {
       "checker": "ed16e6bccff12adbc16ad26d1fc6d70f87ed6e8f2cc41b815a8ab4744eaacae5",
@@ -255,6 +275,26 @@
       "platform": "x86_64",
       "solver": "57641038c4dc7c9a2f2bdb5b491d527da764434b054ee44f56c06c30e0d357f0",
       "source": "57cfa327bb4cd034610970fa109092a0f09b679223cd968d64ade886242bfa7e"
+    }
+  ],
+  "reasons": [
+    {
+      "checker": "ef01cec11b86c85f8a2c0a12733e7495c5231d44f2a151d24d1671ca3e5fcac4",
+      "folder": "20261219T202036Z-study-reasons",
+      "host": "ai01",
+      "kissat": "a332a9bf75af5cbd67a3af5f07b7d03442cc4a622cefe7042ed9e4475d8144fd",
+      "platform": "x86_64",
+      "solver": "3260095a20b005c6f554a4bda2f098f3ff30eda658cd7c0c0dc2177abb095787",
+      "source": "f7157a9a10a4236a6f3da174eb8654a777bf6788ce1aa233a3f9fd4575924c05"
+    },
+    {
+      "checker": "affc44eb7db2ca3abbcb8cd794a959d5b4bbf590aa9c09c57236afda2221e442",
+      "folder": "20261219T202037Z-study-reasons",
+      "host": "ai02",
+      "kissat": "3f63e7a12edc56d9ec1a8dcd8ede5174aa5521484f4df121e95894984338cf68",
+      "platform": "x86_64",
+      "solver": "e591dd887c797417ec6351530bf6923fdecee54f808a499d06242f0a327d9583",
+      "source": "53355a4a7799b62126fdb815ce759a9e68570be2f84505202ea3aa6beba37d24"
     }
   ],
   "recheck": [

@@ -11,6 +11,12 @@ Use `--list-profiles` to see the [available profiles](ai/README.md#using-the-pil
 order. Use `--show-profile` with a DIMACS input to see the configuration
 selected after parsing. Without an input it prints the requested settings.
 
+Use `--reason-bump=activity` (default) to raise numeric activity for
+extra variables found through reasons. Use `off` to skip those extra bumps
+or `both` to also move them up the variable queue. The experimental
+`--profile focused-averages` excludes stable search from the focused
+restart statistics. See [the comparisons](docs/CONVENTIONAL.md#conflict-priorities-and-restart-averages).
+
 For binary-linked choices, `--profile assignment` combines the timed
 selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-choices).
 Use `--stats` to see the cover nodes, walk moves and outcomes.

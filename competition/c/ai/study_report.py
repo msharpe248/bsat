@@ -191,7 +191,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -365,6 +365,9 @@ def analyze(stage, records):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
         if stage == "averages":
+            # Several families contribute just one formula. Resample whole
+            # formulas across families and keep seeds together.
+            sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
             report(groups, ("stable-conflicts", "focused-stable"), "stable-conflicts", "Stable control")
         if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages"):
             print("index seed", *modes)

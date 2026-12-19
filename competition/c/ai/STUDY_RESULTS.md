@@ -103,11 +103,15 @@ the selector solved seven of 12 runs against five for default. Both
 gains came from factoring on PCMAX 22, one on each Linux host. The
 separate macOS diagnostics and transfer checks are outside this audit.
 
+The [conflict priority and restart experiments](../docs/CONVENTIONAL.md#conflict-priorities-and-restart-averages)
+support keeping both defaults. BSAT led Kissat by one run on the
+15-second screen and trailed by one distinct formula.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-eight
-experiments, 28,772 solver calls produced 15,139 checked SAT models, 3,127
-checked UNSAT proofs and 10,506 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 30
+experiments, 28,988 solver calls produced 15,236 checked SAT models, 3,156
+checked UNSAT proofs and 10,596 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
