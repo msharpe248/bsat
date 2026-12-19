@@ -10,7 +10,8 @@ import re
 from statistics import median
 
 from compiler_bench import (ROOT, BASE, FRESH, SEED, MODES, TRAIN, LIMIT, SECONDS, COUNTS,
-                            PAIRS, INDEX, REPEATS, plan, archive_cases, check_input)
+                            PAIRS, INDEX, REPEATS, plan, archive_cases, check_input,
+                            SOLVE_SECONDS, SOLVES, FINALISTS, confirm_plan)
 from compiler_build import flags
 
 ARCHIVE = ROOT/"benchmark_results/cdcl/compiler.json.gz"
@@ -22,6 +23,20 @@ def collect(folder):
     for path in sorted(folder.glob("*.jsonl")):
         rows.extend(map(json.loads, path.read_text().splitlines()))
     return dict(machine=json.loads((folder/"machine.json").read_text()), rows=rows)
+
+
+def combine(first, extra):
+    # Solver binaries must match. DRAT-trim is rebuilt from the pinned
+    # source in each workspace and embeds the per-run path in assertions.
+    info = extra["machine"]
+    expected = dict(first["machine"], run=info["run"], checker=info["checker"],
+                    solve_seconds=SOLVE_SECONDS,
+                    builds={**first["machine"]["builds"], "gcc-contract": info["builds"]["gcc-contract"]})
+    if info != expected:
+        raise ValueError("mismatched confirmation builds")
+    return dict(machine=dict(info, initial_run=first["machine"]["run"],
+                             initial_checker=first["machine"]["checker"]),
+                rows=first["rows"] + extra["rows"])
 
 
 def valid_digest(value):
@@ -42,10 +57,10 @@ def validate(data):
             raise ValueError("unexpected host")
         hosts.add(host)
         source.add(info["source"])
-        if (not valid_digest(info["source"]) or not valid_digest(info["checker"]) or
+        if (not all(valid_digest(info[k]) for k in ("source", "checker", "initial_checker")) or
                 (info["baseline"], info["fresh"], info["seed"], info["conflicts"], info["seconds"]) !=
                 (BASE, FRESH, SEED, LIMIT, SECONDS) or tuple(info["train"]) != TRAIN or
-                set(info["builds"]) != set(MODES)):
+                info["solve_seconds"] != SOLVE_SECONDS or set(info["builds"]) != {*MODES, "gcc-contract"}):
             raise ValueError("wrong input, source or build panel")
         for mode, build in info["builds"].items():
             cc, variant = mode.split("-", 1)
@@ -56,7 +71,7 @@ def validate(data):
                                    "-Werror=profile-instr-out-of-date", "-Werror=profile-instr-unprofiled"])
             if build["flags"] != expected or not valid_digest(build["sha256"]) or build["size"] <= 0:
                 raise ValueError(("invalid build", mode))
-        pending = {(core, *cell) for core in range(1, len(PAIRS)+1) for cell in plan(core)}
+        pending = {(core, *cell) for core in range(1, len(PAIRS)+1) for cell in (*plan(core), *confirm_plan(core))}
         repeats = {}
         for r in panel["rows"]:
             i, m, status = r["index"], r["mode"], r["status"]
@@ -74,7 +89,7 @@ def validate(data):
                     raise ValueError(("early stop", key))
                 if repeats.setdefault((i, m), signature(r)) != signature(r):
                     raise ValueError(("inconsistent repeat", key))
-            elif not status and r["cpu"] < SECONDS*.99:
+            elif not status and r["cpu"] < (SOLVE_SECONDS if r["kind"] == "solve" else SECONDS)*.99:
                 raise ValueError(("early timeout", key))
         if pending:
             raise ValueError(("missing runs", len(pending)))
@@ -87,6 +102,7 @@ def savings(ratios):
         return "n/a"
     logs = list(map(math.log, ratios))
     rng = random.Random(701)
+
     def estimate(sample):
         return 100*(1-math.exp(sum(sample)/len(sample)))
     draws = sorted(estimate(rng.choices(logs, k=len(logs))) for _ in range(5000))
@@ -95,6 +111,7 @@ def savings(ratios):
 
 def report(data):
     validate(data)
+    print("Total launches", sum(len(p["rows"]) for p in data))
     for panel in data:
         info = panel["machine"]
         rows = panel["rows"]
@@ -102,28 +119,40 @@ def report(data):
         fixed = {(r["index"], r["mode"], r["rep"]): r for r in rows if r["kind"] == "fixed"}
         times = {(i, mode): median(fixed[i, mode, rep]["cpu"] for rep in range(REPEATS))
                  for i in INDEX for mode in MODES}
-        print("mode, summed medians (s), mismatched indices, paired CPU savings vs GCC release")
+        print("mode, summed median CPU (s), reference, mismatched indices, paired CPU savings")
         for mode in MODES:
-            changed = [i for i in INDEX if signature(fixed[i, mode, 0]) != signature(fixed[i, BASELINE, 0])]
-            ratios = [times[i, mode]/times[i, BASELINE] for i in INDEX if i not in changed]
-            print(mode, round(sum(times[i, mode] for i in INDEX), 4), changed, savings(ratios))
-        for cc in ("gcc", "clang"):
-            a, b = cc+"-release", cc+"-pgo"
-            print(cc, "PGO vs own release", savings([times[i, b]/times[i, a] for i in INDEX
-                                                    if signature(fixed[i, a, 0]) == signature(fixed[i, b, 0])]))
+            # Compare like-for-like work. Clang's native release can
+            # contract floating-point operations that generic code cannot.
+            reference = BASELINE
+            if mode in ("clang-o2", "clang-no-lto", "clang-pgo"):
+                reference = "clang-release"
+            changed = [i for i in INDEX if signature(fixed[i, mode, 0]) != signature(fixed[i, reference, 0])]
+            ratios = [times[i, mode]/times[i, reference] for i in INDEX if i not in changed]
+            print(mode, round(sum(times[i, mode] for i in INDEX), 4), reference, changed, savings(ratios))
         print("timetable mode, status, CPU, conflicts")
         for r in rows:
-            if r["kind"] != "fixed":
+            if r["kind"] in ("stable", "default"):
                 print(r["kind"], r["mode"], r["status"], round(r["cpu"], 3), r["counts"]["Conflicts"])
+        solves = {(r["index"], r["mode"]): r for r in rows if r["kind"] == "solve"}
+        print("solve index", *FINALISTS)
+        for i in SOLVES:
+            print(i, *(round(solves[i, m]["cpu"], 3) if solves[i, m]["status"] else "timeout"
+                       for m in FINALISTS))
+        for m in FINALISTS:
+            runs = [solves[i, m] for i in SOLVES]
+            cost = sum(r["cpu"] if r["status"] else 2*SOLVE_SECONDS for r in runs)
+            print(m, sum(bool(r["status"]) for r in runs), "solved, mean PAR-2", round(cost/len(runs), 3))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--collect", nargs=2, type=Path, metavar=("AI01", "AI02"))
+    parser.add_argument("--collect", nargs=4, type=Path,
+                        metavar=("BENCH1", "BENCH2", "CONFIRM1", "CONFIRM2"))
     parser.add_argument("--archive", type=Path, default=ARCHIVE)
     args = parser.parse_args()
     if args.collect:
-        panels = list(map(collect, args.collect))
+        raw = list(map(collect, args.collect))
+        panels = [combine(a, b) for a, b in zip(raw[:2], raw[2:])]
         report(panels)
         with args.archive.open("xb") as out:
             out.write(gzip.compress(json.dumps(panels, sort_keys=True, separators=(",", ":")).encode(),

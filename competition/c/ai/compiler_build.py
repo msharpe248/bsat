@@ -44,6 +44,8 @@ def flags(variant):
         opts.append("-flto")
     if variant == "no-contract":
         opts.append("-ffp-contract=off")
+    if variant == "contract":
+        opts.append("-ffp-contract=on")
     return opts + ["-DNDEBUG"]
 
 

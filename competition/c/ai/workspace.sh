@@ -53,9 +53,11 @@ if [[ $action == diverse-collect || $action == diverse-expand || $action == deci
 fi
 if [[ $action == runtime-fit ]]; then extras+=(scripts/suite_runner.py); fi
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c "${extras[@]}"
-if [[ $action == compiler-build || $action == compiler-bench ]]; then
+if [[ $action == compiler-build || $action == compiler-bench || $action == compiler-confirm ]]; then
     echo "$run"
-    python3 -u "$source_dir/ai/${action/-/_}.py" "$host" "$run" 2>&1 | tee "$run/log"
+    task=compiler_bench.py
+    if [[ $action == compiler-build ]]; then task=compiler_build.py; fi
+    python3 -u "$source_dir/ai/$task" "$host" "$run" "$action" 2>&1 | tee "$run/log"
     exit
 fi
 if [[ $action == decision-fit ]]; then

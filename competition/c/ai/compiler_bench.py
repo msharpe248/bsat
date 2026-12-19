@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-from compiler_build import ROOT, MODES, VARIANTS, TRAIN, source_digest, unpack
+from compiler_build import ROOT, MODES, VARIANTS, TRAIN, build, source_digest, unpack
 from study import BASE, FRESH, archive_cases, digest
 from general_eval import measure, checker_verified, verify_model_streaming
 
@@ -20,6 +20,9 @@ INDEX = tuple(i for pair in PAIRS for i in pair)
 REPEATS = 3
 LIMIT = 12000
 SECONDS = 75
+SOLVE_SECONDS = 20
+SOLVES = (29, 34, 37, 51, 68, 78, 131)
+FINALISTS = ("gcc-release", "gcc-pgo", "gcc-contract", "clang-release", "clang-pgo")
 SEED = 601
 COUNTS = ("Conflicts", "Decisions", "Propagations")
 CHECKER = "d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee"
@@ -38,9 +41,20 @@ def plan(core):
         yield 115, 0, f"{cc}-{variant}", "stable" if core <= len(VARIANTS) else "default"
 
 
+def confirm_plan(core):
+    # Reverse the compiler difference by allowing contraction in GCC.
+    if core == 1:
+        yield 115, 0, "gcc-contract", "stable"
+    i = SOLVES[core-1]
+    order = list(FINALISTS)
+    random.Random(f"confirm/{i}").shuffle(order)
+    for mode in order:
+        yield i, 0, mode, "solve"
+
+
 def check_input(cases, train):
     pins = {train[i]["sha256"] for i in TRAIN}
-    if any(cases[i]["sha256"] in pins for i in (*INDEX, 115)):
+    if any(cases[i]["sha256"] in pins for i in (*INDEX, *SOLVES, 115)):
         raise ValueError("training and evaluation overlap")
 
 
@@ -49,10 +63,11 @@ def execute(solver, path, kind):
     out = path.with_suffix(".out")
     proof.unlink(missing_ok=True)
     args = [solver, "--stats", f"--seed={SEED}", "--binary-proof", "--proof", proof]
+    seconds = SOLVE_SECONDS if kind == "solve" else SECONDS
     if kind == "fixed":
         args += ["-c", str(LIMIT)]
     else:
-        args += ["-t", str(SECONDS)]
+        args += ["-t", str(seconds)]
         if kind == "stable":
             args.append("--stable-conflicts")
     status, wall, cpu, rss = measure([*args, path], out, 150)
@@ -72,7 +87,7 @@ def execute(solver, path, kind):
                                text=True, timeout=900)
         if not checker_verified(check):
             raise ValueError((solver, check.stdout[-300:]))
-    elif status != 0 or (counts["Conflicts"] != LIMIT if kind == "fixed" else cpu < SECONDS*.99):
+    elif status != 0 or (counts["Conflicts"] != LIMIT if kind == "fixed" else cpu < seconds*.99):
         raise ValueError((solver, status, counts, wall, cpu, text[-300:]))
     model = "\n".join(l for l in text.splitlines() if l.startswith("v "))
     fingerprint = sha256()
@@ -89,7 +104,8 @@ def worker(job):
     with tempfile.TemporaryDirectory() as tmp, (run/f"{stage}-{core}.jsonl").open("x") as log:
         path = Path(tmp)/"input.cnf"
         last = None
-        for i, rep, mode, kind in plan(core):
+        cells = confirm_plan(core) if stage == "confirm" else plan(core)
+        for i, rep, mode, kind in cells:
             if (kind == "fixed") != (stage == "fixed"):
                 continue
             if last != i:
@@ -100,7 +116,7 @@ def worker(job):
             print(json.dumps(row), file=log, flush=True)
 
 
-def main(host, run):
+def main(host, run, confirm):
     info = json.loads(Path("scratch/compiler.json").read_text())
     if (info["host"] != host or info["source"] != source_digest() or
             tuple(info["train"]) != TRAIN or set(info["builds"]) != set(MODES)):
@@ -112,6 +128,10 @@ def main(host, run):
     if digest(ROOT/"drat-trim.c") != CHECKER:
         raise ValueError("wrong checker")
     subprocess.run(["gcc", "-O2", ROOT/"drat-trim.c", "-o", ROOT/"checker"], check=True)
+    if confirm:
+        with (run/"gcc-contract.log").open("w") as log:
+            info["builds"]["gcc-contract"] = build("gcc", "contract", folder/"gcc-contract", [], log)
+        info["solve_seconds"] = SOLVE_SECONDS
     info["checker"] = digest(ROOT/"checker")
     info["run"] = run.name
     info["baseline"] = BASE
@@ -123,11 +143,11 @@ def main(host, run):
     cases = archive_cases(ROOT, "baseline", BASE)
     check_input(cases, archive_cases(ROOT, "fresh", FRESH))
     with ProcessPoolExecutor(len(PAIRS)) as pool:
-        for stage in ("school", "fixed"):
+        for stage in (("confirm",) if confirm else ("school", "fixed")):
             print("starting", stage, host, flush=True)
             list(pool.map(worker, [(run, core, stage, folder, cases) for core in range(1, len(PAIRS)+1)]))
     print("completed benchmarks", host)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], Path(sys.argv[2]))
+    main(sys.argv[1], Path(sys.argv[2]), sys.argv[3:] == ["compiler-confirm"])
