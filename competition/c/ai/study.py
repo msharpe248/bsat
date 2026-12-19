@@ -117,11 +117,14 @@ PANELS = {
     "crosscheck": CROSSCHECK,
     "mixed": CROSSCHECK,
     "breadth": tuple(range(69)),
+    "endurance": (1, 15, 19, 22, 26, 32, 33, 54, 67),
     "implications": (5, 7, 8, 9, 10, 14, 16, 20, 21),
 }
 
 
 def design(stage):
+    if stage == "endurance":
+        return "fresh", FRESH, [(120, (977, 983), ("default", "specialists", "mixed", "kissat"))]
     if stage == "breadth":
         return "fresh", FRESH, [(6, (967, 971), ("default", "specialists", "mixed", "kissat"))]
     if stage == "mixed":

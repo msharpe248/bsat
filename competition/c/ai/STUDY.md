@@ -92,6 +92,12 @@ Use the baseline pack for `study-crosscheck`, `study-scheduling` and `study-mixe
 Use the [fresh pack](results/study-fresh.json) for `study-breadth`.
 The breadth check includes all 69 inputs, with six seconds per trial
 and two seeds. It compares default, specialists, mixed and Kissat.
+With the same pack and solvers, `study-endurance` retries nine formulas
+from nine families where at least one solver timed out in the short run.
+Each has two new seeds (977 and 983) and a 120-second limit. Each
+formula–seed pair runs on one core. Resample whole formulas across
+families and keep the two seeds together. Report this selected subset
+separately from the full sample.
 These compare [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
 Run each stage on both hosts. The label `cover-paired` is shorthand for
 `--profile paired-modes --binary-cover`.

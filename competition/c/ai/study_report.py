@@ -142,7 +142,7 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
-                if stage == "breadth":
+                if stage in ("breadth", "endurance"):
                     direct = rows["specialists"].get("profile")
                     if direct not in ("default", "packing-sweep", "pair-resolution", "factored", "group-cover"):
                         raise ValueError(("invalid specialist", key))
@@ -402,20 +402,21 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
-        if stage in ("mixed", "breadth"):
+        if stage in ("mixed", "breadth", "endurance"):
             for mode in ("specialists", "mixed"):
                 print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))
-        if stage == "breadth":
+        if stage in ("breadth", "endurance"):
             for ref in ("specialists", "kissat"):
                 print("Mixed vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
-                      par2_reduction(groups, "mixed", ref))
+                      par2_reduction(sample, "mixed", ref))
             for desc, fallback in (("Fallback", True), ("Specialist", False)):
                 subset = {k: g for k, g in groups.items()
                           if (g["specialists"]["profile"] == "default") == fallback}
                 if subset:
                     report(subset, modes, "default", desc)
             other = {k: g for k, g in groups.items() if k[0] not in ("mchess", "tseitingrid")}
-            report(other, modes, "default", "Excluding mchess and tseitingrid")
+            if len(other) < len(groups):
+                report(other, modes, "default", "Excluding mchess and tseitingrid")
         if stage == "mixed":
             checked = 0
             for g in groups.values():

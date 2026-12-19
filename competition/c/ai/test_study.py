@@ -228,6 +228,24 @@ class Study(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inconsistent selectors"):
             validated("breadth", rows)
 
+    def test_endurance(self):
+        cases = list(schedule("endurance"))
+        self.assertEqual(len(cases), 72)
+        self.assertEqual(len({pin for _, pin in cases}), 9)
+        self.assertTrue({pin for _, pin in cases} < {pin for _, pin in schedule("breadth")})
+        self.assertEqual({k["seed"] for k, _ in cases}, {977, 983})
+        rows = [dict(k, cpu=120, par2=240, status=0, rss_kib=22, counters={},
+                     profile="paired-modes" if k["mode"] == "mixed" else "default")
+                for k, _ in cases]
+        groups, _ = validated("endurance", rows)[120]
+        self.assertEqual(len({(r["host"], r["core"]) for r in rows}), len(groups))
+        for g in groups.values():
+            self.assertEqual(set(g), {"default", "specialists", "mixed", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        next(r for r in rows if r["mode"] == "mixed")["profile"] = "default"
+        with self.assertRaisesRegex(ValueError, "inconsistent selectors"):
+            validated("endurance", rows)
+
     def test_mixed_control(self):
         rows = []
         for key, _ in schedule("mixed"):
