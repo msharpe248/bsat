@@ -751,3 +751,5 @@ For an exploratory screen use `python3 -B ai/explore.py input.cnf --checker
 as above and `BSAT_INSTANCE_DIR` to the absolute directory containing
 `input.cnf`, then use `ai/host ai02 explore`. Only use development data
 for choosing new configurations. Keep the final test set separate.
+
+See the [competition study](STUDY.md) for the archive sample and comparison protocol.
