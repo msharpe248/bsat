@@ -12,6 +12,7 @@ bool ai_in_range(const float x[PREFIX_FEATURES]);
 void ai_continue(Solver *s);
 enum { HORIZON_FIRST = 1024, HORIZON_SPAN = 8192, HORIZON_FEATURES = 18 };
 void ai_horizon(Solver *s);
+bool ai_stall_scores(const float features[26], float scores[4]);
 void ai_partial(Solver *s);
 float ai_partial_score(const float x[8]);
 

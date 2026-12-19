@@ -4,6 +4,24 @@
 #include <math.h>
 
 int main(void) {
+    /* Reserved triples trajectory, index 20264, first eligible checkpoint. */
+    float features[26] = {
+        7.26891994e-01f, 8.18562865e-01f, 7.60733724e-01f, 1.82720318e-01f, 5.32760084e-01f,
+        6.99358463e-01f, 1.22070312e-04f, 3.78417969e-03f, 6.09335065e-01f, 5.28659463e-01f,
+        6.13893032e-01f, 5.20854652e-01f, 6.13668084e-01f, 3.64016742e-01f, 1.00000000e+00f,
+        -6.46476500e-03f, -3.47647070e-02f, -1.28851540e-02f, 1.22070312e-04f, 1.83105469e-03f,
+        -3.79534360e-02f, -1.18347585e-01f, -3.30214500e-02f, 3.49378590e-02f, 1.63877278e-01f,
+        1.53417000e-02f,
+    };
+    const float target[4] = {3.19318414e+00f, 4.82177734e-02f, 1.08397007e-01f, 1.38236344e-01f};
+    float values[4];
+    assert(ai_stall_scores(features, values));
+    for (unsigned i = 0; i < 4; ++i) assert(fabsf(values[i]-target[i]) < 1e-4f);
+    features[25] = NAN;
+    assert(!ai_stall_scores(features, values));
+    features[25] = 0;
+    features[0] = 10;
+    assert(!ai_stall_scores(features, values));
     /* Independent float32 projections of the saved PyTorch checkpoints. */
     const float x[] = {.160943791f, .160943791f, .173286796f, 0, .25f, .75f, 0,
                        .636363626f, .5f, .21690537f};

@@ -13,6 +13,8 @@ see [Branching during long searches](HORIZON.md). The [heap timing and policy
 study](HEAP.md) compares switch times, restart trail reuse and a single
 learned departure from heap branching. The [30-second comparison](LONG.md)
 tests the fixed switch against default BSAT and Kissat on 36 fresh formulas.
+[Stall prediction](STALL.md) tests whether a small network can detect
+a stalled search and choose a single intervention after the switch.
 
 ## Roadmap and acceptance criteria
 
@@ -90,6 +92,7 @@ make test-ai
 | `general-hybrid` | Use solver rewards to select a subset of general advice or abstain |
 | `horizon` | Reconsider branching from search statistics every 8,192 learns after the first 1,024 |
 | `horizon-heap` | Use heap branching after 1,024 learned clauses or an explicit `--heap-after N` |
+| `stall` | Predict a stall and optionally change branching for one window after at least 9,216 learns |
 | `heap-policy` | Use the same 1,024-clause prefix with up to one learned change lasting 8,192 conflicts |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |

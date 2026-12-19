@@ -26,27 +26,27 @@ def child_seconds():
     return r.ru_utime+r.ru_stime
 
 
-def trial(path, n, cnf, mode, seed, *, details=False):
+def trial(path, n, cnf, mode, seed, *, details=False, limit=LIMIT, checker=None):
     proof = path.with_suffix(".drat")
     proof.unlink(missing_ok=True)
     base = mode.removesuffix("-reset")
     profile = ["horizon-heap", "--heap-after", base[5:]] if base.startswith("heap@") else [base]
     if mode != base:
         profile.append("--no-reuse-trail")
-    args = [SOLVER, "--profile", *profile, "--stats", f"--seed={seed}", "-c", str(LIMIT),
+    args = [SOLVER, "--profile", *profile, "--stats", f"--seed={seed}", "-c", str(limit),
             "--binary-proof", "--proof", proof, path]
     before = child_seconds()
     p = subprocess.run(args, capture_output=True, text=True, timeout=120)
     cpu = child_seconds()-before
     validate(n, cnf, p)
     if p.returncode == 20:
-        check = subprocess.run([SOLVER.parents[1]/"checker", path, proof],
+        check = subprocess.run([checker or SOLVER.parents[1]/"checker", path, proof],
                                capture_output=True, text=True, timeout=180)
         if not checker_verified(check):
             raise ValueError((mode, seed, check.stdout[-300:]))
     stats = {k: int(v) for k, v in re.findall(r"^c (\w+) +: (\d+)", p.stdout, re.M)}
     cost = stats["Propagations"]+5*stats["Decisions"]+20*stats["Conflicts"]
-    if not p.returncode and stats["Conflicts"] < LIMIT:
+    if not p.returncode and stats["Conflicts"] < limit:
         raise ValueError((mode, "premature stop"))
     windows = [0]*4
     elapsed = 0.
@@ -68,7 +68,7 @@ def trial(path, n, cnf, mode, seed, *, details=False):
                 cpu=round(cpu, 7), work=cost, advice=elapsed, **dict(zip(ACTIONS, windows)))
 
 
-def check(key, *, modes=MODES, details=False):
+def check(key, *, modes=MODES, details=False, limit=LIMIT, checker=None):
     family, index = key
     n, cnf = problem(family, index)
     rows = []
@@ -78,7 +78,7 @@ def check(key, *, modes=MODES, details=False):
         for seed in (1, 13):
             order = random.Random(f"{family}/{index}/{seed}").sample(modes, len(modes))
             for mode in order:
-                result = trial(path, n, cnf, mode, seed, details=details)
+                result = trial(path, n, cnf, mode, seed, details=details, limit=limit, checker=checker)
                 rows.append(dict(family=family, index=index, **result))
     if len({row["status"] for row in rows if row["status"]}) > 1:
         raise ValueError((family, index, "disagreement"))

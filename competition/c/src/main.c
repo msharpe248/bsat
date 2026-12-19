@@ -138,6 +138,7 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
     printf("  --profile heap-policy     Heap after 1024 learns with one optional learned change\n");
     printf("  --profile horizon         Revisit branching after 1024 learns, then every 8192\n");
     printf("  --profile horizon-heap    Switch to heap branching after a fixed prefix\n");

@@ -45,3 +45,66 @@ Each host writes `stall-HOST.jsonl.gz` under its timestamped `keep/` run
 and in `scratch/` for training. The recorded history always follows heap.
 Only the current and previous observations can enter the model. Subsequent
 observations and solve costs provide training labels.
+
+## Fitting and deployment
+
+Copy both compressed shards into one absolute local directory specified by
+`BSAT_DATA_DIR`. Run `python3 -B ai/stall_data.py "$BSAT_DATA_DIR"` to
+audit them, then `ai/host ai02 stall-fit`. The fit uses the existing GPU
+temperature and cooldown guard. Preserve `stall.pt`, `stall.h`,
+`predictions.csv` and the log from the printed run directory. Copy the
+header into `ai/models/`, place predictions alongside the shards, build
+with `make all` and run `python3 -B ai/stall_parity.py "$BSAT_DATA_DIR"`
+to compare the release C implementation with reserved student predictions.
+
+All models see 15 current search features from [horizon](HORIZON.md) and
+11 changes from the previous window (features 3–13, zero-based). They
+predict a stall logit and gains for alternation, queue and bursts. One
+48-unit shared teacher and four 24-unit specialists train for 100 updates
+on their respective data. The 16-unit student trains for 140 updates using
+half observed targets and one quarter from each relevant teacher. The
+risk target uses probabilities. Training standardization uses no validation
+rows. Standardized inputs are clipped to ±4.
+
+The controller considers a single departure from heap only at the seven
+trained checkpoints. The predicted stall probability must reach 50% and
+the best predicted gain must reach 0.05. Invalid features and formula sizes
+outside the observed training range with a factor of two padding cause
+abstention. The original branching overrides apply. `--no-random-bursts`
+vetoes bursts. `--stats` prints checkpoint, chosen action (0 alternation,
+1 heap, 2 queue, 3 bursts), whether scoring was possible, the raw stall
+logit and the three gains. These lines flush before search resumes.
+
+## Training results
+
+Both collections ran under `keep/20261219T034010Z-stall-collect`. They
+produced 2,311 matched checkpoints. In 277 comparisons at least one
+action solved and another hit the cap. The fit on the RTX 3090 is in
+`keep/20261219T034550Z-stall-fit` on ai02. The training split contained
+6,059 labeled windows and 1,859 matched checkpoints. The validation split
+contained 1,525 windows and 452 matches. The student has 500 parameters.
+Maximum absolute C versus GPU error was below 0.000001 across the 6,100
+outputs computed from identical reserved feature vectors.
+
+| Predictor | Brier score | Interventions / 452 | Mean gain vs heap | Positive / negative |
+| --- | ---: | ---: | ---: | ---: |
+| Training stall frequency | 0.19693 | — | — | — |
+| Shared teacher | 0.09666 | 115 | −0.00135 | 6 / 6 |
+| Teacher given family | 0.09801 | 93 | −0.00160 | 7 / 6 |
+| Distilled student | 0.10109 | 73 | +0.00503 | 6 / 4 |
+
+Lower Brier scores mean more accurate stall probabilities. The small gain
+is a window reward, not a percentage speedup. Only ten student decisions
+had a nonzero reward. On timetabling its mean reward was −0.01197, on
+uniform formulas +0.01887. The family teachers gave no overall improvement
+over the shared teacher. Choosing the best action in hindsight would give
++0.04630. Always choosing alternation, queue or bursts gave −0.05677,
+−0.10718 and −0.06208 respectively.
+
+The fresh evaluation uses two seeds per formula. The generated test uses
+indices 23000–23079 in seven families, seeds 1 and 13 and a 74,752-conflict
+limit. The [competition inputs](../benchmark_results/satcomp-stall.json)
+include nine SAT and nine UNSAT formulas from 2023–2024, selected by name
+and compressed size before timing. The pinned 60-second runs use seeds 137
+and 193. This sample measures transfer on a small selection of formulas.
+It does not establish full competition performance.

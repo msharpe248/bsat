@@ -10,6 +10,7 @@
 #include "../ai/models/online.h"
 #include "../ai/models/horizon.h"
 #include "../ai/models/heap.h"
+#include "../ai/models/stall.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -347,6 +348,57 @@ static HorizonAction choose_horizon(const float x[HORIZON_FEATURES], float score
         m->alternatives[best] : m->baseline;
 }
 
+/* The first output is the logit of missing the next two windows.
+ * The other outputs estimate gain over staying on heap. */
+bool ai_stall_scores(const float features[26], float scores[4]) {
+    float z[26], hidden[16];
+    for (unsigned i = 0; i < 26; ++i) {
+        float v = features[i];
+        if (!isfinite(v) || (i < 2 && (v < stall_low[i] || v > stall_high[i])))
+            return false;
+        z[i] = fminf(4, fmaxf(-4, (v-stall_mean[i])*stall_scale[i]));
+    }
+    dense(26, 16, z, stall_weight0, stall_bias0, hidden, true);
+    dense(16, 4, hidden, stall_weight2, stall_bias2, scores, false);
+    for (unsigned i = 0; i < 4; ++i)
+        if (!isfinite(scores[i])) return false;
+    return true;
+}
+
+static HorizonAction stall_window(Solver *s, const float *x, uint64_t window, float *scores) {
+    HorizonState *p = &s->stats.horizon;
+    /* No prediction on the initial switch, outside the sampled horizon,
+     * or following an intervention. This also enforces recovery. */
+    if (window > 7 || p->counts[HORIZON_HEAP] != window) return HORIZON_HEAP;
+    float features[26];
+    memcpy(features, x, 15*sizeof(float));
+    for (unsigned i = 0; i < 11; ++i) {
+        features[15+i] = x[3+i]-p->previous[i];
+        p->previous[i] = x[3+i];
+    }
+    if (!window) return HORIZON_HEAP;
+    float y[4] = {0};
+    bool valid = ai_stall_scores(features, y);
+    HorizonAction action = HORIZON_HEAP;
+    if (valid) {
+        const HorizonAction choices[3] = {HORIZON_KEEP, HORIZON_QUEUE, HORIZON_BURST};
+        unsigned best = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+            scores[i] = y[i+1];
+            if (scores[i] > scores[best]) best = i;
+        }
+        if (y[0] >= 0 && scores[best] >= stall_margin) action = choices[best];
+        if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = HORIZON_HEAP;
+    }
+    if ((s->opts.stats && !s->opts.quiet) || s->opts.training_trace) {
+        printf("c stall %llu %u %d %.9g %.9g %.9g %.9g\n",
+               (unsigned long long)s->stats.learned_clauses, (unsigned)action, valid,
+               y[0], scores[0], scores[1], scores[2]);
+        fflush(stdout);
+    }
+    return action;
+}
+
 /* Windows use only observations available before the next decision. The
  * training build replays a fixed sequence of actions on the same prefix. */
 void ai_horizon(Solver *s) {
@@ -388,7 +440,9 @@ void ai_horizon(Solver *s) {
     bool heap = s->opts.heap_policy;
     HorizonAction baseline = heap ? HORIZON_HEAP : HORIZON_KEEP;
     HorizonAction action = baseline;
-    if (!heap || (window < 4 && p->counts[HORIZON_HEAP] == window))
+    if (s->opts.stall_policy)
+        action = stall_window(s, x, window, scores);
+    else if (!heap || (window < 4 && p->counts[HORIZON_HEAP] == window))
         action = choose_horizon(x, scores, heap);
     if (action == HORIZON_BURST && s->opts.horizon_no_bursts) action = baseline;
 #ifdef BSAT_TRAIN_HORIZON

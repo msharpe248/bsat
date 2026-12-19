@@ -19,7 +19,7 @@ def load(paths, timed):
     return load_matrix(paths, timed, modes, expected)
 
 
-def load_matrix(paths, timed, modes, expected, hosts=None):
+def load_matrix(paths, timed, modes, expected, hosts=None, limit=LIMIT):
     groups, answers = defaultdict(dict), {}
     for path in paths:
         with Path(path).open() as fp:
@@ -41,7 +41,7 @@ def load_matrix(paths, timed, modes, expected, hosts=None):
                     host = hosts.get(key) if hosts is not None else ("ai02" if key[1] % 2 else "ai01")
                     if row["host"] != host:
                         raise ValueError((key, "wrong host"))
-                    if not status and int(row["conflicts"]) < LIMIT:
+                    if not status and int(row["conflicts"]) < limit:
                         raise ValueError((key, "premature stop"))
                 row["status"] = status
                 if not all(math.isfinite(float(row[k] or 0)) and float(row[k] or 0) >= 0
@@ -70,7 +70,7 @@ def report(groups, timed, modes=None):
         solved = [r for r in rows if r["status"]]
         counts = [sum(int(r[a] or 0) for r in rows) for a in ACTIONS]
         reached = [r for r in rows if sum(int(r[a] or 0) for a in ACTIONS)]
-        default_action = "heap" if mode == "heap-policy" else "keep"
+        default_action = "heap" if mode in ("heap-policy", "stall", "horizon-heap") else "keep"
         active = [r for r in reached if sum(int(r[a]) for a in ACTIONS if a != default_action)]
         wins = sum(bool(g[mode]["status"]) and not g["default"]["status"] for g in groups.values())
         losses = sum(bool(g["default"]["status"]) and not g[mode]["status"] for g in groups.values())

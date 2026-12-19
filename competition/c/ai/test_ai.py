@@ -423,6 +423,26 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(dict(row, **bad))
 
+    def test_stall_profile(self):
+        from horizon import problem
+        flags = ["--profile", "stall"]
+        self.assertIn("horizon=stall", cli(*flags, "--show-profile"))
+        for override in ("--vsids", "--ai-bandit", "--random-bursts", "--no-alternating"):
+            self.assertIn("horizon=off", cli(override, *flags, "--show-profile"))
+        cli(*flags, "--heap-after", "0", "--show-profile", code=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(*problem("triples", 20264)))
+            args = [*flags, "--stats", "--seed=2452", "-c", "17409", path]
+            out = cli(*args)
+            # Heap, one burst window, forced heap recovery.
+            self.assertIn("c stall 9216 3 1 ", out)
+            self.assertEqual(out.count("c stall "), 1)
+            self.assertIn("0 keep 2 heap 0 queue 1 burst", out)
+            veto = cli("--no-random-bursts", *args)
+            self.assertIn("c stall 9216 1 1 ", veto)
+            self.assertIn("0 burst", veto)
+
     def test_heap_policy(self):
         from horizon import problem
         from heap_train import check

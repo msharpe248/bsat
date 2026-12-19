@@ -39,12 +39,13 @@ typedef enum { HORIZON_KEEP, HORIZON_HEAP, HORIZON_QUEUE, HORIZON_BURST,
 typedef struct {
     uint64_t decisions, propagations, width, glue, restarts, work;
     uint64_t counts[HORIZON_ACTIONS];
+    float previous[11]; /* Window features 3..13 for the stall profile. */
     HorizonAction action;
     double seconds;
 } HorizonState;
 
 typedef struct SolverOpts {
-    bool horizon, horizon_heap, horizon_no_bursts, heap_policy;
+    bool horizon, horizon_heap, horizon_no_bursts, heap_policy, stall_policy;
     uint32_t heap_after;
     unsigned general;
     bool general_policy;

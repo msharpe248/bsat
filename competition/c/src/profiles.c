@@ -5,7 +5,7 @@
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
-    "horizon", "horizon-heap", "heap-policy"
+    "horizon", "horizon-heap", "heap-policy", "stall"
 };
 
 int profile_find(const char *name) {
@@ -25,11 +25,13 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case HORIZON:
         case HORIZON_FIXED:
         case HEAP_POLICY:
+        case STALL_POLICY:
             if (set.branching || !o->alternating || o->vmtf || o->lrb ||
                 o->random_bursts || o->ai_bandit) break;
             o->horizon = true;
             o->horizon_heap = p == HORIZON_FIXED;
             o->heap_policy = p == HEAP_POLICY;
+            o->stall_policy = p == STALL_POLICY;
             o->horizon_no_bursts = set.bursts;
             break;
         case GENERAL_HYBRID:
@@ -92,9 +94,9 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
-    if (p == HORIZON || p == HORIZON_FIXED || p == HEAP_POLICY) {
+    if (p == HORIZON || p == HORIZON_FIXED || p == HEAP_POLICY || p == STALL_POLICY) {
         printf(" horizon=%s", !o->horizon ? "off" : o->horizon_heap ? "heap" :
-               o->heap_policy ? "heap-policy" : "learned");
+               o->heap_policy ? "heap-policy" : o->stall_policy ? "stall" : "learned");
         if (o->horizon_heap) printf(" heap-after=%u", o->heap_after);
         if (o->horizon_no_bursts) printf(" horizon-bursts=0");
     }
