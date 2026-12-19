@@ -18,6 +18,7 @@ from general_eval import trial
 from long_eval import KISSAT, digest
 
 BASE = "9b46a72c218929ec60bbb87a8386c1bbffe0b8dda28f2d4a6477339fdc139b97"
+FRESH = "ff9627f409dd6b72d2269981c22e8c41a594b2fc32f3753a60f2a17b772773f7"
 HOLDOUT = "c3d593de80a028fbe0ec97b3ddf5760b4966a8dbb92942f8edf73f41ec0eabd6"
 FINAL = ("default", "jump110", "auto", "backbone", "kissat")
 BROAD = tuple("""default structured coloring scheduling random neural adaptive auto timed
@@ -38,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "sweep-only": ["watch-local", "--no-watch-cache"],
     "backbone-target": ["backbone", "--backbone-target"],
     "backbone-target-random": ["backbone-random", "--backbone-target"],
 }
@@ -73,6 +75,8 @@ CDCL_MODES = ("default", "watch-local", "mode-tiers", "eager-prep", "kissat")
 
 
 def design(stage):
+    if stage == "fresh":
+        return "fresh", FRESH, [(12, (613, 617), ("default", "watch-local", "sweep-only"))]
     if stage == "cdcl":
         return "baseline", BASE, [(180, (601, 607), CDCL_MODES)]
     if stage == "extended":
@@ -170,7 +174,7 @@ def schedule(stage, root=ROOT):
                 if i != pick:
                     continue
                 host, core = "ai02", 1 + family%11
-            elif stage not in ("baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
+            elif stage not in ("fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 if stage == "cdcl":
@@ -265,7 +269,7 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if stage == "cdcl" and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

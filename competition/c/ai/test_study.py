@@ -138,6 +138,20 @@ class Study(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validated(stage, rows)
 
+    def test_fresh(self):
+        from collections import Counter
+        old = {pin for stage in ("baseline", "focus", "final") for _, pin in schedule(stage)}
+        panel = list(schedule("fresh"))
+        self.assertFalse(old & {pin for _, pin in panel})
+        self.assertEqual(len(panel), 414)
+        self.assertEqual(len({pin for _, pin in panel}), 69)
+        self.assertEqual(set(Counter(r["family"] for r, _ in panel).values()), {18})
+        rows = [dict(k, cpu=12., par2=24., rss_kib=100, status=0, counters={}) for k, _ in panel]
+        self.assertEqual(len(validated("fresh", rows)[12][0]), 138)
+        rows[0].update(status=10, par2=1.)
+        with self.assertRaises(ValueError):
+            validated("fresh", rows)
+
     def test_cdcl(self):
         counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
                                   "Deleted clauses", "Eliminated variables"), 2)

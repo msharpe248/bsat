@@ -102,7 +102,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage == "cdcl":
+            if stage in ("fresh", "cdcl"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -112,8 +112,9 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not required.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
-                base, local = rows["default"], rows["watch-local"]
-                if base["status"] and local["status"] and base["counters"] != local["counters"]:
+                matched = [rows[m]["counters"] for m in ("default", "watch-local", "sweep-only")
+                           if m in rows and rows[m]["status"]]
+                if any(x != matched[0] for x in matched):
                     raise ValueError(("watch maintenance changed search", key))
             if stage in ("classic", "phases", "extended"):
                 check_decisions(key, rows)
@@ -249,6 +250,14 @@ def analyze(stage, records):
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         sample = groups
+        if stage == "fresh":
+            print("watch-local vs sweep-only PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(groups, "watch-local", "sweep-only"))
+            for m in ("watch-local", "sweep-only"):
+                complete = [g for g in groups.values() if g[m]["status"] and g["default"]["status"]]
+                if complete:
+                    saving = median(100*(1-g[m]["par2"]/g["default"]["par2"]) for g in complete)
+                    print(m, len(complete), "completed pairs, median wall saving %.2f%%" % saving)
         if stage == "cdcl":
             # Most families have one instance. Draw whole formulas across
             # families and preserve both seeds in each bootstrap draw.
@@ -314,7 +323,7 @@ def analyze(stage, records):
                                     for g in subset.values())
                     print(SPECIALIST[family], "direct solves", direct,
                           "median paired RSS reduction with lean %.2f%%" % change)
-        if "kissat" in modes or stage in ("phases", "extended"):
+        if "kissat" in modes or stage in ("phases", "extended", "fresh"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
         if "kissat" in modes:

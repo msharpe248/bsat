@@ -16,16 +16,25 @@ FINAL = re.compile(r"^(lightsout|schooltt|vdw|mexam|exam|mulsol|adv_gc|clqcl|"
                    r"(?:n\d+p.*|Large-result_.*|Medium-result_.*|ER_.*|WS_.*)\.af_)", re.I)
 
 
-def historical(rows, archive):
+def historical(rows, archive, fresh=False):
     for family in FAMILIES:
+        if fresh and family == "blockpuzzle":  # The packing study already used these cases.
+            continue
         pool = sorted((archive.getinfo(r["member"]).file_size, r["gbd"], r["member"])
                       for r in rows if r["split"] == "historical" and not r["main_tracks"]
                       and r["member"].lower().startswith(family.lower())
                       and archive.getinfo(r["member"]).file_size <= 2**21)
         if len(pool) < 6:
             raise ValueError(family)
-        for i in range(6):
-            size, gbd, name = pool[(2*i+1)*len(pool)//12]
+        count = 6
+        if fresh:
+            original = {pool[(2*i+1)*len(pool)//12][1] for i in range(6)}
+            pool = [row for row in pool if row[1] not in original]
+            count = 3
+            if len(pool) < count:
+                raise ValueError(family)
+        for i in range(count):
+            size, gbd, name = pool[(2*i+1)*len(pool)//(2*count)]
             yield family, gbd, name, archive.read(name)
 
 
@@ -46,14 +55,14 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        stream = historical(rows, archive) if split == "baseline" else reserved(rows, root)
+        stream = reserved(rows, root) if split == "final" else historical(rows, archive, split == "fresh")
         for family, gbd, name, data in stream:
             (out/(gbd+".cnf.xz")).write_bytes(data)
             cases.append(dict(family=family, gbd=gbd, name=name, sha256=sha256(data).hexdigest()))
