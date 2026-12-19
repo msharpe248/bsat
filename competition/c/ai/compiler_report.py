@@ -11,7 +11,8 @@ from statistics import median
 
 from compiler_bench import (ROOT, BASE, FRESH, SEED, MODES, TRAIN, LIMIT, SECONDS, COUNTS,
                             PAIRS, INDEX, REPEATS, plan, archive_cases, check_input,
-                            SOLVE_SECONDS, SOLVES, FINALISTS, confirm_plan)
+                            SOLVE_SECONDS, SOLVES, FINALISTS, confirm_plan,
+                            WIDE, WIDE_SECONDS, CORES, SEEDS, wide_plan)
 from compiler_build import flags
 
 ARCHIVE = ROOT/"benchmark_results/cdcl/compiler.json.gz"
@@ -47,7 +48,7 @@ def signature(row):
     return (row["status"], row["proof"], row["model"], *(row["counts"][n] for n in COUNTS))
 
 
-def validate(data):
+def validate(data, wide=False):
     check_input(archive_cases(ROOT, "baseline", BASE), archive_cases(ROOT, "fresh", FRESH))
     hosts, answers, source = set(), {}, set()
     for panel in data:
@@ -57,10 +58,12 @@ def validate(data):
             raise ValueError("unexpected host")
         hosts.add(host)
         source.add(info["source"])
-        if (not all(valid_digest(info[k]) for k in ("source", "checker", "initial_checker")) or
+        hashes = ("source", "checker") if wide else ("source", "checker", "initial_checker")
+        if (not all(valid_digest(info[k]) for k in hashes) or
                 (info["baseline"], info["fresh"], info["seed"], info["conflicts"], info["seconds"]) !=
-                (BASE, FRESH, SEED, LIMIT, SECONDS) or tuple(info["train"]) != TRAIN or
-                info["solve_seconds"] != SOLVE_SECONDS or set(info["builds"]) != {*MODES, "gcc-contract"}):
+                (BASE, FRESH, SEEDS[host] if wide else SEED, LIMIT, WIDE_SECONDS if wide else SECONDS) or
+                tuple(info["train"]) != TRAIN or (not wide and info["solve_seconds"] != SOLVE_SECONDS) or
+                set(info["builds"]) != (set(MODES) if wide else {*MODES, "gcc-contract"})):
             raise ValueError("wrong input, source or build panel")
         for mode, build in info["builds"].items():
             cc, variant = mode.split("-", 1)
@@ -71,7 +74,11 @@ def validate(data):
                                    "-Werror=profile-instr-out-of-date", "-Werror=profile-instr-unprofiled"])
             if build["flags"] != expected or not valid_digest(build["sha256"]) or build["size"] <= 0:
                 raise ValueError(("invalid build", mode))
-        pending = {(core, *cell) for core in range(1, len(PAIRS)+1) for cell in (*plan(core), *confirm_plan(core))}
+        if wide:
+            pending = {(core, *cell) for core in range(1, CORES[host]+1) for cell in wide_plan(host, core)}
+        else:
+            pending = {(core, *cell) for core in range(1, len(PAIRS)+1)
+                       for cell in (*plan(core), *confirm_plan(core))}
         repeats = {}
         for r in panel["rows"]:
             i, m, status = r["index"], r["mode"], r["status"]
@@ -89,7 +96,7 @@ def validate(data):
                     raise ValueError(("early stop", key))
                 if repeats.setdefault((i, m), signature(r)) != signature(r):
                     raise ValueError(("inconsistent repeat", key))
-            elif not status and r["cpu"] < (SOLVE_SECONDS if r["kind"] == "solve" else SECONDS)*.99:
+            elif not status and r["cpu"] < (SOLVE_SECONDS if r["kind"] == "solve" else info["seconds"])*.99:
                 raise ValueError(("early timeout", key))
         if pending:
             raise ValueError(("missing runs", len(pending)))
@@ -107,6 +114,32 @@ def savings(ratios):
         return 100*(1-math.exp(sum(sample)/len(sample)))
     draws = sorted(estimate(rng.choices(logs, k=len(logs))) for _ in range(5000))
     return "%.2f%% [%.2f, %.2f]" % (estimate(logs), draws[125], draws[4874])
+
+
+def wide_report(data):
+    validate(data, wide=True)
+    totals = Counter()
+    by_index = {i: [0, 0] for i in WIDE}
+    for panel in data:
+        rows = {(r["index"], r["mode"]): r for r in panel["rows"]}
+        ratios, changes = [], []
+        print(panel["machine"]["host"], Counter(r["status"] for r in rows.values()))
+        for j, mode in enumerate((BASELINE, "gcc-pgo")):
+            for i in WIDE:
+                r = rows[i, mode]
+                by_index[i][j] += r["cpu"] if r["status"] else 2*WIDE_SECONDS
+                totals[mode] += bool(r["status"])
+        for i in WIDE:
+            a, b = rows[i, BASELINE], rows[i, "gcc-pgo"]
+            if a["status"] and b["status"]:
+                if signature(a) != signature(b):
+                    raise ValueError(("search changed", i))
+                ratios.append(b["cpu"]/a["cpu"])
+            elif a["status"] != b["status"]:
+                changes.append((i, "gain" if b["status"] else "loss"))
+        print(len(ratios), "matched solves, CPU savings", savings(ratios), "changes", changes)
+    print("solved", totals, "mean PAR-2", *(round(sum(x[j] for x in by_index.values())/(2*len(WIDE)), 4)
+                                          for j in range(2)))
 
 
 def report(data):
@@ -146,17 +179,22 @@ def report(data):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--collect", nargs=4, type=Path,
-                        metavar=("BENCH1", "BENCH2", "CONFIRM1", "CONFIRM2"))
-    parser.add_argument("--archive", type=Path, default=ARCHIVE)
+    parser.add_argument("--wide", action="store_true", help="compare release and GCC PGO on 122 inputs")
+    parser.add_argument("--collect", nargs="+", type=Path, metavar="RUN")
+    parser.add_argument("--archive", type=Path)
     args = parser.parse_args()
+    summarize = wide_report if args.wide else report
+    if not args.archive:
+        args.archive = ARCHIVE.with_name("compiler-wide.json.gz") if args.wide else ARCHIVE
     if args.collect:
+        if len(args.collect) != (2 if args.wide else 4):
+            parser.error("expected two wide runs or two benchmark and two confirmation runs")
         raw = list(map(collect, args.collect))
-        panels = [combine(a, b) for a, b in zip(raw[:2], raw[2:])]
-        report(panels)
+        panels = raw if args.wide else [combine(a, b) for a, b in zip(raw[:2], raw[2:])]
+        summarize(panels)
         with args.archive.open("xb") as out:
             out.write(gzip.compress(json.dumps(panels, sort_keys=True, separators=(",", ":")).encode(),
                                     mtime=0))
     else:
         with gzip.open(args.archive) as f:
-            report(json.load(f))
+            summarize(json.load(f))

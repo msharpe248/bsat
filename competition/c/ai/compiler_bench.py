@@ -19,9 +19,13 @@ PAIRS = ((6, 126), (9, 35), (15, 17), (36, 43), (47, 69), (48, 138), (59, 4))
 INDEX = tuple(i for pair in PAIRS for i in pair)
 REPEATS = 3
 LIMIT = 12000
+WIDE_SECONDS = 8
+SEEDS = {"ai01": 719, "ai02": 727}
+CORES = {"ai01": 7, "ai02": 11}
 SECONDS = 75
 SOLVE_SECONDS = 20
 SOLVES = (29, 34, 37, 51, 68, 78, 131)
+WIDE = tuple(i for i in range(144) if i not in (*INDEX, *SOLVES, 115))
 FINALISTS = ("gcc-release", "gcc-pgo", "gcc-contract", "clang-release", "clang-pgo")
 SEED = 601
 COUNTS = ("Conflicts", "Decisions", "Propagations")
@@ -52,18 +56,26 @@ def confirm_plan(core):
         yield i, 0, mode, "solve"
 
 
+def wide_plan(host, core):
+    for i in WIDE[core-1::CORES[host]]:
+        modes = ["gcc-release", "gcc-pgo"]
+        random.Random(f"wide/{host}/{i}").shuffle(modes)
+        for mode in modes:
+            yield i, 0, mode, "wide"
+
+
 def check_input(cases, train):
     pins = {train[i]["sha256"] for i in TRAIN}
-    if any(cases[i]["sha256"] in pins for i in (*INDEX, *SOLVES, 115)):
+    if any(cases[i]["sha256"] in pins for i in range(len(cases))):
         raise ValueError("training and evaluation overlap")
 
 
-def execute(solver, path, kind):
+def execute(solver, path, kind, seed=SEED):
     proof = path.with_suffix(".drat")
     out = path.with_suffix(".out")
     proof.unlink(missing_ok=True)
-    args = [solver, "--stats", f"--seed={SEED}", "--binary-proof", "--proof", proof]
-    seconds = SOLVE_SECONDS if kind == "solve" else SECONDS
+    args = [solver, "--stats", f"--seed={seed}", "--binary-proof", "--proof", proof]
+    seconds = {"solve": SOLVE_SECONDS, "wide": WIDE_SECONDS}.get(kind, SECONDS)
     if kind == "fixed":
         args += ["-c", str(LIMIT)]
     else:
@@ -99,24 +111,28 @@ def execute(solver, path, kind):
 
 
 def worker(job):
-    run, core, stage, folder, cases = job
+    run, core, stage, folder, cases, host = job
     os.sched_setaffinity(0, {core})
     with tempfile.TemporaryDirectory() as tmp, (run/f"{stage}-{core}.jsonl").open("x") as log:
         path = Path(tmp)/"input.cnf"
         last = None
         cells = confirm_plan(core) if stage == "confirm" else plan(core)
+        if stage == "wide":
+            cells = wide_plan(host, core)
         for i, rep, mode, kind in cells:
             if (kind == "fixed") != (stage == "fixed"):
                 continue
             if last != i:
                 unpack(ROOT/"baseline", cases[i], path)
                 last = i
-            row = execute(folder/mode, path, kind)
+            row = execute(folder/mode, path, kind, SEEDS[host] if stage == "wide" else SEED)
             row.update(index=i, rep=rep, mode=mode, kind=kind, core=core)
             print(json.dumps(row), file=log, flush=True)
 
 
-def main(host, run, confirm):
+def main(host, run, action):
+    confirm = action == "compiler-confirm"
+    wide = action == "compiler-wide"
     info = json.loads(Path("scratch/compiler.json").read_text())
     if (info["host"] != host or info["source"] != source_digest() or
             tuple(info["train"]) != TRAIN or set(info["builds"]) != set(MODES)):
@@ -136,18 +152,20 @@ def main(host, run, confirm):
     info["run"] = run.name
     info["baseline"] = BASE
     info["fresh"] = FRESH
-    info["seed"] = SEED
+    info["seed"] = SEEDS[host] if wide else SEED
     info["conflicts"] = LIMIT
-    info["seconds"] = SECONDS
+    info["seconds"] = WIDE_SECONDS if wide else SECONDS
     (run/"machine.json").write_text(json.dumps(info, sort_keys=True, indent=2)+"\n")
     cases = archive_cases(ROOT, "baseline", BASE)
     check_input(cases, archive_cases(ROOT, "fresh", FRESH))
-    with ProcessPoolExecutor(len(PAIRS)) as pool:
-        for stage in (("confirm",) if confirm else ("school", "fixed")):
+    cores = CORES[host] if wide else len(PAIRS)
+    stages = ("wide",) if wide else ("confirm",) if confirm else ("school", "fixed")
+    with ProcessPoolExecutor(cores) as pool:
+        for stage in stages:
             print("starting", stage, host, flush=True)
-            list(pool.map(worker, [(run, core, stage, folder, cases) for core in range(1, len(PAIRS)+1)]))
+            list(pool.map(worker, [(run, core, stage, folder, cases, host) for core in range(1, cores+1)]))
     print("completed benchmarks", host)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], Path(sys.argv[2]), sys.argv[3:] == ["compiler-confirm"])
+    main(sys.argv[1], Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "compiler-bench")

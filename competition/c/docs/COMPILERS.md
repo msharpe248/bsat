@@ -1,9 +1,9 @@
 # Linux compiler comparison
 
 Keep the current GCC release on the two Linux hosts. Use Clang as a second
-build for validation. Profile-guided optimization (PGO) is worth a larger
-test. It saved CPU time at fixed work but earned no extra solves on the
-seven-formula confirmation panel. The default build flags are unchanged.
+build for validation. Profile-guided optimization (PGO) reduced CPU
+time on matching solves. It earned no additional solves on the larger
+122-formula follow-up. The default build flags are unchanged.
 
 ## Why the school timetable changed
 
@@ -110,6 +110,28 @@ On index 68, enabling contraction in GCC increased CPU time from 1.12
 to 4.38 seconds on ai01 and from 0.99 to 3.63 on ai02. One timetable
 win does not justify enabling it globally. A larger multi-seed comparison
 on unseen formulas is needed before changing the release.
+
+## Broader GCC test
+
+The [follow-up](../benchmark_results/cdcl/compiler-wide.json.gz) used
+the same release and GCC PGO binaries from the initial compiler study
+on all 122 baseline formulas excluded from its panels. Both builds
+ran on the same pinned core per input, in shuffled order, with an
+eight CPU-second limit. Seeds 719 and 727 ran on ai01 and ai02 respectively.
+These historical inputs are development cases.
+
+| Host | Each build solved | PGO CPU savings on matching solves |
+|---|---:|---:|
+| ai01 | 50/122 | 4.46% [2.71, 6.16] |
+| ai02 | 52/122 | 4.20% [2.02, 6.24] |
+
+The sets of solved instances and the counters, proof and model hashes
+agreed. Mean PAR-2 across 244 pairs was 9.4037 s for release and 9.4035 s
+for PGO. The geometric mean savings above weight short and long solves
+equally. They did not translate to a material overall improvement.
+For fresh data run `ai/host HOST compiler-wide` after `compiler-build`
+on each host, using matching solver sources. Replay these 488 additional
+launches with `python3 -B ai/compiler_report.py --wide`.
 
 ## Reproduction
 

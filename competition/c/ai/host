@@ -12,7 +12,7 @@ case ${2:-} in
     setup|status|clean) paths=() ;;
     compiler-build)
         paths+=(scripts/suite_runner.py -C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" fresh) ;;
-    compiler-bench|compiler-confirm)
+    compiler-bench|compiler-confirm|compiler-wide)
         paths+=(scripts/suite_runner.py -C "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR}" baseline drat-trim.c) ;;
     verify) paths+=(scripts/suite_runner.py) ;;
     weights|collect|train|measure|fit|prefix|scale|stall-collect) ;;

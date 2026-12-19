@@ -19,6 +19,17 @@ class CompilerTests(unittest.TestCase):
             self.assertEqual({m.split("-")[0] for m, _ in school}, set(COMPILERS))
             self.assertEqual(len({m.split("-", 1)[1] for m, _ in school}), 1)
 
+    def test_wide(self):
+        from compiler_bench import CORES, INDEX, SOLVES, WIDE, wide_plan
+        self.assertEqual(len(WIDE), 122)
+        self.assertFalse(set(WIDE).intersection((*INDEX, *SOLVES, 115)))
+        for host, count in CORES.items():
+            slots = {(i, m): core for core in range(1, count+1)
+                     for i, _, m, _ in wide_plan(host, core)}
+            self.assertEqual(len(slots), 244)
+            for i in WIDE:
+                self.assertEqual(slots[i, "gcc-release"], slots[i, "gcc-pgo"])
+
     def test_confirm(self):
         first = dict(machine=dict(run="A", checker="a"*64, builds={"gcc-release": "base"}), rows=[])
         extra = dict(machine=dict(run="B", checker="b"*64, solve_seconds=SOLVE_SECONDS,
