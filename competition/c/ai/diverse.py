@@ -15,9 +15,11 @@ LIMIT = .15
 
 
 def split(family, i):
+    if i >= 2000:
+        return "confirm"
     if family in TRANSFER:
         return "transfer"
-    return "train" if i < 750 else "validation" if i < 875 else "test"
+    return "train" if i < 750 or i >= 1000 else "validation" if i < 875 else "test"
 
 
 def placement(family, i):
@@ -100,6 +102,11 @@ def roster():
     return [(family, i) for i in range(1000) for family in FAMILIES]
 
 
+def expansion():
+    return [(family, i) for i in range(1000, 2000)
+            for family in ("uniform", "coloring", "timetable", "packing")]
+
+
 def identity(record):
     return (record["family"], record["index"], record["split"], record["variables"],
             record["clauses"], record["sha256"], record["canonical"])
@@ -113,6 +120,7 @@ def manifest(rows):
     return sha256(json.dumps(fingerprints, separators=(",", ":")).encode()).hexdigest()
 
 
+EXTRA = "15464ccc7e2d82524913715456e9f2d01f1dd61ac26e08fbf052aff9bb207024"
 PILOT = "425e52a40442fb69252f1389397c8c27e87277ede04a3398012a5530856036d6"
 
 
@@ -124,7 +132,8 @@ if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
 
     with ProcessPoolExecutor(6) as workers:
-        checksum = manifest(workers.map(regenerate, roster(), chunksize=10))
-    if checksum != PILOT:
+        rows = list(workers.map(regenerate, roster()+expansion(), chunksize=10))
+    manifest(rows)
+    if manifest(rows[:10000]) != PILOT or manifest(rows[10000:]) != EXTRA:
         raise ValueError("generator drift")
-    print("10,000 distinct formulas", checksum)
+    print("10,000 pilot and 4,000 extra distinct formulas", PILOT, EXTRA)

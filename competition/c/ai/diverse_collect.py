@@ -12,7 +12,7 @@ import tempfile
 from types import SimpleNamespace
 
 from competition import ROOT
-from diverse import LIMIT, MODES, SEEDS, instance, placement, roster
+from diverse import LIMIT, MODES, SEEDS, expansion, instance, placement, roster
 from general_eval import trial
 from long_eval import digest
 
@@ -71,4 +71,5 @@ def run(host, folder, cases, modes=MODES, seeds=SEEDS, seconds=LIMIT):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], Path(sys.argv[2]), roster())
+    cases = {"diverse-collect": roster, "diverse-expand": expansion}
+    run(sys.argv[1], Path(sys.argv[2]), cases[sys.argv[3]]())

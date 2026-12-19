@@ -40,6 +40,12 @@ def measure(args, path, limit):
         with subprocess.Popen(args, stdout=out, stderr=subprocess.STDOUT) as proc:
             try:
                 signal.setitimer(signal.ITIMER_REAL, max(.000001, limit-(time.monotonic()-start)))
+                if hasattr(os, "waitid"):
+                    # Keep the child waitable until the timer is disarmed. An
+                    # alarm delivered just as wait4 reaps it loses the rusage
+                    # and used to make the timeout handler reap it twice.
+                    os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT)
+                    signal.setitimer(signal.ITIMER_REAL, 0)
                 _, status, usage = os.wait4(proc.pid, 0)
                 signal.setitimer(signal.ITIMER_REAL, 0)
                 proc.returncode = os.waitstatus_to_exitcode(status)
@@ -55,6 +61,8 @@ def measure(args, path, limit):
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
             elapsed = time.monotonic()-start
+            if elapsed > limit and outcome in (10, 20):
+                outcome = 0
     rss = usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1)
     return outcome, elapsed, usage.ru_utime+usage.ru_stime, rss
 
