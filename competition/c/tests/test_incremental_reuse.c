@@ -67,8 +67,12 @@ static void probing_revision(void) {
 int main(void) {
     probing_revision();
     learned_retention();conflict_slices();unsigned solves=0;uint64_t reused=0;
-    for(unsigned seed=1;seed<=128;++seed) {
+    uint64_t closure_removed = 0;
+    // Replay the same mutations and assumptions with closure off and on.
+    for(unsigned trial=0;trial<256;++trial) {
+        unsigned seed = 1 + trial % 128;
         SolverOpts o=default_opts();o.reuse_learnts=true;o.probing=seed&1;
+        o.binary_closure = trial >= 128;
         o.probe_on_change=seed&64;
         o.chrono=seed&2;o.chrono_levels=0;o.vmtf=seed&4;o.lrb=(seed&8)&&!o.vmtf;
         if(seed&16)o.equiv=true; /* compatible state or reconstruction fallback */
@@ -88,10 +92,13 @@ int main(void) {
             lbool result=solver_solve_with_assumptions(s,assumptions,na);
             assert(!s->error && result==(expected?TRUE:FALSE));
             if(result==TRUE){assert(solver_check_model(s));for(unsigned j=0;j<na;++j)assert(solver_model_value(s,abs(as[j]))==(as[j]>0?TRUE:FALSE));}
+            if (o.binary_closure) closure_removed += s->stats.closure_removed;
+            else assert(!s->stats.closure_checks && !s->stats.closure_removed);
             ++solves;
         }
         reused+=s->reused_solves;solver_free(s);
     }
+    assert(closure_removed > 0);
     assert(reused>1000);
     printf("PASS: %u independent stateful solves, %llu fast preparations, learned retention and fallback\n",solves,(unsigned long long)reused);
 }
