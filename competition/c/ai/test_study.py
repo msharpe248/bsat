@@ -251,6 +251,27 @@ class Study(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing mixed route"):
             validated("general", rows)
 
+    def test_proof_panel(self):
+        cases = list(schedule("proofs"))
+        used = {pin for stage in ("general", "j30", "baseline", "wide", "fresh", "final",
+                                  "focus", "walk", "cost", "runtime") for _, pin in schedule(stage)}
+        pins = {pin for _, pin in cases}
+        self.assertFalse(used & pins)
+        self.assertEqual(len(pins), 12)
+        self.assertEqual(len(cases), 24)
+        counts = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
+                                "Deleted clauses", "Eliminated variables"), 2)
+        rows = [dict(k, status=20, proof_bytes=24, check_seconds=.1, par2=1, cpu=1,
+                     rss_kib=128, counters=counts) for k, _ in cases]
+        groups, _ = validated("proofs", rows)[90]
+        self.assertEqual(len({k[0] for k in groups}), 6)
+        for g in groups.values():
+            self.assertEqual(set(g), {"default", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        rows[0]["proof_bytes"] = 0
+        with self.assertRaisesRegex(ValueError, "missing proof measurements"):
+            validated("proofs", rows)
+
     def test_closure_cost(self):
         from closure_cost import CAP, MODES, plan, validated_pairs
         rows = [[*key, mode, 0, CAP, 10, 0, 200, 5] for key, _ in plan() for mode in MODES]

@@ -80,7 +80,7 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
-        if stage in ("block", "tiles", "grid") and status == 20:
+        if stage in ("block", "tiles", "grid", "proofs") and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
                 raise ValueError(("missing proof measurements", key))
@@ -414,7 +414,13 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("block", "tiles", "grid"):
+        if stage == "proofs":
+            common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
+            for mode in modes:
+                print(mode, len(common), "shared refutations, total proof bytes",
+                      sum(g[mode]["proof_bytes"] for g in common), "checker seconds",
+                      round(sum(g[mode]["check_seconds"] for g in common), 2))
+        if stage in ("block", "tiles", "grid", "proofs"):
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
                 if stage == "tiles":
@@ -438,7 +444,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("averages", *PANELS) and stage != "breadth":
+        if stage in ("averages", *PANELS) and stage not in ("breadth", "proofs"):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}

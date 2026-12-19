@@ -17,6 +17,7 @@ from competition import ROOT
 from general_eval import trial
 from long_eval import KISSAT, digest
 
+PROOFS = "fbb9c453b51516caaf725213da9314a564f8d3843a1d3468d1fac14b80ecd926"
 GENERAL = "58c3125f50b4db3618efb7849e0f1e8bb8347ca6b5e944ad0d901a12176dfeb2"
 J30 = "a18dc545ebd95c9cd8fcfa77b4be08b38321f16fb40ba41e3cb1bef1abc5fd03"
 BASE = "9b46a72c218929ec60bbb87a8386c1bbffe0b8dda28f2d4a6477339fdc139b97"
@@ -119,6 +120,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "proofs": tuple(range(12)),
     "general": tuple(range(18)),
     "j30": tuple(range(7)),
     "modes": MODE_CASES,
@@ -134,6 +136,8 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "proofs":
+        return "proofs", PROOFS, [(90, (1049,), ("default", "kissat"))]
     if stage == "j30":
         return "j30", J30, [(45, (1033, 1039), ("default", "cover-paired", "cover-full",
                                                "cover-selective", "cover-stable",
@@ -313,7 +317,9 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "j30":
+                if stage == "proofs":
+                    host, core = ("ai01", "ai02")[i % 2], i//2 + 1
+                elif stage == "j30":
                     # One seed per host per formula, alternating which host starts.
                     host, core = ("ai01", "ai02")[(i + seeds.index(seed)) % 2], i + 1
                 elif stage in PANELS:
@@ -455,7 +461,7 @@ def worker(job):
                                          "c eliminated", "c substituted", "c vivified"):
                         counters[label[2:].capitalize()] = int(value.split()[0])
                 row["counters"] = counters
-            if stage in ("block", "tiles", "grid") and row["status"] == 20:
+            if stage in ("block", "tiles", "grid", "proofs") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
             if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] != "kissat":

@@ -128,6 +128,16 @@ order on one formula using seed 1019 and 180 wall seconds per solver.
 The bootstrap resamples whole formulas. With one seed and one formula
 per family this measures coverage, without estimating seed variation.
 
+After the general comparison yielded only SAT models, we picked a
+[separate set of 12 new inputs](results/study-proofs.json) to exercise
+proof generation. The pack builder lists the exact names. Build `proofs`
+as above and run `study-proofs` on both hosts. Each family contributes
+two cases, one per machine, with seed 1049 at 90 seconds. Compare
+default and Kissat. Verify all returned answers independently of the
+file names. Report proof sizes and checker times for common UNSAT solves
+separately. Bootstrap within families. Keep this targeted panel separate
+from the 180-second sample.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.

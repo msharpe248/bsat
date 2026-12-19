@@ -81,6 +81,31 @@ def unseen(rows, archive, split):
             yield family, gbd, name, archive.read(name)
 
 
+# Additional small combinatorial and planning cases, fixed after the
+# general comparison returned only SAT models. Never assume the verdict.
+PROOF_CASES = """
+battleship-10-10-unsat.cnf.xz
+battleship-12-12-unsat.cnf.xz
+clqcolor-08-05-06.shuffled-as.sat05-1249.cnf.xz
+clqcolor-14-08-09.shuffled-as.sat05-1252.cnf.xz
+gripper10u.used-as.sat04-420.cnf.xz
+gripper11u.used-as.sat04-422.cnf.xz
+php-010-008.shuffled-as.sat05-1171.cnf.xz
+php-012-011.shuffled-as.sat05-1186.cnf.xz
+rphp_p6_r28.cnf.xz
+rphp_p14_r14.cnf.xz
+VanDerWaerden_2-3-12_135.cnf.xz
+VanDerWaerden_2-3-13_160.cnf.xz
+""".split()
+
+
+def proof_cases(rows, archive):
+    by_name = {r["member"]: r for r in rows if r["split"] == "historical" and not r["main_tracks"]}
+    for name in PROOF_CASES:
+        family = next(f for f in FAMILIES if name.startswith(f))
+        yield family, by_name[name]["gbd"], name, archive.read(name)
+
+
 def reserved(rows, root):
     cases = [r for r in rows if r["split"] == "reserved"]
     if len(cases) != 278:
@@ -98,7 +123,7 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
@@ -107,6 +132,8 @@ def build(root, out, split):
     with ZipFile(root/"archives/sc02to24.zip") as archive:
         if split in ("general", "j30"):
             stream = unseen(rows, archive, split)
+        elif split == "proofs":
+            stream = proof_cases(rows, archive)
         elif split == "final":
             stream = reserved(rows, root)
         else:
