@@ -7,7 +7,8 @@ static const char *names[ALL_PROFILES] = {
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
     "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact",
     "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [TIMETABLE] = "timetable", [LEAN] = "lean", [WITNESS] = "witness",
-    [PROFILE_WALK_NEURAL] = "walk-neural"
+    [PROFILE_WALK_NEURAL] = "walk-neural",
+    [PROFILE_WALK_FUTURE] = "walk-future"
 };
 
 int profile_find(const char *name) {
@@ -27,6 +28,10 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case PROFILE_WALK_NEURAL:
             o->witness = true;
             o->walk_policy = WALK_SIGN;
+            break;
+        case PROFILE_WALK_FUTURE:
+            o->witness = true;
+            o->walk_policy = WALK_FUTURE;
             break;
         case WITNESS:
             o->witness = true;

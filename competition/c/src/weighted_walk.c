@@ -182,7 +182,9 @@ typedef struct { const float *w, *b, *out, *bias; } WalkNet;
 
 float ai_walk_score(WalkPolicy policy, const float x[6]) {
     static const WalkNet sign_model = WALK_NET(flip);
-    const WalkNet *net = policy == WALK_SIGN ? &sign_model : NULL;
+    static const WalkNet future_model = WALK_NET(future);
+    const WalkNet *net = policy == WALK_SIGN ? &sign_model :
+                         policy == WALK_FUTURE ? &future_model : NULL;
     if (!net) return 0;
     float y = *net->bias;
     for (unsigned i = 0; i < 12; ++i) {

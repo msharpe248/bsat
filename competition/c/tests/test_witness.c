@@ -32,5 +32,7 @@ int main(void) {
     assert(fabsf(ai_walk_score(WALK_SIGN, x) + 5.6706028f) < .00001f);
     check(WALK_BASE);
     check(WALK_SIGN);
+    assert(fabsf(ai_walk_score(WALK_FUTURE, x) - 5.9308276f) < .00001f);
+    check(WALK_FUTURE);
     return 0;
 }

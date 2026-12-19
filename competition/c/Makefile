@@ -442,4 +442,5 @@ test-ai: all $(TEST_BINDIR)/test_feedback $(TEST_BINDIR)/test_assignment_walk
 	$(TEST_BINDIR)/test_assignment_walk
 	BSAT_AI_SOLVER=$(TARGET) python3 -B ai/test_ai.py
 	python3 -B ai/test_study.py
+	python3 -B ai/test_walk.py
 	BSAT_AI_SOLVER=$(TARGET) python3 -B ai/backbone_check.py
