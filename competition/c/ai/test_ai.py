@@ -80,6 +80,56 @@ class Tests(unittest.TestCase):
             self.assertRegex(out, r"Assignment walk +: [0-9]+ moves, solved")
             check_model(n, clauses, out)
 
+    def test_cover_bp(self):
+        self.assertEqual(cli("--show-profile"),
+                         cli("--cover-bp", "--no-cover-bp", "--show-profile"))
+        self.assertIn("cover-bp=1", cli("--profile", "hybrid", "--cover-bp", "--show-profile"))
+        # Distinct pairs of blocks share at most one option. The first
+        # and third groups form a cover using every offset-one edge.
+        rng = random.Random(196)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"input.cnf", Path(tmp)/"proof"
+            for degree in (2, 3):
+                count = 4*degree + 1
+                n = 2*degree*count
+                keys = list(range(1, n+1))
+                rng.shuffle(keys)
+                keys = [rng.choice((v, -v)) for v in keys]
+                rows = []
+                for i in range(count):
+                    ports = [[], [], [], []]
+                    for k in range(2*degree):
+                        ports[k//degree].append(keys[2*degree*i+k])
+                        ports[2+k//degree].append(keys[2*degree*((i-1-k)%count)+k])
+                    rows.extend(ports[j] + ports[(j+1)%4] for j in range(4))
+                pairs = [[-u, -v] for r in rows for u, v in combinations(r, 2)]
+                for bad in (False, True):
+                    clauses = rows + pairs
+                    if bad:
+                        # Force two choices in an at-most-one row. The
+                        # private candidate must be rejected before CDCL.
+                        clauses.extend([u, v] for u, v in combinations(rows[0][:3], 2))
+                    for c in clauses:
+                        rng.shuffle(c)
+                    rng.shuffle(clauses)
+                    path.write_text(dimacs(n, clauses))
+                    args = ["--cover-bp", "--proof", proof]
+                    if degree == 3:
+                        args.append("--binary-proof")
+                    out = cli(*args, path, code=20 if bad else 10)
+                    info = {"cover_bp": True}
+                    record_choice(info, out)
+                    self.assertEqual(info["selected"], "fallback" if bad else "solved")
+                    self.assertRegex(out, r"Cover BP +: [1-9]\d* guided, [1-9]\d* nodes")
+                    if not bad:
+                        check_model(n, clauses, out)
+                        self.assertFalse(proof.read_bytes())
+                    else:
+                        verify_proof(clauses, proof.read_bytes(), degree == 3)
+                        if checker := os.getenv("BSAT_AI_CHECKER"):
+                            checked = subprocess.run([checker, path, proof], capture_output=True, text=True)
+                            self.assertTrue(checker_verified(checked))
+
     def test_label_tables(self):
         self.assertEqual(cli("--show-profile"),
                          cli("--label-tables", "--no-label-tables", "--show-profile"))

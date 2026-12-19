@@ -13,12 +13,38 @@ tautologies. An empty clause establishes a contradiction. The solver propagates
 root assignments before trying any of the shortcuts below.
 
 [The CLI](../src/main.c) tries the enabled searches in the order below.
-Label tables and both assignment searches are opt-in. Library defaults leave all these
-searches off. All require a nonzero preprocessing budget, no assumptions, no
+Belief propagation, label tables and both assignment searches are opt-in.
+Library defaults leave all these searches off. All require a nonzero preprocessing budget, no assumptions, no
 retained learning, no certificate journal, no LRAT or elimination state, and
 no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. Hitting a
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
+
+### Overlapping covers
+
+[`--cover-bp`](../src/cover_bp.c) tries to choose exactly one literal
+in each wide clause. It looks for four rows of the form A+B, B+C, C+D
+and D+A, where each letter represents a group of choices shared by the
+two rows. Selecting from A requires another selection from C. The other
+possibility uses B and D. Every choice must link two such groups, occur
+with the same sign in four wide clauses and belong to no other wide
+clause. Binary constraints are left for the final model check.
+
+The heuristic uses ten rounds of belief propagation to estimate how
+strongly both ends favor each choice. It tries a high-scoring choice,
+removes its alternatives and follows forced choices. Each attempt uses
+these estimates for up to the row count divided by 15 decisions, then
+branches on the smallest remaining row. The second half of the attempts
+also randomizes the initial preference for each option. These scores guide
+search only. A failed attempt or a candidate that fails the original
+model check cannot establish UNSAT or contribute to the proof.
+
+Only portfolio worker zero runs the trial. It skips root assignments,
+more than 1,536 variables, more than 300,000 input entries or more than
+768 wide rows. All wide rows must have 4–12 literals. The trial has at
+most 256 attempts of 2,048 selections each, including forced selections.
+The `Cover BP` statistics report guided decisions, total selections and
+whether the model passed validation.
 
 ### Label tables
 

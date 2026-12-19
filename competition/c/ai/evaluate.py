@@ -20,6 +20,10 @@ from validate import checker_verified, parse_cnf
 
 def record_choice(metadata, output):
     if metadata is not None:
+        if metadata.get("cover_bp"):
+            metadata["selected"] = next((s.split()[-1] for s in output.splitlines()
+                                         if s.startswith("c Cover BP ")), "unreported")
+            return
         if metadata.get("cover"):
             selected = "unreported"
             for line in output.splitlines():
@@ -116,6 +120,10 @@ def competition_cases(cfg, modes):
         selection = {"satcomp-holdout": [23],
                      "satcomp-a89ca16": [32, 66, 73, 104, 108, 144],
                      "satcomp-multiseed": [9, 45, 52, 56, 75]}
+    if cfg.overlap:
+        # All nine x9 formulas in the four competition manifests.
+        selection = {"satcomp-a89ca16": [13, 22, 95], "satcomp-validation": [20, 25, 46],
+                     "satcomp-multiseed": [15, 48, 61]}
     if cfg.misses:
         # Follow-up on Kissat's two clean sweeps against all extended BSAT arms.
         selection = {"satcomp-multiseed": [67, 83]}
@@ -139,6 +147,8 @@ def competition_cases(cfg, modes):
             for seed in cfg.seeds:
                 for name in rng.sample(list(modes), len(modes)):
                     info = {} if name in ("online", "guarded") else None
+                    if name == "cover-bp":
+                        info = {"cover_bp": True}
                     if cfg.timetable_bursts and name != "kissat":
                         info = {"cover": True}
                     status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
@@ -161,7 +171,7 @@ def evaluate(cfg):
     modes = {p: ["--profile", p] for p in (*ARMS, "auto", "neural", "adaptive")}
     modes.update(phase=["--ai-phase"], order=["--ai-order"], rank=["--ai-rank"], kissat=[])
     if any((cfg.competition, cfg.guard, cfg.online, cfg.scaled, cfg.extended, cfg.ablate,
-            cfg.timetables, cfg.timetable_bursts, cfg.misses)):
+            cfg.timetables, cfg.timetable_bursts, cfg.misses, cfg.overlap)):
         if cfg.scaled:
             modes.update(timed=["--profile", "timed"], scaled=["--profile", "scaled"])
             keep = (*ARMS, "timed", "scaled", "kissat")
@@ -175,6 +185,9 @@ def evaluate(cfg):
             for action in ("keep", "lrb"):
                 modes[action] = ["--profile", "online", "--continuation", action, "--stats"]
             keep = ("competition", "coloring", "keep", "lrb", "online", "kissat")
+        elif cfg.overlap:
+            modes["cover-bp"] = ["--cover-bp", "--stats"]
+            keep = ("competition", "cover-bp", "kissat")
         elif cfg.misses:
             keep = (*ARMS, "neural", "adaptive", "phase", "order", "kissat")
         elif cfg.timetable_bursts:
@@ -254,6 +267,8 @@ if __name__ == "__main__":
     suite.add_argument("--timetables", action="store_true")
     suite.add_argument("--timetable-bursts", action="store_true",
                        help="compare the assignment profile with and without random bursts")
+    suite.add_argument("--overlap", action="store_true",
+                       help="compare belief propagation on overlapping exact covers")
     suite.add_argument("--misses", action="store_true")
     parser.add_argument("--feedback", action="store_true")
     parser.add_argument("--controls", action="store_true")

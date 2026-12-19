@@ -135,6 +135,7 @@ typedef struct SolverOpts {
     bool     var_elim;          // Enable variable elimination (true)
 
     // Local search hybridization
+    bool cover_bp;          // Guide overlapping choices with belief propagation
     bool label_tables;          // Probe functional relations between choice rows
     bool assignment_cover;      // Try an exact cover of inferred choice groups
     bool assignment_walk;       // Min-conflicts over binary implication closures
@@ -352,6 +353,8 @@ typedef struct Solver {
         unsigned switch_best, switch_walks, switch_updates, switch_keep;
         Continuation chosen;
         uint64_t choice_moves, assignment_moves;
+        unsigned cover_bp_decisions, cover_bp_nodes;
+        bool cover_bp_found;
         uint64_t label_nodes;
         unsigned label_relations;
         bool label_found;
@@ -566,6 +569,7 @@ bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
 bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
+bool solver_cover_bp(Solver *s);
 bool solver_label_tables(Solver *s);
 bool solver_probe_literals(Solver *s, const Lit *choices, unsigned count);
 lbool solver_support_search(Solver *s);

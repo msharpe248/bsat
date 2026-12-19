@@ -93,12 +93,72 @@ static void test_cover(void) {
     solver_free(s);
 }
 
+/* Each block uses all eight incident edges of K9. Group opposite
+ * directions together so the edges of offset one form a cover. */
+static Solver *overlap(void) {
+    SolverOpts opts = default_opts();
+    assert(!opts.cover_bp);
+    opts.cover_bp = true;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    for (Var v = 1; v <= 36; ++v) assert(solver_new_var(s) == v);
+    for (unsigned i = 0; i < 9; ++i) {
+        Lit port[4][2];
+        for (unsigned k = 0; k < 4; ++k) {
+            port[k/2][k%2] = mkLit(4*i+k+1, false);
+            port[2+k/2][k%2] = mkLit(4*((i+8-k)%9)+k+1, false);
+        }
+        for (unsigned j = 0; j < 4; ++j) {
+            unsigned h = (j+1)%4;
+            Lit row[] = {port[j][0], port[j][1], port[h][0], port[h][1]};
+            assert(solver_add_clause(s, row, 4));
+        }
+    }
+    return s;
+}
+
+static int stop_bp(void *state) {
+    return ((Solver *)state)->stats.cover_bp_nodes > 0;
+}
+
+static void test_overlap(void) {
+    Solver *s = overlap();
+    assert(solver_solve(s) == TRUE && s->stats.cover_bp_found);
+    assert(s->stats.cover_bp_decisions && solver_check_model(s));
+    solver_free(s);
+
+    s = overlap();
+    solver_set_terminate(s, s, stop_bp);
+    assert(!solver_cover_bp(s) && s->cancelled && s->interrupted);
+    assert(!s->trail_size && !s->base_unsat);
+    for (Var v = 1; v <= 36; ++v) assert(s->values[v] == UNDEF);
+    solver_free(s);
+
+    /* The input permits more than one choice per row. A triangle
+     * of positive pairs forces at least two, invalidating any cover. */
+    s = overlap();
+    pair(s, 1, 2);
+    pair(s, 1, 3);
+    pair(s, 2, 3);
+    assert(!solver_cover_bp(s) && s->stats.cover_bp_nodes);
+    assert(!s->trail_size && !s->base_unsat);
+    assert(solver_solve(s) == TRUE && !s->stats.cover_bp_found && solver_check_model(s));
+    solver_free(s);
+
+    s = overlap();
+    Lit assumption = mkLit(1, true);
+    assert(solver_solve_with_assumptions(s, &assumption, 1) == TRUE);
+    assert(!s->stats.cover_bp_nodes && solver_check_model(s));
+    solver_free(s);
+}
+
 static int stop(void *state) {
     return ((Solver *)state)->stats.assignment_moves > 0;
 }
 
 int main(void) {
     test_cover();
+    test_overlap();
     for (unsigned seed = 1; seed <= 32; ++seed) {
         Solver *s = fixture(seed, false);
         assert(solver_solve(s) == TRUE && s->stats.assignment_found);
