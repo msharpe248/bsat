@@ -89,7 +89,16 @@ SWITCH_CASES = (4, 15, 17, 29, 35, 36, 37, 43, 47, 48, 49, 51, 55, 59, 68, 70, 7
 WIDE = "9d3d232cb908c0854eae03724f310ce0bdaa51cb872131f13879f5b7b4fec9d0"
 
 
+# Descending total capped wall time on seed 757. Spread the longest
+# four-mode blocks over all 18 cores and rotate by half a machine pool.
+RECHECK_ORDER = (2, 3, 11, 15, 16, 17, 23, 24, 26, 27, 30, 31, 32, 33, 37, 38, 39, 40,
+                 41, 45, 22, 36, 10, 0, 43, 42, 19, 18, 21, 13, 14, 44, 7, 20, 12, 9,
+                 8, 5, 25, 35, 6, 29, 1, 28, 4, 34)
+
+
 def design(stage):
+    if stage == "recheck":
+        return "wide", WIDE, [(60, (761, 769), ("default", "stable-conflicts", "diversify", "kissat"))]
     if stage == "tiles":
         return "baseline", BASE, [(150, (743, 751), ("default", "packing-static", "packing-vsids", "kissat"))]
     if stage == "switch":
@@ -215,10 +224,13 @@ def schedule(stage, root=ROOT):
                 if i != pick:
                     continue
                 host, core = "ai02", 1 + family%11
-            elif stage not in ("wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
+            elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "switch":
+                if stage == "recheck":
+                    slot = (RECHECK_ORDER.index(i) + 9*seeds.index(seed)) % 18
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+                elif stage == "switch":
                     slot = (SWITCH_CASES.index(i) + 7*seeds.index(seed)) % 18
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 elif stage == "repair":
@@ -345,7 +357,7 @@ def worker(job):
             if stage in ("block", "tiles") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "tiles") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "tiles") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

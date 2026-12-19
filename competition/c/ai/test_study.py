@@ -4,7 +4,7 @@ import unittest
 from hashlib import sha256
 
 from study import SPECIALIST, schedule, special_input
-from study_report import head_to_head, selections, validated
+from study_report import combined_panel, head_to_head, selections, validated
 
 
 class Study(unittest.TestCase):
@@ -198,7 +198,7 @@ class Study(unittest.TestCase):
         wide = {pin for _, pin in schedule("wide")}
         self.assertFalse(old & wide)
         self.assertEqual(len(wide), 46)
-        for stage, n, seconds in (("switch", 180, 10), ("wide", 184, 60)):
+        for stage, n, seconds in (("switch", 180, 10), ("wide", 184, 60), ("recheck", 368, 60)):
             rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
                     for k, _ in schedule(stage)]
             self.assertEqual(len(rows), n)
@@ -207,6 +207,23 @@ class Study(unittest.TestCase):
                 self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
             with self.assertRaises(ValueError):
                 validated(stage, rows[1:])
+
+    def test_combined_panel(self):
+        def make(stage):
+            return [dict(k, cpu=60., par2=120., status=0, rss_kib=22, counters={})
+                    for k, _ in schedule(stage)]
+        original, repeat = make("wide"), make("recheck")
+        groups, modes = combined_panel(original, repeat)
+        self.assertEqual(len(groups), 138)
+        self.assertEqual(set(modes), {"default", "stable-conflicts", "diversify", "kissat"})
+        for family, i, seed in groups:
+            slots = {(r["host"], r["core"]) for r in repeat if r["index"] == i}
+            self.assertEqual(len(slots), 2)
+        for rows, verdict in ((original, 10), (repeat, 20)):
+            next(r for r in rows if r["index"] == 0 and r["mode"] == "kissat").update(
+                status=verdict, par2=1.)
+        with self.assertRaises(ValueError):
+            combined_panel(original, repeat)
 
     def test_fresh(self):
         from collections import Counter

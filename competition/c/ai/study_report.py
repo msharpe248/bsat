@@ -113,7 +113,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "tiles"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "tiles"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -267,6 +267,30 @@ def head_to_head(groups, mode, reference="kissat"):
     return dict(only=only, missed=missed, neither=neither, faster=wins, slower=losses, tied=ties)
 
 
+def combined_panel(original, repeat):
+    """Validate each schedule before pairing all seeds on the same formulas."""
+    rows = []
+    for stage, observations in (("wide", original), ("recheck", repeat)):
+        groups, _ = validated(stage, observations)[60]
+        rows.extend(r for g in groups.values() for r in g.values())
+    return pair(rows, "default")
+
+
+def report_seeds(groups, modes):
+    for seed in sorted({k[2] for k in groups}):
+        subset = {k: g for k, g in groups.items() if k[2] == seed}
+        report(subset, modes, "default", f"seed {seed}")
+    report(groups, modes, "default", "All seeds")
+    for mode in modes:
+        hits = Counter(k[:2] for k, g in groups.items() if g[mode]["status"])
+        print(mode, "solved on any seed", len(hits), "on all three",
+              sum(n == 3 for n in hits.values()))
+        if mode != "kissat":
+            print(mode, "vs kissat", head_to_head(groups, mode))
+            print("PAR-2 reduction vs Kissat %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(groups, mode, "kissat"))
+
+
 def analyze(stage, records):
     for limit, (groups, modes) in validated(stage, records).items():
         report(groups, modes, "default", f"{limit}s")
@@ -283,7 +307,7 @@ def analyze(stage, records):
             print("target vs randomized target %.2f%% [%.2f, %.2f]" %
                   par2_reduction(groups, "backbone-target", "backbone-target-random"))
         sample = groups
-        if stage in ("switch", "wide"):
+        if stage in ("switch", "wide", "recheck"):
             for mode in modes:
                 if mode == "default":
                     continue
@@ -297,7 +321,7 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
-        if stage == "wide":
+        if stage in ("wide", "recheck"):
             for mode in modes:
                 if mode != "kissat":
                     print(mode, "vs kissat", head_to_head(groups, mode))
@@ -429,6 +453,10 @@ if __name__ == "__main__":
     stage = sys.argv[1]
     if stage == "audit":
         audit()
+        sys.exit(0)
+    if stage == "seeds":
+        report_seeds(*combined_panel(*(records([ROOT/f"ai/results/study-{s}.jsonl.gz"])
+                                       for s in ("wide", "recheck"))))
         sys.exit(0)
     paths = list(map(Path, sys.argv[2:])) or [ROOT/f"ai/results/study-{stage}.jsonl.gz"]
     analyze(stage, records(paths))
