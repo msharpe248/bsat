@@ -4,7 +4,7 @@ import unittest
 from hashlib import sha256
 
 from study import SPECIALIST, schedule, special_input
-from study_report import selections, validated
+from study_report import head_to_head, selections, validated
 
 
 class Study(unittest.TestCase):
@@ -184,6 +184,14 @@ class Study(unittest.TestCase):
         rows[0]["proof_bytes"] = 0
         with self.assertRaises(ValueError):
             validated("block", rows)
+
+    def test_head_to_head(self):
+        def run(time):
+            return dict(status=10 if time else 0, par2=time or 120)
+        pairs = [(1, 0), (0, 1), (0, 0), (3, 4), (4, 3), (3, 3)]
+        groups = {i: dict(default=run(a), kissat=run(b)) for i, (a, b) in enumerate(pairs)}
+        self.assertEqual(head_to_head(groups, "default"),
+                         dict(only=[0], missed=[1], neither=1, faster=1, slower=1, tied=1))
 
     def test_switch_and_wide(self):
         old = {pin for stage in ("baseline", "fresh", "final", "focus") for _, pin in schedule(stage)}

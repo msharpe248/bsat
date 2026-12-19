@@ -248,6 +248,25 @@ def intervention_report(stage, groups):
               par2_reduction(groups, mode, ref))
 
 
+def head_to_head(groups, mode, reference="kissat"):
+    """Separate coverage from speed on formulas both solvers finish."""
+    only, missed = [], []
+    wins = losses = ties = neither = 0
+    for key, group in groups.items():
+        a, b = group[mode], group[reference]
+        if a["status"] and b["status"]:
+            wins += a["par2"] < b["par2"]
+            losses += a["par2"] > b["par2"]
+            ties += a["par2"] == b["par2"]
+        elif a["status"]:
+            only.append(key)
+        elif b["status"]:
+            missed.append(key)
+        else:
+            neither += 1
+    return dict(only=only, missed=missed, neither=neither, faster=wins, slower=losses, tied=ties)
+
+
 def analyze(stage, records):
     for limit, (groups, modes) in validated(stage, records).items():
         report(groups, modes, "default", f"{limit}s")
@@ -278,6 +297,10 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
+        if stage == "wide":
+            for mode in modes:
+                if mode != "kissat":
+                    print(mode, "vs kissat", head_to_head(groups, mode))
         if stage == "repair":
             for family in REPAIR_OPTIONS:
                 subset = {k: g for k, g in groups.items() if k[0] == family}
