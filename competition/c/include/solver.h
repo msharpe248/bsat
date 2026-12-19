@@ -57,6 +57,7 @@ typedef struct SolverOpts {
     bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
+    bool short_clauses;       // Break equal LBD ties by clause length before activity
     bool mode_tiers;          // Learn retention cutoffs per search mode
     bool early_elim;          // Allow bounded growth in early elimination rounds
     bool diversify;           // Restart from root with a short burst after a stall

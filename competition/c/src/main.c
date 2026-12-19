@@ -271,6 +271,7 @@ static void print_usage(const char* program) {
     printf("Clause management:\n");
     printf("  --max-lbd <n>             Max LBD for keeping clauses (default: 30)\n");
     printf("  --glue-lbd <n>            LBD threshold for glue clauses (default: 2)\n");
+    printf("  --[no-]short-clauses      Favor short learned clauses at equal LBD (default: off)\n");
     printf("  --reduce-fraction <f>     Fraction of clauses to keep (default: 0.5)\n");
     printf("  --reduce-interval <n>     Conflicts between reductions (default: 1000)\n");
     printf("  --reduce-increment <n>    Grow interval after each reduction (default: 100)\n");
@@ -463,6 +464,8 @@ static struct option long_options[] = {
     {"rephase-interval", required_argument, 0, 0},
     {"max-lbd",         required_argument, 0, 0},
     {"glue-lbd",        required_argument, 0, 0},
+    {"short-clauses", no_argument, 0, 0},
+    {"no-short-clauses", no_argument, 0, 0},
     {"reduce-fraction", required_argument, 0, 0},
     {"reduce-interval", required_argument, 0, 0},
     {"reduce-increment", required_argument, 0, 0},
@@ -692,6 +695,7 @@ int main(int argc, char** argv) {
                     opts.binary_closure = on;
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }
+                else if (!strcmp(key, "short-clauses")) opts.short_clauses = on;
                 else if (!strcmp(key, "heap-after")) {
                     opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);
                     heap_after_set = true;

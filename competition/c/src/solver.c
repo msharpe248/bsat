@@ -2730,7 +2730,15 @@ static void solver_reduce_db_account_impl(Solver* s) {
                                     : ai_rank(h->size, h->lbd, h->activity);
             ++s->stats.ranked;
         }
-        scores[n++] = (ClauseScore){cr, h->lbd, rank};
+        /* LBD occupies 28 bits in ClauseHeader. Use the spare low nibble
+           of the sort key for excess literals at equal LBD, preserving
+           the activity tie-break and the existing candidate footprint. */
+        uint32_t key = h->lbd;
+        if (s->opts.short_clauses) {
+            uint32_t excess = h->size > key ? h->size - key : 0;
+            key = (key << 4) | MIN(excess, 15u);
+        }
+        scores[n++] = (ClauseScore){cr, key, rank};
     }
     if (s->general_credit && n) {
         double start = solver_cpu_time();
@@ -2756,7 +2764,8 @@ static void solver_reduce_db_account_impl(Solver* s) {
     uint32_t dropped = 0;
     for (uint32_t i = 0; i < n; ++i) {
         CRef cr = scores[i].cref;
-        bool drop = (i >= keep || scores[i].lbd > s->opts.max_lbd);
+        uint32_t lbd = s->opts.short_clauses ? scores[i].lbd >> 4 : scores[i].lbd;
+        bool drop = (i >= keep || lbd > s->opts.max_lbd);
 #if defined(BSAT_TRAIN_REUSE) && defined(BSAT_SEARCH_DIAGNOSTICS)
         /* Keep one sixteenth of eligible candidates for observation, including
            low-ranked ones. A separate deterministic hash leaves search RNG alone. */

@@ -334,6 +334,24 @@ class Tests(unittest.TestCase):
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
 
+    def test_short_clauses(self):
+        flag = "--short-clauses"
+        self.assertIn("short-clauses=1", cli(flag, "--show-profile"))
+        self.assertNotIn("short-clauses=1", cli(flag, "--no-short-clauses", "--show-profile"))
+        rng = random.Random(1069)
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(64):
+                rows = [[rng.choice((-v, v)) for v in rng.sample(range(1, 10), 3)]
+                        for _ in range(40)]
+                flags = [flag, "--no-probing", "--preprocess-budget=0", "--reduce-interval=1",
+                         "--reduce-increment=0", "--glue-lbd=1", "--no-protect-used"]
+                if i % 2:
+                    flags.append("--binary-proof")
+                if i & 2:
+                    flags += ["--reduce-fraction=.25", "--max-lbd=3"]
+                self.assertIsNone(run_case(SOLVER, 9, rows, flags, Path(tmp),
+                                            checker=os.getenv("BSAT_AI_CHECKER")), i)
+
     def test_project_scheduling(self):
         name = "project-scheduling"
         self.assertIn(name, cli("--list-profiles").split())

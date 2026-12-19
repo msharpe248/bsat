@@ -27,6 +27,7 @@ static void schedule(void) {
 
 static void search(bool equiv, bool chrono, bool queue) {
     SolverOpts o=default_opts();o.probing=false;o.inprocess=false;o.alternating=false;o.protect_used=false;o.equiv=equiv;o.chrono=chrono;
+    o.short_clauses=queue;
     o.chrono_levels=0;o.vmtf=queue;o.reduce_interval=1;o.reduce_increment=1;
     o.glue_lbd=0;o.max_lbd=1;o.reduce_fraction=0;
     Solver *s=solver_new_with_opts(&o);assert(s);

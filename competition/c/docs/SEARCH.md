@@ -177,6 +177,13 @@ thresholds start at 2 and 6. On formulas with at least 300 variables and
 1,000 usage samples they adapt to the median and 90th percentile, bounded
 to 2–3 and 5–8. The remaining candidates compete on LBD and activity.
 
+The optional `--short-clauses` tie-breaker favors shorter learned clauses
+at equal LBD. It ranks by LBD first, then by the number of literals
+beyond the LBD (clamped to 0–15), then by activity. The 28-bit LBD and
+four-bit length penalty fit in the existing sort key. The maximum LBD
+cutoff still applies to the original LBD. Protection rules and the
+number of candidates kept before that cutoff are unchanged.
+
 [Portable sorting](../src/reduction_sort.c) fixes the order at ties. Even a
 single tie at the retention cutoff can change later propagation and search.
 Mark deletions, then sweep watches in a batch.

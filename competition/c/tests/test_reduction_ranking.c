@@ -10,8 +10,10 @@ static const unsigned ranked[] = {3, 2, 4, 5, 6, 7};
 static const uint32_t cutoffs[] = {0, 2, 3, 4, 30, 31, 32, UINT32_MAX};
 static unsigned cases;
 
-static void check(const unsigned *order, unsigned fraction, uint32_t cutoff) {
+static void check(const unsigned *order, unsigned fraction, uint32_t cutoff, bool prefer_short) {
     SolverOpts o = default_opts();o.reduce_fraction = fraction / 8.0;
+    assert(!o.short_clauses);
+    o.short_clauses = prefer_short;
     o.max_lbd = cutoff;o.clause_decay = 0.5;
     Solver *s = solver_new_with_opts(&o);assert(s);
     for (Var v = 1; v <= 47; ++v) {
@@ -28,7 +30,8 @@ static void check(const unsigned *order, unsigned fraction, uint32_t cutoff) {
         unsigned id = at < 2 ? at : order[at - 2];
         Lit lits[40];lits[0] = mkLit(id + 1, false);
         for (unsigned j = 1; j < 40; ++j) lits[j] = mkLit(j + 8, false);
-        unsigned size = id ? 40 : 2;
+        // ID 2 is shorter but less active than ID 3 at the same LBD.
+        unsigned size = id == 2 ? 4 : id ? 40 : 2;
         CRef cr = arena_alloc(s->arena, lits, size, true);assert(cr != INVALID_CLAUSE);
         set_clause_lbd(s->arena, cr, lbds[id]);
         CLAUSE_HEADER(s->arena, cr)->activity = activities[id];
@@ -38,8 +41,10 @@ static void check(const unsigned *order, unsigned fraction, uint32_t cutoff) {
         watch_add(s->watches, lits[1], watched, lits[0]);
     }
     unsigned expected = 3, keep = 6 * fraction / 8, count = 2;
-    for (unsigned rank = 0; rank < keep; ++rank)
-        if (lbds[ranked[rank]] <= cutoff) { expected |= 1u << ranked[rank];++count; }
+    for (unsigned rank = 0; rank < keep; ++rank) {
+        unsigned id = prefer_short && rank < 2 ? rank + 2 : ranked[rank];
+        if (lbds[id] <= cutoff) { expected |= 1u << id; ++count; }
+    }
     solver_reduce_db(s);
     assert(s->garbage_collections == 1 && s->num_learnts == count);
     assert(s->stats.deleted_clauses == 8 - count && s->stats.reduces == 1);
@@ -65,7 +70,8 @@ static void permute(unsigned *order, unsigned at) {
     if (at == 6) {
         for (unsigned f = 0; f <= 8; ++f)
             for (unsigned c = 0; c < sizeof cutoffs / sizeof *cutoffs; ++c)
-                check(order, f, cutoffs[c]);
+                for (unsigned mode = 0; mode < 2; ++mode)
+                    check(order, f, cutoffs[c], mode);
         return;
     }
     for (unsigned i = at; i < 6; ++i) {
@@ -139,7 +145,7 @@ static void mode_tiers(void) {
 int main(void) {
     mode_tiers();
     unsigned order[] = {2, 3, 4, 5, 6, 7};permute(order, 0);
-    assert(cases == 51840);
+    assert(cases == 103680);
     tied_boundary(false, true);
     tied_boundary(true, false);
     tied_boundary(true, true);
