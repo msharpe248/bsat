@@ -572,6 +572,59 @@ processes for generation and checking. Timings include solver startup,
 inference, preprocessing and proof production. Local builds and tests
 shared the development machine during parts of these runs.
 
+### Assignment profile results
+
+Two [held-out batches](results/assignment-cover.csv) used 160 generated
+formulas with two seeds each, seven workers and a 2 s wall limit. Each
+timeout costs 4 s in PAR-2. All returned models and refutations passed
+independent checks. The `combined` column used the explicit switches
+equivalent to `--profile assignment`.
+
+| Configuration | Batch 1 | Batch 2 | Overall | Mean PAR-2 |
+| --- | ---: | ---: | ---: | ---: |
+| Competition | 136/160 | 139/160 | 275/320 | 0.744 s |
+| Timed | 137/160 | 143/160 | 280/320 | 0.704 s |
+| Timed with walk | 143/160 | 144/160 | 287/320 | 0.529 s |
+| Timed with cover | 154/160 | 157/160 | 311/320 | 0.278 s |
+| Assignment | 160/160 | 158/160 | 318/320 | 0.100 s |
+| Kissat 4.0.4 | 145/160 | 141/160 | 286/320 | 0.625 s |
+
+All 31 additional solves over timed with walk came from Latin grids,
+across 16 distinct formulas. There were no losses. Mean PAR-2 fell by
+81.0% (95% paired bootstrap interval 69.2% to 88.4%, resampling formulas
+within families). Cover produced 60 verified models on 64 grid runs.
+Ordinary search solved two more. Every configuration timed out on both
+seeds of grid 145. The walk supplied all 128 lesson and rook models.
+The `combined-selected` column identifies the successful search,
+`fallback` indicates ordinary solving and `unreported` indicates missing
+final stats. Kissat was faster on traffic, averaging 99 ms versus 148 ms.
+
+A [separate check](results/assignment-timetable.csv) used 24 generated
+timetables with shuffled variable IDs and no planted solution. Each
+teacher and class has one lesson per slot. Cover found checked models on
+46/48 runs, compared with 15/48 for timed with walk and 20/48 for Kissat.
+All configurations timed out on both seeds of timetable 166. Local test
+builds overlapped this check, so treat its timings as exploratory.
+
+These gains apply to specific encodings. All 12 competition inputs in
+[the timetable experiment](results/timetables.csv) have root assignments
+and mixed clauses wider than two literals. A short eligibility check with
+`--profile assignment --stats` reported zero cover nodes and zero walk
+moves on all 12. The generated results establish no competition-wide gain.
+
+To reproduce, run `python3 -B ai/generalize.py --cover --jobs 7 --seconds 2
+--kissat "$KISSAT" --checker "$CHECKER"` with each row of options.
+
+| Batch | Additional options |
+| --- | --- |
+| 1 | `--start 128 --count 16 --seeds 9 10 --out /tmp/c1.jsonl` |
+| 2 | `--start 144 --count 16 --seeds 11 12 --out /tmp/c2.jsonl` |
+| Timetables | `--timetable --start 160 --count 24 --seeds 13 14 --out /tmp/t.jsonl` |
+
+Run `python3 -B ai/paired.py --reference timed-walk --interval combined
+--by-family --expected 320 /tmp/c1.jsonl /tmp/c2.jsonl`. For timetables,
+use `--expected 48 /tmp/t.jsonl` in place of the batch count and files.
+
 ### Assignment walk results
 
 The [two fresh batches](results/assignment.csv) cover 160 formulas with two

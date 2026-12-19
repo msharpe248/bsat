@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from validate import run_case, verify_proof, checker_verified
+from evaluate import record_choice
 from online import ACTIONS
 from cooling import Cooling
 from measure import instance, FAMILIES
@@ -105,6 +106,29 @@ class Tests(unittest.TestCase):
                         out = cli(*flags, "--stats", Path(tmp)/"input.cnf", code=10 if sat else 20)
                         outcome = "solved" if sat else "fallback"
                         self.assertRegex(out, rf"Assignment cover +: [1-9][0-9]* nodes, {outcome}")
+
+    def test_assignment_reporting(self):
+        cover = "c Assignment cover   : 82 nodes, "
+        walk = "c Assignment walk    : 415 moves, "
+        for output, result in [
+                ("", "unreported"),
+                (cover + "solved", "cover"),
+                (cover + "fallback", "fallback"),
+                (cover + "fallback\n" + walk + "solved", "walk"),
+                (cover + "fallback\n" + walk + "fallback", "fallback")]:
+            info = {"cover": True}
+            record_choice(info, output)
+            self.assertEqual(info["selected"], result)
+
+    def test_unplanted_timetable(self):
+        n, clauses = scale_formula("timetable", 160)
+        self.assertEqual((n, clauses), scale_formula("timetable", 160))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(n, clauses))
+            out = cli("--profile", "assignment", "--stats", "--seed=13", path, code=10)
+            self.assertRegex(out, r"Assignment cover +: [1-9][0-9]* nodes, solved")
+            check_model(n, clauses, out)
 
     def test_assignment_profile(self):
         args = ["--profile", "assignment", "--show-profile"]

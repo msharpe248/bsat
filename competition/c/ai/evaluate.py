@@ -20,6 +20,15 @@ from validate import checker_verified, parse_cnf
 
 def record_choice(metadata, output):
     if metadata is not None:
+        if metadata.get("cover"):
+            selected = "unreported"
+            for line in output.splitlines():
+                if line.startswith(("c Assignment cover ", "c Assignment walk ")):
+                    selected = line.split()[2] if line.endswith(", solved") else "fallback"
+                    if selected != "fallback":
+                        break
+            metadata["selected"] = selected
+            return
         if metadata.get("walk"):
             metadata["selected"] = next((s.split()[-1] for s in output.splitlines()
                                          if s.startswith("c Assignment walk ")), "unreported")

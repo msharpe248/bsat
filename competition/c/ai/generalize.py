@@ -107,7 +107,9 @@ def one(cfg, modes, factory, key):
             for name in rng.sample(list(modes), len(modes)):
                 trace = name in ("online", "guarded") or (cfg.starts and "online" in modes[name])
                 info = {} if trace else None
-                if "--assignment-walk" in modes[name]:
+                if "--assignment-cover" in modes[name]:
+                    info = {"cover": True}
+                elif "--assignment-walk" in modes[name]:
                     info = {"walk": True}
                 status, score = trial(cfg, name, modes[name], seed, path, n, clauses, info)
                 if info:
@@ -126,7 +128,13 @@ def run(cfg):
         modes["skip-probes"] = ["--no-probing"]
     modes.update(rank=["--ai-rank"], reuse=["--ai-reuse"])
 
-    if cfg.assignment:
+    if cfg.cover:
+        modes = {p: ["--profile", p] for p in ("competition", "timed")}
+        modes["timed-walk"] = [*modes["timed"], "--assignment-walk", "--stats"]
+        modes["timed-cover"] = [*modes["timed"], "--assignment-cover", "--stats"]
+        modes["combined"] = [*modes["timed-cover"], "--assignment-walk"]
+        modes["kissat"] = []
+    elif cfg.assignment:
         modes = {p: ["--profile", p] for p in ("competition", "coloring", "timed")}
         modes["walk"] = ["--assignment-walk", "--stats"]
         modes["timed-walk"] = ["--profile", "timed", "--assignment-walk", "--stats"]
@@ -156,8 +164,10 @@ def run(cfg):
 
     families = ("independent",) if cfg.starts else FAMILIES
     factory, executor = formula, ThreadPoolExecutor
-    if cfg.scaled or cfg.assignment:
+    if cfg.scaled or cfg.assignment or cfg.cover:
         from scale import FAMILIES as families, generate as factory
+        if cfg.timetable:
+            families = ("timetable",)
         executor = ProcessPoolExecutor
     keys = [(f, i) for i in range(cfg.start, cfg.start+cfg.count) for f in families]
     results = []
@@ -185,16 +195,20 @@ if __name__ == "__main__":
     suite.add_argument("--guard", action="store_true")
     suite.add_argument("--starts", action="store_true")
     large = parser.add_mutually_exclusive_group()
+    large.add_argument("--cover", action="store_true", help="compare inferred covers with assignment walks")
     large.add_argument("--assignment", action="store_true", help="compare assignment walks on larger models")
     large.add_argument("--scaled", action="store_true", help="larger models with all five fixed profiles")
+    parser.add_argument("--timetable", action="store_true", help="use unplanted timetables with --cover")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=16)
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--seconds", type=float, default=1)
     parser.add_argument("--seeds", type=int, nargs="+")
     cfg = parser.parse_args()
-    if (cfg.scaled or cfg.assignment) and (not cfg.kissat or cfg.start < 80):
+    if (cfg.scaled or cfg.assignment or cfg.cover) and (not cfg.kissat or cfg.start < 80):
         parser.error("large models require --kissat and a held-out --start of at least 80")
+    if cfg.timetable and not cfg.cover:
+        parser.error("--timetable requires --cover")
     if cfg.seeds is None:
         cfg.seeds = (3, 4) if cfg.replicate else (1, 2)
     if len(set(cfg.seeds)) != len(cfg.seeds):

@@ -4,6 +4,17 @@ Run `bin/bsat --help` for the options in a built executable. The CLI
 starts with [default_opts](src/solver.c) and applies [command-line defaults](src/main.c).
 Library callers should consult the [API contract](API_CONTRACT.md).
 
+## Profiles
+
+Use `--list-profiles` to see the [available profiles](ai/README.md#using-the-pilot).
+`--profile NAME` sets defaults. Explicit switches take precedence in either
+order. Use `--show-profile` with a DIMACS input to see the configuration
+selected after parsing. Without an input it prints the requested settings.
+
+For binary-linked choices, `--profile assignment` combines the timed
+selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-choices).
+Use `--stats` to see the cover nodes, walk moves and outcomes.
+
 ## Feature Summary
 
 | Feature | Default | Enable | Disable |
@@ -31,6 +42,8 @@ Library callers should consult the [API contract](API_CONTRACT.md).
 | Standalone blocked clause elimination (BCE) | OFF | `--bce` | `--no-bce` |
 | Standalone BVE / SCC / congruence / factoring | OFF | `--elim` / `--equiv` / `--congruence` / `--factor` | `--no-elim` (standalone BVE only) |
 | Standalone WalkSAT local search hybridization | OFF | `--local-search` | — |
+| Inferred exact cover | OFF | `--assignment-cover` | `--no-assignment-cover` |
+| Min-conflicts assignment walk | OFF | `--assignment-walk` | `--no-assignment-walk` |
 | Pigeonhole matching | Automatic | — | `--no-matching` |
 | Conditional support refutation | Automatic | `--support-budget N` | `--support-budget 0` |
 | Initial walk on overlapping positive covers | Automatic on wide groups | `--cover-walk N` | `--cover-walk 0` |

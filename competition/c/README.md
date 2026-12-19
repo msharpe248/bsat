@@ -42,6 +42,7 @@ share lines. In XOR-CNF, write `x 1 2 3 0` with a separate `x` token.
 | Task | Example |
 |---|---|
 | Limit a decision query to ten CPU seconds | `bin/bsat --time 10 input.cnf` |
+| Try the [assignment profile](ai/README.md#assignment-searches) | `bin/bsat --profile assignment --stats input.cnf` |
 | Run four parallel workers | `bin/bsat -j 4 input.cnf` |
 | Write a binary DRAT proof | `bin/bsat --proof answer.drat --binary-proof input.cnf` |
 | Write native LRAT | `bin/bsat --lrat answer.lrat input.cnf` |

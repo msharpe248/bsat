@@ -67,6 +67,41 @@ def generate(family, index):
                     resources.setdefault((r, s), []).append(v)
         for row in resources.values():
             at_most_one(row)
+    elif family == "timetable":
+        # Holdout only. Each teacher and class has one lesson in every slot.
+        # Switch endpoints to randomize a simple regular bipartite graph.
+        # Sample allowed times independently, without planting a schedule.
+        slots = rng.randrange(12, 23)
+        groups = rng.randrange(slots+3, 2*slots+1)
+        edges = [(p, (p+i) % groups) for p in range(groups) for i in range(slots)]
+        present = set(edges)
+        for _ in range(8*len(edges)):
+            i, j = rng.sample(range(len(edges)), 2)
+            p, t = edges[i]
+            q, u = edges[j]
+            if (p, u) in present or (q, t) in present:
+                continue
+            present.difference_update((edges[i], edges[j]))
+            edges[i], edges[j] = (p, u), (q, t)
+            present.update((edges[i], edges[j]))
+        density = rng.uniform(.50, .80)
+        resources = {}
+        for p, t in edges:
+            allowed = [s for s in range(slots) if rng.random() < density]
+            if len(allowed) < 2:
+                allowed = rng.sample(range(slots), 2)
+            row = fresh(len(allowed))
+            clauses.append(row)
+            for s, v in zip(allowed, row):
+                for r in (p, groups+t):
+                    resources.setdefault((r, s), []).append(v)
+        for row in resources.values():
+            rng.shuffle(row)
+            at_most_one(row)
+        ids = [0] + rng.sample(range(1, n+1), n)
+        for row in clauses:
+            row[:] = [ids[v] if v > 0 else -ids[-v] for v in row]
+            rng.shuffle(row)
     elif family in ("latin-grid", "rooks"):
         # Latin square completion, or a smaller set of nonattacking rook
         # layers with disjoint squares. Random forbidden cells retain a witness.
