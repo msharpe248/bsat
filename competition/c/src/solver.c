@@ -383,13 +383,7 @@ static inline bool use_vmtf_order(const Solver *s) {
     return s->opts.alternating && !s->stable_mode;
 }
 
-static void bump_var_activity(Solver* s, Var v, double inc) {
-    /* Maintain VMTF queue whenever queue mode or alternating mode is enabled. */
-    if (track_vmtf(s)) {
-        ASSERT(s->vmtf.pending < s->num_vars);
-        s->analyze_stack[s->vmtf.pending++] = v;
-        if (s->opts.vmtf) return; /* Pure VMTF mode ignores numeric scores. */
-    }
+static void bump_numeric_activity(Solver *s, Var v, double inc) {
     if (s->opts.lrb) {
         // Hybrid VSIDS+LRB: Use VSIDS-style additive bumps with LRB-inspired
         // weighting based on recency of conflict participation
@@ -429,6 +423,16 @@ static void bump_var_activity(Solver* s, Var v, double inc) {
     if (s->vars[v].heap_pos != UINT32_MAX) {
         heap_percolate_up(s, s->vars[v].heap_pos);
     }
+}
+
+static void bump_var_activity(Solver* s, Var v, double inc) {
+    /* Maintain VMTF queue whenever queue mode or alternating mode is enabled. */
+    if (track_vmtf(s)) {
+        ASSERT(s->vmtf.pending < s->num_vars);
+        s->analyze_stack[s->vmtf.pending++] = v;
+        if (s->opts.vmtf) return; /* Pure VMTF mode ignores numeric scores. */
+    }
+    bump_numeric_activity(s, v, inc);
 }
 
 void solver_seed_priority(Solver *s, Var v, float priority) {
@@ -499,6 +503,7 @@ void solver_configure_lrat(SolverOpts *opts) {
 Solver* solver_new_with_opts(const SolverOpts* opts) {
     if (!opts || (opts->proof_path && opts->lrat_path) ||
         (opts->congruence && opts->no_congruence) || (opts->no_gauss && opts->adaptive_gauss) ||
+        (unsigned)opts->reason_bump > REASON_BOTH ||
         (unsigned)opts->vsids_rounding > VSIDS_SPLIT ||
         !isfinite(opts->var_decay) || opts->var_decay <= 0 || opts->var_decay >= 1 ||
         !isfinite(opts->var_inc) || opts->var_inc <= 0 ||
@@ -3164,6 +3169,8 @@ static bool solver_try_lucky(Solver *s) {
 
 static void bump_reason_side_literals(Solver *s, const Lit *learnt, uint32_t n) {
     if (n <= 1 || n > 48 || s->num_vars < 300) return;
+    if (s->opts.reason_bump == REASON_OFF ||
+        (s->opts.vmtf && s->opts.reason_bump != REASON_BOTH)) return;
     double half_inc = 0.5 * s->order.var_inc;
     uint32_t touched = 0;
     for (uint32_t i = 0; i < n; ++i) {
@@ -3173,6 +3180,7 @@ static void bump_reason_side_literals(Solver *s, const Lit *learnt, uint32_t n) 
             s->minimize_touched[touched++] = v;
         }
     }
+    uint32_t first = touched;
     for (uint32_t i = 1; i < n; ++i) {
         Var v = var(learnt[i]);
         Lit b = s->binary_reasons[v];
@@ -3181,7 +3189,7 @@ static void bump_reason_side_literals(Solver *s, const Lit *learnt, uint32_t n) 
             if (!s->seen[u] && s->vars[u].level > 0) {
                 s->seen[u] = 1;
                 s->minimize_touched[touched++] = u;
-                bump_var_activity(s, u, half_inc);
+                if (!s->opts.vmtf) bump_numeric_activity(s, u, half_inc);
             }
             continue;
         }
@@ -3195,13 +3203,17 @@ static void bump_reason_side_literals(Solver *s, const Lit *learnt, uint32_t n) 
                     if (!s->seen[u] && s->vars[u].level > 0) {
                         s->seen[u] = 1;
                         s->minimize_touched[touched++] = u;
-                        bump_var_activity(s, u, half_inc);
+                        if (!s->opts.vmtf) bump_numeric_activity(s, u, half_inc);
                     }
                 }
             }
         }
     }
     for (uint32_t i = 0; i < touched; ++i) s->seen[s->minimize_touched[i]] = 0;
+    /* The conflict batch has already been consumed. Only the extra
+       variables go into this second queue update, once per variable. */
+    if (s->opts.reason_bump == REASON_BOTH && touched > first && track_vmtf(s))
+        solver_vmtf_bump_batch(s, s->minimize_touched + first, touched - first);
 }
 
 /* MiniSat-style final conflict analysis for UNSAT under assumptions.

@@ -335,6 +335,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->walk_policy) printf(" walk-policy=%u", (unsigned)o->walk_policy);
     if (o->witness) printf(" witness=1");
     if (o->lean) printf(" lean=1");
+    if (o->reason_bump != REASON_ACTIVITY)
+        printf(" reason-bump=%s", o->reason_bump == REASON_OFF ? "off" : "both");
     if (o->vsids_rounding != VSIDS_NATIVE)
         printf(" vsids-rounding=%s", o->vsids_rounding == VSIDS_FUSED ? "fused" : "split");
     if (o->diversify) printf(" diversify=1");

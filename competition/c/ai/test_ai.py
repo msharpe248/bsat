@@ -222,13 +222,36 @@ class Tests(unittest.TestCase):
             self.assertNotIn("diversify=1", cli(*a, flag))
             self.assertEqual(cli(flag, *a), cli(*a, flag))
 
-    def test_stall_intervention(self):
+    @staticmethod
+    def conflict_input():
         rng = random.Random(193)
         rows = [[v*rng.choice((-1, 1)) for v in rng.sample(range(1, 301), 3)]
                 for _ in range(1280)]
+        return dimacs(300, rows)
+
+    def test_reason_bump(self):
+        cli("--reason-bump=bad", "--show-profile", code=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"case.cnf", Path(tmp)/"prefix.drat"
+            path.write_text(self.conflict_input())
+
+            def prefix(*flags):
+                cli(*flags, "--seed=601", "-c", "2500", "--binary-proof", "--proof", proof, path)
+                data = proof.read_bytes()
+                self.assertTrue(data)
+                return data
+
+            activity, both, off = ("--reason-bump="+m for m in ("activity", "both", "off"))
+            self.assertEqual(prefix(), prefix(activity))
+            self.assertEqual(prefix("--vmtf", off), prefix("--vmtf", activity))
+            self.assertNotEqual(prefix("--vmtf", off), prefix("--vmtf", both))
+            self.assertEqual(prefix("--no-alternating", both), prefix("--no-alternating", activity))
+            self.assertNotEqual(prefix("--no-alternating", off), prefix("--no-alternating", activity))
+
+    def test_stall_intervention(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"stall.cnf"
-            path.write_text(dimacs(300, rows))
+            path.write_text(self.conflict_input())
             args = ["--profile", "diversify", "--vsids-rounding=split", "--stats",
                     "--seed=601", "-c", "16000"]
             self.assertRegex(cli(*args, path), r"c Stall restarts +: [1-9]")

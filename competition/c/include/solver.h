@@ -47,6 +47,7 @@ typedef struct {
 typedef enum { WALK_BASE, WALK_SIGN, WALK_FUTURE, WALK_PROGRESS, WALK_PATIENCE, WALK_EVOLVED,
                WALK_VECTOR, WALK_TABLE, WALK_SHORT } WalkPolicy;
 
+typedef enum { REASON_ACTIVITY, REASON_OFF, REASON_BOTH } ReasonBump;
 typedef enum { VSIDS_NATIVE, VSIDS_FUSED, VSIDS_SPLIT } VsidsRounding;
 
 typedef struct SolverOpts {
@@ -90,6 +91,7 @@ typedef struct SolverOpts {
     // Branching heuristic
     bool     vmtf;              // Experimental move-to-front variable queue
     bool     lrb;                // Use LRB/CHB instead of VSIDS (false)
+    ReasonBump reason_bump;    // Extra priorities from short reasons after minimization
     VsidsRounding vsids_rounding; // Rounding during the initial VSIDS decay ramp
     double   var_decay;          // Variable activity decay for VSIDS (0.95)
     double   var_inc;            // Variable activity increment (1.0)

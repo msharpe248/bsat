@@ -117,11 +117,11 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "tiles"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "tiles"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
-                    if mode == "kissat" and stage != "tiles":
+                    if mode == "kissat" and stage not in ("tiles", "reasons"):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
@@ -329,7 +329,7 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
-        if stage in ("wide", "recheck"):
+        if stage in ("wide", "recheck", "reasons"):
             for mode in modes:
                 if mode != "kissat":
                     print(mode, "vs kissat", head_to_head(groups, mode))

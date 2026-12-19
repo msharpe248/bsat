@@ -214,6 +214,7 @@ static void print_usage(const char* program) {
     printf("  -j, --threads <n>         Parallel clause-sharing portfolio threads (default: 1)\n");
     printf("\n");
     printf("VSIDS parameters:\n");
+    printf("  --reason-bump <mode>      Extra reason priorities: activity (default), off or both (also queue)\n");
     printf("  --vsids-rounding <mode>   Decay ramp: native (default), fused or split\n");
     printf("  --var-decay <f>           Variable activity decay (default: 0.95)\n");
     printf("  --var-inc <f>             Variable activity increment (default: 1.0)\n");
@@ -413,6 +414,7 @@ static struct option long_options[] = {
     {"decisions",       required_argument, 0, 'd'},
     {"time",            required_argument, 0, 't'},
     {"threads",         required_argument, 0, 'j'},
+    {"reason-bump", required_argument, 0, 0},
     {"vsids-rounding", required_argument, 0, 0},
     {"var-decay",       required_argument, 0, 0},
     {"var-inc",         required_argument, 0, 0},
@@ -570,6 +572,7 @@ int main(int argc, char** argv) {
         if (optarg && c != 'P' && c != 'C' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
                                    !strcmp(long_options[option_index].name, "lrat") ||
                                    !strcmp(long_options[option_index].name, "models") ||
+                                   !strcmp(long_options[option_index].name, "reason-bump") ||
                                    !strcmp(long_options[option_index].name, "vsids-rounding") ||
                                    !strcmp(long_options[option_index].name, "project")))) {
             const char *name = c == 0 ? long_options[option_index].name : "";
@@ -746,6 +749,11 @@ int main(int argc, char** argv) {
                     opts.subsume_budget = (uint32_t)atol(optarg);
                 } else if (strcmp(long_options[option_index].name, "debug") == 0) {
                     opts.debug = true;
+                } else if (!strcmp(flag, "reason-bump")) {
+                    if (!strcmp(optarg, "activity")) opts.reason_bump = REASON_ACTIVITY;
+                    else if (!strcmp(optarg, "off")) opts.reason_bump = REASON_OFF;
+                    else if (!strcmp(optarg, "both")) opts.reason_bump = REASON_BOTH;
+                    else { fprintf(stderr, "Error: invalid reason bump mode '%s'\n", optarg); return 1; }
                 } else if (!strcmp(flag, "vsids-rounding")) {
                     overrides.rounding = true;
                     if (!strcmp(optarg, "native")) opts.vsids_rounding = VSIDS_NATIVE;
