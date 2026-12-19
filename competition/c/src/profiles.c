@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online", "scaled"
+    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment"
 };
 
 int profile_find(const char *name) {
@@ -21,6 +21,10 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case ASSIGNMENT:
+            if (!set.assignment_cover) o->assignment_cover = true;
+            if (!set.assignment_walk) o->assignment_walk = true;
+            break;
         case NEURAL:
             if (!set.phase) o->ai_phase = true;
             if (!set.order) o->ai_order = true;

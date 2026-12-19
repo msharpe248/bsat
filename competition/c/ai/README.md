@@ -55,7 +55,7 @@ bin/bsat --profile structured --no-factor --show-profile
 bin/bsat --profile timed --show-profile --features example.cnf
 bin/bsat --profile coloring --ai-reuse example.cnf
 bin/bsat --profile online --stats example.cnf
-bin/bsat --profile timed --assignment-walk example.cnf
+bin/bsat --profile assignment --stats example.cnf
 bin/bsat --profile neural --no-ai-order example.cnf
 bin/bsat --profile adaptive --ai-rank example.cnf
 make test-ai
@@ -70,6 +70,7 @@ make test-ai
 | `random` | Disable alternating modes, probing and symmetry |
 | `auto` | Select one of the five conventional configurations after DIMACS parsing |
 | `timed` | Select from the same five options using a policy fitted to CPU time |
+| `assignment` | Combine the timed selector with assignment cover and assignment walk |
 | `scaled` | Select from the same five options using larger training formulas and absolute time differences |
 | `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
 | `neural` | Seed phases and variable priorities from the graph network |
@@ -109,10 +110,11 @@ leave the search unchanged. Multi-query and parallel modes are excluded.
 
 ### Assignment searches
 
-Use either switch on its own, together or with a profile. For example,
-`bin/bsat --profile timed --assignment-cover --assignment-walk --stats input.cnf`
-tries an inferred exact cover, then a walk, then ordinary solving under
-the selected profile. Both switches default to off. The corresponding
+Use `bin/bsat --profile assignment --stats input.cnf` for the tested
+combination. It is equivalent to `--profile timed --assignment-cover
+--assignment-walk`. BSAT tries an inferred exact cover, then a walk, then
+ordinary solving under the selected profile. Both searches are off by
+default and can be enabled independently with any profile. The corresponding
 `--no-assignment-cover` and `--no-assignment-walk` switches cancel them.
 
 `--assignment-walk` tries a

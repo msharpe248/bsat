@@ -584,8 +584,13 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
-                else if (!strcmp(key, "assignment-cover")) opts.assignment_cover = on;
-                else if (!strcmp(key, "assignment-walk")) opts.assignment_walk = on;
+                else if (!strcmp(key, "assignment-cover")) {
+                    overrides.assignment_cover = true;
+                    opts.assignment_cover = on;
+                } else if (!strcmp(key, "assignment-walk")) {
+                    overrides.assignment_walk = true;
+                    opts.assignment_walk = on;
+                }
                 else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
                 else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
                 else if (!strcmp(key, "ai-reuse")) opts.ai_reuse = on;
@@ -840,7 +845,8 @@ int main(int argc, char** argv) {
         fprintf(stderr, "Error: select only one of --ai-rank and --ai-reuse\n");
         return 1;
     }
-    bool select_profile = profile == AUTOMATIC || profile == TIMED || profile == SCALED;
+    Profile selector = profile == ASSIGNMENT ? TIMED : (Profile)profile;
+    bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED;
     profile_apply(profile, &opts, overrides);
     if ((opts.continuation && profile != ONLINE) ||
         (opts.excluded_actions & (1u << opts.continuation))) {
@@ -995,7 +1001,7 @@ int main(int argc, char** argv) {
         formula_features(solver, x);
     if (select_profile) {
         float scores[PROFILE_COUNT];
-        profile = ai_select(profile, x, scores);
+        profile = ai_select(selector, x, scores);
         profile_apply(profile, &solver->opts, overrides);
         if (opts.lrat_path) solver_configure_lrat(&solver->opts);
         if (opts.training_trace) {

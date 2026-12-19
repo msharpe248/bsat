@@ -106,13 +106,33 @@ class Tests(unittest.TestCase):
                         outcome = "solved" if sat else "fallback"
                         self.assertRegex(out, rf"Assignment cover +: [1-9][0-9]* nodes, {outcome}")
 
+    def test_assignment_profile(self):
+        args = ["--profile", "assignment", "--show-profile"]
+        self.assertIn("assignment", cli("--list-profiles").split())
+        for key in ("assignment-cover", "assignment-walk"):
+            flag = "--no-" + key
+            self.assertIn(key + "=1", cli(*args))
+            self.assertNotIn(key + "=1", cli(flag, *args))
+            self.assertEqual(cli(flag, *args), cli(*args, flag))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            for family in ("lessons", "latin-grid", "independent"):
+                n, clauses = scale_formula(family, 96)
+                path.write_text(dimacs(n, clauses))
+                opts = ["--features", "-q", path]
+                explicit = cli("--profile", "timed", "--assignment-cover",
+                               "--assignment-walk", "--show-profile", *opts)
+                self.assertEqual(explicit, cli(*args, *opts))
+                self.assertEqual(cli("--profile", "timed", "--show-profile", *opts),
+                                 cli(*args, "--no-assignment-cover", "--no-assignment-walk", *opts))
+
     def test_assignment_restarts(self):
         # Development case that requires multiple reshuffles with this seed.
         n, clauses = scale_formula("latin-grid", 114)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"input.cnf"
             path.write_text(dimacs(n, clauses))
-            out = cli("--assignment-cover", "--assignment-walk", "--seed=8",
+            out = cli("--profile", "assignment", "--seed=8",
                       "--stats", path, code=10)
             self.assertRegex(out, r"Assignment cover +: [1-9][0-9]* nodes, solved")
             self.assertNotIn("Assignment walk ", out)
@@ -200,7 +220,7 @@ class Tests(unittest.TestCase):
             path = Path(tmp)/"input.cnf"
             path.write_text(dimacs(3, [[1, -2], [2, 3]]))
             flags = ["--show-profile", "--features", "-q"]
-            for name in ("auto", "timed", "scaled"):
+            for name in ("auto", "timed", "scaled", "assignment"):
                 profile = ["--profile", name]
                 original = cli(*profile, *flags, path).splitlines()[0]
                 self.assertIn(original.split()[2], ("competition", "structured", "coloring",
@@ -281,13 +301,13 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "structured"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "structured"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if i % 2:
                         flags.extend(["--preprocess-budget", "0", "--binary-proof"])
                     # Factoring introduces fresh variables with RAT steps.
-                    can_factor = profile in ("auto", "timed", "scaled", "structured")
+                    can_factor = profile in ("auto", "timed", "scaled", "assignment", "structured")
                     failure = run_case(SOLVER, n, clauses, flags, Path(tmp),
                                        checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=can_factor)
                     self.assertIsNone(failure, (profile, i, failure))
