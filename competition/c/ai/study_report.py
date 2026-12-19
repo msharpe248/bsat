@@ -39,8 +39,10 @@ def validated(stage, records, root=ROOT):
     results = {limit: pair(rows, "default") for limit, rows in sorted(by_limit.items())}
     for groups, _ in results.values():
         for key, rows in groups.items():
-            if "backbone" in rows:
-                a, b = rows["backbone"], rows["backbone-random"]
+            for name in ("backbone-random", "backbone-target", "backbone-target-random"):
+                if name not in rows:
+                    continue
+                a, b = rows["backbone"], rows[name]
                 if "changed" in a and "changed" in b and (a["scored"], a["phase"]) != (b["scored"], b["phase"]):
                     raise ValueError(("control coverage differs", key))
     return results

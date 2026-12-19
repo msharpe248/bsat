@@ -24,6 +24,9 @@ class Study(unittest.TestCase):
         self.assertFalse(final & baseline)
         self.assertEqual(len(final), 72)
         self.assertEqual(len(cells), 720)
+        groups = validated("final", [dict(k, status=0, cpu=59., rss_kib=10, par2=120)
+                                     for k in cells])
+        self.assertEqual(len(groups[60][0]), 144)
         self.assertEqual({k["mode"] for k in cells},
                          {"auto", "jump110", "backbone", "default", "kissat"})
 
