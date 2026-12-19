@@ -4430,6 +4430,11 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
                           (s->inprocess_rounds == 2) ? 2u :
                           (s->inprocess_rounds == 3) ? 4u : 8u;
 
+    /* Start one step ahead on the existing growth schedule. Keep the
+     * same resolution length, work and occurrence caps and LRAT policy. */
+    if (s->opts.early_elim && !s->lrat)
+        grow_bound = s->inprocess_rounds <= 1 ? 2u : s->inprocess_rounds == 2 ? 4u : 8u;
+
     /* Dedicated 100% LRAT-native RUP inprocessing pipeline:
      * root cleanup -> forward subsumption + 2-hint SSR -> gate-aware BVE -> SSR -> vivification -> GC. */
     if (s->lrat) {

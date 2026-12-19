@@ -151,27 +151,30 @@ static void test_exhaustive_random_inprocessing(void) {
         for (unsigned bits = 0; bits < (1u << nvars); ++bits) {
             if (eval_cnf(bits, clauses, sizes, nclauses)) { expected = true; break; }
         }
-        SolverOpts o = default_opts();
-        o.inprocess = true;
-        o.inprocess_interval = 1;
-        o.reduce_interval = 4;
-        o.reduce_increment = 2;
-        Solver *s = solver_new_with_opts(&o); assert(s);
-        for (unsigned v = 1; v <= nvars; ++v) assert(solver_new_var(s) == v);
-        off = 0;
-        for (unsigned c = 0; c < nclauses; ++c) {
-            solver_add_clause(s, clauses + off, sizes[c]);
+        for (unsigned early = 0; early < 2; ++early) {
+            SolverOpts o = default_opts();
+            o.inprocess = true;
+            o.early_elim = early;
+            o.inprocess_interval = 1;
+            o.reduce_interval = 4;
+            o.reduce_increment = 2;
+            Solver *s = solver_new_with_opts(&o); assert(s);
+            for (unsigned v = 1; v <= nvars; ++v) assert(solver_new_var(s) == v);
+            off = 0;
+            for (unsigned c = 0; c < nclauses; ++c) {
+                solver_add_clause(s, clauses + off, sizes[c]);
+                assert(!s->error);
+                off += sizes[c];
+            }
+            lbool ans = solver_solve(s);
             assert(!s->error);
-            off += sizes[c];
+            assert(ans == (expected ? TRUE : FALSE));
+            if (expected) { assert(solver_check_model(s)); sat_cnt++; }
+            else { unsat_cnt++; }
+            solver_free(s);
         }
-        lbool ans = solver_solve(s);
-        assert(!s->error);
-        assert(ans == (expected ? TRUE : FALSE));
-        if (expected) { assert(solver_check_model(s)); sat_cnt++; }
-        else { unsat_cnt++; }
-        solver_free(s);
     }
-    printf("PASS: block shrinking, gate BVE reconstruction, and 256 exhaustive inprocessing solves (%u SAT, %u UNSAT)\n",
+    printf("PASS: block shrinking, gate BVE reconstruction, and 512 exhaustive inprocessing solves (%u SAT, %u UNSAT)\n",
            sat_cnt, unsat_cnt);
 }
 

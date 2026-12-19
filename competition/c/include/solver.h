@@ -55,6 +55,7 @@ typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
     bool mode_tiers;          // Learn retention cutoffs per search mode
+    bool early_elim;          // Allow bounded growth in early elimination rounds
     bool local_watches;       // Sweep only lists touched by learned-clause deletion
     bool training_trace, ai_partial, adaptive_walk, watch_cache, compact_watches;
     unsigned decision_policy;  // Optional focused search intervention

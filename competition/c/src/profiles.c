@@ -36,7 +36,8 @@ static const char *names[ALL_PROFILES] = {
     [PHASE_SPARSE] = "phase-sparse",
     [WATCH_TIGHT] = "watch-tight",
     [WATCH_LOCAL] = "watch-local",
-    [MODE_TIERS] = "mode-tiers"
+    [MODE_TIERS] = "mode-tiers",
+    [EAGER_PREP] = "eager-prep"
 };
 
 int profile_find(const char *name) {
@@ -53,6 +54,10 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case EAGER_PREP:
+            if (!set.factor_limit) o->factor_max_variables = 4096;
+            o->early_elim = o->var_elim && o->inprocess && o->preprocess_budget;
+            break;
         case MODE_TIERS:
             o->mode_tiers = o->protect_used && o->glue_lbd == 2;
             break;
@@ -254,6 +259,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1");
     if (o->compact_watches) printf(" compact-watches=1");
+    if (p == EAGER_PREP) printf(" early-elim=%d factor-max-variables=%u", o->early_elim,
+                                o->factor_max_variables);
     if (o->mode_tiers) printf(" mode-tiers=1");
     if (o->local_watches) printf(" local-watches=1");
     if (o->watch_cache) printf(" watch-cache=1");

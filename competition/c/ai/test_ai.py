@@ -137,6 +137,22 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_conventional_profiles(self):
+        for mode, key, flag in (("watch-local", "watch-cache=1", "--no-watch-cache"),
+                                ("mode-tiers", "mode-tiers=1", "--no-protect-used"),
+                                ("mode-tiers", "mode-tiers=1", "--glue-lbd=3"),
+                                ("eager-prep", "early-elim=1", "--preprocess-budget=0"),
+                                ("eager-prep", "early-elim=1", "--no-inprocess"),
+                                ("eager-prep", "factor-max-variables=4096", "--factor-max-variables=33")):
+            args = ["--profile", mode, "--show-profile"]
+            self.assertIn(key, cli(*args))
+            self.assertNotIn(key, cli(flag, *args))
+            self.assertEqual(cli(*args, flag), cli(flag, *args))
+        # --no-elim controls the standalone pass only.
+        self.assertIn("early-elim=1", cli("--profile", "eager-prep", "--no-elim", "--show-profile"))
+        self.assertIn("factor-max-variables=33", cli("--profile", "eager-prep",
+                                                     "--factor-max-variables=33", "--show-profile"))
+
     def test_tight_profile(self):
         args = ["--profile", "watch-tight", "--show-profile"]
         for key in ("lean", "compact-watches", "watch-cache"):
