@@ -140,6 +140,7 @@ static void print_usage(const char* program) {
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
+    printf("  --profile packing         Try a bounded placement search before CDCL\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
     printf("  --profile heap-policy     Heap after 1024 learns with one optional learned change\n");
@@ -817,6 +818,7 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "equiv") == 0) {
                     opts.equiv = true;
                 } else if (strcmp(long_options[option_index].name, "equiv-budget") == 0) {
+                    overrides.equiv_budget = true;
                     opts.equiv_budget = strtoull(optarg, NULL, 10);
                 } else if (strcmp(long_options[option_index].name, "no-probing") == 0) {
                     opts.probing = false;

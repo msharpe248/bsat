@@ -70,6 +70,7 @@ uint32_t solver_substitute_equivalences(Solver *s) {
     Lit *stack = malloc((size_t)nl * sizeof *stack);
     Lit *order = malloc((size_t)nl * sizeof *order);
     Lit *repr = calloc(nl, sizeof *repr);
+    uint64_t *pairs = NULL;
     Solver *fresh = NULL;
     Lit *clause = NULL;
     uint32_t capacity = 0, rewritten = 0;
@@ -135,6 +136,9 @@ uint32_t solver_substitute_equivalences(Solver *s) {
         if (repr[p] != p) count++;
     }
     if (!count) goto done;
+    /* Multiple parts of a placement can imply the same binary exclusion.
+       A collision simply admits a redundant clause into the new database. */
+    if (s->opts.packing) pairs = calloc(1u<<19, sizeof *pairs);
     free(seen); seen = NULL; free(next); next = NULL;
     free(stack); stack = NULL; free(order); order = NULL;
 
@@ -186,6 +190,14 @@ uint32_t solver_substitute_equivalences(Solver *s) {
             changed |= clause[kept++] != old[j];
         }
         if (satisfied) continue;
+        if (pairs && kept == 2) {
+            Lit a = MIN(clause[0], clause[1]), b = MAX(clause[0], clause[1]);
+            if (a == neg(b)) continue;
+            uint64_t key = ((uint64_t)a<<32) | b;
+            unsigned slot = (key * 0x9e3779b97f4a7c15ULL) >> 45;
+            if (pairs[slot] == key) continue;
+            pairs[slot] = key;
+        }
         if (changed) { proof_add_clause(s, clause, kept); rewritten++; }
         solver_add_clause(fresh, clause, kept);
         if (fresh->error || fresh->watches->failed) { s->error = true; goto done; }
@@ -228,6 +240,7 @@ uint32_t solver_substitute_equivalences(Solver *s) {
     Solver old = *s; *s = *fresh; *fresh = old;
     solver_free(fresh); fresh = NULL;
 done:
+    free(pairs);
     free(seen); free(next); free(stack); free(order); free(repr); free(clause);
     solver_free(fresh);
     return s->stats.equiv_variables ? count : 0;

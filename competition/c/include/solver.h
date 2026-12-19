@@ -160,6 +160,7 @@ typedef struct SolverOpts {
     CoverBPMode cover_bp;          // Guide overlapping choices with belief propagation
     bool label_tables;          // Probe functional relations between choice rows
     bool assignment_cover;      // Try an exact cover of inferred choice groups
+    bool packing;               // Search disjoint placements before CDCL
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples
     uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)
@@ -384,6 +385,8 @@ typedef struct Solver {
         unsigned label_relations;
         bool label_found;
         uint64_t assignment_cover_nodes;
+        uint64_t packing_nodes;
+        bool packing_found;
         bool assignment_found, assignment_cover_found;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
@@ -595,6 +598,7 @@ uint32_t solver_congruence_inproc(Solver* s);
 bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
+bool solver_packing(Solver *s);
 bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
 bool solver_cover_bp(Solver *s);
