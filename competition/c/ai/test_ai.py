@@ -162,6 +162,34 @@ class Tests(unittest.TestCase):
                     self.assertIn("phase-saving=1 var-decay=0.91", out)
                 self.assertIsNone(run_case(SOLVER, n, rows, ["--profile", "specialists"], Path(tmp)))
 
+    def test_specialists_differential(self):
+        rng = random.Random(797)
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(96):
+                names = rng.sample(range(1, 9), 8)
+                rows = [names[:4], names[4:]]
+                if i % 3 == 0:
+                    # Include one-way links that can overconstrain the placement search.
+                    rows.extend([[-a, -b] for row in rows for a, b in combinations(row, 2)])
+                    for _ in range(1 + i % 8):
+                        a, b = rng.sample(names, 2)
+                        rows.append([-a, b])
+                elif i % 3 == 1:
+                    for _ in range(1 + i % 6):
+                        rows.append([rng.choice(pair) for pair in zip(names[:4], names[4:])])
+                else:
+                    rows.append([names[0]])
+                    for _ in range(8):
+                        a, b, c = rng.sample(names, 3)
+                        rows.extend(([-a, -b, -c], [a, -b, -c], [-a, b, c]))
+                rows.extend(rng.sample(list(combinations(range(-8, 0), 2)), 1 + i % 24))
+                rng.shuffle(rows)
+                args = ["--profile", "specialists", "--seed=797"]
+                if i % 2:
+                    args.append("--binary-proof")
+                self.assertIsNone(run_case(SOLVER, 8, rows, args, Path(tmp),
+                                           checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=True), i)
+
     def test_packing_sweep(self):
         args = ["--profile", "packing-sweep"]
         self.assertEqual(cli(*args, "--show-profile").replace("packing-sweep", "packing-vsids"),

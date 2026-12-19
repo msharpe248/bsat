@@ -55,15 +55,34 @@ It selects the first and third size quartiles of the remaining inputs
 in each of 23 families.
 
 ```sh
-ai/host ai01 study-wide &
-ai/host ai02 study-wide
-wait
-for stage in switch tiles wide
+for stage in wide recheck picks
+do
+    ai/host ai01 "study-$stage" &
+    pid=$!
+    ai/host ai02 "study-$stage"
+    wait "$pid"
+done
+for stage in switch tiles wide recheck picks seeds
 do
     python3 -B ai/study_report.py "$stage"
 done
 python3 -B ai/study_report.py audit
 ```
+
+The `recheck` stage repeats the four modes on seeds 761 and 769.
+It orders core assignments by total solver time on seed 757, capped at
+60 seconds per mode, and shifts the second seed by nine cores. Each
+formula and seed keeps the same pinned core across all four modes.
+The `seeds` report joins the original and repeated trials. It counts
+solved runs, formulas solved at least once and formulas solved on all
+three seeds separately. Resampling keeps all seeds of a formula together.
+
+The `picks` stage compares default and specialists on the six wide
+inputs where the selector changed the profile. Classification was
+fixed before running seeds 797 and 809. Each host handles one seed of
+each input. This selection includes the PCMAX development case. Use the
+[separate local evaluation](../docs/CONVENTIONAL.md#automatic-specialist-selection)
+to judge transfer to other inputs.
 
 The report commands read the shipped results. To check a new run,
 copy both sets of `core-*.jsonl` to separate local directories. Pass

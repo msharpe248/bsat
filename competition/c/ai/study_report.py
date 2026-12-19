@@ -281,14 +281,18 @@ def combined_panel(original, repeat):
 
 
 def report_seeds(groups, modes):
-    for seed in sorted({k[2] for k in groups}):
+    seeds = sorted({k[2] for k in groups})
+    for seed in seeds:
         subset = {k: g for k, g in groups.items() if k[2] == seed}
         report(subset, modes, "default", f"seed {seed}")
     report(groups, modes, "default", "All seeds")
+    # Repeat the original seed-757 sensitivity check on the same two families.
+    other = {k: g for k, g in groups.items() if k[0] not in ("mchess", "tseitingrid")}
+    report(other, modes, "default", "Excluding mchess and tseitingrid")
     for mode in modes:
         hits = Counter(k[:2] for k, g in groups.items() if g[mode]["status"])
-        print(mode, "solved on any seed", len(hits), "on all three",
-              sum(n == 3 for n in hits.values()))
+        print(mode, "solved on any seed", len(hits), "on all seeds",
+              sum(n == len(seeds) for n in hits.values()))
         if mode != "kissat":
             print(mode, "vs kissat", head_to_head(groups, mode))
             print("PAR-2 reduction vs Kissat %.2f%% [%.2f, %.2f]" %
