@@ -131,3 +131,26 @@ a net lead of one solve. Kissat's exclusive solves were two block puzzles
 (5x12 s6 free3 and 7x10 s10 free4) and Schur 160 5 d39. Delayed heap
 did not rescue any of them. The gains on older structured families are
 real on this sample, but their concentration limits generalization.
+
+## Competition phase intervention
+
+[972 checked runs](results/study-neural.jsonl.gz) compare pooled inference
+against default and the same confidence mask with randomized signs.
+
+| Budget | Mode | Solved | Gains | Losses | Mean PAR-2 (s) |
+|---|---|---:|---:|---:|---:|
+| 10 s | Default | 130/288 | 0 | 0 | 11.2091 |
+| 10 s | Pooled | 132/288 | 2 | 0 | 11.1278 |
+| 10 s | Random | 129/288 | 0 | 1 | 11.2479 |
+| 300 s | Default | 19/36 | 0 | 0 | 301.2275 |
+| 300 s | Pooled | 19/36 | 0 | 0 | 301.5434 |
+| 300 s | Random | 20/36 | 1 | 0 | 291.3444 |
+
+Pooled advice changed saved signs on 226 short and 29 long runs. The
+two short wins came on one seed each of blockpuzzle 9x9 s8 and mrpp 8x8
+18 20. Randomized signs alone solved j3045 10 gmto b on the long subset.
+Pooled PAR-2 savings versus default were 0.73% (−0.17% to 1.91%) and
+−0.10% (−0.74% to 0.54%) respectively. The budgets have different
+samples and seeds, so this is not a time series. These results test the
+compact BSAT implementation. They cannot establish that the published
+NeuroBack result is incorrect.
