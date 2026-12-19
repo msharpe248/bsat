@@ -113,6 +113,39 @@ class Tests(unittest.TestCase):
             for flag in ("--no-restarts", "--no-phase-saving", "--no-alternating"):
                 self.assertNotIn("decision-point", run(FORCED[2], flag))
 
+    def test_phase_variants(self):
+        from diverse import instance
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"case.cnf"
+            path.write_bytes(instance("timetable", 0)[0])
+            for mode in ("decision-hold", "decision-phase", "phase-transient", "phase-sparse"):
+                raw = cli("--stats", "--training-trace", "--seed", "503", "-c", "96",
+                          "--profile", mode, path)
+                lines = raw.splitlines()
+                i = next(i for i, line in enumerate(lines) if line.startswith("c decision-point "))
+                state = lines[i].split()[2:]
+                self.assertEqual(state[4], "0" if mode == "decision-hold" else "2")
+                saved = float(state[5+14]) > 0
+                self.assertEqual(lines[i+1].split()[:5], ["c", "decide", state[0], state[2],
+                                 str(int(saved == (mode == "decision-hold")))])
+            path.write_bytes(instance("uniform", 0)[0])
+            args = ["--stats", "--profile", "phase-sparse", "--seed", "503"]
+            out = cli(*args, "-c", "500", path)
+            flips = [int(l.split()[2]) for l in out.splitlines() if l.startswith("c decision-point ")]
+            self.assertEqual(len(flips), 2)
+            self.assertGreaterEqual(flips[1], 8*flips[0])
+            for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
+                self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
+
+    def test_tight_profile(self):
+        args = ["--profile", "watch-tight", "--show-profile"]
+        for key in ("lean", "compact-watches", "watch-cache"):
+            self.assertIn(key+"=1", cli(*args))
+        for key in ("compact-watches", "watch-cache"):
+            flag = "--no-"+key
+            self.assertNotIn(key+"=1", cli(flag, *args))
+            self.assertEqual(cli(*args, flag), cli(flag, *args))
+
     def test_learned_decisions(self):
         from decision_report import parameters, predict
         from diverse import instance

@@ -82,7 +82,8 @@ DecisionAction decision_action(const Solver *s, const DecisionPoint *p) {
     const float *x = p->x;
     DecisionAction action = KEEP_PICK;
     unsigned mode = s->opts.decision_policy;
-    if (mode >= DECISION_HOLD && mode <= DECISION_RESTART)
+    if (mode == PHASE_TRANSIENT || mode == PHASE_SPARSE) action = FLIP_SIGN;
+    else if (mode >= DECISION_HOLD && mode <= DECISION_RESTART)
         action = (DecisionAction)(mode - DECISION_HOLD);
     else if (mode == DECISION_LINEAR || mode == DECISION_NET || mode == DECISION_REPEAT)
         action = learned(s, x);

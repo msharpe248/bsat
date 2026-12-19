@@ -72,6 +72,26 @@ void test_watch_manager_creation(void) {
     PASS();
 }
 
+void test_tight_growth(void) {
+    TEST("Bound slack after exact initial watch allocation");
+    WatchManager *wm = watch_init(64);
+    if (!wm) FAIL("Watch allocation failed");
+    wm->compact = wm->tight = true;
+    WatchList *list = watch_list(wm, mkLit(1, false));
+    for (unsigned i = 0; i < 256; ++i) {
+        unsigned old = list->capacity;
+        watch_add(wm, mkLit(1, false), INVALID_CLAUSE, mkLit(2 + i%60, false));
+        if (wm->failed || list->size != i+1) FAIL("Lost watch on growth");
+        if (i == old && old >= 32 && list->capacity != old + (old+3)/4)
+            FAIL("Large list growth exceeded the target");
+    }
+    for (unsigned i = 0; i < 256; ++i)
+        if (list->watches[i].blocker != mkLit(2 + i%60, false))
+            FAIL("Watch order changed");
+    watch_free(wm);
+    PASS();
+}
+
 void test_add_single_watch(void) {
     TEST("Add single watch");
 
@@ -481,6 +501,7 @@ int main(void) {
 
     // Edge cases
     test_watch_list_growth();
+    test_tight_growth();
 
     // New optimization tests
     test_watch_resize();

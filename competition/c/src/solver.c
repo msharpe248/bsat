@@ -518,6 +518,7 @@ Solver* solver_new_with_opts(const SolverOpts* opts) {
     s->watches = watch_init(0);  // Will grow as variables are added
     if (!s->watches) goto error;
     s->watches->compact = opts->compact_watches;
+    s->watches->tight = opts->lean && opts->compact_watches;
 
     // Initialize order heap
     s->order.var_inc = opts->var_inc;
@@ -1247,7 +1248,7 @@ static inline uint32_t watch_tail(Watch *w, uint32_t i, uint32_t j, uint32_t end
 static inline void watch_add_inline(WatchManager *wm, Lit lit, CRef cref, Lit blocker) {
     WatchList *wl = &wm->lists[toInt(lit)];
     if (wl->size >= wl->capacity) {
-        if (!watchlist_reserve_next(wl, wm->compact)) { wm->failed = true; return; }
+        if (!watchlist_reserve_next(wl, wm->compact, wm->tight)) { wm->failed = true; return; }
     }
     wl->watches[wl->size++] = (Watch){cref, blocker};
 }
@@ -2013,24 +2014,28 @@ static bool decide_with(Solver *s, Var preferred, bool flip) {
         return false;  // All variables assigned
     }
 
-    bool sign = s->opts.phase_saving ? !s->vars[next].polarity : false;
+    bool negative = s->opts.phase_saving ? !s->vars[next].polarity : false;
     if (s->opts.alternating && s->stable_mode && s->rephase.best_phase) {
         uint8_t tp = s->rephase.target_phase ? s->rephase.target_phase[next] : UNDEF;
         if (tp == UNDEF && s->rephase.rephase_count == 0) tp = s->rephase.best_phase[next];
-        if (tp != UNDEF) sign = (tp == FALSE);
+        if (tp != UNDEF) negative = (tp == FALSE);
     }
     if (s->opts.random_phase && (bsat_random(&s->random_state) / 4294967296.0) < s->opts.random_phase_prob)
-        sign = (bsat_random(&s->random_state) & 1) != 0;
+        negative = (bsat_random(&s->random_state) & 1) != 0;
 
     // Make decision
     s->decision_level++;
     s->trail_lims[s->decision_level] = s->trail_size;
 
-    Lit dec = mkLit(next, sign != flip);
+    Lit dec = mkLit(next, negative != flip);
     push_trail(s, dec);
+    /* In focused phase-saving mode negative is the negation of the old
+       polarity. The temporary perturbation must not train phase saving. */
+    if (flip && s->opts.decision_policy == PHASE_TRANSIENT)
+        s->vars[next].polarity = !negative;
     if (s->opts.training_trace && (s->stats.decisions < 64 || !(s->stats.decisions % 32)))
         printf("c decide %llu %u %u %u\n", (unsigned long long)s->stats.conflicts,
-               next, (unsigned)!sign, (unsigned)s->decision_level);
+               next, (unsigned)!sign(dec), (unsigned)s->decision_level);
 
     s->stats.decisions++;
 #ifdef BSAT_SEARCH_DIAGNOSTICS
@@ -3949,6 +3954,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                     if (s->opts.decision_policy == DECISION_REPEAT &&
                         ++interventions < DECISION_LIMIT)
                         decision_at = s->stats.conflicts + DECISION_STRIDE;
+                    if (s->opts.decision_policy == PHASE_SPARSE && ++interventions < 4 &&
+                        s->stats.conflicts <= UINT64_MAX / 8)
+                        decision_at = 8 * s->stats.conflicts;
                     if (action == ROOT_RESTART) {
                         solver_backtrack(s, 0);
                         ++s->stats.restarts;

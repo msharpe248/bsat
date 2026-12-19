@@ -31,7 +31,10 @@ static const char *names[ALL_PROFILES] = {
     [DECISION_RULE] = "decision-rule",
     [DECISION_LINEAR] = "decision-linear",
     [DECISION_NET] = "decision-net",
-    [DECISION_REPEAT] = "decision-repeat"
+    [DECISION_REPEAT] = "decision-repeat",
+    [PHASE_TRANSIENT] = "phase-transient",
+    [PHASE_SPARSE] = "phase-sparse",
+    [WATCH_TIGHT] = "watch-tight"
 };
 
 int profile_find(const char *name) {
@@ -48,6 +51,13 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case WATCH_TIGHT:
+            o->lean = true;
+            if (!set.compact) o->compact_watches = true;
+            if (!set.watch_cache) o->watch_cache = true;
+            break;
+        case PHASE_TRANSIENT:
+        case PHASE_SPARSE:
         case DECISION_HOLD:
         case DECISION_BRANCH:
         case DECISION_PHASE:

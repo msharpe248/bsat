@@ -152,6 +152,9 @@ static void print_usage(const char* program) {
     printf("  --profile walk-vector     Use a transposed rollout scorer\n");
     printf("  --profile walk-table      Use a distilled flip table\n");
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
+    printf("  --profile phase-transient Invert once and preserve the previous saved phase\n");
+    printf("  --profile phase-sparse    Space up to four phase inversions geometrically\n");
+    printf("  --profile watch-tight     Count initial watches, grow tightly and prefetch\n");
     printf("  --profile decision-hold|decision-branch|decision-phase|decision-restart\n");
     printf("  --profile decision-linear|decision-net|decision-repeat  Score focused decisions\n");
     printf("  --profile decision-rule  Apply a fixed rule during focused search\n");
@@ -662,7 +665,10 @@ int main(int argc, char** argv) {
                     opts.compact_watches = on;
                 }
                 else if (!strcmp(key, "backbone-target")) opts.backbone_target = true;
-                else if (!strcmp(key, "watch-cache")) opts.watch_cache = on;
+                else if (!strcmp(key, "watch-cache")) {
+                    overrides.watch_cache = true;
+                    opts.watch_cache = on;
+                }
                 else if (!strcmp(key, "adaptive-walk")) {
                     overrides.adaptive_walk = true;
                     opts.adaptive_walk = on;
