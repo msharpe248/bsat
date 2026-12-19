@@ -3590,6 +3590,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
        check reads only the original input, independent of the current trail. */
     const bool dynamic = s->opts.dynamic_chrono && s->opts.chrono && !n_assumps &&
                          !s->opts.reuse_learnts;
+    unsigned interventions = 0;
     uint64_t decision_at = s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts &&
         !s->lrat && !s->proof_journal && s->opts.phase_saving && !s->opts.random_phase &&
         s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
@@ -3945,6 +3946,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 decision_at = UINT64_MAX;
                 if (decision_point(s, &point)) {
                     DecisionAction action = decision_action(s, &point);
+                    if (s->opts.decision_policy == DECISION_REPEAT &&
+                        ++interventions < DECISION_LIMIT)
+                        decision_at = s->stats.conflicts + DECISION_STRIDE;
                     if (action == ROOT_RESTART) {
                         solver_backtrack(s, 0);
                         ++s->stats.restarts;

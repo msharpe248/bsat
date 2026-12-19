@@ -113,6 +113,37 @@ class Tests(unittest.TestCase):
             for flag in ("--no-restarts", "--no-phase-saving", "--no-alternating"):
                 self.assertNotIn("decision-point", run(FORCED[2], flag))
 
+    def test_learned_decisions(self):
+        from decision_report import parameters, predict
+        from diverse import instance
+        params = parameters()
+        meta = json.loads((Path(__file__).parent/"results/decision.json").read_text())
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"uniform.cnf"
+            path.write_bytes(instance("uniform", 0)[0])
+            for policy in ("linear", "net", "repeat"):
+                model = "linear" if policy == "linear" else "net"
+                expected = meta["pick_"+model]["logits"]
+                for a, b in zip(expected, predict(model, params, meta["features"])):
+                    self.assertAlmostEqual(a, b, delta=1e-4)
+                p = subprocess.run([SOLVER, "--profile", "decision-"+policy, "--stats",
+                                    "--seed", "503", "--training-trace", "-c", "1500", path],
+                                   capture_output=True, text=True)
+                self.assertIn(p.returncode, (0, 10, 20))
+                events = [l.split()[2:] for l in p.stdout.splitlines() if l.startswith("c decision-point")]
+                scores = [l.split()[2:] for l in p.stdout.splitlines() if l.startswith("c decision-logits")]
+                self.assertEqual(len(events), len(scores))
+                if policy == "repeat":
+                    self.assertTrue(1 < len(events) <= 8)
+                    self.assertTrue(all(int(b[0])-int(a[0]) >= 256 for a, b in zip(events, events[1:])))
+                else:
+                    self.assertEqual(len(events), 1)
+                for e, values in zip(events, scores):
+                    predicted = predict(model, params, list(map(float, e[5:])))
+                    for a, b in zip(predicted, values):
+                        self.assertAlmostEqual(a, float(b), delta=1e-4)
+                    self.assertEqual(int(e[4]), predicted.index(max(predicted)))
+
     def test_diverse_selector(self):
         from diverse import instance, FAMILIES, MODES
         from diverse_eval import prediction, rule

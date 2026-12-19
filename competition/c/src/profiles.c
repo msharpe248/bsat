@@ -28,7 +28,10 @@ static const char *names[ALL_PROFILES] = {
     [DECISION_BRANCH] = "decision-branch",
     [DECISION_PHASE] = "decision-phase",
     [DECISION_RESTART] = "decision-restart",
-    [DECISION_RULE] = "decision-rule"
+    [DECISION_RULE] = "decision-rule",
+    [DECISION_LINEAR] = "decision-linear",
+    [DECISION_NET] = "decision-net",
+    [DECISION_REPEAT] = "decision-repeat"
 };
 
 int profile_find(const char *name) {
@@ -50,8 +53,11 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case DECISION_PHASE:
         case DECISION_RESTART:
         case DECISION_RULE:
+        case DECISION_LINEAR:
+        case DECISION_NET:
+        case DECISION_REPEAT:
             if (!set.branching && !set.bursts && !set.phase)
-                o->decision_policy = 1 + p - DECISION_HOLD;
+                o->decision_policy = p;
             break;
         case PROFILE_WALK_NEURAL:
             o->witness = true;

@@ -71,3 +71,28 @@ if __name__ == "__main__":
               sum(min(c) <= FIT[3] < max(c) for c in y))
         print("mean ms", [round(1e3*mean(c), 3) for c in zip(*y)],
               "oracle", round(1e3*mean(map(min, y)), 3))
+
+
+def parameters():
+    import re
+    from diverse_report import RESULTS
+    header = (RESULTS.parent/"models/decision.h").read_text()
+    return {k: [float(v.strip().rstrip("f")) for v in body.split(",") if v.strip()]
+            for k, body in re.findall(r"ai_pick_(\w+)\[\d+\] = \{(.*?)\};", header, re.S)}
+
+
+def predict(model, params, x):
+    def layer(name, values):
+        b, w = params[name+"_bias"], params[name+"_weight"]
+        return [v+sum(z*w[i*len(values)+j] for j, z in enumerate(values)) for i, v in enumerate(b)]
+    if model == "linear":
+        return layer("linear_0", x)
+    return layer("net_2", [max(0, h) for h in layer("net_0", x)])
+
+
+def rule(x):
+    if x[6] > 1.15 and x[8] < .8:
+        return 3
+    if x[11] < -.25:
+        return 1
+    return 2 if x[13]*x[14] < -.25 else 0

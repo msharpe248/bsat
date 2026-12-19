@@ -1,5 +1,5 @@
 #include "../include/decision.h"
-#include "../include/profiles.h"
+#include "../ai/models/decision.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -51,11 +51,41 @@ bool decision_point(Solver *s, DecisionPoint *p) {
     return true;
 }
 
+static void layer(const float *x, const float *weights, const float *bias,
+                  unsigned inputs, unsigned outputs, float *y) {
+    for (unsigned i = 0; i < outputs; ++i) {
+        float v = bias[i];
+        for (unsigned j = 0; j < inputs; ++j) v += x[j] * *weights++;
+        y[i] = v;
+    }
+}
+
+static DecisionAction learned(const Solver *s, const float *x) {
+    float scores[4];
+    if (s->opts.decision_policy == DECISION_LINEAR) {
+        layer(x, ai_pick_linear_0_weight, ai_pick_linear_0_bias, DECISION_INPUTS, 4, scores);
+    } else {
+        float h[24];
+        layer(x, ai_pick_net_0_weight, ai_pick_net_0_bias, DECISION_INPUTS, 24, h);
+        for (unsigned i = 0; i < 24; ++i) h[i] = fmaxf(h[i], 0);
+        layer(h, ai_pick_net_2_weight, ai_pick_net_2_bias, 24, 4, scores);
+    }
+    if (s->opts.training_trace)
+        printf("c decision-logits %.9g %.9g %.9g %.9g\n",
+               scores[0], scores[1], scores[2], scores[3]);
+    unsigned best = 0;
+    for (unsigned i = 1; i < 4; ++i) if (scores[i] > scores[best]) best = i;
+    return (DecisionAction)best;
+}
+
 DecisionAction decision_action(const Solver *s, const DecisionPoint *p) {
     const float *x = p->x;
     DecisionAction action = KEEP_PICK;
     unsigned mode = s->opts.decision_policy;
-    if (mode <= 4) action = (DecisionAction)(mode-1);
+    if (mode >= DECISION_HOLD && mode <= DECISION_RESTART)
+        action = (DecisionAction)(mode - DECISION_HOLD);
+    else if (mode == DECISION_LINEAR || mode == DECISION_NET || mode == DECISION_REPEAT)
+        action = learned(s, x);
     else if (x[6] > 1.15f && x[8] < .8f) action = ROOT_RESTART;
     else if (x[11] < -.25f) action = CHANGE_VAR;
     else if (x[13]*x[14] < -.25f) action = FLIP_SIGN;
