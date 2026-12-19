@@ -1,5 +1,6 @@
 #include "../include/advice.h"
 #include "../include/elim.h"
+#include "../ai/models/backbone.h"
 #include "../ai/models/partial.h"
 #include "../ai/models/race.h"
 #include "../ai/models/graph.h"
@@ -67,6 +68,95 @@ typedef struct {
 
 /* One learned clause-to-variable pass. Separate positive/negative channels,
    normalized by total degree. Commit hints only after the pass succeeds. */
+/* Signed literal -> clause -> literal messages, twice. Each literal has
+   its own state. Subtracting the opposite logit makes phase flips equivariant. */
+typedef struct {
+    float features[9];
+    uint32_t count;
+} BackboneNode;
+
+static float backbone_logit(const float *weights, const BackboneNode *node) {
+    float hidden[8];
+    dense(9, 8, node->features, weights+32, weights+104, hidden, true);
+    float y = 0;
+    for (unsigned i = 0; i < 8; ++i) y += hidden[i]*weights[112+i];
+    return y;
+}
+
+void backbone_guide(Solver *s) {
+    unsigned mode = s->opts.backbone;
+    if (!mode || mode > 4 || !s->opts.phase_saving || !s->input_size ||
+        s->input_size > 8000000 || s->num_vars > 500000) return;
+    double start = solver_cpu_time();
+    const float *weights = backbone_weights[mode == 4 ? 0 : mode-1];
+    uint32_t length = 2*(s->num_vars+1);
+    BackboneNode *nodes = calloc(length, sizeof *nodes);
+    if (!nodes) return;
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        size_t begin = 0;
+        unsigned offset = 1+4*pass;
+        float x[5] = {0};
+        for (size_t i = 0; i < s->input_size; ++i) {
+            if (!(i & 4095) && solver_budget_exhausted(s)) goto done;
+            Lit l = s->input[i];
+            if (l) {
+                if (l >= length) goto done;
+                if (!pass) ++nodes[l].count;
+                else for (unsigned k = 1; k <= 4; ++k)
+                    x[k] += nodes[l].features[k]-nodes[neg(l)].features[k];
+                continue;
+            }
+            if (i == begin) goto done;
+            float msg[4];
+            x[0] = 1.0f/(float)(i-begin);
+            if (pass) {
+                for (unsigned k = 1; k <= 4; ++k) x[k] *= x[0];
+                dense(5, 4, x, weights+8, weights+28, msg, true);
+                memset(x, 0, sizeof x);
+            } else dense(1, 4, x, weights, weights+4, msg, true);
+            for (size_t j = begin; j < i; ++j) {
+                if (!(j & 4095) && solver_budget_exhausted(s)) goto done;
+                float *dst = nodes[s->input[j]].features+offset;
+                for (unsigned k = 0; k < 4; ++k) dst[k] += msg[k];
+            }
+            begin = i+1;
+        }
+        for (Lit l = 2; l < length; ++l) {
+            if (!(l & 4095) && solver_budget_exhausted(s)) goto done;
+            if (!nodes[l].count) continue;
+            float scale = 1.0f/sqrtf((float)nodes[l].count);
+            for (unsigned k = offset; k < offset+4; ++k) nodes[l].features[k] *= scale;
+            if (pass) nodes[l].features[0] = log1pf((float)nodes[l].count);
+        }
+    }
+    /* The random control uses the pooled mask and an independent RNG.
+       Never consume search randomness or assert an inferred literal. */
+    uint32_t rng = s->opts.seed ^ 0x957af025u;
+    unsigned scored = 0, selected = 0, changed = 0;
+    for (Var v = 1; v <= s->num_vars; ++v) {
+        if (!(v & 1023) && solver_budget_exhausted(s)) goto done;
+        Lit p = mkLit(v, false);
+        if ((!nodes[p].count && !nodes[neg(p)].count) || s->values[v] != UNDEF ||
+            (s->elim && s->elim->eliminated[v])) continue;
+        float y = backbone_logit(weights, nodes+p)-backbone_logit(weights, nodes+neg(p));
+        if (!isfinite(y)) continue;
+        if (s->opts.training_trace) printf("c backbone-logit %u %.9g\n", v, y);
+        ++scored;
+        if (fabsf(y) <= 2.197224577f) continue; /* log(0.9 / 0.1) */
+        bool phase = mode == 4 ? (bsat_random(&rng) & 1u) != 0 : y > 0;
+        ++selected;
+        changed += s->vars[v].polarity != phase;
+        s->vars[v].polarity = phase;
+    }
+    if (s->opts.stats && !s->opts.quiet) {
+        printf("c backbone-event %u %u %u %.9f\n", scored, selected, changed,
+               solver_cpu_time()-start);
+        fflush(stdout);
+    }
+done:
+    free(nodes);
+}
+
 void ai_guide(Solver *s) {
     if (!s->input_size || s->input_size > 4000000 || s->num_vars > 1000000) return;
     Node *nodes = calloc((size_t)s->num_vars + 1, sizeof *nodes);

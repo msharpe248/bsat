@@ -5,7 +5,8 @@
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
-    "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact"
+    "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact",
+    "backbone", "backbone-planted", "backbone-listcolor", "backbone-random"
 };
 
 int profile_find(const char *name) {
@@ -22,6 +23,12 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case BACKBONE:
+        case BACKBONE_PLANTED:
+        case BACKBONE_COLOR:
+        case BACKBONE_RANDOM:
+            if (!set.phase && o->phase_saving) o->backbone = 1 + p - BACKBONE;
+            break;
         case COMPACT:
             if (!set.compact) o->compact_watches = true;
             break;
@@ -106,6 +113,7 @@ void profile_show(Profile p, const SolverOpts *o) {
         if (o->horizon_heap) printf(" heap-after=%u", o->heap_after);
         if (o->horizon_no_bursts) printf(" horizon-bursts=0");
     }
+    if (p >= BACKBONE && p <= BACKBONE_RANDOM) printf(" backbone=%u", o->backbone);
     if (p == DYNAMIC) printf(" dynamic-chrono=%d", o->dynamic_chrono);
     if (o->general_policy) printf(" general-policy=1");
     if (o->general & GENERAL_PHASE) printf(" general-phase=1");

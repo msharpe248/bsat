@@ -17,6 +17,7 @@ void ai_partial(Solver *s);
 float ai_partial_score(const float x[8]);
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);
+void backbone_guide(Solver *s);
 void ai_guide(Solver *s);
 void general_guide(Solver *s);
 float general_rank(Solver *s, CRef cr, float activity);

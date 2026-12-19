@@ -147,3 +147,20 @@ to preserve identically named shards. Merge with
 and print statistics with `python3 -B ai/study_report.py STAGE`.
 The 95% intervals use 10,000 paired resamples of formulas within family,
 keeping all seeds together. They condition on this family mix.
+
+Use `--profile backbone` for pooled inference, `backbone-planted` or
+`backbone-listcolor` for a specialist, and `backbone-random` for the
+matched control. Each network has 120 parameters. After preprocessing
+it makes two passes over the original signed literal graph, then sets
+saved polarities for unassigned, live variables above the gate. Decisions
+remain reversible. The control uses the same pooled logits and a separate
+generator to randomize the selected signs. Explicit AI phase switches
+override the profile. Skip inference for assumptions, retained learning,
+disabled phase saving, allocation failure, inputs over eight million
+literal and clause-end entries, or more than 500,000 variables. With
+statistics enabled a flushed backbone-event records scored, selected,
+changed and CPU seconds, even if later search times out.
+
+Install the trained backbone.h under ai/models and the reference.json
+and metrics.json exports under ai/results with the backbone- prefix.
+Run `make test-ai` to compare all 270 reference logits and signed flips.

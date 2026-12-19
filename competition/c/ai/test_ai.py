@@ -374,6 +374,8 @@ class Tests(unittest.TestCase):
         baseline = cli("--show-profile")
         self.assertEqual(baseline, cli("--profile=default", "--show-profile"))
         for name, flag, setting in [
+                ("backbone", "--no-ai-phase", "backbone=0"),
+                ("backbone-random", "--no-ai-phase", "backbone=0"),
                 ("neural", "--no-ai-phase", "ai-phase=0"),
                 ("neural", "--no-ai-order", "ai-order=0"),
                 ("adaptive", "--no-ai-bandit", "ai-bandit=0"),
@@ -749,7 +751,7 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured", "general", "general-hybrid"]:
+                for profile in ["dynamic", "compact", "backbone", "backbone-random", "auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured", "general", "general-hybrid"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if profile in ("general", "general-hybrid"):

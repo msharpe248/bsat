@@ -138,6 +138,7 @@ static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
+    printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
     printf("  --profile dynamic         Adapt chronological jump thresholds during search\n");
     printf("  --profile stall           Delayed heap with one optional change on predicted stalls\n");
     printf("  --profile heap-policy     Heap after 1024 learns with one optional learned change\n");
@@ -919,7 +920,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "Error: --heap-after requires an active horizon-heap profile\n");
         return 1;
     }
-    if (((opts.general & GENERAL_PHASE) && opts.ai_phase) ||
+    if (((opts.general & GENERAL_PHASE) && (opts.ai_phase || opts.backbone)) ||
         ((opts.general & GENERAL_ORDER) && opts.ai_order) ||
         ((opts.general & GENERAL_RETAIN) && (opts.ai_rank || opts.ai_reuse || profile == ONLINE))) {
         fprintf(stderr, "Error: choose only one predictor for each general head\n");

@@ -3527,6 +3527,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         general_guide(s);
         if (s->error || s->interrupted) return UNDEF;
     }
+    if (s->opts.backbone && !n_assumps && !s->opts.reuse_learnts) {
+        backbone_guide(s);
+        if (s->error || s->interrupted) return UNDEF;
+    }
     if (s->opts.ai_phase || s->opts.ai_order) {
         ai_guide(s);
         if (s->error || s->interrupted) return UNDEF;

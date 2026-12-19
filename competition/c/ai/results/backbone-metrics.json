@@ -1,0 +1,59 @@
+{
+  "sha256": "72622b4013320a2d25963069f2141b6d7d22a7a3235922b929f43e45cb228efc",
+  "models": {
+    "pooled": {
+      "planted": {
+        "total": 23040,
+        "backbones": 4894,
+        "selected": 11491,
+        "selected_backbones": 3098,
+        "correct": 4374,
+        "selected_correct": 3025
+      },
+      "listcolor": {
+        "total": 23040,
+        "backbones": 16724,
+        "selected": 2366,
+        "selected_backbones": 2366,
+        "correct": 12216,
+        "selected_correct": 2366
+      }
+    },
+    "planted": {
+      "planted": {
+        "total": 23040,
+        "backbones": 4894,
+        "selected": 11672,
+        "selected_backbones": 3194,
+        "correct": 4389,
+        "selected_correct": 3116
+      },
+      "listcolor": {
+        "total": 23040,
+        "backbones": 16724,
+        "selected": 2458,
+        "selected_backbones": 2429,
+        "correct": 8806,
+        "selected_correct": 2418
+      }
+    },
+    "listcolor": {
+      "planted": {
+        "total": 23040,
+        "backbones": 4894,
+        "selected": 13268,
+        "selected_backbones": 3280,
+        "correct": 4353,
+        "selected_correct": 3166
+      },
+      "listcolor": {
+        "total": 23040,
+        "backbones": 16724,
+        "selected": 2713,
+        "selected_backbones": 2577,
+        "correct": 12331,
+        "selected_correct": 2553
+      }
+    }
+  }
+}
