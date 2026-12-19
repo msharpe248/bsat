@@ -918,6 +918,7 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     Var *next_pvar_ptr = &s->proof_aux_next;
 
     const uint32_t orig_nv = s->num_vars;
+    uint32_t clauses_added = 0;
     SymState st;
     memset(&st, 0, sizeof st);
     st.s = s;
@@ -1047,7 +1048,6 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     }
     free(vcur);
 
-    uint32_t clauses_added = 0;
     uint32_t aux_added = 0;
 
     /* -----------------------------------------------------------------
