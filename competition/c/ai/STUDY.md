@@ -1,5 +1,7 @@
 # Competition study
 
+See the [checked results](STUDY_RESULTS.md) for outcomes by experiment.
+
 The historical sample uses six compressed-size quantiles from each of 24
 named planning, puzzle, graph, scheduling and combinatorial families, up to
 2 MiB compressed per input. Exclude all IDs listed in either recent main
