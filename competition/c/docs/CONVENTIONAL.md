@@ -122,3 +122,19 @@ python3 -B scripts/compare_subsumption.py benchmark_results/cdcl/subsume.csv.gz
 python3 -B scripts/compare_subsumption.py "$BSAT_DATA_DIR/new.csv.gz" --collect \
     "$BSAT_DATA_DIR/baseline" /path/to/old/bsat bin/bsat
 ```
+
+### Complete solves with the new layout
+
+The [16 additional runs](../benchmark_results/cdcl/complete.csv) on arm64
+macOS compare the same builds on indices 6, 9, 36 and 47, seeds 601 and
+607. Run four workers, one per input, with a 180 s wall limit per solver.
+Alternate build order between seeds. Use default settings with
+`--stats --binary-proof --proof FILE --seed=N INPUT`. The CSV preserves
+execution order within each pair, wall seconds, CPU seconds and peak RSS
+in KiB. The checker runs outside the measured time. All four SAT models
+passed input validation. Each of the six UNSAT pairs had byte-identical
+proofs by SHA-256 and we checked one copy per pair with DRAT-trim.
+
+Total solver wall time fell from 198.50 to 197.32 seconds, a 0.59%
+reduction. The updated layout was faster on six of eight pairs. With
+only four formulas, treat this as a check on the size of the effect.
