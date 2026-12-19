@@ -125,3 +125,87 @@ For reproduction set `DRAT_TRIM_DIR` to the directory containing
 `ai/host ai02 dynamics-test`. Pass their `results.jsonl` files in host
 order to `python3 -B ai/dynamics_report.py AI01 AI02 --out summary.csv`.
 The separate `dynamics` action uses development indices 400–463.
+
+## Checked competition runs
+
+Each experiment used the 99 reserved formulas, two seeds, a four-second
+wall limit and ten workers on the development machine. PAR-2 charges
+eight seconds for a timeout. The limit includes solver startup, inference
+and binary DRAT output. Every SAT answer passed independent clause
+checking. Every UNSAT proof passed the external checker. Verification ran
+outside the limit. Some builds, tests and proof checks shared the machine.
+These short runs measure early solves. They cannot predict standings at
+full competition limits.
+
+### Five-way comparison
+
+[Seeds 31 and 32](results/competition-screen.csv) used solver revision
+`1b866fa`. The cache arm enabled only `--watch-cache`. The hybrid arm used
+the earlier adaptive policy that replaced scheduled walks. Each formula
+counts once in the distinct column if either seed succeeds.
+
+| Mode | Solved runs / 198 | Distinct / 99 | Both seeds / 99 | Mean PAR-2 |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 42 | 23 | 19 | 6.547 s |
+| Cache | 43 | 23 | 20 | 6.528 s |
+| Race | 44 | 23 | 21 | 6.460 s |
+| Earlier hybrid | 40 | 22 | 18 | 6.611 s |
+| Kissat 4.0.4 | 30 | 17 | 13 | 6.938 s |
+
+Race gained four runs and lost two against default. It gained 18 and
+lost four against Kissat. Its PAR-2 reduction against default was 1.34%
+with a paired 95% bootstrap interval of −1.26% to 4.32%. Against Kissat
+it was 6.88% with an interval of 0.87% to 13.26%. The bootstrap resamples
+formulas within each manifest while keeping seeds and modes paired.
+It excludes machine variability. On the 83 inputs outside previous AI
+profile runs, race solved 40/166, default 38/166 and Kissat 26/166.
+All three solved 4/32 on the repeated inputs.
+
+### Revised hybrid comparison
+
+[Seeds 33 and 34](results/competition-confirm.csv) used solver revision
+`697cdc7` with the revised walk budget. This second run was a matched
+comparison of the three configurations below. Use the baseline in the
+same table when judging a change.
+
+| Mode | Solved runs / 198 | Distinct / 99 | Both seeds / 99 | Mean PAR-2 |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 43 | 24 | 19 | 6.545 s |
+| Revised hybrid | 42 | 22 | 20 | 6.551 s |
+| Kissat 4.0.4 | 27 | 14 | 13 | 7.044 s |
+
+Hybrid gained three runs and lost four against default. It gained 17
+and lost two against Kissat. Both losses were on multiseed input 71.
+All 42 successful hybrid runs completed through ordinary solving.
+On the 83 inputs outside earlier profile runs, default solved 39/166,
+hybrid 37/166 and Kissat 23/166. On the 16 repeated inputs the counts
+were 4/32, 5/32 and 4/32 respectively. Keep the default configuration.
+The experiment does not isolate individual contributions within hybrid.
+
+### Reproducing the comparisons
+
+Use the current Python harness with the indicated solver binaries.
+Give `--solver` the path to the BSAT executable from the relevant
+revision. Set `KISSAT` and `CHECKER` to Kissat and drat-trim executables.
+The harness verifies the installed pinned inputs and reports binary
+digests. Use new log paths for each run.
+
+```sh
+python3 -B ai/competition.py compare /tmp/first.jsonl --solver "$FIRST" \
+  --kissat "$KISSAT" --checker "$CHECKER" --jobs 10 --seeds 31 32
+python3 -B ai/competition.py report /tmp/first.csv --log /tmp/first.jsonl
+python3 -B ai/competition.py compare /tmp/second.jsonl --solver "$SECOND" \
+  --kissat "$KISSAT" --checker "$CHECKER" --jobs 10 --seeds 33 34 --confirm
+python3 -B ai/competition.py report /tmp/second.csv --log /tmp/second.jsonl \
+  --seeds 33 34 --confirm
+python3 -B ai/paired.py --reference competition --interval race /tmp/first.jsonl
+```
+
+The first BSAT executable had SHA-256
+`0ee0c655a00a3ab3eba144f55b7cd4769574f0dd67f97571fb82fd4f6a00e8ee`.
+The second had
+`e61d7e742afa24e5040e772e69fa7d939d5a888533eb5f1d91f11c6e55a93a04`.
+Both experiments used Kissat
+`12eedffe5f846a3771a03bf4d6ce069a47c9d9adb7bdb377370d71340d6f9cc6`
+and checker
+`6933827a98fcb21685fe2b4535cced9ee541eb2038e1ecac9297d229e9e39aa1`.
