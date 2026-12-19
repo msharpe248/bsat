@@ -142,6 +142,14 @@ def validated(stage, records, root=ROOT):
                     if (run["status"] and not expected.issubset(counts) or
                             any(type(x) is not int or x < 0 for x in counts.values())):
                         raise ValueError(("invalid CDCL counters", key, mode))
+                if stage == "mixed":
+                    # Wall limits can split a near-timeout pair. Compare
+                    # deterministic work only when both runs finished.
+                    fallback = rows["mixed"]["profile"] == "paired-modes"
+                    control = rows["cover-paired" if fallback else "specialists"]
+                    if rows["mixed"]["status"] and control["status"] and (
+                            rows["mixed"]["counters"] != control["counters"]):
+                        raise ValueError(("mixed search changed", key))
                 matched = [rows[m]["counters"] for m in ("default", "watch-local", "sweep-only")
                            if m in rows and rows[m]["status"]]
                 if any(x != matched[0] for x in matched):
@@ -203,7 +211,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -383,8 +391,16 @@ def analyze(stage, records):
         if stage == "mixed":
             for mode in ("specialists", "mixed"):
                 print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))
-            for reference in ("specialists", "cover-paired"):
+            checked = 0
+            for g in groups.values():
+                control = "cover-paired" if g["mixed"]["profile"] == "paired-modes" else "specialists"
+                if g["mixed"]["status"] and g[control]["status"]:
+                    checked += 1
+            print("Mixed completed pairs with identical counters", checked)
+            for reference in ("specialists", "cover-paired", "kissat"):
                 report(groups, (reference, "mixed"), reference, "Selector comparison")
+                print("Mixed vs", reference, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, "mixed", reference))
             other = {k: g for k, g in groups.items() if k[0] != "blockpuzzle"}
             report(other, modes, "default", "Excluding block puzzles")
         if "cover-paired" in modes:

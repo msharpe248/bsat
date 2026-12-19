@@ -199,22 +199,37 @@ class Study(unittest.TestCase):
         self.assertFalse(old & wide)
         self.assertEqual(len(wide), 46)
         for stage, n, seconds in (("switch", 180, 10), ("reasons", 144, 15), ("averages", 72, 30),
-                                  ("scheduling", 54, 45), ("mixed", 180, 12), ("crosscheck", 180, 12), ("implications", 90, 20), ("modes", 72, 25),
+                                  ("scheduling", 54, 45), ("crosscheck", 180, 12), ("implications", 90, 20), ("modes", 72, 25),
                                   ("grid", 36, 6), ("wide", 184, 60), ("recheck", 368, 60)):
             rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
                     for k, _ in schedule(stage)]
             self.assertEqual(len(rows), n)
-            if stage == "mixed":
-                for row in rows:
-                    if row["mode"] in ("specialists", "mixed"):
-                        row["profile"] = ("packing-sweep" if row["index"] in (6, 9) else
-                                          "group-cover" if row["index"] in (4, 36, 37) else
-                                          "default" if row["mode"] == "specialists" else "paired-modes")
             groups, _ = validated(stage, rows)[seconds]
             for g in groups.values():
                 self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
             with self.assertRaises(ValueError):
                 validated(stage, rows[1:])
+
+    def test_mixed_control(self):
+        rows = []
+        for key, _ in schedule("mixed"):
+            row = dict(key, status=0, cpu=12, par2=24, rss_kib=22, counters={})
+            if key["mode"] in ("specialists", "mixed"):
+                row["profile"] = ("packing-sweep" if key["index"] in (6, 9) else
+                                  "group-cover" if key["index"] in (4, 36, 37) else
+                                  "default" if key["mode"] == "specialists" else "paired-modes")
+            if key["index"] == 17 and key["mode"] in ("mixed", "cover-paired"):
+                row.update(status=10, cpu=1, par2=1, counters=dict.fromkeys(
+                    ("Conflicts", "Decisions", "Propagations", "Reductions",
+                     "Deleted clauses", "Eliminated variables", "Binary covers"), 0))
+            rows.append(row)
+        self.assertEqual(len(rows), 180)
+        groups, _ = validated("mixed", rows)[12]
+        for g in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
+        next(r for r in rows if r["mode"] == "mixed" and r["index"] == 17)["counters"]["Conflicts"] = 1
+        with self.assertRaisesRegex(ValueError, "mixed search changed"):
+            validated("mixed", rows)
 
     def test_implication_controls(self):
         first = {pin for _, pin in schedule("implications")}

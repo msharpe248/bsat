@@ -121,9 +121,9 @@ the combination covered more distinct inputs (4 against 3).
 
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 35
-experiments, 29,420 solver calls produced 15,445 checked SAT models, 3,225
-checked UNSAT proofs and 10,750 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 36
+experiments, 29,600 solver calls produced 15,561 checked SAT models, 3,247
+checked UNSAT proofs and 10,792 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

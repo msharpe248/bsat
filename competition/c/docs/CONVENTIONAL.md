@@ -876,3 +876,36 @@ The combined settings reached one more distinct formula than default,
 but lost every seed on case 55. Default was more reliable across seeds
 on this sample. There is no basis here for a scheduling-wide switch.
 Replay with `python3 -B ai/study_report.py scheduling`.
+
+## Mixed selector
+
+Run `bin/bsat --profile mixed --stats input.cnf`. The profile uses the
+[specialist rules](#automatic-specialist-selection) first. When no rule
+matches, it applies paired modes and binary coverage. The fallback
+prints `c route paired-modes`. Use `--features --show-profile` to see
+both switches. LRAT and a zero preprocessing budget keep the default
+configuration. `--no-binary-cover` disables the extra deductions.
+
+The [matched comparison](../ai/results/study-mixed.jsonl.gz) revisited
+the 18 baseline cases from the 12-second replication. We used the same
+limit with new seeds 947 and 953. This is a development set. We chose
+the selector after observing four block-puzzle misses on these inputs.
+Each mode ran on the same core per input and seed, in shuffled order.
+There were four packing-sweep runs, six group-cover runs and 26 fallback
+runs for each selector. Only the fallback differed between selectors.
+
+| Setting | Solved runs | Formulas | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 24/36 | 14/18 | 9.40 |
+| Paired modes and binary cover | 25/36 | 14/18 | 9.19 |
+| Original specialists | 29/36 | 16/18 | 6.99 |
+| Mixed | 32/36 | 17/18 | 5.49 |
+| Kissat | 28/36 | 16/18 | 8.30 |
+
+All 32 completed mixed runs matched the counters of the selected control.
+Mixed won six exclusive runs and lost two against Kissat. It finished
+first on 17 of 26 joint finishes. Both solved all four block-puzzle runs,
+although Kissat finished them faster and one mixed solve took 11.95 s.
+The estimated mixed PAR-2 saving versus Kissat was 33.86%, with a
+formula bootstrap interval from −9.76% to 62.18%. These data do not
+establish a general advantage. Replay with `python3 -B ai/study_report.py mixed`.
