@@ -143,6 +143,7 @@ static void print_usage(const char* program) {
     printf("  --list-profiles           List profile names and exit\n");
     printf("  --show-profile            Print effective profile switches\n");
     printf("  --features                Emit formula features and exit\n");
+    printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]ai-phase           Graph-guided initial phases\n");
     printf("  --[no-]ai-order           Graph-guided initial priorities\n");
     printf("  --[no-]ai-rank            Rank eligible clauses within LBD groups\n");
@@ -308,6 +309,8 @@ static struct option long_options[] = {
     {"no-assignment-cover", no_argument, 0, 0},
     {"assignment-walk", no_argument, 0, 0},
     {"no-assignment-walk", no_argument, 0, 0},
+    {"ai-partial", no_argument, 0, 0},
+    {"no-ai-partial", no_argument, 0, 0},
     {"ai-phase", no_argument, 0, 0},
     {"no-ai-phase", no_argument, 0, 0},
     {"ai-order", no_argument, 0, 0},
@@ -584,6 +587,7 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
                 if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
+                else if (!strcmp(key, "ai-partial")) opts.ai_partial = on;
                 else if (!strcmp(key, "assignment-cover")) {
                     overrides.assignment_cover = true;
                     opts.assignment_cover = on;
@@ -846,7 +850,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     Profile selector = profile == ASSIGNMENT ? TIMED : (Profile)profile;
-    bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED;
+    bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
     if ((opts.continuation && profile != ONLINE) ||
         (opts.excluded_actions & (1u << opts.continuation))) {

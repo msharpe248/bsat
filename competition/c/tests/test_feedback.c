@@ -21,6 +21,12 @@ int main(void) {
     assert(fabsf(ai_reuse(14, 8, 2.3f, 0) + 2.55641699f) < 1e-5f);
     assert(fabsf(ai_reuse(6, 4, 52, 1) + .32523176f) < 1e-5f);
     assert(fabsf(ai_reuse(18, 8, 0, 0) + 2.72872305f) < 1e-5f);
+    const float race[] = {1.02879488f, 1.45089996f, -2.66810155f, 2.80196857f, -.99291170f};
+    assert(ai_select(RACE, scaled_input, scores) == SCHEDULING);
+    for (unsigned i = 0; i < PROFILE_COUNT; ++i)
+        assert(fabsf(scores[i] - race[i]) < 1e-5f);
+    const float partial[] = {1, 0, 0, .875f, .25993019f, 0, .17084283f, .0078125f};
+    assert(fabsf(ai_partial_score(partial) - 1.9056704f) < 1e-5f);
     float prefix[PREFIX_FEATURES], actions[ACTIONS];
     for (unsigned i = 0; i < PREFIX_FEATURES; ++i) prefix[i] = (i+1)/16.f;
     const float reference[] = {-.34353399f, .42812827f, .03426675f, .33751693f, -.49500218f};

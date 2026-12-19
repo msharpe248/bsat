@@ -60,6 +60,13 @@ if [[ -f $source_dir/drat-trim.c ]]; then
         --checker "$source_dir/checker" --out "$run/results.jsonl" 2>&1 | tee "$run/log"
     exit
 fi
+if [[ $action == fit-race || $action == fit-partial ]]; then
+    task=${action#fit-}
+    mv "$source_dir/$task.jsonl" "scratch/$task.jsonl"
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/train.py" train "$task" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == verify ]]; then
     make -s -C "$source_dir" test-ai 2>&1 | tee "$run/log"
     exit

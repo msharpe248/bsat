@@ -11,6 +11,9 @@ paths=(Makefile VERSION src include ai tests/validate.py tests/test_feedback.c t
 case ${2:-} in
     setup|status|clean) paths=() ;;
     verify|collect|train|measure|fit|prefix|scale) ;;
+    fit-race|fit-partial)
+        : "${BSAT_DATA_DIR:?Set BSAT_DATA_DIR to the directory containing the training JSONL}"
+        paths+=(-C "$BSAT_DATA_DIR" "${2#fit-}.jsonl") ;;
     fit-scale)
         [[ $1 == ai01 ]] || { echo "Fit the merged dataset on ai01" >&2; exit 2; }
         temp=$(mktemp -d)
@@ -31,7 +34,7 @@ case ${2:-} in
             : "${BSAT_INSTANCE_DIR:?Set BSAT_INSTANCE_DIR to a directory containing input.cnf}"
             paths+=(-C "$BSAT_INSTANCE_DIR" input.cnf)
         fi ;;
-    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-scale, fit-online," >&2
+    *) echo "Expected setup, status, verify, collect, train, measure, fit, prefix, scale, fit-scale, fit-online, fit-race, fit-partial," >&2
        echo "score-online, online-test, starts, guard, transfer, replicate, explore or clean" >&2
        exit 2 ;;
 esac

@@ -1083,6 +1083,9 @@ void solver_print_stats(const Solver* s) {
                (unsigned long long)s->policy.count[0], (unsigned long long)s->policy.count[1]);
     if (s->opts.random_bursts || s->opts.ai_bandit || s->stats.chosen == CONTINUE_BURSTS)
         printf("c Burst decisions    : %llu\n", (unsigned long long)s->stats.burst_decisions);
+    if (s->opts.ai_partial)
+        printf("c Partial phases     : %u scored, %u changed\n",
+               s->stats.partial_scored, s->stats.partial_changes);
     if (s->opts.assignment_cover)
         printf("c Assignment cover   : %llu nodes, %s\n",
                (unsigned long long)s->stats.assignment_cover_nodes,
@@ -3595,6 +3598,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             s->stats.max_lbd=MAX(s->stats.max_lbd,lbd);
             if (lbd<=s->opts.glue_lbd) s->stats.glue_clauses++;
             decay_var_inc(s);
+            if ((s->opts.training_trace || s->opts.ai_partial) && !n_assumps &&
+                !s->opts.reuse_learnts && s->stats.learned_clauses == PREFIX_CLAUSES)
+                ai_partial(s);
             if (s->opts.continuation && s->stats.learned_clauses == PREFIX_CLAUSES)
                 ai_continue(s);
             if (solver_should_reduce(s)) solver_reduce_db(s);

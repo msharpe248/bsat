@@ -10,6 +10,8 @@ Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned exc
                                     float scores[ACTIONS]);
 bool ai_in_range(const float x[PREFIX_FEATURES]);
 void ai_continue(Solver *s);
+void ai_partial(Solver *s);
+float ai_partial_score(const float x[8]);
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);
 void ai_guide(Solver *s);

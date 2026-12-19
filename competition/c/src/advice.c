@@ -1,5 +1,7 @@
 #include "../include/advice.h"
 #include "../include/elim.h"
+#include "../ai/models/partial.h"
+#include "../ai/models/race.h"
 #include "../ai/models/graph.h"
 #include "../ai/models/selector.h"
 #include "../ai/models/timed.h"
@@ -21,7 +23,10 @@ static void dense(unsigned n, unsigned m, const float *x, const float *w,
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]) {
     float h[12];
-    if (policy == SCALED) {
+    if (policy == RACE) {
+        dense(FEATURE_COUNT, 12, x, ai_race_0_weight, ai_race_0_bias, h, true);
+        dense(12, PROFILE_COUNT, h, ai_race_2_weight, ai_race_2_bias, scores, false);
+    } else if (policy == SCALED) {
         dense(FEATURE_COUNT, 12, x, ai_scaled_0_weight, ai_scaled_0_bias, h, true);
         dense(12, PROFILE_COUNT, h, ai_scaled_2_weight, ai_scaled_2_bias, scores, false);
     } else if (policy == TIMED) {
@@ -234,5 +239,59 @@ void ai_continue(Solver *s) {
     if (s->opts.stats && !s->opts.quiet) {
         printf("c continuation %s\n", continuation_name(action));
         fflush(stdout); /* Preserve the choice even on an external timeout. */
+    }
+}
+
+/* Features at the first continuation point. Read only the partial trail,
+ * saved polarities and live watches. The final model is a training label. */
+static float phase_value(uint8_t phase) {
+    return phase == UNDEF ? 0.f : phase == TRUE ? 1.f : -1.f;
+}
+
+static void partial_features(const Solver *s, Var v, float x[8]) {
+    Lit p = mkLit(v, false);
+    double pos = s->watches->lists[p].size;
+    double negs = s->watches->lists[neg(p)].size;
+    x[0] = s->vars[v].polarity ? 1.f : -1.f;
+    x[1] = s->rephase.best_phase ? phase_value(s->rephase.best_phase[v]) : 0.f;
+    x[2] = s->rephase.target_phase ? phase_value(s->rephase.target_phase[v]) : 0.f;
+    x[3] = (pos-negs)/(pos+negs+1);
+    x[4] = log1p(pos+negs)/8;
+    x[5] = log1p(fabs(s->vars[v].activity))/10;
+    x[6] = (float)s->trail_size / s->num_vars;
+    x[7] = (float)s->stats.glue_clauses / s->stats.learned_clauses;
+}
+
+float ai_partial_score(const float x[8]) {
+    float h[8], logit;
+    dense(8, 8, x, ai_partial_0_weight, ai_partial_0_bias, h, true);
+    dense(8, 1, h, ai_partial_2_weight, ai_partial_2_bias, &logit, false);
+    return logit;
+}
+
+void ai_partial(Solver *s) {
+    const bool apply = s->opts.ai_partial && s->opts.phase_saving && !s->opts.random_phase;
+    const unsigned stride = 1 + s->num_vars/1024;
+    if (!apply && !s->opts.training_trace) return;
+    /* Keep one-shot inference bounded even on very large formulas. */
+    const unsigned step = apply ? 1 + s->num_vars/16384 : stride;
+    for (Var v = 1; v <= s->num_vars; v += step) {
+        if (solver_budget_exhausted(s)) return;
+        if (s->values[v] != UNDEF || (s->elim && s->elim->eliminated[v])) continue;
+        float x[8];
+        partial_features(s, v, x);
+        if (s->opts.training_trace) {
+            printf("c partial %u", v);
+            for (int j = 0; j < 8; ++j) printf(" %.9g", x[j]);
+            putchar('\n');
+        }
+        if (!apply) continue;
+        float score = ai_partial_score(x);
+        ++s->stats.partial_scored;
+        if (!isfinite(score) || fabsf(score) <= 1.4f) continue;
+        if (s->vars[v].polarity != (score > 0)) {
+            s->vars[v].polarity = score > 0;
+            ++s->stats.partial_changes;
+        }
     }
 }

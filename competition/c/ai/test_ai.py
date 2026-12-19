@@ -247,7 +247,7 @@ class Tests(unittest.TestCase):
             path = Path(tmp)/"input.cnf"
             path.write_text(dimacs(3, [[1, -2], [2, 3]]))
             flags = ["--show-profile", "--features", "-q"]
-            for name in ("auto", "timed", "scaled", "assignment"):
+            for name in ("auto", "timed", "scaled", "assignment", "race"):
                 profile = ["--profile", name]
                 original = cli(*profile, *flags, path).splitlines()[0]
                 self.assertIn(original.split()[2], ("competition", "structured", "coloring",
@@ -328,13 +328,13 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "structured"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "structured"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
                     if i % 2:
                         flags.extend(["--preprocess-budget", "0", "--binary-proof"])
                     # Factoring introduces fresh variables with RAT steps.
-                    can_factor = profile in ("auto", "timed", "scaled", "assignment", "structured")
+                    can_factor = profile in ("auto", "timed", "scaled", "assignment", "race", "structured")
                     failure = run_case(SOLVER, n, clauses, flags, Path(tmp),
                                        checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=can_factor)
                     self.assertIsNone(failure, (profile, i, failure))

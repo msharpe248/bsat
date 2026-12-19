@@ -136,3 +136,53 @@ def fit_reuse(rows, guard):
           F.mse_loss(prediction, y[test]).item(), F.mse_loss(constant, y[test]).item())
     torch.manual_seed(142)
     return {"reuse": train_reuse(x, y, guard)}
+
+
+def fit_competition(rows, guard):
+    keys = {(r["family"], r["index"]) for r in rows}
+    if len(keys) != 155 or len(rows) != len(keys) or any(
+            family not in {"satcomp-a89ca16", "satcomp-validation"} for family, _ in keys):
+        raise ValueError("unexpected competition split")
+    x, costs = timing_rows(rows)
+    print("fixed CPU PAR-2", dict(zip(ARMS, costs.mean(0).tolist())))
+    print("oracle", costs.min(1).values.mean().item())
+    # Use the second development pack for a disjoint diagnostic, then
+    # refit on both packs before evaluating the two reserved manifests.
+    held = tensor([r["family"] == "satcomp-validation" for r in rows], torch.bool)
+    probe = fit_policy(x[~held], costs[~held], guard, absolute=True)
+    chosen = probe(x[held]).argmax(1)
+    print("validation", costs[held].gather(1, chosen[:, None]).mean().item(),
+          "fixed", costs[held].mean(0).tolist())
+    torch.manual_seed(142)
+    model = fit_policy(x, costs, guard, absolute=True)
+    print("choices", model(x).argmax(1).bincount(minlength=len(ARMS)).tolist())
+    return {"race": model}
+
+
+def fit_partial(rows, guard):
+    # Split by formula before flattening the variable labels.
+    def subset(validation):
+        examples = tensor([sample for row in rows if (row["index"] % 5 == 0) == validation
+                           for sample in row["samples"]])
+        return examples[:, :8], examples[:, 8]
+
+    x, y = subset(False)
+    vx, vy = subset(True)
+    model = nn.Sequential(nn.Linear(8, 8), nn.Tanh(), nn.Linear(8, 1)).cuda()
+    optimizer = torch.optim.AdamW(model.parameters(), lr=.025)
+    for _ in range(240):
+        guard.check()
+        optimizer.zero_grad()
+        loss = F.binary_cross_entropy_with_logits(model(x).flatten(), y)
+        loss.backward()
+        optimizer.step()
+    with torch.no_grad():
+        logits = model(vx).flatten()
+        change = (logits.abs() > 1.4) & ((logits > 0) != (vx[:, 0] > 0))
+        print("samples", len(x), len(vx), "changes", int(change.sum()))
+        print("saved", ((vx[:, 0] > 0) == vy).float().mean().item(),
+              "network", ((logits > 0) == vy).float().mean().item(),
+              "gated", ((torch.where(change, logits, vx[:, 0]) > 0) == vy).float().mean().item())
+        for i in range(4):
+            print("probe", *vx[i].tolist(), logits[i].item())
+    return {"partial": model}

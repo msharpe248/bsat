@@ -4,7 +4,7 @@
 
 static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
-    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment"
+    "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race"
 };
 
 int profile_find(const char *name) {
@@ -71,6 +71,7 @@ void profile_show(Profile p, const SolverOpts *o) {
            names[p], o->alternating,
            o->sym, o->probing, o->factor, o->stable_conflicts, o->random_bursts,
            o->ai_phase, o->ai_order, o->ai_rank, o->ai_reuse, o->ai_bandit);
+    if (o->ai_partial) printf(" ai-partial=1");
     if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
     if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));

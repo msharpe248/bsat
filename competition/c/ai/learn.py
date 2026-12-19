@@ -136,9 +136,10 @@ def train(task, output):
         metadata = dict(task=task, examples=len(rows), seed=seed, torch=torch.__version__,
                         gpu=torch.cuda.get_device_name(), data=hashlib.sha256(data).hexdigest())
         print(metadata)
-        from feedback import fit_reuse, fit_scaled, fit_timed
+        from feedback import fit_reuse, fit_scaled, fit_timed, fit_competition, fit_partial
         from online import fit_online, export_bounds
-        fit = {"online": fit_online, "selector": fit_selector, "graph": fit_graph,
+        fit = {"race": fit_competition, "partial": fit_partial,
+               "online": fit_online, "selector": fit_selector, "graph": fit_graph,
                "timed": fit_timed, "scaled": fit_scaled, "reuse": fit_reuse}
         models = fit[task](rows, guard)
         deployed = {"online": models["online"]} if task == "online" else models
