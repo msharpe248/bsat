@@ -33,7 +33,8 @@ The trial looks for 2–16 input rows and a square grid of result selectors.
 Each result selector occurs in two wide rows, one for its relation and one
 for its value. Rows must have width 8–32. A private solver probes the
 input labels to align the choices that exclude each other across rows.
-Short clauses linking their auxiliary variables suggest pairs and a case
+Ternary clauses can give the result directly. For indirect encodings,
+short clauses linking auxiliary variables suggest pairs and a case
 split to try on each pair. When the probes identify a unique result for
 every pair of distinct labels, search starts with the result having the
 fewest supporting pairs. Assigning labels also checks all other relations

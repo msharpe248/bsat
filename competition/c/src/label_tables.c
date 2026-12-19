@@ -127,6 +127,10 @@ static bool channels(Tables *t, unsigned *owner) {
 static bool discover(Tables *t) {
     unsigned owner[VARS+1] = {0};
     if (!channels(t, owner)) return false;
+    for (unsigned i = 0; i < t->n; ++i)
+        for (unsigned a = 0; a < t->width; ++a)
+            owner[var(t->option[i][a])] = i+1;
+    bool direct[INPUTS*INPUTS] = {false};
     Solver *s = t->s;
     unsigned votes[VARS+1] = {0}, pair[VARS+1] = {0};
     Var best[INPUTS*INPUTS] = {0};
@@ -144,18 +148,20 @@ static bool discover(Tables *t) {
         unsigned key = (MIN(x,y)-1)*INPUTS + MAX(x,y)-1;
         for (unsigned j = begin; j < i-1; ++j) {
             Var v = var(s->input[j]);
+            /* A ternary implication can name the result directly. */
+            if (size == 3 && t->second[v]) direct[key] = true;
             if (owner[v] || t->selector[v]) continue;
             if (!pair[v]) pair[v] = key;
             if (pair[v] == key && ++votes[v] > votes[best[key]]) best[key] = v;
         }
     }
     for (unsigned k = 0; k < INPUTS*INPUTS; ++k) {
-        if (!best[k]) continue;
+        if (!best[k] && !direct[k]) continue;
         if (t->edges == t->outputs) return false;
         Relation *r = &t->relation[t->edges++];
         r->x = k / INPUTS;
         r->y = k % INPUTS;
-        r->gate = best[k];
+        r->gate = direct[k] ? 0 : best[k];
     }
     return t->edges == t->outputs;
 }
@@ -163,9 +169,10 @@ static bool discover(Tables *t) {
 static Var output(Tables *t, Relation *r, unsigned a, unsigned b) {
     Solver *p = t->trial;
     Var found = 0;
-    for (unsigned sign_bit = 0; sign_bit < 2; ++sign_bit) {
-        Lit probe[] = {t->option[r->x][a], t->option[r->y][b], mkLit(r->gate, sign_bit)};
-        if (solver_probe_literals(p, probe, 3)) {
+    Lit probe[3] = {t->option[r->x][a], t->option[r->y][b]};
+    for (unsigned i = 0; i < (r->gate ? 2u : 1u); ++i) {
+        if (r->gate) probe[2] = mkLit(r->gate, i);
+        if (solver_probe_literals(p, probe, r->gate ? 3 : 2)) {
             for (unsigned i = 0; i < p->trail_size; ++i) {
                 Lit x = p->trail[i].lit;
                 Var v = var(x);

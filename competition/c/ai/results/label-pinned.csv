@@ -1,0 +1,6 @@
+family,index,seed,verified,competition,kissat,labels
+satcomp-multiseed,83,1,SAT,timeout,timeout,0.060722
+satcomp-multiseed,83,2,SAT,timeout,3.926320,0.061341
+satcomp-multiseed,83,3,SAT,timeout,timeout,0.062406
+satcomp-multiseed,83,4,SAT,timeout,timeout,0.061856
+satcomp-multiseed,83,5,SAT,timeout,timeout,0.063962

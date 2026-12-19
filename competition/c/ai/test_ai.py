@@ -14,6 +14,7 @@ from validate import run_case, verify_proof, checker_verified
 from evaluate import record_choice
 from online import ACTIONS
 from cooling import Cooling
+from labels import generate as label_formula, graphs
 from measure import instance, FAMILIES
 from generalize import formula, FAMILIES as TRANSFER_FAMILIES
 from scale import generate as scale_formula, validate_split
@@ -131,6 +132,31 @@ class Tests(unittest.TestCase):
                 if checker := os.getenv("BSAT_AI_CHECKER"):
                     checked = subprocess.run([checker, path, proof], capture_output=True, text=True)
                     self.assertTrue(checker_verified(checked))
+
+    def test_label_encodings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            for family, size, edges in graphs():
+                if (family, size) not in {("path", 8), ("grid", 33)}:
+                    continue
+                for split in (False, True):
+                    n, rows = label_formula(edges, split, 57)
+                    path.write_text(dimacs(n, rows))
+                    out = cli("--label-tables", path, code=10)
+                    self.assertRegex(out, rf"Label tables +: {len(edges)} relations, [1-9]\d* nodes, solved")
+                    check_model(n, rows, out)
+                    if split or family != "path":
+                        continue
+                    for opts in (("--conflicts", "100000"), ("--preprocess-budget", "0")):
+                        out = cli("--label-tables", *opts, path, code=10)
+                        self.assertRegex(out, r"Label tables +: 0 relations, 0 nodes, fallback")
+                        check_model(n, rows, out)
+                    # A missing table cell leaves a weaker satisfiable formula.
+                    rows.remove(next(c for c in rows if len(c) == 3))
+                    path.write_text(dimacs(n, rows))
+                    out = cli("--label-tables", path, code=10)
+                    self.assertRegex(out, r"Label tables +: \d+ relations, 0 nodes, fallback")
+                    check_model(n, rows, out)
 
     def test_assignment_cover(self):
         self.assertEqual(cli("--show-profile"),

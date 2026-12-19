@@ -43,10 +43,53 @@ raw DIMACS rows, so duplicate removal by the solver can affect the counts.
 
 Both initial passes are UNSAT, so they require a refutation. All 12
 previously studied competition timetables still reported zero assignment
-nodes and moves after the root projection change. This makes support for
-overlapping rows the highest-coverage direction for new model searches.
+nodes and moves after the root projection change. The label-table trial
+below handles a subset of the overlaps. Regular exact covers with
+four memberships per option remain difficult. Branching on the smallest
+row with unit propagation and adding lookahead both stalled on development
+indices 13 and 22 of satcomp-a89ca16.
 Use `python3 -B ai/structure.py ai/results/competition-audit.csv shapes.csv`
 to repeat this check.
+
+### Graph labeling
+
+[`--label-tables`](../docs/PREPROCESSING.md#label-tables) is independent
+of the profiles and off by default. It targets two linked sets of distinct
+choices. The trial discovers how a pair of input choices determines an
+output by probing a private solver. It searches rare output values first
+and accepts only a checked model. It requires no trained weights.
+
+| Sample | Cutoff | Default BSAT | Label tables | Kissat 4.0.4 |
+| --- | ---: | ---: | ---: | ---: |
+| [GracefulGraph-K05-P02_c18](results/label-pinned.csv) | 4 s | 0/5 | 5/5 | 1/5 |
+| [Generated graphs](results/label-graphs.csv) | 1 s | 62/64 | 64/64 | 61/64 |
+
+The archived case is a single development formula from the historical
+misses, multiseed index 83. Its five seeds took 0.061–0.064 s with the
+option enabled. The deterministic trial recovered 25 relations. The
+successful Kissat run took 3.926 s. The generated sample uses 16 graphs
+(paths, cycles, complete bipartite graphs and grids), two encodings per
+graph and two seeds per encoding. Each encoding shuffles variables,
+polarities, clauses and literals. Mean PAR-2 on the generated set was
+0.0109 s for label tables, 0.1933 s for default and 0.1933 s for Kissat.
+All inputs here are satisfiable. These results measure a narrow structure
+and give no estimate of an overall competition gain.
+
+Run from `competition/c` with `KISSAT` and `CHECKER` pointing to Kissat
+and drat-trim. The [runner](labels.py) randomizes arm order within each
+pair, times solver processes with proof output enabled and checks the
+returned models separately. A timeout costs twice the cutoff. Both BSAT
+arms used the same executable with SHA-256
+`1218c2b10ad7a8f4283c1d2949fbe3235e74b2e80efd7c04841d958c3fdebc90`.
+
+```sh
+python3 -B ai/labels.py --pinned --kissat "$KISSAT" --checker "$CHECKER" \
+  --seconds 4 --seeds 1 2 3 4 5 --out /tmp/pinned.jsonl
+python3 -B ai/paired.py /tmp/pinned.jsonl --expected 5 --csv /tmp/pinned.csv
+python3 -B ai/labels.py --kissat "$KISSAT" --checker "$CHECKER" \
+  --seconds 1 --seeds 1 2 --out /tmp/graphs.jsonl
+python3 -B ai/paired.py /tmp/graphs.jsonl --expected 64 --by-family --csv /tmp/graphs.csv
+```
 
 ## Offline learning
 
