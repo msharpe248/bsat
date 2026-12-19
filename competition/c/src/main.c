@@ -888,6 +888,9 @@ int main(int argc, char** argv) {
         fprintf(stderr, "Error: select only one of --ai-rank and --ai-reuse\n");
         return 1;
     }
+#ifdef BSAT_TRAIN_HORIZON
+    opts.horizon = getenv("BSAT_WINDOWS") != NULL;
+#endif
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;

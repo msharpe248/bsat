@@ -374,6 +374,10 @@ static inline bool track_vmtf(const Solver *s) {
 static inline bool use_vmtf_order(const Solver *s) {
     if (s->opts.vmtf) return true;
     if (s->opts.lrb) return false;
+    if (s->opts.horizon && s->opts.alternating) {
+        if (s->stats.horizon.action == HORIZON_HEAP) return false;
+        if (s->stats.horizon.action == HORIZON_QUEUE) return true;
+    }
     return s->opts.alternating && !s->stable_mode;
 }
 
@@ -2279,7 +2283,8 @@ bool solver_should_restart(Solver* s) {
         }
     }
     if (restart) {
-        if ((s->opts.random_bursts || s->opts.ai_bandit) && !s->stable_mode && use_vmtf_order(s) &&
+        if ((s->opts.random_bursts || s->opts.ai_bandit ||
+             s->stats.horizon.action == HORIZON_BURST) && !s->stable_mode && use_vmtf_order(s) &&
             s->stats.conflicts >= 512 && s->stats.conflicts >= s->restart.next_burst) {
             if (!s->opts.ai_bandit || ai_burst(s)) s->restart.burst_left = 8;
             s->restart.next_burst = s->stats.conflicts + 512;
@@ -3704,6 +3709,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 ai_partial(s);
             if (s->opts.continuation && s->stats.learned_clauses == PREFIX_CLAUSES)
                 ai_continue(s);
+            if (s->opts.horizon && !n_assumps && !s->opts.reuse_learnts &&
+                s->stats.learned_clauses % HORIZON_SPAN == HORIZON_FIRST)
+                ai_horizon(s);
             if (solver_should_reduce(s)) solver_reduce_db(s);
         } else {
 #ifdef BSAT_SEARCH_DIAGNOSTICS

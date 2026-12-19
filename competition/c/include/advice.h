@@ -10,6 +10,8 @@ Continuation ai_choose_continuation(const float x[PREFIX_FEATURES], unsigned exc
                                     float scores[ACTIONS]);
 bool ai_in_range(const float x[PREFIX_FEATURES]);
 void ai_continue(Solver *s);
+enum { HORIZON_FIRST = 1024, HORIZON_SPAN = 8192, HORIZON_FEATURES = 18 };
+void ai_horizon(Solver *s);
 void ai_partial(Solver *s);
 float ai_partial_score(const float x[8]);
 

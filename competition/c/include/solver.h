@@ -33,7 +33,18 @@ typedef enum { COVER_BP_OFF, COVER_BP_STANDARD, COVER_BP_DEEP } CoverBPMode;
 
 enum { GENERAL_PHASE = 1, GENERAL_ORDER = 2, GENERAL_RETAIN = 4, GENERAL_ALL = 7 };
 
+typedef enum { HORIZON_KEEP, HORIZON_HEAP, HORIZON_QUEUE, HORIZON_BURST,
+               HORIZON_ACTIONS } HorizonAction;
+
+typedef struct {
+    uint64_t decisions, propagations, width, glue, restarts, work;
+    uint64_t counts[HORIZON_ACTIONS];
+    HorizonAction action;
+    double seconds;
+} HorizonState;
+
 typedef struct SolverOpts {
+    bool horizon;
     unsigned general;
     bool general_policy;
     Continuation continuation;
@@ -355,6 +366,7 @@ typedef struct Solver {
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
         uint64_t burst_decisions, guided, ranked;
+        HorizonState horizon;
         uint64_t general_scored, general_phases, general_ordered, general_ranked;
         double general_seconds;
         unsigned partial_scored, partial_changes;

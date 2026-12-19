@@ -295,3 +295,51 @@ void ai_partial(Solver *s) {
         }
     }
 }
+
+/* Windows use only observations available before the next decision. The
+ * training build replays a fixed sequence of actions on the same prefix. */
+void ai_horizon(Solver *s) {
+    HorizonState *p = &s->stats.horizon;
+    uint64_t count = s->stats.learned_clauses;
+    uint64_t window = (count-HORIZON_FIRST)/HORIZON_SPAN;
+    double span = window ? HORIZON_SPAN : HORIZON_FIRST;
+    double vars = s->num_vars ? s->num_vars : 1;
+    float x[HORIZON_FEATURES] = {
+        log1p(vars)/10, log1p(s->num_clauses)/10, log1p(count)/12,
+        log1p((s->stats.decisions-p->decisions)/span)/5,
+        log1p((s->stats.propagations-p->propagations)/span)/10,
+        log1p((s->stats.learned_literals-p->width)/span)/5,
+        (s->stats.glue_clauses-p->glue)/span, (s->stats.restarts-p->restarts)/span,
+        log1p((s->work-p->work)/span)/12,
+        log1p(s->restart.fast_ma)/5, log1p(s->restart.slow_ma)/5,
+        s->restart.trail_ma/vars, s->rephase.best_trail_size/vars,
+        s->trail_size/vars, s->stable_mode,
+        p->action == HORIZON_HEAP, p->action == HORIZON_QUEUE, p->action == HORIZON_BURST
+    };
+    p->decisions = s->stats.decisions;
+    p->propagations = s->stats.propagations;
+    p->width = s->stats.learned_literals;
+    p->glue = s->stats.glue_clauses;
+    p->restarts = s->stats.restarts;
+    p->work = s->work;
+    HorizonAction action = HORIZON_KEEP;
+#ifdef BSAT_TRAIN_HORIZON
+    const char *plan = getenv("BSAT_WINDOWS");
+    if (plan && window < strlen(plan) && plan[window] >= '0' && plan[window] <= '3')
+        action = (HorizonAction)(plan[window]-'0');
+    unsigned long long trail = 0;
+    for (unsigned i = 0; i < s->trail_size; ++i)
+        trail = trail*1000003 + s->trail[i].lit;
+    printf("c window %llu %llu %llu %llu %llu %llu", (unsigned long long)count,
+           (unsigned long long)p->work, (unsigned long long)p->decisions,
+           (unsigned long long)p->propagations, (unsigned long long)p->restarts, trail);
+    for (unsigned j = 0; j < HORIZON_FEATURES; ++j) printf(" %.9g", x[j]);
+    puts("");
+#else
+    (void)x;
+#endif
+    if (p->action == HORIZON_BURST && action != HORIZON_BURST)
+        s->restart.burst_left = 0;
+    p->action = action;
+    ++p->counts[action];
+}
