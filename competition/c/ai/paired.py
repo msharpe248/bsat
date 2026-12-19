@@ -58,12 +58,16 @@ def by_family(grouped):
 
 
 def par2_reduction(grouped, mode, reference):
+    return paired_reduction(grouped, mode, reference, "par2")
+
+
+def paired_reduction(grouped, mode, reference, field):
     """Resample formulas within each family, keeping seeds and modes paired."""
     totals = defaultdict(dict)
     for (family, index, _), group in grouped.items():
         pair_cost = totals[family].setdefault(index, [0., 0.])
-        pair_cost[0] += group[mode]["par2"]
-        pair_cost[1] += group[reference]["par2"]
+        pair_cost[0] += group[mode][field]
+        pair_cost[1] += group[reference][field]
     families = [list(block.values()) for block in totals.values()]
 
     def reduction(sample):

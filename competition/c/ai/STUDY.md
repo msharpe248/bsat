@@ -68,6 +68,47 @@ by 15.1% at the median and 15.3% in aggregate. These figures measure one
 data structure at the end of search. Peak process RSS also includes the
 clause arena, heap, preprocessing data and allocator overhead.
 
+### Tighter growth and cache behavior
+
+Use `--profile watch-tight` when watch storage matters. It counts the
+initial watches in a separate pass, uses compact growth and enables
+`--watch-cache` to prefetch the next list and skip redundant writes.
+Combining lean allocation with compact watches limits growth to 25%
+for lists with at least 32 slots. Explicit `--no-compact-watches` and
+`--no-watch-cache` still take precedence.
+
+The [fixed-work measurements](results/study-watch-tight.csv) compare six
+settings on the same 144 historical cases on arm64 macOS. We ran three
+shuffled rounds per case with six workers and a limit of 300 conflicts.
+All 2,592 launches agreed within each case on exit status, model, decision,
+propagation and conflict counts, and SHA-256 digest of proof output.
+This checks parity during collection. Many runs hit the conflict limit.
+
+| Setting | Initial watch bytes | Final watch bytes | Parse CPU (s) | Propagation CPU (s) |
+|---|---:|---:|---:|---:|
+| Default | 784,103,520 | 941,976,704 | 2.320 | 11.344 |
+| Compact | 632,702,080 | 798,052,080 | 2.461 | 11.393 |
+| Lean | 553,484,384 | 819,217,264 | 2.211 | 11.345 |
+| Default with watch cache | 784,103,520 | 941,976,704 | 2.316 | 11.321 |
+| Watch-tight without cache | 553,484,384 | 740,862,480 | 2.203 | 11.569 |
+| Watch-tight | 553,484,384 | 740,862,480 | 2.210 | 11.495 |
+
+Each column sums per-formula medians. Watch-tight saved 29.4% of initial
+and 21.4% of final watch capacity against default. Propagation CPU time
+increased by 1.34% (paired 95% interval 0.25% to 2.90%). Disabling the
+cache raised that estimate to 1.99%. Enabling just the cache on default
+saved an estimated 0.20% (−0.27% to 0.67%). These exploratory intervals
+resample formulas within families. Timing includes accounting overhead.
+
+To replay the summary or collect fresh measurements, run from competition/c.
+
+```sh
+python3 -B ai/watch_check.py --report ai/results/study-watch-tight.csv
+make -j8 all
+python3 -B ai/watch_check.py --tight "$BSAT_DATA_DIR/baseline" > "$BSAT_DATA_DIR/watch.csv"
+python3 -B ai/watch_check.py --report "$BSAT_DATA_DIR/watch.csv"
+```
+
 ## Native controls
 
 On arm64 macOS run eight local workers, with no affinity pinning.
