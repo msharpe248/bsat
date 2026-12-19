@@ -23,9 +23,13 @@ or cancellation stops the query.
 ### Binary-linked choices
 
 Use `--assignment-cover` and `--assignment-walk` independently or together.
-Both require disjoint positive clauses and binary constraints with at least
-one mixed-sign clause. Starting from each choice, follow binary implications
-through auxiliary variables to find conflicting choices in other rows.
+First remove satisfied clauses and false literals under the root assignment
+in a private projection. Positive clauses must be disjoint. Follow binary
+implications through auxiliary variables to find conflicting choices in
+other rows. Cover can also use direct pairwise exclusions. A walk alone
+requires at least one mixed binary clause. Wider Horn constraints can
+force more auxiliaries during reconstruction. This repeats until no new
+value is forced, a constraint fails or the work budget runs out.
 
 * [Assignment cover](../src/assignment_cover.c) tries to group the conflicts
   into two mutually exclusive sets per choice. If there are exactly twice

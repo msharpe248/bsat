@@ -132,8 +132,11 @@ on the smallest remaining column and reshuffles ties after 2,048 plus
 four times the row count in search nodes. Only a checked SAT witness
 ends the solve. See [preprocessing](../docs/PREPROCESSING.md#binary-linked-choices).
 
-Each trial requires disjoint positive rows, binary clauses for all other
-constraints, at least one mixed-sign implication and no root assignments.
+Both searches simplify the input under the root assignments in private
+storage. Positive rows must be disjoint. Other clauses must be binary
+or Horn (at most one positive literal). A walk alone requires a mixed
+binary implication. Cover also accepts direct pairwise exclusions.
+Wider Horn rules are checked during auxiliary reconstruction.
 It skips assumptions, LRAT and conflict- or decision-limited solves.
 The caps in `src/assignment_walk.c` include 350,000 variables, 8,192 rows,
 128 choices per row, four million directed exclusions, 50,000 moves and

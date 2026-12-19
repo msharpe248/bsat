@@ -131,10 +131,31 @@ int main(void) {
     assert(!s->stats.assignment_found && !s->stats.assignment_moves);
     solver_free(s);
 
+    /* Root reduction creates two choice rows. A two-premise Horn rule
+       and a binary implication restore both auxiliaries. */
+    SolverOpts opts = default_opts();
+    opts.assignment_walk = true;
+    s = solver_new_with_opts(&opts);
+    for (Var v = 1; v <= 9; ++v) assert(solver_new_var(s) == v);
+    Lit unit = mkLit(5, false);
+    assert(solver_add_clause(s, &unit, 1));
+    Lit rows[][3] = {{neg(unit), mkLit(1, false), mkLit(2, false)},
+                     {neg(unit), mkLit(3, false), mkLit(4, false)}};
+    for (int i = 0; i < 2; ++i) assert(solver_add_clause(s, rows[i], 3));
+    for (int x = 1; x <= 2; ++x) pair(s, -x, 6);
+    for (int x = 3; x <= 4; ++x) pair(s, -x, 7);
+    pair(s, -8, 9);
+    Lit rule[] = {mkLit(6, true), mkLit(7, true), mkLit(8, false)};
+    assert(solver_add_clause(s, rule, 3));
+    assert(solver_solve(s) == TRUE && s->stats.assignment_found);
+    for (Var v = 5; v <= 9; ++v) assert(s->values[v] == TRUE);
+    assert(solver_check_model(s));
+    solver_free(s);
+
     s = fixture(5, false);
     Lit root = mkLit(1, false);
     assert(solver_add_clause(s, &root, 1));
-    assert(solver_solve(s) == TRUE && !s->stats.assignment_found);
+    assert(solver_solve(s) == TRUE);
     assert(solver_check_model(s) && s->values[1] == TRUE);
     solver_free(s);
     puts("PASS: binary implication closure, model check, fallback and cancellation");

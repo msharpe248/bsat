@@ -25,6 +25,8 @@ typedef struct {
     unsigned *head, *seen;
     Arc *edges;
     Lit *queue;
+    Var *choices;
+    bool wider;
     Choice *rows;
     Candidate *options;
     Var *peers;
