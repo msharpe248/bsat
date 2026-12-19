@@ -212,3 +212,28 @@ CPU hosts. Retrieve each printed keep directory's core-*.jsonl files into
 separate local directories. Run `python3 -B ai/study_report.py cdcl ai01/core-*.jsonl ai02/core-*.jsonl`.
 The archive replay checks the plan, timings, counters and verdict agreement.
 Certificate verification happens during collection.
+
+## Independent watch validation
+
+The [fresh panel](../ai/results/study-fresh.jsonl.gz) has three new
+size ranks in each of 23 historical families. We removed baseline
+formulas before sampling and skipped block puzzles previously studied
+for packing. The test checks digest disjointness with baseline, focus
+and final. Run `ai/study_pack.py` with split `fresh` as for baseline,
+then use `study-fresh` on each host and `python3 -B ai/study_report.py fresh`
+to replay the archive.
+
+At 12 seconds on seeds 613 and 617 all three modes solved the same
+33 of 69 formulas and 66 of 138 runs (44 SAT, 22 UNSAT per mode).
+All completed pairs agreed on the recorded search counters.
+
+| Mode | Mean PAR-2 (s) | Reduction vs default, 95% interval | Median saving on completions |
+|---|---:|---:|---:|
+| Default | 12.9707 | — | — |
+| Selective cleanup alone | 12.9740 | −0.03% [−0.10, 0.02] | −0.19% |
+| Watch-local | 12.9617 | 0.07% [0.01, 0.14] | 0.27% |
+
+Sampling whole formulas within family keeps both seeds together.
+Watch-local improved the mean by nine milliseconds per run. The small
+gain and unchanged coverage warrant keeping it opt-in. The comparison
+with selective cleanup includes both caching and the prefetch change.
