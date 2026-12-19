@@ -66,5 +66,10 @@ command="bash -c '$(sed "s/'/'\\\\''/g" ai/workspace.sh)' bsat $root $2 $1"
 if (( ${#paths[@]} == 0 )); then
     exec "${remote[@]}" "$command" </dev/null
 fi
-COPYFILE_DISABLE=1 tar --no-xattrs --exclude='__pycache__' -cf - "${paths[@]}" |
-    "${remote[@]}" "$command"
+# Parse the exit together with the long-running pipeline. A checkout
+# updated during a job can otherwise leave bash reading a new file tail.
+{
+    COPYFILE_DISABLE=1 tar --no-xattrs --exclude='__pycache__' -cf - "${paths[@]}" |
+        "${remote[@]}" "$command"
+    exit
+}
