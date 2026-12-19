@@ -8,6 +8,9 @@ obligations remain with BSAT. Train offline, run inference in C on the CPU.
 For the larger three-head model, solver-feedback policy, CPU costs and
 paired results, see [General CPU advice](GENERAL.md).
 
+For repeated decisions during longer searches and their fixed heap control,
+see [Branching during long searches](HORIZON.md).
+
 ## Roadmap and acceptance criteria
 
 1. **AI-1** Give conventional and experimental configurations names, expose
@@ -82,6 +85,8 @@ make test-ai
 | `online` | Start with coloring without bursts, then choose once after 128 learned clauses |
 | `general` | Distilled phase, priority and retention advice with confidence thresholds |
 | `general-hybrid` | Use solver rewards to select a subset of general advice or abstain |
+| `horizon` | Reconsider branching from search statistics every 8,192 learns after the first 1,024 |
+| `horizon-heap` | Use heap branching after the same 1,024-learn prefix |
 | `neural` | Seed phases and variable priorities from the graph network |
 | `adaptive` | Choose whether to use short randomized bursts at eligible focused restarts |
 

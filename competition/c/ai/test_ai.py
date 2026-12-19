@@ -418,6 +418,10 @@ class Tests(unittest.TestCase):
             for mode, counts in (("horizon", "2 keep 0 heap 0 queue 1 burst"),
                                  ("horizon-heap", "0 keep 3 heap 0 queue 0 burst")):
                 self.assertIn(counts, cli("--profile", mode, "-c", "17410", *args, code=0))
+            # A variable count beyond the training envelope forces abstention.
+            path.write_text(dimacs(18000, problem("uniform", 2)[1]))
+            guarded = cli(*flags, "-c", "1030", *args, code=0)
+            self.assertIn("1 keep 0 heap 0 queue 0 burst", guarded)
 
     def test_general(self):
         from general_corpus import formula, HOLDOUT, FAMILIES

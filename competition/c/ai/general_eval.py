@@ -22,6 +22,7 @@ from validate import checker_verified
 from suite_runner import verify_model_streaming
 
 MODES = ("default", "general", "general-hybrid", "hybrid", "assignment", "kissat")
+HORIZON_MODES = ("default", "horizon", "horizon-heap", "kissat")
 FIELDS = ("family", "index", "seed", "mode", "expected", "status", "par2", "cpu",
           "rss_kib", "advice", "scored", "phase", "order", "ranked")
 
@@ -78,6 +79,14 @@ def trial(cfg, path, seed, name):
             raise ValueError((name, seed, "proof", result.stdout[-300:], result.stderr[-300:]))
     elif status != 0 or elapsed < cfg.seconds*.99:
         raise ValueError((args, status, text[-400:]))
+    if getattr(cfg, "horizon", False):
+        match = re.search(r"^c Horizon windows +: (\d+) keep (\d+) heap (\d+) queue (\d+) burst ([\d.]+) seconds", text, re.M)
+        if status and name.startswith("horizon") and not match:
+            raise ValueError((name, "missing telemetry", text[-400:]))
+        counts = match.groups() if match and status else ("",)*5
+        return dict(seed=seed, mode=name, status=status, par2=round(elapsed, 6) if status else 2*cfg.seconds,
+                    cpu=round(cpu, 7), rss_kib=rss, advice=counts[4], keep=counts[0],
+                    heap=counts[1], queue=counts[2], burst=counts[3])
     match = re.search(r"^c General advice +: (\d+) scored (\d+) phase (\d+) order (\d+) ranked ([\d.]+) seconds", text, re.M)
     counts = match.groups() if match else ("0",)*5
     return dict(seed=seed, mode=name, status=status, par2=round(elapsed, 6) if status else 2*cfg.seconds,
@@ -96,8 +105,8 @@ def evaluate(cfg, item):
                 shutil.copyfileobj(source, dest)
         else:
             path.write_text(dimacs(*formula(family, index)))
-        for seed in (1, 13):
-            modes = list(MODES)
+        for seed in ((1,) if cfg.horizon else (1, 13)):
+            modes = list(HORIZON_MODES if cfg.horizon else MODES)
             random.Random(f"{family}-{index}-{seed}").shuffle(modes)
             for name in modes:
                 row = trial(cfg, path, seed, name)
@@ -110,9 +119,12 @@ def evaluate(cfg, item):
 
 
 def run(cfg):
-    cases = list(inputs(TEST)) + [(f, i, None) for f in HOLDOUT for i in range(40000, 40040)]
+    cases = list(inputs(TEST))
+    if not cfg.horizon:
+        cases.extend((f, i, None) for f in HOLDOUT for i in range(40000, 40040))
+    fields = FIELDS[:-4]+("keep", "heap", "queue", "burst") if cfg.horizon else FIELDS
     with cfg.output.open("x", newline="") as out, ProcessPoolExecutor(cfg.jobs) as pool:
-        writer = csv.DictWriter(out, fieldnames=FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(out, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         work = {pool.submit(evaluate, cfg, item): item[:2] for item in cases}
         for i, future in enumerate(as_completed(work), 1):
@@ -128,6 +140,7 @@ def run(cfg):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--horizon", action="store_true", help="Compare later-window branching on TEST, seed 1")
     parser.add_argument("--solver", type=Path, default=SOLVER)
     parser.add_argument("--kissat", type=Path, required=True)
     parser.add_argument("--checker", type=Path, required=True)
