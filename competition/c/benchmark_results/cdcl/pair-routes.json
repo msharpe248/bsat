@@ -1,0 +1,32 @@
+[
+  {
+    "pack": "baseline",
+    "index": 43,
+    "resolvents": 8846,
+    "proof": "fda6f1f7d5515e1ae0e8c6ffd5d91a0bccee01ca77405a9a9fe31634d437a105"
+  },
+  {
+    "pack": "baseline",
+    "index": 44,
+    "resolvents": 24746,
+    "proof": "ac9d2016bf67dbb962dfd378fcbaab92145c9d5d83ed13fb047e3e03f3c9cfc7"
+  },
+  {
+    "pack": "baseline",
+    "index": 47,
+    "resolvents": 155621,
+    "proof": "4045479ccd8789c01faeed8552a54ddcbd34efaa0f5608a46c5d8ceb2cf183b5"
+  },
+  {
+    "pack": "wide",
+    "index": 12,
+    "resolvents": 12071,
+    "proof": "d94845c32a71124ad09e7aad978fa046a770a56df9896132aa4054292fa85249"
+  },
+  {
+    "pack": "wide",
+    "index": 13,
+    "resolvents": 99496,
+    "proof": "b579387a14108d9436d94920ebacd38c2f62b03a96e1eec7233d498ae7d72dca"
+  }
+]

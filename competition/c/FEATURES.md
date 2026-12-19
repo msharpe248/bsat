@@ -33,7 +33,7 @@ and phase saving and sets variable decay to 0.70. The `packing-sweep`
 profile tries a second placement order within the same visit limit.
 Use `factored` for explicit clause factoring. The CPU-only
 [`specialists` selector](docs/CONVENTIONAL.md#automatic-specialist-selection)
-can choose packing-sweep, group-cover, factored or default after parsing.
+can choose packing-sweep, group-cover, factored, pair-resolution or default after parsing.
 Use `--stats` to see `c route` and `--features --show-profile` to inspect
 the options without solving.
 

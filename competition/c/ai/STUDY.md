@@ -80,7 +80,8 @@ solved runs, formulas solved at least once and formulas solved on all
 three seeds separately. Resampling keeps all seeds of a formula together.
 
 The `picks` stage compares default and specialists on the six wide
-inputs where the selector changed the profile. Classification was
+inputs where the original selector changed the profile. The new binary
+alternatives route has a separate [proof check](check_pair_routes.py). Classification was
 fixed before running seeds 797 and 809. Each host handles one seed of
 each input. This selection includes the PCMAX development case. Use the
 [separate local evaluation](../docs/CONVENTIONAL.md#automatic-specialist-selection)

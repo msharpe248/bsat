@@ -283,7 +283,7 @@ Profile profile_specialist(const Solver *s) {
     if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
         s->lrat || s->opts.lrat_path || s->num_vars > 250000) return PROFILE_DEFAULT;
     unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
-    unsigned triples[4] = {0};
+    unsigned triples[4] = {0}, binaries = 0, quads = 0, signed_quads = 0;
     bool uniform = true;
     for (size_t i = 0; i < s->input_size;) {
         unsigned n = 0, neg = 0;
@@ -293,16 +293,30 @@ Profile profile_specialist(const Solver *s) {
         }
         ++i;
         if (!n) return PROFILE_DEFAULT;
+        if (n == 2) ++binaries;
+        if (n == 4) ++quads;
         if (n == 1) ++units;
         else if (n == 2 && neg == 2) ++exclusions;
         else if (n == 2 && neg == 1) ++links;
         else if (n == 3) ++triples[neg];
+        else if (n == 4 && neg) ++signed_quads;
         else if (neg) return PROFILE_DEFAULT;
         else {
             if (rows && n != width) uniform = false;
             width = n;
             ++rows;
         }
+    }
+    /* Two binary premises can produce four clauses with a common
+       two-literal consequence. Restrict this trial to sparse encodings
+       with root units and no other clause widths. */
+    if (signed_quads) {
+        if (units && binaries && quads >= 4*binaries &&
+            units + binaries + quads == s->input_clauses &&
+            s->input_clauses <= 400000 && s->input_clauses <= 3*s->num_vars &&
+            !s->opts.max_conflicts && !s->opts.max_decisions && !s->opts.reuse_learnts)
+            return PAIR_RESOLUTION;
+        return PROFILE_DEFAULT;
     }
     if (!exclusions || !rows) return PROFILE_DEFAULT;
     /* Scheduling choices plus paired ternary transitions and forbidden triples. */

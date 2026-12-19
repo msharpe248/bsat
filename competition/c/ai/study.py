@@ -99,7 +99,7 @@ RECHECK_ORDER = (2, 3, 11, 15, 16, 17, 23, 24, 26, 27, 30, 31, 32, 33, 37, 38, 3
                  8, 5, 25, 35, 6, 29, 1, 28, 4, 34)
 
 
-# All wide inputs where the frozen specialists selector changes the profile.
+# Original specialist panel, frozen before the pair-resolution route.
 PICKS = (0, 1, 10, 11, 22, 23)
 # Nontrivial runs with variable search or restart outcomes on the wide panel.
 AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)

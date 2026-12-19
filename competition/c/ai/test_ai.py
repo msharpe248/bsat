@@ -162,6 +162,25 @@ class Tests(unittest.TestCase):
                     self.assertIn("phase-saving=1 var-decay=0.91", out)
                 self.assertIsNone(run_case(SOLVER, n, rows, ["--profile", "specialists"], Path(tmp)))
 
+    def test_pair_selection(self):
+        # Two sources feed two pairs. Omit one link to allow a model.
+        links = [[-a, -b, c, c+1] for a in (1, 2) for b in (3, 4) for c in (5, 7)]
+        base = [[1, 2], [3, 4], [-5], [-6]] + links
+        flags = ["--profile", "specialists", "--stats"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"anonymous.cnf"
+            for rows, choice in ((base, "pair-resolution"),
+                                 (base[:-1], "default"),
+                                 (base+[[1, 3, 7]], "default"),
+                                 (base[:2]+links, "default"),
+                                 (base[:4]+links[1:]+[links[-1]], "pair-resolution")):
+                path.write_text(dimacs(8, rows))
+                inspect = [*flags, "--features", "--show-profile"]
+                self.assertIn("c route "+choice+"\n", cli(*inspect, path))
+                for limit in ("--conflicts=100", "--preprocess-budget=0"):
+                    self.assertIn("c route default\n", cli(*inspect, limit, path))
+                self.assertIsNone(run_case(SOLVER, 8, rows, flags, Path(tmp)))
+
     def test_specialists_differential(self):
         rng = random.Random(797)
         with tempfile.TemporaryDirectory() as tmp:

@@ -20,7 +20,7 @@ SEED = 787
 LIMIT = 6
 MODES = ("default", "specialists")
 PACKING = ("packing-vsids", "packing-sweep")
-CHOICES = {"default", "packing-sweep", "factored", "group-cover"}
+CHOICES = {"default", "packing-sweep", "factored", "group-cover", "pair-resolution"}
 
 
 def cases():

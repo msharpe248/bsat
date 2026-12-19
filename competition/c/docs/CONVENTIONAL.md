@@ -615,9 +615,27 @@ clause widths and signs. It uses no filename, label or trained model.
   group-cover. The model finder checks the column structure.
 * Units, binary exclusions, positive rows, matching counts of the two
   mixed-sign ternary forms and many negative triples suggest factored.
+* Sparse formulas with only units, binaries and four-literal clauses can
+  select [pair-resolution](PREPROCESSING.md#binary-alternatives).
+  All three widths must occur. At least one four-literal clause must have
+  a negative literal. The total number of four-literal clauses must be
+  at least four times the number of binary clauses.
+  The total must fit 400,000 clauses and three clauses per variable.
+  Explicit decision and conflict limits or retained learning skip this route.
 * Other inputs keep the default. The scan also skips LRAT, disabled
   preprocessing, inputs above 250,000 variables or 10 million literal
   and separator entries, and clauses wider than 128.
+
+The original selector had three specialized choices. The later
+pair-resolution rule changed five of 190 selections on the baseline and
+wide packs. It selected baseline 43, 44 and 47 plus wide 12 and 13.
+All five ran without search conflicts on macOS. With seed 863, DRAT-trim
+verified each of the ten proofs from automatic and explicit selection.
+The two modes gave [identical proof digests](../benchmark_results/cdcl/pair-routes.json)
+on each input. Both wide cases belong to the same family as the
+development cases. To reproduce this check, run
+`python3 -B ai/check_pair_routes.py "$BSAT_DATA_DIR" bin/bsat /path/to/drat-trim`
+with the baseline and wide packs present.
 
 The [local evaluation](../benchmark_results/cdcl/specialists.json)
 used seed 787, six seconds per mode and shuffled order. All 82 input
@@ -639,7 +657,7 @@ The additional success was focus index 8. Keep selection opt-in.
 ### Targeted Linux check
 
 We ran [24 additional trials](../ai/results/study-picks.jsonl.gz) on
-all six wide inputs where the selector changed settings, using new
+all six wide inputs where the original selector changed settings, using new
 seeds 797 and 809 and a 60-second limit. The two modes shared a pinned
 core per formula and seed. Each host ran one seed of each formula.
 
