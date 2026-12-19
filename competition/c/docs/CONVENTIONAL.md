@@ -3,7 +3,8 @@
 Use the competition default for mixed inputs. In the
 [separate 23-family comparison](#separate-23-family-comparison) it
 solved 62 of 138 six-second runs against 60 for the experimental
-mixed selector and 41 for Kissat. On the
+mixed selector and 41 for Kissat. At [120 seconds](#two-minute-comparison)
+the three BSAT settings tied on solved runs. On the
 [three-seed comparison](#three-seed-comparison) BSAT solved 74 of 138
 runs and Kissat solved 62. Two families that BSAT handled before
 search accounted for the entire margin.
@@ -943,3 +944,32 @@ The mchess and tseitingrid families accounted for 12 of default's
 at 50/126, mixed at 48/126 and Kissat at 41/126. These time limits are
 short relative to competition runs. Replay with
 `python3 -B ai/study_report.py breadth`.
+
+### Two-minute comparison
+
+The [longer comparison](../ai/results/study-endurance.jsonl.gz) used nine
+formulas from nine families where at least one setting timed out at six
+seconds. Each formula ran on two new seeds (977 and 983). The selection
+and the new seeds limit what we can infer about the effect of time alone.
+For context, on these same formulas the six-second runs gave default
+and specialists 4/18, mixed 2/18 and Kissat 1/18.
+
+| Setting | Solved runs | Formulas solved at least once | Solved on both seeds | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 12/18 | 6/9 | 6/9 | 102.99 |
+| Specialists | 12/18 | 6/9 | 6/9 | 103.13 |
+| Mixed | 12/18 | 6/9 | 6/9 | 99.97 |
+| Kissat | 11/18 | 6/9 | 5/9 | 108.73 |
+
+Default and Kissat each finished first on four of the eight runs both
+solved. Only BSAT solved FRB 15 and grid 19, both seeds each. Only Kissat
+solved timetable 54 on both seeds and PCMAX 33 on seed 983 (114.12 s).
+All solvers timed out on the other PCMAX seed and both Battleship runs.
+The estimated PAR-2 saving for default over Kissat was 5.28%, with a
+95% formula bootstrap interval from −123.08% to 58.96%.
+
+Mixed solved exactly the same runs as default. It saved 2.94% in PAR-2
+on this selection (95% interval 0.22% to 10.56%). Results on individual
+seeds varied widely. On J30 26, mixed cut 81.92 s to 17.88 s on one seed
+and increased 1.81 s to 44.20 s on the other. Keep mixed optional.
+Replay with `python3 -B ai/study_report.py endurance`.

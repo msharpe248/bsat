@@ -159,6 +159,26 @@
       "source": "da0bd95e59d43096a9a766cc88b257c718cbac0ca2e45eec10581bce00c1ac17"
     }
   ],
+  "endurance": [
+    {
+      "checker": "e5ce53a1d529dca79713c0b5b11caf3d5542452793ad8d2005a2c9c1a5f1027d",
+      "folder": "20261219T220058Z-study-endurance",
+      "host": "ai01",
+      "kissat": "bc45a6c8ca770de48cc2febbe3c68c50fb455588812771aaf74ef20511dba6ac",
+      "platform": "x86_64",
+      "solver": "344c28dfaa4f5cde3799992ff7171dfda5fb91dd6e0f977d36a89131e14b905a",
+      "source": "562821f89ac02facf5b1b37e2c0e406c29461d6b60417691763609e91f0f0360"
+    },
+    {
+      "checker": "8abe3a191383d44da9a2bfe1d7d96c2776e5b27635bee01c3c19f4798ba018bb",
+      "folder": "20261219T220058Z-study-endurance",
+      "host": "ai02",
+      "kissat": "49b66048e6c029dff7bacf37e0b0cb9dc0fdb284ea0476c72d2b5785435e04d6",
+      "platform": "x86_64",
+      "solver": "fa0d94decab279136c8c3fa4aeddf25ac774edf6dd413f53883a21a29e4e867c",
+      "source": "ab225e0d5ab332077010e979f443d44e0fafedcbb10be35ca19ddd90f850b929"
+    }
+  ],
   "extended": [
     {
       "checker": "ac10441cc629778e39a64774d33b234c89d5ed219a3cdfb2f90b53ce33e3d2c3",

@@ -125,11 +125,16 @@ mixed solved 32/36 against 28 for Kissat and 24 for default. In the
 default and specialists each solved 62/138, mixed solved 60 and Kissat
 solved 41. Keep the new selector opt-in.
 
+On [nine selected formulas at 120 seconds](../docs/CONVENTIONAL.md#two-minute-comparison)
+each BSAT setting solved 12/18 runs and Kissat solved 11/18. All four
+covered six distinct formulas each. BSAT solved all six on both
+seeds. Kissat solved five on both seeds and PCMAX on one.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 37
-experiments, 30,152 solver calls produced 15,722 checked SAT models, 3,311
-checked UNSAT proofs and 11,119 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 38
+experiments, 30,224 solver calls produced 15,760 checked SAT models, 3,320
+checked UNSAT proofs and 11,144 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
