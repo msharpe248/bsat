@@ -125,3 +125,23 @@ controls. This separate test uses 48 new formulas per family, 180 to 360
 variables, two seeds (257, 263) at 5 s. All are satisfiable by construction.
 No solver receives a ground-truth label. Compare against both default and
 random before attributing a speedup to learned signs.
+
+## Independence and final decision
+
+Fourteen historical IDs also occur in earlier satcomp JSON reports. Use the
+historical sample strictly for development. No ID from the 278 reserved
+inputs appears in those reports. Before opening that pack, choose a native
+candidate with the lowest mean PAR-2 among the non-default native controls,
+breaking ties in schedule order. Include default, that candidate, the
+best fixed BSAT arm from the three-second screen, the pooled phase network
+and Kissat. Deduplicate modes. Use seeds 269 and 271 with 60 s per trial.
+Report all modes regardless of ranking and make no subsequent changes
+based on these timings. This limited holdout is a check of transfer to the
+eligible families. Its score cannot be extrapolated to all 278 inputs.
+
+Store retrieved per-core files from both hosts under separate directories
+to preserve identically named shards. Merge with
+`python3 -B ai/study_save.py STAGE HOST1/core-*.jsonl HOST2/core-*.jsonl`
+and print statistics with `python3 -B ai/study_report.py STAGE`.
+The 95% intervals use 10,000 paired resamples of formulas within family,
+keeping all seeds together. They condition on this family mix.
