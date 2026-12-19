@@ -30,18 +30,18 @@ def indices(pack, core):
 
 
 def run(job):
-    host, pack, core, work, solvers = job
+    host, pack, core, work, solvers, cases_on_core = job
     os.sched_setaffinity(0, {core})
     cb.LIMIT = LIMIT
     seed = SEEDS[host]
     cases = cb.archive_cases(cb.ROOT, pack, BASE if pack == "baseline" else WIDE)
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)/"input.cnf"
-        for i in indices(pack, core):
+        for i in cases_on_core:
             cb.unpack(cb.ROOT/pack, cases[i], path)
             reference = None
             for rep in range(3):
-                modes = [16, 64]
+                modes = sorted(solvers)
                 random.Random(f"{i}/{rep}").shuffle(modes)
                 for m in modes:
                     result = cb.execute(solvers[m], path, "fixed", seed)
@@ -73,16 +73,17 @@ def benchmark(host, pack):
         solvers = {current: cb.ROOT/"bin/bsat", other: work/"bin/bsat"}
         print(json.dumps({m: cb.digest(s) for m, s in solvers.items()}), file=sys.stderr)
         with ProcessPoolExecutor(7, mp_context=get_context("fork")) as pool:
-            list(pool.map(run, [(host, pack, i, work, solvers) for i in range(1, 8)]))
+            list(pool.map(run, [(host, pack, i, work, solvers, indices(pack, i))
+                                for i in range(1, 8)]))
 
 
-def compare(host, pack, entry):
+def compare(host, pack, entry, modes=(16, 64), roster=indices):
     hashes = entry["binaries"]
-    if (set(hashes) != {"16", "64"} or len(set(hashes.values())) != 2 or
+    if (set(hashes) != set(map(str, modes)) or len(set(hashes.values())) != 2 or
             any(not re.fullmatch("[0-9a-f]{64}", h) for h in hashes.values())):
         raise ValueError("invalid binary digests")
-    expected = {(i, core, rep, m) for core in range(1, 8) for i in indices(pack, core)
-                for rep in range(3) for m in (16, 64)}
+    expected = {(i, core, rep, m) for core in range(1, 8) for i in roster(pack, core)
+                for rep in range(3) for m in modes}
     times, results = {}, {}
     for row in entry["rows"]:
         i, m = row["i"], row["m"]
@@ -104,7 +105,7 @@ def compare(host, pack, entry):
     if expected:
         raise ValueError(("missing trial", next(iter(expected))))
     for capped in (False, True):
-        ratios = [median(times[i, 64])/median(times[i, 16])
+        ratios = [median(times[i, modes[1]])/median(times[i, modes[0]])
                   for i, result in results.items() if not capped or result[0] == 0]
         if ratios:
             print(pack, host, "capped" if capped else "all",

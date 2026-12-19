@@ -175,3 +175,26 @@ clauses). Workers import at level zero and stop cooperatively after a winner.
 The time limit is wall time, while conflict and decision caps apply per worker.
 `--portfolio SEC` selects a separate sequential strategy that can start a
 fresh alternating search after a focused CPU slice.
+
+## Counting distinct decision levels
+
+For trails below decision level 256, BSAT counts the distinct levels of
+a learned clause with four 64-bit masks. Deeper trails use the original
+mark and clear loops. Both paths skip root and excluded assumption
+levels. Regression tests cover boundaries at 64, 128, 192 and 256 and
+verify that repeated literals at one level contribute only once.
+
+The [fixed-work measurements](../benchmark_results/cdcl/lbd.json.gz)
+compare this change with the previous counting loop on 25 wide inputs
+that reached 30,000 conflicts within five CPU seconds on both hosts in
+the earlier queue benchmark's first baseline trial. Each host ran three
+interleaved repetitions of both builds on each input. The geometric
+mean of the per-input median CPU ratios gives savings of 0.41% on ai01
+(14 of 25 faster) and 0.82% on ai02 (20 of 25 faster). All 300 runs
+reached the cap. Counts of decisions, conflicts and propagations and
+proof prefix digests agreed per host and formula. The small timings
+measure throughput only.
+
+Replay with `python3 -B ai/lbd_bench.py report`. For fresh runs use
+`python3 -B ai/lbd_bench.py ai01` or substitute ai02 in a clean Linux
+study build with `bin/bsat`, `checker` and the wide input pack.

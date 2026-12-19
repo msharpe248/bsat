@@ -1742,6 +1742,20 @@ done:
  *********************************************************************/
 
 static uint32_t calc_lbd(Solver* s, const Lit* lits, uint32_t size) {
+    /* Compact LBD for shallow trails. Only assigned conflict and
+       reason literals are scored. Assumption levels do not count. */
+    if (s->decision_level < 256 && s->levels_capacity > s->decision_level) {
+        uint64_t seen[4] = {0};
+        for (uint32_t i = 0; i < size; ++i) {
+            Level level = s->vars[var(lits[i])].level;
+            if (level >= 256) goto general;
+            if (level > s->lbd_assumption_levels)
+                seen[level >> 6] |= UINT64_C(1) << (level & 63);
+        }
+        return __builtin_popcountll(seen[0]) + __builtin_popcountll(seen[1]) +
+               __builtin_popcountll(seen[2]) + __builtin_popcountll(seen[3]);
+    }
+general: ;
     // Separate level marks also cover dummy assumption levels.
     uint32_t lbd = 0;
 

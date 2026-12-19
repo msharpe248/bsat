@@ -172,6 +172,52 @@ static void circular_scan_order(void) {
         solver_free(s);
     }
 }
+static void lbd_boundaries(void) {
+    /* Both polarities of variable 258 are forced at the last decision.
+       The conflict and its reason share every level, including that of
+       the implied literal. Exercise a duplicate in the final word. */
+    const Var levels[] = {1, 63, 64, 65, 127, 128, 191, 192, 254};
+    for (Var last = 255; last <= 257; ++last)
+    for (Level assumptions = 0; assumptions <= 128; assumptions += 64) {
+        Solver *s = solver_new();assert(s);
+        for (Var v = 1; v <= 258; ++v) assert(solver_new_var(s) == v);
+        Lit clause[11], out[259];
+        unsigned expected = 1;
+        for (unsigned i = 0; i < 9; ++i) {
+            clause[i] = mkLit(levels[i], true);
+            expected += levels[i] > assumptions;
+        }
+        clause[9] = mkLit(last, true);
+        for (unsigned i = 0; i < 2; ++i) {
+            clause[10] = mkLit(258, i);
+            assert(solver_add_clause(s, clause, 11));
+            CRef cr = s->clauses[i];
+            CLAUSE_HEADER(s->arena, cr)->flags |= CLAUSE_LEARNED;
+            set_clause_lbd(s->arena, cr, 11);
+        }
+        s->levels_capacity = 260;
+        s->level_seen = calloc(s->levels_capacity, 1);assert(s->level_seen);
+        s->lbd_assumption_levels = assumptions;
+        CRef conflict = INVALID_CLAUSE;
+        for (Var v = 1; v <= last; ++v) {
+            s->trail_lims[++s->decision_level] = s->trail_size;
+            s->values[v] = TRUE;
+            s->vars[v].level = v;
+            s->vars[v].reason = INVALID_CLAUSE;
+            s->vars[v].trail_pos = s->trail_size;
+            s->trail[s->trail_size++] = (Trail){mkLit(v, false)};
+            conflict = solver_propagate(s);
+            assert((conflict != INVALID_CLAUSE) == (v == last));
+        }
+        uint32_t size;Level jump;
+        solver_analyze(s, conflict, out, &size, &jump);
+        for (unsigned i = 0; i < 2; ++i)
+            assert(clause_lbd(s->arena, s->clauses[i]) == expected);
+        for (unsigned i = 0; i < s->levels_capacity; ++i) assert(!s->level_seen[i]);
+        solver_free(s);
+    }
+}
+
 static void dynamic_clause_quality(void) {
     for (unsigned initial_lbd = 4; initial_lbd <= 7; ++initial_lbd)
     for (unsigned protect = 0; protect < 2; ++protect)
@@ -381,7 +427,7 @@ static void proof_export(void) {
     }
 }
 int main(void) {
-    parser();assumptions();persistent_errors();api_fuzz();backtrack();assignment_growth();circular_scan_order();dynamic_clause_quality();used_clause_lifecycle();clause_normalization_boundaries();reduction_and_gc();restart();proof_export();
+    parser();assumptions();persistent_errors();api_fuzz();backtrack();assignment_growth();circular_scan_order();lbd_boundaries();dynamic_clause_quality();used_clause_lifecycle();clause_normalization_boundaries();reduction_and_gc();restart();proof_export();
     puts("PASS: parser, 800 API solves, assumptions, backjump boundaries, reduction/GC, restart regressions");
     return 0;
 }
