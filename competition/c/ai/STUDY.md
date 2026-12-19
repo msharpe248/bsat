@@ -66,3 +66,19 @@ all 144 runs had identical verdicts, models, search counts and proof bytes.
 by 15.1% at the median and 15.3% in aggregate. These figures measure one
 data structure at the end of search. Peak process RSS also includes the
 clause arena, heap, preprocessing data and allocator overhead.
+
+## Native controls
+
+On arm64 macOS run eight local workers, with no affinity pinning.
+Use 5 s on seeds 229 and 233 for default, compact, dynamic, fixed jump
+thresholds 90, 110 and disabled new jumps, and a two-by-two comparison
+of probing on/off with default and delayed heap branching. The fixed
+100 threshold is default. Compare only within the same experiment.
+
+```sh
+mkdir -p "$BSAT_DATA_DIR"/{bin,native}
+cp bin/bsat "$BSAT_DATA_DIR/bin/"
+cc -O2 "$BSAT_DATA_DIR/drat-trim.c" -o "$BSAT_DATA_DIR/checker"
+python3 -B ai/study.py local "$BSAT_DATA_DIR/native" native "$BSAT_DATA_DIR"
+python3 -B ai/study_report.py native "$BSAT_DATA_DIR"/native/core-*.jsonl
+```

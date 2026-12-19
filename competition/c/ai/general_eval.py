@@ -67,6 +67,7 @@ def trial(cfg, path, seed, name):
         args = [cfg.kissat, "-q", f"--seed={seed}", path, proof]
     else:
         profile = ["horizon-heap", "--heap-after=0"] if name == "heap@0" else [name]
+        profile = getattr(cfg, "profiles", {}).get(name, profile)
         args = [cfg.solver, "--profile", *profile, "--stats", f"--seed={seed}",
                 "--binary-proof", "--proof", proof, path]
     status, elapsed, cpu, rss = measure(args, output, cfg.seconds)

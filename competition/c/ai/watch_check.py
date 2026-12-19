@@ -9,7 +9,8 @@ import subprocess
 import sys
 import tempfile
 
-from study import BASE, SOLVER, digest
+from general_eval import SOLVER
+from study import BASE, digest
 
 
 def compare(item):

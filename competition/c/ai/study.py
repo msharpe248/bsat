@@ -12,8 +12,8 @@ import tempfile
 from types import SimpleNamespace
 
 from competition import ROOT
-from general_eval import SOLVER, trial
-from long_eval import CHECKER, KISSAT, digest
+from general_eval import trial
+from long_eval import KISSAT, digest
 
 BASE = "9b46a72c218929ec60bbb87a8386c1bbffe0b8dda28f2d4a6477339fdc139b97"
 BROAD = tuple("""default structured coloring scheduling random neural adaptive auto timed
@@ -22,9 +22,21 @@ heap-policy stall kissat""".split())
 LONG = ("default", "horizon-heap", "kissat")
 
 
+CONTROLS = {
+    "jump90": ["default", "--chrono-levels=90"],
+    "jump110": ["default", "--chrono-levels=110"],
+    "jump-off": ["default", "--chrono-levels=4294967295"],
+    "no-probe": ["default", "--no-probing"],
+    "heap-no-probe": ["horizon-heap", "--no-probing"],
+}
+NATIVE = ("default", "compact", "dynamic", "horizon-heap", *CONTROLS)
+
+
 def design(stage):
     if stage == "baseline":
         return "baseline", BASE, [(3, (211, 223), BROAD), (90, (227,), LONG)]
+    if stage == "native":
+        return "baseline", BASE, [(5, (229, 233), NATIVE)]
     raise ValueError(stage)
 
 
@@ -39,6 +51,8 @@ def schedule(stage, root=ROOT):
         for i, case in enumerate(json.loads(path.read_text())):
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+            if stage == "native":
+                host, core = "local", i % 8
             for seed in seeds:
                 order = list(modes)
                 random.Random(f"{i}/{seed}").shuffle(order)
@@ -48,9 +62,11 @@ def schedule(stage, root=ROOT):
 
 
 def worker(job):
-    run, pack, core, tasks = job
-    os.sched_setaffinity(0, {core})
-    cfg = SimpleNamespace(solver=SOLVER, kissat=KISSAT, checker=CHECKER, check_timeout=900)
+    run, root, pack, core, tasks = job
+    if tasks[0][0]["host"] != "local":
+        os.sched_setaffinity(0, {core})
+    cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
+                          profiles=CONTROLS, check_timeout=900)
     errors = 0
     known = {}
     with (run/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:
@@ -59,7 +75,7 @@ def worker(job):
         for key, pin in tasks:
             gbd = key["gbd"]
             if last != gbd:
-                src = ROOT/pack/(gbd+".cnf.xz")
+                src = root/pack/(gbd+".cnf.xz")
                 if digest(src) != pin:
                     raise ValueError(src)
                 with lzma.open(src) as f, path.open("wb") as dest:
@@ -72,6 +88,10 @@ def worker(job):
                 print("failed", key, repr(err), flush=True)
                 errors += 1
                 continue
+            if key["mode"] == "dynamic":
+                for line in path.with_suffix(".out").read_text().splitlines():
+                    if line.startswith("c Dynamic windows"):
+                        row["picks"] = list(map(int, line.split()[-4:]))
             status = row["status"]
             if status and known.setdefault(gbd, status) != status:
                 raise ValueError(("disagreement", key))
@@ -79,19 +99,28 @@ def worker(job):
     return errors
 
 
-def run(host, folder, stage):
+def run(host, folder, stage, root=ROOT):
+    if digest(root/"drat-trim.c") != "d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee":
+        raise ValueError("checker source mismatch")
+    if not (root/design(stage)[0]/"manifest.json").exists():
+        raise ValueError("missing input pack")
     jobs = defaultdict(list)
-    for key, pin in schedule(stage):
+    for key, pin in schedule(stage, root):
         if key["host"] == host:
             jobs[key["core"]].append((key, pin))
+    if not jobs:
+        raise ValueError(host)
+    (folder/"machine.json").write_text(json.dumps(dict(host=host, platform=os.uname().machine,
+        solver=digest(root/"bin/bsat"), checker=digest(root/"checker"),
+        kissat=digest(KISSAT) if host != "local" else None))+"\n")
     print(stage, host, sum(map(len, jobs.values())), "trials", flush=True)
     pack = design(stage)[0]
     with ProcessPoolExecutor(len(jobs)) as pool:
-        errors = sum(pool.map(worker, [(folder, pack, c, tasks) for c, tasks in jobs.items()]))
+        errors = sum(pool.map(worker, [(folder, root, pack, c, tasks) for c, tasks in jobs.items()]))
     if errors:
         raise ValueError(f"{errors} unverified trials")
     print("completed", stage, host)
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], Path(sys.argv[2]), sys.argv[3])
+    run(sys.argv[1], Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]) if len(sys.argv) > 4 else ROOT)
