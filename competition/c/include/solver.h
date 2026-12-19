@@ -162,6 +162,7 @@ typedef struct SolverOpts {
     bool assignment_cover;      // Try an exact cover of inferred choice groups
     bool witness;  // Try a bounded break-count walk on 3-CNF
     bool lean;  // Allocate initial DIMACS watches in two passes
+    bool timetable;  // Repair room and teacher conflicts before CDCL
     bool packing;               // Search disjoint placements before CDCL
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples
@@ -389,6 +390,8 @@ typedef struct Solver {
         uint64_t assignment_cover_nodes;
         uint64_t witness_moves;
         bool witness_found;
+        uint64_t timetable_moves;
+        bool timetable_found;
         uint64_t packing_nodes;
         bool packing_found;
         bool assignment_found, assignment_cover_found;
@@ -604,6 +607,7 @@ bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
 bool solver_choice_walk(Solver *s);
 bool solver_witness(Solver *s);
+bool solver_timetable(Solver *s);
 bool solver_packing(Solver *s);
 bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);

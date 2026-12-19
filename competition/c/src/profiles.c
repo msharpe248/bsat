@@ -6,7 +6,7 @@ static const char *names[ALL_PROFILES] = {
     "competition", "structured", "coloring", "scheduling", "random",
     "neural", "adaptive", "auto", "timed", "online", "scaled", "assignment", "race", "hybrid", "general", "general-hybrid",
     "horizon", "horizon-heap", "heap-policy", "stall", "dynamic", "compact",
-    "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [LEAN] = "lean", [WITNESS] = "witness"
+    "backbone", "backbone-planted", "backbone-listcolor", "backbone-random", [PACKING] = "packing", [TIMETABLE] = "timetable", [LEAN] = "lean", [WITNESS] = "witness"
 };
 
 int profile_find(const char *name) {
@@ -28,6 +28,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             break;
         case LEAN:
             o->lean = true;
+            break;
+        case TIMETABLE:
+            o->timetable = true;
             break;
         case PACKING:
             o->packing = true;
@@ -134,6 +137,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->adaptive_walk) printf(" adaptive-walk=1");
     if (o->witness) printf(" witness=1");
     if (o->lean) printf(" lean=1");
+    if (o->timetable) printf(" timetable=1");
     if (o->packing) printf(" packing=1");
     if (o->compact_watches) printf(" compact-watches=1");
     if (o->watch_cache) printf(" watch-cache=1");
