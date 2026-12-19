@@ -38,9 +38,19 @@ source_dir=$(mktemp -d "$root/scratch/build.XXXXXXXX")
 tar -xf - -C "$source_dir"
 tar -czf "$run/source.tar.gz" -C "$source_dir" Makefile VERSION src include ai tests/validate.py tests/test_feedback.c tests/test_assignment_walk.c
 make -s -C "$source_dir" -j6 all
+if [[ $action == n-distill ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/general_distill.py" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
 if [[ $action == n-teacher ]]; then
     echo "$run"
     scratch/env/bin/python -u "$source_dir/ai/general_train.py" "$run" 2>&1 | tee "$run/log"
+    exit
+fi
+if [[ $action == n-policy ]]; then
+    echo "$run"
+    scratch/env/bin/python -u "$source_dir/ai/general_policy.py" "$run" 2>&1 | tee "$run/log"
     exit
 fi
 if [[ $action == n-collect ]]; then

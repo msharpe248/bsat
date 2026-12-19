@@ -389,6 +389,43 @@ class Tests(unittest.TestCase):
             self.assertIn(setting, cli(flag, *args))
             self.assertEqual(cli(flag, *args), cli(*args, flag))
 
+    def test_general(self):
+        from general_corpus import formula, HOLDOUT, FAMILIES
+        from general_policy import reward
+        self.assertEqual(reward((10, 100), (0, 10)), -1)
+        self.assertEqual(reward((0, 15), (20, 45)), 1)
+        self.assertFalse(set(FAMILIES) & set(HOLDOUT))
+        for family in FAMILIES + HOLDOUT:
+            n, clauses = formula(family, 17)
+            self.assertEqual((n, clauses), formula(family, 17))
+            self.assertTrue(all(c and all(0 < abs(v) <= n for v in c) for c in clauses))
+        flags = ["--profile", "general"]
+        self.assertNotIn("general-", cli("--show-profile"))
+        for head in ("phase", "order", "retain"):
+            switch = "--no-general-" + head
+            self.assertEqual(cli(switch, *flags, "--show-profile"),
+                             cli(*flags, switch, "--show-profile"))
+            self.assertNotIn("general-" + head, cli(switch, *flags, "--show-profile"))
+        for flag in ("--ai-phase", "--ai-order", "--ai-rank", "--ai-reuse"):
+            cli(*flags, flag, "--show-profile", code=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"input.cnf"
+            path.write_text(dimacs(4, [[1, -2], [2, 3, -4], [-1, 2, 4], [3, 4]]))
+            out = cli(*flags, "--training-trace", "--preprocess-budget", "0", path, code=10)
+            self.assertIn("4 scored 2 phase 0 order", out)
+            predictions = [list(map(float, line.split()[3:])) for line in out.splitlines()
+                           if line.startswith("c general ")]
+            # Quantized PyTorch reference from general_distill.py.
+            expected = [[-.78470993, -5.78574276, -1.38772821],
+                        [.49867055, -4.78103399, -.46422333],
+                        [3.18773651, -4.28643703, -1.17346525],
+                        [.92374611, -4.07589340, -.79555315]]
+            self.assertEqual(len(predictions), len(expected))
+            for row, ref in zip(predictions, expected):
+                self.assertEqual(len(row), 3)
+                for actual, value in zip(row, ref):
+                    self.assertAlmostEqual(actual, value, delta=2e-5)
+
     def test_features(self):
         with tempfile.TemporaryDirectory() as tmp:
             cnf = Path(tmp) / "tiny.cnf"
@@ -523,9 +560,11 @@ class Tests(unittest.TestCase):
                 n = rng.randrange(4, 9)
                 clauses = [[rng.choice((-1, 1)) * v for v in rng.sample(range(1, n+1), 3)]
                            for _ in range(rng.randrange(3*n, 7*n))]
-                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured"]:
+                for profile in ["auto", "adaptive", "neural", "timed", "online", "scaled", "assignment", "race", "hybrid", "structured", "general"]:
                     scorer = "--ai-reuse" if profile == "timed" else "--ai-rank"
                     flags = ["--profile", profile, scorer, "--reduce-interval", "2"]
+                    if profile == "general":
+                        flags.remove(scorer)
                     if profile == "hybrid":
                         flags.append("--watch-cache")
                     if i % 2:

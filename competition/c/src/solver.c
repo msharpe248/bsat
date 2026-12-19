@@ -605,6 +605,7 @@ void solver_free(Solver* s) {
 
     free(s->conflict_clause);
     free(s->level_seen);
+    free(s->general_credit);
     free(s->input);
     free(s->lrb_last_conflict);
     free(s->vars);
@@ -1087,6 +1088,11 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.general)
+        printf("c General advice     : %llu scored %llu phase %llu order %llu ranked %.9f seconds\n",
+               (unsigned long long)s->stats.general_scored, (unsigned long long)s->stats.general_phases,
+               (unsigned long long)s->stats.general_ordered, (unsigned long long)s->stats.general_ranked,
+               s->stats.general_seconds);
     if (s->opts.ai_phase || s->opts.ai_order)
         printf("c Guided variables   : %llu\n", (unsigned long long)s->stats.guided);
     if (s->opts.continuation)
@@ -2580,6 +2586,12 @@ static void solver_reduce_db_account_impl(Solver* s) {
         }
         scores[n++] = (ClauseScore){cr, h->lbd, rank};
     }
+    if (s->general_credit && n) {
+        double start = solver_cpu_time();
+        for (uint32_t i = 0; i < n; ++i)
+            scores[i].activity = general_rank(s, scores[i].cref, scores[i].activity);
+        s->stats.general_seconds += solver_cpu_time()-start;
+    }
     if (SEARCH_DIAGNOSTICS(s)) s->accounting.reduced_candidates += n;
 #ifdef BSAT_REDUCTION_TRACE
     if (s->stats.conflicts<=4001) for(uint32_t i=0;i<n;++i)
@@ -3441,6 +3453,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     if (s->error || s->interrupted) return UNDEF;
     if (s->result == FALSE) {s->base_unsat=true;return FALSE;}
+    if (s->opts.general) {
+        general_guide(s);
+        if (s->error || s->interrupted) return UNDEF;
+    }
     if (s->opts.ai_phase || s->opts.ai_order) {
         ai_guide(s);
         if (s->error || s->interrupted) return UNDEF;

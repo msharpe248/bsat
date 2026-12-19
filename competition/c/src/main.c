@@ -146,6 +146,9 @@ static void print_usage(const char* program) {
     printf("  --[no-]adaptive-walk      Extend rephase walks on stalled search\n");
     printf("  --[no-]watch-cache        Prefetch pending watches and skip redundant stores\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
+    printf("  --[no-]general-phase      Distilled initial polarity guidance\n");
+    printf("  --[no-]general-order      Distilled initial priority guidance\n");
+    printf("  --[no-]general-retain     Distilled retention guidance within LBD groups\n");
     printf("  --[no-]ai-phase           Graph-guided initial phases\n");
     printf("  --[no-]ai-order           Graph-guided initial priorities\n");
     printf("  --[no-]ai-rank            Rank eligible clauses within LBD groups\n");
@@ -310,6 +313,12 @@ static void print_usage(const char* program) {
  *********************************************************************/
 
 static struct option long_options[] = {
+    {"general-phase", no_argument, 0, 0},
+    {"no-general-phase", no_argument, 0, 0},
+    {"general-order", no_argument, 0, 0},
+    {"no-general-order", no_argument, 0, 0},
+    {"general-retain", no_argument, 0, 0},
+    {"no-general-retain", no_argument, 0, 0},
     {"cover-bp", no_argument, 0, 0},
     {"cover-bp-deep", no_argument, 0, 0},
     {"label-tables", no_argument, 0, 0},
@@ -600,7 +609,14 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "stable-conflicts")) overrides.stable = true;
                 bool on = key == flag;
-                if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
+                if (!strncmp(key, "general-", 8)) {
+                    unsigned bit = !strcmp(key, "general-phase") ? GENERAL_PHASE :
+                                   !strcmp(key, "general-order") ? GENERAL_ORDER : GENERAL_RETAIN;
+                    overrides.general |= bit;
+                    if (on) opts.general |= bit;
+                    else opts.general &= ~bit;
+                }
+                else if (!strcmp(key, "ai-phase")) { overrides.phase = true; opts.ai_phase = on; }
                 else if (!strcmp(key, "ai-partial")) { overrides.partial = true; opts.ai_partial = on; }
                 else if (!strcmp(key, "watch-cache")) opts.watch_cache = on;
                 else if (!strcmp(key, "adaptive-walk")) {
@@ -877,6 +893,12 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
+    if (((opts.general & GENERAL_PHASE) && opts.ai_phase) ||
+        ((opts.general & GENERAL_ORDER) && opts.ai_order) ||
+        ((opts.general & GENERAL_RETAIN) && (opts.ai_rank || opts.ai_reuse || profile == ONLINE))) {
+        fprintf(stderr, "Error: choose only one predictor for each general head\n");
+        return 1;
+    }
     if ((opts.continuation && profile != ONLINE) ||
         (opts.excluded_actions & (1u << opts.continuation))) {
         fprintf(stderr, "Error: continuation requires a compatible online profile\n");

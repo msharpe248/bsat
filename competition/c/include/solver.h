@@ -31,7 +31,10 @@ typedef enum {
 
 typedef enum { COVER_BP_OFF, COVER_BP_STANDARD, COVER_BP_DEEP } CoverBPMode;
 
+enum { GENERAL_PHASE = 1, GENERAL_ORDER = 2, GENERAL_RETAIN = 4, GENERAL_ALL = 7 };
+
 typedef struct SolverOpts {
+    unsigned general;
     Continuation continuation;
     unsigned excluded_actions;
     bool training_trace, ai_partial, adaptive_walk, watch_cache;
@@ -351,6 +354,8 @@ typedef struct Solver {
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
         uint64_t burst_decisions, guided, ranked;
+        uint64_t general_scored, general_phases, general_ordered, general_ranked;
+        double general_seconds;
         unsigned partial_scored, partial_changes;
         unsigned switch_best, switch_walks, switch_updates, switch_keep;
         Continuation chosen;
@@ -486,6 +491,8 @@ typedef struct Solver {
     uint32_t conflict_size;
     Lit *input;
     size_t input_size, input_capacity;
+    float *general_credit;
+    Var general_limit;
     uint32_t input_clauses, clauses_capacity;
     bool uniform_gc;  // Charge a fixed header cost on long-clause inputs
     uint32_t last_assumptions;

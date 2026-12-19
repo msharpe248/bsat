@@ -15,6 +15,8 @@ float ai_partial_score(const float x[8]);
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]);
 void ai_guide(Solver *s);
+void general_guide(Solver *s);
+float general_rank(Solver *s, CRef cr, float activity);
 float ai_rank(unsigned width, unsigned lbd, float activity);
 float ai_reuse(unsigned width, unsigned lbd, float activity, unsigned used);
 bool ai_burst(Solver *s);
