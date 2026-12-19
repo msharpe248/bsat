@@ -199,7 +199,8 @@ class Study(unittest.TestCase):
         self.assertFalse(old & wide)
         self.assertEqual(len(wide), 46)
         for stage, n, seconds in (("switch", 180, 10), ("reasons", 144, 15), ("averages", 72, 30),
-                                  ("modes", 72, 25), ("grid", 36, 6), ("wide", 184, 60), ("recheck", 368, 60)):
+                                  ("scheduling", 54, 45), ("crosscheck", 180, 12), ("implications", 90, 20), ("modes", 72, 25),
+                                  ("grid", 36, 6), ("wide", 184, 60), ("recheck", 368, 60)):
             rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
                     for k, _ in schedule(stage)]
             self.assertEqual(len(rows), n)
@@ -208,6 +209,22 @@ class Study(unittest.TestCase):
                 self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)
             with self.assertRaises(ValueError):
                 validated(stage, rows[1:])
+
+    def test_implication_controls(self):
+        first = {pin for _, pin in schedule("implications")}
+        repeat = {pin for _, pin in schedule("crosscheck")}
+        self.assertEqual((len(first), len(repeat)), (9, 18))
+        self.assertTrue(first.isdisjoint(repeat))
+        rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=22, counters={})
+                for k, _ in schedule("implications")]
+        row = next(r for r in rows if r["mode"] == "cover-paired")
+        row.update(status=10, cpu=.5, par2=.5, counters=dict.fromkeys(
+            ("Conflicts", "Decisions", "Propagations", "Reductions",
+             "Deleted clauses", "Eliminated variables"), 0))
+        with self.assertRaisesRegex(ValueError, "missing binary covers"):
+            validated("implications", rows)
+        row["counters"]["Binary covers"] = 0
+        validated("implications", rows)
 
     def test_specialist_panel(self):
         from specialists import cases, validate, LIMIT, PACKING, MODES, SEED

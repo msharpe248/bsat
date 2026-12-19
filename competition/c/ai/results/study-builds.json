@@ -119,6 +119,26 @@
       "source": "63126272511ce1c5d206170b8553223702c5ce1d28783f2101afbcdb3d6c93c7"
     }
   ],
+  "crosscheck": [
+    {
+      "checker": "90fb23d8ee94228a889e99b38e24ad985e967dd5a62cfcbee102acebc8c4d760",
+      "folder": "20261219T205405Z-study-crosscheck",
+      "host": "ai01",
+      "kissat": "a663ad1198bb92f0a02b94b222725d3002cf91d95dbfffe0c1e0e54fcb4e2220",
+      "platform": "x86_64",
+      "solver": "1133fa968394fd58f216c39bc25939d278bc70e4dd7aa1309870d28d2ab4c615",
+      "source": "99001b80eea94ad10861212e7165a8a3b90b92b9ad6777e6b781af68f3a8c63e"
+    },
+    {
+      "checker": "5399d08b3925e9ad5f4269ea1c82f33fc7323c658b8c064b5bf28ecc564deeaf",
+      "folder": "20261219T205408Z-study-crosscheck",
+      "host": "ai02",
+      "kissat": "41cee6f8e9b8dcb14b34c6ee5698cd135f2a90a906b2c89255535da35e04ae11",
+      "platform": "x86_64",
+      "solver": "656b1124301f3fb5e4f2fff987041542029591728c355ae54605cdf232617813",
+      "source": "da0bd95e59d43096a9a766cc88b257c718cbac0ca2e45eec10581bce00c1ac17"
+    }
+  ],
   "extended": [
     {
       "checker": "ac10441cc629778e39a64774d33b234c89d5ed219a3cdfb2f90b53ce33e3d2c3",
@@ -219,6 +239,26 @@
       "source": "7807cec0b39850b3b10f069345b7fe826e1656a806f932e169b05271072db0c4"
     }
   ],
+  "implications": [
+    {
+      "checker": "0d5aecbbe491c3f0f2c1e05063871a6129bb2eb548d3af004db70e3cdc415872",
+      "folder": "20261219T205030Z-study-implications",
+      "host": "ai01",
+      "kissat": "11143d2624d2a203bd3c894b28e3e261a578a6371e3d9ccb9e0b00886c9a97f5",
+      "platform": "x86_64",
+      "solver": "1133fa968394fd58f216c39bc25939d278bc70e4dd7aa1309870d28d2ab4c615",
+      "source": "7d022c0c2c73dd21fa17ccb5d7ed9708c655f1ef8bd0df55435f41909a9e8f47"
+    },
+    {
+      "checker": "a3bc4c23151adf0e0051f875917ab4d2706f25fc4d00a0ec54c1d507dac0449f",
+      "folder": "20261219T205030Z-study-implications",
+      "host": "ai02",
+      "kissat": "a7907bdd163c0e48e34ad8548be961f8c1955b1e4ba0c697f0e47df7f5936c1a",
+      "platform": "x86_64",
+      "solver": "656b1124301f3fb5e4f2fff987041542029591728c355ae54605cdf232617813",
+      "source": "f6257a3fefd940afd94182d458a0f583f725ad7d5eec681460166915367975c5"
+    }
+  ],
   "large": [
     {
       "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",
@@ -226,6 +266,26 @@
       "kissat": null,
       "platform": "arm64",
       "solver": "8ebd2fee4de3f83ed14ad191cb4c8c1177b9de4b3bbd36df5fbd3f1c60c8c005"
+    }
+  ],
+  "modes": [
+    {
+      "checker": "97a46b97ae12065192025a9cd710096d9daf7e3ddb23e6dd6478ba6376f768f1",
+      "folder": "20261219T204808Z-study-modes",
+      "host": "ai01",
+      "kissat": "c1e91830d7033bdd963ff624cb1438b66001d1a590bab474d8f600a4b2b25f1d",
+      "platform": "x86_64",
+      "solver": "4e782a28b1a944ed56545864d6b1eae284475fbdf8113df2b04a9691ff8c8797",
+      "source": "cee7d009ae2178660ad04877dceaeaf9b579508ce03bfbae94391f0404f88f59"
+    },
+    {
+      "checker": "72c2fb0486f260d197ff43554ac62fbda9d3306c267384751ee029c156a1b005",
+      "folder": "20261219T204808Z-study-modes",
+      "host": "ai02",
+      "kissat": "f97f2146c7973da3777da9ab2af5f293e4ada5bf897470c8babdc38029fd306f",
+      "platform": "x86_64",
+      "solver": "093f4a201811fb6880a8a2b4f1738ea6f0b5d614182e3da5893374f1e7b79c52",
+      "source": "b5512c6896f142e0b06c757f93f6e519d528b4589789d15f96545ca057606033"
     }
   ],
   "native": [

@@ -39,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "cover-paired": ["paired-modes", "--binary-cover"],
     "focused-stable": ["focused-averages", "--stable-conflicts"],
     "reason-off": ["default", "--reason-bump=off"],
     "reason-both": ["default", "--reason-bump=both"],
@@ -109,7 +110,23 @@ AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)
 MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 
+PANELS = {
+    "modes": MODE_CASES,
+    "scheduling": tuple(range(54, 60)),
+    "crosscheck": (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131),
+    "implications": (5, 7, 8, 9, 10, 14, 16, 20, 21),
+}
+
+
 def design(stage):
+    if stage == "scheduling":
+        return "baseline", BASE, [(45, (929, 937, 941), ("default", "cover-paired", "kissat"))]
+    if stage == "crosscheck":
+        return "baseline", BASE, [(12, (911, 919), ("default", "binary-cover", "paired-modes",
+                                                    "cover-paired", "kissat"))]
+    if stage == "implications":
+        return "wide", WIDE, [(20, (887, 907), ("default", "binary-cover", "paired-modes",
+                                               "cover-paired", "kissat"))]
     if stage == "modes":
         return "wide", WIDE, [(25, (877, 881), ("default", "search-clock", "paired-modes", "kissat"))]
     if stage == "grid":
@@ -224,8 +241,8 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "modes":
-                if i not in MODE_CASES:
+            if stage in PANELS:
+                if i not in PANELS[stage]:
                     continue
             elif stage == "grid":
                 if case["family"] != "grid":
@@ -263,8 +280,9 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "modes":
-                    slot = (MODE_CASES.index(i) + len(MODE_CASES)*seeds.index(seed)) % 18
+                if stage in PANELS:
+                    panel = PANELS[stage]
+                    slot = (panel.index(i) + (18//len(seeds))*seeds.index(seed)) % 18
                     host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
                 elif stage == "grid":
                     host, core = ("ai01", "ai02")[seeds.index(seed)], 1 + i % 6
@@ -404,13 +422,13 @@ def worker(job):
             if stage in ("block", "tiles", "grid") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", "modes") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
-                            "c Stall restarts", "c Pair resolvents"):
+                            "c Stall restarts", "c Pair resolvents", "c Binary covers"):
                         counters[label[2:].strip()] = int(value)
                 row["counters"] = counters
             if key["mode"].startswith(("decision-", "phase-")):

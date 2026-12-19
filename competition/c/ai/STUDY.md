@@ -87,6 +87,12 @@ each input. This selection includes the PCMAX development case. Use the
 [separate local evaluation](../docs/CONVENTIONAL.md#automatic-specialist-selection)
 to judge transfer to other inputs.
 
+Run `study-modes` and `study-implications` with the wide pack.
+Use the baseline pack for `study-crosscheck` and `study-scheduling`.
+These compare [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
+Run each stage on both hosts. The label `cover-paired` is shorthand for
+`--profile paired-modes --binary-cover`.
+
 The report commands read the shipped results. To check a new run,
 copy both sets of `core-*.jsonl` to separate local directories. Pass
 the stage and both sets of files to `python3 -B ai/study_report.py`.

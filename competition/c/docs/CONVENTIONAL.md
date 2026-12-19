@@ -806,3 +806,54 @@ All checker times are separate from solver wall times and PAR-2.
 Run `python3 -B ai/study_report.py grid` to replay, or run
 `ai/host ai01 study-grid` and `ai/host ai02 study-grid` with the
 [baseline pack](../ai/STUDY.md) to collect new measurements.
+
+## Binary coverage and search schedules
+
+Use `--profile paired-modes --binary-cover` to combine
+[matched focused and stable work](SEARCH.md#decisions-and-restarts) with
+[short implications](PREPROCESSING.md#covering-a-clause-with-binary-implications).
+The settings are independent. Use `--profile binary-cover` to try the
+preprocessing pass alone.
+
+The [first schedule test](../ai/results/study-modes.jsonl.gz) used nine
+wide inputs at 25 seconds, seeds 877 and 881. Default, paired modes and
+Kissat each solved 12 of 18 runs, covering seven distinct inputs.
+Default and paired modes finished the same runs. Both solved two J30
+runs missed by Kissat, which instead solved a timetable and an FRB run.
+Starting the first work interval after preprocessing (`search-clock`)
+solved 11 runs. Mean PAR-2 was 22.00 seconds for default, 21.79 for
+paired modes, 24.46 for search-clock and 20.49 for Kissat.
+
+Next we tested both interventions separately and together. The
+[20-second test](../ai/results/study-implications.jsonl.gz) used nine
+wide inputs and seeds 887 and 907. The [12-second replication](../ai/results/study-crosscheck.jsonl.gz)
+used 18 different baseline formulas and seeds 911 and 919. The two
+panels have different workloads. Compare settings within each panel.
+
+| Setting | Wide runs | Wide mean PAR-2 (s) | Baseline runs | Baseline mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 15/18 | 9.03 | 22/36 | 11.16 |
+| Binary cover | 14/18 | 10.43 | 22/36 | 10.87 |
+| Paired modes | 15/18 | 8.23 | 23/36 | 10.46 |
+| Both | 16/18 | 6.86 | 24/36 | 10.00 |
+| Kissat | 14/18 | 11.97 | 28/36 | 8.23 |
+
+* On the wide panel both settings together gained two runs on J30 16
+  and lost one on FRB 10 against default. Each covered eight formulas.
+  The combined PAR-2 saving was 24.07% with a 95% interval from −35.90%
+  to 72.69%.
+* On the baseline panel the combination gained both Gripper 49 runs and
+  one MRPP 71 run and lost one on FRB 36. It covered 13 formulas against
+  12 for default and 15 for Kissat. The saving versus default was 10.39%
+  with a 95% interval from −7.37% to 29.38%.
+* Kissat and the combination both finished 23 runs. The combination was
+  faster in 19. Kissat solved both seeds on block puzzles 6 and 9 where
+  all four BSAT settings timed out. The remaining exclusive wins split
+  one apiece on FRB 36. See [packing with VSIDS](#packing-with-vsids)
+  for the specialist approach to those puzzles.
+
+Use `python3 -B ai/study_report.py modes`, `implications` or `crosscheck`
+to replay. Intervals resample whole formulas with their seeds together.
+Each formula and seed shares one pinned Linux core across all settings.
+These selected samples support further testing of the combination.
+The intervals include regressions, so keep it opt-in.

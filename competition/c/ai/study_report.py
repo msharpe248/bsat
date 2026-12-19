@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
+from study import PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
 def check_decisions(key, rows):
@@ -117,7 +117,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", "modes"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -125,6 +125,8 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
+                    if mode in ("binary-cover", "cover-paired") and run["status"] and "Binary covers" not in counts:
+                        raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
                     if mode == "diversify" and run["status"] and "Stall restarts" not in counts:
@@ -193,7 +195,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -331,7 +333,7 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
-        if stage in ("wide", "recheck", "reasons", "grid", "modes"):
+        if stage in ("wide", "recheck", "reasons", "grid", *PANELS):
             for mode in modes:
                 if mode != "kissat":
                     print(mode, "vs kissat", head_to_head(groups, mode))
@@ -366,12 +368,27 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage == "averages":
+        if stage in ("averages", *PANELS):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
+        if "cover-paired" in modes:
+            for mode in ("binary-cover", "cover-paired"):
+                if mode not in modes:
+                    continue
+                additions = [g[mode]["counters"]["Binary covers"] for g in groups.values()
+                             if g[mode]["status"]]
+                print(mode, "completed runs with additions", sum(x > 0 for x in additions),
+                      "of", len(additions), "at cap", additions.count(2048))
+            for reference in ("paired-modes", "binary-cover"):
+                if reference not in modes:
+                    continue
+                report(groups, (reference, "cover-paired"), reference, "Paired control")
+                print("Combined vs", reference, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, "cover-paired", reference))
+        if stage == "averages":
             report(groups, ("stable-conflicts", "focused-stable"), "stable-conflicts", "Stable control")
-        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid", "modes"):
+        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid", *PANELS):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)
