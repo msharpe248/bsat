@@ -144,11 +144,16 @@ selective closure with paired modes and binary cover solved 9/14 runs
 with either stable restart setting. Default solved seven and Kissat six.
 All settings reached five of the seven distinct formulas.
 
+The [separate proof comparison](../docs/CONVENTIONAL.md#separate-proof-comparison)
+gave each solver seven verified UNSAT answers from 12 other inputs.
+Kissat finished first on four of five shared solves. BSAT's two
+exclusive solves were both relativized pigeonhole inputs.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 42
-experiments, 30,646 solver calls produced 15,988 checked SAT models, 3,368
-checked UNSAT proofs and 11,290 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 43
+experiments, 30,670 solver calls produced 15,988 checked SAT models, 3,382
+checked UNSAT proofs and 11,300 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

@@ -497,6 +497,26 @@
       "source": "57cfa327bb4cd034610970fa109092a0f09b679223cd968d64ade886242bfa7e"
     }
   ],
+  "proofs": [
+    {
+      "checker": "a5f9b0fc89ff5a2abbc023ceb452012b11573b5f08ac888b5145b7985a0a3ded",
+      "folder": "20261219T234648Z-study-proofs",
+      "host": "ai01",
+      "kissat": "70439728289f8c49f7abd61820e5dd15b42bb1644f8e0104af72fc556d83b439",
+      "platform": "x86_64",
+      "solver": "5cbaac3122473b3ea548ea6a4454ec8112011de93345593fba7f2469d7efef81",
+      "source": "8cab7725ae149b52762fc2fe83ecfc9c79df32849360b523f97ce80c58ae4579"
+    },
+    {
+      "checker": "11e41b01db7264f273aee821c27c9db2d32eaeda2b81e1f95591dcd99bd85f8d",
+      "folder": "20261219T234648Z-study-proofs",
+      "host": "ai02",
+      "kissat": "6fb88a49c64c64da6ed3f18124951afc0bcf8b04e80e2253587dc6044b2a43c6",
+      "platform": "x86_64",
+      "solver": "ee71320490329de33305ef7326f4701b9deb0d550fef629b8c44200dbdc39439",
+      "source": "365a123afbf865056bfc46303114a13bdc30b8bb8c73f6a21fdde11b6ab6547d"
+    }
+  ],
   "reasons": [
     {
       "checker": "ef01cec11b86c85f8a2c0a12733e7495c5231d44f2a151d24d1671ca3e5fcac4",

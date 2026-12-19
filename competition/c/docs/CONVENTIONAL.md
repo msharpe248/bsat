@@ -1111,3 +1111,26 @@ estimated PAR-2 saving for the named profile versus Kissat was 27.70%
 three projects this is preliminary evidence. Leave general routing and
 the existing `scheduling` profile unchanged. Replay with
 `python3 -B ai/study_report.py j30`.
+
+## Separate proof comparison
+
+After the general comparison produced only SAT models, we selected
+[12 other inputs](../ai/results/study-proofs.json) from six families to
+exercise proof generation. At 90 seconds on seed 1049 all completed
+answers were UNSAT. The [verified results](../ai/results/study-proofs.jsonl.gz)
+include proof sizes and checker times. Both solvers finished seven cases.
+They shared five refutations and both timed out on three formulas.
+
+| Solver | Solved | Mean PAR-2 (s) | Faster on shared solves | Shared proofs (MiB) | Checking those proofs (s) |
+|---|---:|---:|---:|---:|---:|
+| Default BSAT | 7/12 | 82.29 | 1/5 | 210.38 | 119.81 |
+| Kissat | 7/12 | 86.18 | 4/5 | 147.70 | 118.05 |
+
+BSAT alone solved both relativized pigeonhole inputs in under 0.01 s
+each. Kissat alone finished Battleship 1 and Gripper 5 in 2.29 s and
+66.14 s. Those two pairs of exclusive solves explain why BSAT had a
+lower mean penalty even though Kissat was faster on four shared solves.
+BSAT's estimated PAR-2 saving was 4.52% (95% interval −22.56% to 37.34%).
+The five shared BSAT proofs were 42% larger in total with similar total
+checking time. Checking takes place outside the solver time limit.
+Replay with `python3 -B ai/study_report.py proofs`.
