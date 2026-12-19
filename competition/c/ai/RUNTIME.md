@@ -94,6 +94,46 @@ The data source depends on what the model is supposed to predict.
   tunes settings during search using a multi-armed bandit. The 2024
   competition benchmark is an evaluation source.
 
+## What the published improvements measure
+
+The experiments above and the [focused search test](DECISIONS.md) address
+whether the learned choice earns its cost in BSAT. They use different
+solvers, models, inputs and budgets from the published experiments.
+
+* [NeuroBack, section 6](https://proceedings.iclr.cc/paper_files/paper/2024/file/2f27964513a28d034530bfdd117ea31d-Paper-Conference.pdf)
+  sets initial phases in Kissat with a 5,000 s solving limit. Of 800 inputs,
+  CPU prediction succeeded on 661. The remaining 139 fell back to baseline
+  and were excluded from this comparison. Among the 308 inferred inputs
+  from 2022, solved counts rose from 193 to 203. Among the 353 from 2023,
+  they rose from 198 to 204. The figures of 43 and 40 in the
+  [supplement, section 1](https://proceedings.iclr.cc/paper_files/paper/2024/file/2f27964513a28d034530bfdd117ea31d-Supplementary-Conference.pdf)
+  compare timing wins. The net additional solves were 10 and 6. Mean
+  inference time was 1.7 s on successful inferences. Our
+  [backbone experiment](STUDY.md#backbone-experiment) tested a related
+  idea with different training and a different model.
+* [GraSS, tables 2 and 4](https://arxiv.org/pdf/2405.11024) selects one of
+  seven solvers. On the competition sample, solver time averaged 220.251 s
+  versus 250.902 s for the best fixed solver. Feature extraction from CNF
+  averaged 33.862 s separately. Charging that cost once gives 254.113 s.
+  On industrial equivalence checks the analogous estimate is 341.549 +
+  1.232 = 342.781 s, still below 382.783 s for the best fixed solver.
+  These sums illustrate the cost of uncached features. A timed end-to-end
+  test would also account for inference, data reuse and time limits.
+* [Yolcu and Póczos, section 7.1](https://proceedings.neurips.cc/paper_files/paper/2019/file/12e59a33dea1bf0630f46edfe13d6ea2-Paper.pdf)
+  reduced the number of local search steps on matched distributions.
+  The authors explicitly report that their implementation took much
+  longer than WalkSAT.
+* [Tönshoff et al., table 1](https://proceedings.iclr.cc/paper_files/paper/2026/file/a04c50c0bd6937760a3b89ee10010c96-Paper-Conference.pdf)
+  include inference. On 89 satisfiable generated 400-variable random
+  3-SAT cases, mean Glucose time fell from 598.35 to 186.70 s. On the
+  111 unsatisfiable cases, March made fewer decisions while time changed
+  from 27.49 to 27.51 s. The benefit depends on the solver and workload.
+
+A positive result on a specific distribution is plausible. For BSAT, a
+new model should beat an equally informed cheap control on fresh inputs,
+including parsing, features, inference and proof output in the budget.
+See the [decision rule](DECISIONS.md#decision-rule-fixed-before-fitting).
+
 ## Implementation
 
 BSAT uses its own generated triples for this experiment. None of the
