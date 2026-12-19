@@ -164,3 +164,11 @@ changed and CPU seconds, even if later search times out.
 Install the trained backbone.h under ai/models and the reference.json
 and metrics.json exports under ai/results with the backbone- prefix.
 Run `make test-ai` to compare all 270 reference logits and signed flips.
+
+### Exploratory follow-up to saturated transfer results
+
+Run the same five modes on seeds 277 and 281, locally. Stage `large`
+uses 48 larger planted inputs of 3,000 to 7,500 variables and five
+seconds. Stage `graphs` uses 24 historical development formulas from
+clqcolor, fclqcolor, grid and frb at ten seconds. These are exploratory
+transfer checks and do not change the frozen holdout decision.

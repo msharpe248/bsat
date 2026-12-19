@@ -68,3 +68,29 @@ could rescue the other FRB run and two more gripper runs. Each rescue
 was seed-specific. A perfect choice per formula across both seeds saved
 only 2.40% in PAR-2 relative to auto. Larger gains require better search
 options or improvements within a run.
+
+## Backbone prediction and specialization
+
+[Exact-label tests](results/backbone-metrics.json) use 256 larger generated
+formulas per family after training on 2,048 smaller formulas per family.
+Coverage is the fraction of forced variables passing the confidence gate.
+Gated accuracy excludes non-forced variables, even when selected.
+
+| Family | Model | Forced-sign accuracy | Coverage | Gated accuracy |
+|---|---|---:|---:|---:|
+| Planted 3-SAT | Pooled | 89.37% | 63.30% | 97.64% |
+| Planted 3-SAT | Specialist | 89.68% | 65.26% | 97.56% |
+| List coloring | Pooled | 73.04% | 14.15% | 100.00% |
+| List coloring | Specialist | 73.73% | 15.41% | 99.07% |
+
+On planted test inputs, just 3,098 of 11,491 pooled selections were
+actually forced. Even excellent accuracy on that subset cannot tell
+us how helpful all the remaining suggestions are. Native C matched
+all 270 reference logits within 0.000006 on arm64.
+
+All five modes solved 192/192 [generated transfer runs](results/study-special.jsonl.gz).
+The list-coloring cases finished before inference. On planted cases,
+mean wall time was 8.3 ms for default, 11.5 ms pooled, 12.3 ms for the
+planted specialist and 18.6 ms for randomized selected signs. These
+durations include process startup and are too short to support a general
+claim about performance on harder problems.

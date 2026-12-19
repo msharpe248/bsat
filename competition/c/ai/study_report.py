@@ -31,7 +31,7 @@ def validated(stage, records, root=ROOT):
             if not (0 <= row["changed"] <= row["phase"] <= row["scored"] and
                     math.isfinite(row["advice"]) and row["advice"] >= 0):
                 raise ValueError(("invalid neural telemetry", key))
-        if stage == "special" and status == 20:
+        if stage in ("special", "large") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
         by_limit[limit].append(row)
     if plan:
@@ -86,7 +86,7 @@ def analyze(stage, records):
                 events = [r for r in runs if "changed" in r]
                 print("  events", len(events), "changed runs", sum(bool(r["changed"]) for r in events),
                       "inference CPU", round(sum(r["advice"] for r in events), 4))
-        if stage == "special":
+        if stage in ("special", "graphs"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)

@@ -46,12 +46,19 @@ def design(stage):
         return "baseline", BASE, [(5, (229, 233), NATIVE)]
     if stage == "neural":
         return "baseline", BASE, [(10, (239, 241), NEURAL), (300, (251,), NEURAL)]
+    if stage == "graphs":
+        return "baseline", BASE, [(10, (277, 281), SPECIAL)]
+    if stage == "large":
+        return None, None, [(5, (277, 281), SPECIAL)]
     if stage == "special":
         return None, None, [(5, (257, 263), SPECIAL)]
     raise ValueError(stage)
 
 
 def special_input(i):
+    if i >= 96:
+        n = (3000, 4500, 6000, 7500)[i % 4]
+        return dimacs(n, generate("planted", 30000+i, n)).encode()
     family = FAMILIES[i % 2]
     n = (180, 240, 300, 360)[(i//2) % 4]
     return dimacs(n, generate(family, 20000+i, n)).encode()
@@ -60,18 +67,22 @@ def special_input(i):
 def schedule(stage, root=ROOT):
     pack, pin, rounds = design(stage)
     if not pack:
-        cases = [dict(family=FAMILIES[i % 2], gbd=f"generated-{i}",
-                      sha256=sha256(special_input(i)).hexdigest()) for i in range(96)]
+        cases = [dict(family="planted" if stage == "large" else FAMILIES[i % 2], gbd=f"generated-{i}",
+                      sha256=sha256(special_input(i)).hexdigest()) for i in (range(96, 144) if stage == "large" else range(96))]
     else:
         cases = archive_cases(root, pack, pin)
     for seconds, seeds, modes in rounds:
         for i, case in enumerate(cases):
+            if stage == "graphs" and case["family"] not in ("clqcolor", "fclqcolor", "grid", "frb"):
+                continue
+            if stage == "large":
+                i += 96
             # Two long cases on each core, rotating through the size strata.
             if stage == "neural" and seconds == 300 and (i%18+i//18) % 4:
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage in ("native", "special"):
+            if stage in ("native", "special", "large", "graphs"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
                 order = list(modes)
