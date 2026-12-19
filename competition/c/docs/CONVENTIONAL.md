@@ -1,6 +1,8 @@
 # Conventional search on historical competition inputs
 
-Use the competition default for mixed inputs. In the
+Use the competition default for mixed inputs. At [180 seconds per
+formula](#three-minute-comparison-on-unseen-inputs) all solvers covered
+the same ten of 18 new inputs. In the
 [separate 23-family comparison](#separate-23-family-comparison) it
 solved 62 of 138 six-second runs against 60 for the experimental
 mixed selector and 41 for Kissat. At [120 seconds](#two-minute-comparison)
@@ -1052,3 +1054,26 @@ of the removal count. Shortening a different clause can change the
 entire search, so equal conflict counts do not imply identical learned
 clauses or a corresponding wall-time saving. Run
 `python3 -B ai/closure_cost.py` to check the archived counters.
+
+## Three-minute comparison on unseen inputs
+
+The [general comparison](../ai/results/study-general.jsonl.gz) used
+one new formula per family and seed 1019. The inputs are disjoint from
+the [earlier packs](../ai/STUDY.md). All three solvers finished exactly
+the same ten formulas, all with verified SAT models. All three timed
+out on the remaining eight. This run provides no completed UNSAT proof
+comparison.
+
+| Setting | Solved | Faster than Kissat on shared solves | Mean PAR-2 (s) |
+|---|---:|---:|---:|
+| Default | 10/18 | 7/10 | 167.00 |
+| Mixed | 10/18 | 4/10 | 168.94 |
+| Kissat | 10/18 | — | 168.47 |
+
+Default saved 0.87% in PAR-2 relative to Kissat (95% formula bootstrap
+interval 0.02% to 2.96%). Several timing differences are just milliseconds.
+Grid and Gripper accounted for 24.64 s of the total 26.40 s saving.
+Mixed ran Gripper in 26.70 s against default's 49.99 s, but needed
+123.09 s for grid against 67.97 s. One seed gives no estimate of
+repeatability on either formula. Retain default for general use.
+Replay with `python3 -B ai/study_report.py general`.
