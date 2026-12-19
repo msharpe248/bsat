@@ -78,6 +78,16 @@ distance (LBD) counts distinct non-root levels represented in a clause.
 Focused search [preserves relative queue order](CONVENTIONAL.md#sorting-the-focused-queue)
 when moving a batch of conflict variables to the front.
 
+The default first switch counts preprocessing work. With
+`--profile search-clock`, the first million work ticks start just before
+the main search loop. The following intervals retain the default 50%
+growth up to 100 million ticks. With `--profile paired-modes`, focused
+search starts with 1,000 conflicts and adds 1,000 per return to focused
+search up to 64,000. Each stable phase receives the preceding focused
+phase's measured work, including any overshoot before the restart check.
+Both profiles require alternation and restarts. They leave the restart
+triggers within each phase unchanged.
+
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the
 restart. A mode switch also triggers a restart, so `--no-restarts` disables

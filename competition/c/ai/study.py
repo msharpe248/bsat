@@ -105,7 +105,13 @@ PICKS = (0, 1, 10, 11, 22, 23)
 AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)
 
 
+# Keep all modes on the same core per formula and seed.
+MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
+
+
 def design(stage):
+    if stage == "modes":
+        return "wide", WIDE, [(25, (877, 881), ("default", "search-clock", "paired-modes", "kissat"))]
     if stage == "grid":
         return "baseline", BASE, [(6, (857, 859), ("default", "pair-resolution", "kissat"))]
     if stage == "averages":
@@ -218,7 +224,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "grid":
+            if stage == "modes":
+                if i not in MODE_CASES:
+                    continue
+            elif stage == "grid":
                 if case["family"] != "grid":
                     continue
             elif stage == "averages":
@@ -254,7 +263,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "grid":
+                if stage == "modes":
+                    slot = (MODE_CASES.index(i) + len(MODE_CASES)*seeds.index(seed)) % 18
+                    host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
+                elif stage == "grid":
                     host, core = ("ai01", "ai02")[seeds.index(seed)], 1 + i % 6
                 elif stage == "averages":
                     slot = AVERAGE_CASES.index(i) + len(AVERAGE_CASES)*seeds.index(seed)
@@ -392,7 +404,7 @@ def worker(job):
             if stage in ("block", "tiles", "grid") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", "modes") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

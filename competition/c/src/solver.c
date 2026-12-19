@@ -2302,17 +2302,29 @@ Level solver_restart_level(Solver *s) {
 
 bool solver_should_restart(Solver* s) {
     if (s->opts.restart_first == UINT32_MAX) return false;
-    if (s->opts.alternating && s->work >= s->next_mode_ticks) {
+    bool due = s->opts.paired_modes && !s->stable_mode ?
+        s->stats.conflicts >= s->mode_limit : s->work >= s->next_mode_ticks;
+    if (s->opts.alternating && due) {
 #ifdef BSAT_SEARCH_DIAGNOSTICS
         if (SEARCH_DIAGNOSTICS(s)) ++s->accounting.mode_switches;
 #endif
         s->stable_mode = !s->stable_mode;
         s->policy.active = false;
         s->restart.burst_left = 0;
-        uint64_t next_span = s->mode_ticks_span + (s->mode_ticks_span >> 1);
-        if (next_span > 100000000ULL) next_span = 100000000ULL;
-        s->mode_ticks_span = next_span;
-        s->next_mode_ticks = s->work + next_span;
+        if (!s->opts.paired_modes) {
+            uint64_t next_span = s->mode_ticks_span + (s->mode_ticks_span >> 1);
+            if (next_span > 100000000ULL) next_span = 100000000ULL;
+            s->mode_ticks_span = next_span;
+            s->next_mode_ticks = s->work + next_span;
+        } else if (s->stable_mode) {
+            /* Include any overrun up to this restart check. */
+            uint64_t span = MAX(1ULL, s->work - s->focus_start_work);
+            s->next_mode_ticks = s->work + MIN(span, UINT64_MAX - s->work);
+        } else {
+            s->focus_start_work = s->work;
+            s->focus_span = MIN(64000ULL, s->focus_span + 1000);
+            s->mode_limit = s->stats.conflicts + s->focus_span;
+        }
         s->restart.conflicts_since = 0;
         s->restart.recent_lbds_count = s->restart.recent_lbds_head = 0;
         s->recent_lbd_sum = 0;
@@ -3695,6 +3707,12 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     bool try_circuit = s->opts.circuit && s->opts.preprocess_budget && !n_assumps &&
         !s->opts.reuse_learnts && !s->opts.max_conflicts && !s->opts.max_decisions &&
         !s->proof_file && !s->proof_journal && !s->lrat;
+    if (s->opts.search_clock || s->opts.paired_modes) {
+        s->focus_start_work = s->work;
+        s->focus_span = 1000;
+        s->mode_limit = s->stats.conflicts + s->focus_span;
+        s->next_mode_ticks = s->work + s->mode_ticks_span;
+    }
     sync_lit_values(s);
     for (;;) {
         if (solver_budget_exhausted(s)) break;

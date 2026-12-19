@@ -117,7 +117,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid"):
+            if stage in ("fresh", "cdcl", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", "modes"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -331,7 +331,7 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
-        if stage in ("wide", "recheck", "reasons", "grid"):
+        if stage in ("wide", "recheck", "reasons", "grid", "modes"):
             for mode in modes:
                 if mode != "kissat":
                     print(mode, "vs kissat", head_to_head(groups, mode))
@@ -371,7 +371,7 @@ def analyze(stage, records):
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
             report(groups, ("stable-conflicts", "focused-stable"), "stable-conflicts", "Stable control")
-        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid"):
+        if stage in ("cdcl", "repair", "block", "school", "tiles", "picks", "averages", "grid", "modes"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

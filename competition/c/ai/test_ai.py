@@ -272,6 +272,15 @@ class Tests(unittest.TestCase):
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
 
+    def test_mode_profiles(self):
+        for name in ("paired-modes", "search-clock"):
+            flags = ["--profile", name, "--show-profile"]
+            self.assertIn("search-clock=1", cli(*flags))
+            self.assertEqual(name == "paired-modes", "paired-modes=1" in cli(*flags))
+            for flag in ("--no-alternating", "--no-restarts"):
+                self.assertNotIn("search-clock=1", cli(*flags, flag))
+                self.assertEqual(cli(*flags, flag), cli(flag, *flags))
+
     def test_focused_averages(self):
         flags = ["--profile", "focused-averages", "--show-profile"]
         self.assertIn("focused-averages=1", cli(*flags))

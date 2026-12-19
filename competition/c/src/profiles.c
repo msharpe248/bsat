@@ -46,6 +46,8 @@ static const char *names[ALL_PROFILES] = {
     [PACKING_SWEEP] = "packing-sweep",
     [FACTORED] = "factored",
     [SPECIALISTS] = "specialists",
+    [SEARCH_CLOCK] = "search-clock",
+    [PAIRED_MODES] = "paired-modes",
     [PAIR_RESOLUTION] = "pair-resolution",
     [FOCUSED_AVERAGES] = "focused-averages"
 };
@@ -68,6 +70,11 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case SEARCH_CLOCK:
+        case PAIRED_MODES:
+            o->search_clock = o->alternating && o->restart_first != UINT32_MAX;
+            o->paired_modes = o->search_clock && p == PAIRED_MODES;
+            break;
         case PAIR_RESOLUTION:
             o->pair_resolution = true;
             break;
@@ -362,6 +369,8 @@ void profile_show(Profile p, const SolverOpts *o) {
         printf(" reason-bump=%s", o->reason_bump == REASON_OFF ? "off" : "both");
     if (o->vsids_rounding != VSIDS_NATIVE)
         printf(" vsids-rounding=%s", o->vsids_rounding == VSIDS_FUSED ? "fused" : "split");
+    if (o->search_clock) printf(" search-clock=1");
+    if (o->paired_modes) printf(" paired-modes=1");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
     if (o->pair_resolution) printf(" pair-resolution=1");

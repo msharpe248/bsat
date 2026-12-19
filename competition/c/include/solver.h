@@ -126,6 +126,8 @@ typedef struct SolverOpts {
     bool     phase_saving;       // Enable phase saving (true)
     uint32_t phase_reset_period; // Reset saved phases periodically (10000)
     bool     random_bursts;      // Diversify variable order after focused restarts
+    bool     search_clock;       // Start the first mode after preprocessing
+    bool     paired_modes;       // Match stable work to the preceding focused phase
     bool     focused_averages;   // Learn restart averages only during focused search
     bool     stable_conflicts;   // Count conflicts for stable restart intervals
     bool     random_phase;       // Use random phase selection (false)
@@ -567,6 +569,7 @@ typedef struct Solver {
     uint64_t garbage_collections, lbd_samples, recent_lbd_sum;
     uint64_t reduce_limit, reduce_span, reduce_conflict_offset;
     uint64_t next_rephase, mode_ticks_span, next_mode_ticks;
+    uint64_t focus_start_work, focus_span;
     uint64_t next_inprocess_ticks, inprocess_ticks_span;
     uint32_t inprocess_rounds, proof_root_units;
     uint64_t tier_used[2][65];

@@ -46,11 +46,44 @@ static void disabled(void) {
     solver_free(s);
 }
 
+static void search_clock(bool paired) {
+    SolverOpts o = default_opts();
+    o.alternating = o.search_clock = true;
+    o.paired_modes = paired;
+    Solver *s = solver_new_with_opts(&o);assert(s);
+    s->work = 5000000; /* Simulate a large preprocessing bill. */
+    assert(solver_new_var(s) == 1 && solver_solve(s) == TRUE);
+    uint64_t start = s->focus_start_work;
+    assert(start >= 5000000 && !s->stable_mode);
+    assert(s->next_mode_ticks == start + 1000000);
+    if (paired) {
+        s->work = start + 2000001;
+        s->stats.conflicts = 999;
+        assert(!solver_should_restart(s));
+        s->stats.conflicts++;
+        assert(solver_should_restart(s) && s->stable_mode);
+        assert(s->next_mode_ticks == start + 4000002);
+        s->work = s->next_mode_ticks - 1;
+        s->stats.conflicts = 3377;
+        assert(!solver_should_restart(s));
+        ++s->work;
+        assert(solver_should_restart(s) && !s->stable_mode);
+        assert(s->focus_start_work == s->work && s->mode_limit == 5377);
+    } else {
+        s->work = start + 1000000;
+        assert(solver_should_restart(s) && s->stable_mode);
+        assert(s->next_mode_ticks == start + 2500000);
+    }
+    solver_free(s);
+}
+
 int main(void) {
+    search_clock(false);
+    search_clock(true);
     for (unsigned q = 0; q < 2; ++q) {
         for (unsigned a = 0; a < 2; ++a) schedule(q, a);
         phases(q);
     }
     disabled();
-    puts("PASS: 32 alternating boundaries, focused/target phases and disabled policies");
+    puts("PASS: default and paired alternating boundaries, focused/target phases and disabled policies");
 }
