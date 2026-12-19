@@ -94,3 +94,21 @@ mean wall time was 8.3 ms for default, 11.5 ms pooled, 12.3 ms for the
 planted specialist and 18.6 ms for randomized selected signs. These
 durations include process startup and are too short to support a general
 claim about performance on harder problems.
+
+### Harder transfer checks
+
+On [48 larger planted formulas](results/study-large.jsonl.gz) all five
+modes solved exactly the same 64 of 96 runs. Mean PAR-2 was 3.8462 s for
+default and 3.8499 s for pooled phases. All 96 pooled runs changed saved
+polarities. In the [historical graph subset](results/study-graphs.jsonl.gz),
+default, pooled and random phases solved 22/48 each. Each specialized
+model lost one solve, reaching 21/48. Neither test supports deploying
+a specialist. The graph test reuses development inputs and cannot serve as
+independent confirmation.
+
+The distinction between saved and target phases matters here. On the
+7,500-variable planted sample at study index 107, a trace with a 30-conflict
+limit showed the same first 48 decision signs for default, pooled and random
+advice. Stable mode reads its target phase first. Updating both saved and
+target phases changed that trace. A logged change to saved polarity alone
+therefore does not establish that any actual decision changed.
