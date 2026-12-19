@@ -5,6 +5,12 @@
     "host": "ai02",
     "source": "keep/20261219T071051Z-backbone-fit/backbone.h"
   },
+  "diverse": {
+    "checkpoint": "346443b5883c6dd6cee8c2cae70c0d12a1c611ce166d23c3a448329a75b47cea",
+    "header": "f1ff6d0ba801339d3ab1cd7dc78614059f23d97ac859940ae0b567352144d6c1",
+    "host": "ai02",
+    "source": "keep/20261219T094555Z-diverse-fit/diverse.pt"
+  },
   "general": {
     "checkpoint": "5b16d8ea71b3f4b4f190331c481e117fd2094762927ffd11030ae91b3aa7a978",
     "header": "e04f88c65e0d897c32781072ba8057aa56cda61b67f33c5dba297906bc3a0a9e",

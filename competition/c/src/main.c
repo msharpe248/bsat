@@ -152,6 +152,8 @@ static void print_usage(const char* program) {
     printf("  --profile walk-vector     Use a transposed rollout scorer\n");
     printf("  --profile walk-table      Use a distilled flip table\n");
     printf("  --profile walk-short      Limit the witness walk to eight flips per variable\n");
+    printf("  --profile diverse         Choose a strategy by predicted elapsed cost\n");
+    printf("  --profile diverse-rules   Use the fixed mixed-formula routing rule\n");
     printf("  --profile walk-time       Choose a 3-CNF walk by measured runtime\n");
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
@@ -935,6 +937,7 @@ int main(int argc, char** argv) {
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
+    bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
@@ -1000,7 +1003,7 @@ int main(int argc, char** argv) {
     bool proof = opts.proof_path || opts.lrat_path;
     if ((opts.no_congruence && opts.congruence) || (opts.no_gauss && opts.adaptive_gauss) ||
         (profile == ONLINE && (queries || opb_mode || maxsat_mode || num_threads > 1 || portfolio_seconds)) ||
-        ((features || opts.training_trace || show_profile || route || selector == PROFILE_WALK_TIME || select_profile) && (opb_mode || maxsat_mode)) ||
+        ((features || opts.training_trace || show_profile || route || diverse || selector == PROFILE_WALK_TIME || select_profile) && (opb_mode || maxsat_mode)) ||
         (opts.training_trace && (num_threads > 1 || portfolio_seconds || queries)) ||
         queries + opb_mode + maxsat_mode > 1 || (project_spec && !models_mode) ||
         (opts.proof_path && opts.lrat_path) ||
@@ -1101,8 +1104,27 @@ int main(int argc, char** argv) {
     }
 
     float x[FEATURE_COUNT];
-    if (features || opts.training_trace || select_profile)
+    if (features || opts.training_trace || diverse || select_profile)
         formula_features(solver, x);
+    if (diverse) {
+        float scores[4] = {0};
+        profile = ai_diverse(solver, x, selector == PROFILE_DIVERSE_RULES, scores);
+        if (opts.training_trace && selector == PROFILE_DIVERSE)
+            printf("c diverse-logits %.9g %.9g %.9g %.9g\n",
+                   scores[0], scores[1], scores[2], scores[3]);
+        if (opts.stats && !opts.quiet) {
+            printf("c diverse-choice %s\n", profile == ASSIGNMENT ? "assignment" :
+                   profile == RANDOM_CNF ? "random" :
+                   profile == PROFILE_ROUTER_RULES ? "router-rules" : "default");
+            fflush(stdout);
+        }
+        /* Reuse each profile's ordinary second-stage selector and CLI overrides. */
+        profile_apply(profile, &solver->opts, overrides);
+        if (opts.lrat_path) solver_configure_lrat(&solver->opts);
+        route = profile == PROFILE_ROUTER_RULES;
+        select_profile = profile == ASSIGNMENT;
+        selector = select_profile ? TIMED : (Profile)profile;
+    }
     if (select_profile) {
         float scores[PROFILE_COUNT];
         profile = ai_select(selector, x, scores);

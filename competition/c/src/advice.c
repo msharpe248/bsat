@@ -1,6 +1,7 @@
 #include "../include/advice.h"
 #include "../include/elim.h"
 #include "../ai/models/backbone.h"
+#include "../ai/models/diverse.h"
 #include "../ai/models/partial.h"
 #include "../ai/models/race.h"
 #include "../ai/models/graph.h"
@@ -23,6 +24,26 @@ static void dense(unsigned n, unsigned m, const float *x, const float *w,
         for (unsigned i = 0; i < n; ++i) sum += *w++ * x[i];
         y[j] = squash ? tanhf(sum) : sum;
     }
+}
+
+/* Same action order as diverse.MODES. Selection only affects search options. */
+Profile ai_diverse(const Solver *s, const float *x, bool rules, float scores[4]) {
+    const Profile actions[] = {PROFILE_DEFAULT, PROFILE_ROUTER_RULES, RANDOM_CNF, ASSIGNMENT};
+    if (!s->num_vars || !s->input_clauses || s->num_vars > 65536 || s->input_size > 12000000)
+        return PROFILE_DEFAULT;
+    if (rules) {
+        bool large_triples = x[5] == 1 && s->num_vars > 250;
+        bool mostly_binary = x[4] > .9 && x[3] > 0;
+        return large_triples || mostly_binary ? PROFILE_ROUTER_RULES : RANDOM_CNF;
+    }
+    float hidden[16];
+    dense(FEATURE_COUNT, 16, x, ai_diverse_0_weight, ai_diverse_0_bias, hidden, false);
+    for (unsigned i = 0; i < 16; ++i) hidden[i] = fmaxf(hidden[i], 0);
+    dense(16, 4, hidden, ai_diverse_2_weight, ai_diverse_2_bias, scores, false);
+    unsigned best = 0;
+    for (unsigned i = 1; i < 4; ++i)
+        if (scores[i] > scores[best]) best = i;
+    return actions[best];
 }
 
 Profile ai_select(Profile policy, const float *x, float scores[PROFILE_COUNT]) {

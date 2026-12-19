@@ -21,7 +21,9 @@ static const char *names[ALL_PROFILES] = {
     [PROFILE_WALK_VECTOR] = "walk-vector",
     [PROFILE_WALK_TABLE] = "walk-table",
     [PROFILE_WALK_SHORT] = "walk-short",
-    [PROFILE_WALK_TIME] = "walk-time"
+    [PROFILE_WALK_TIME] = "walk-time",
+    [PROFILE_DIVERSE] = "diverse",
+    [PROFILE_DIVERSE_RULES] = "diverse-rules"
 };
 
 int profile_find(const char *name) {
@@ -90,6 +92,8 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             o->witness = true;
             o->walk_policy = WALK_SHORT;
             break;
+        case PROFILE_DIVERSE:
+        case PROFILE_DIVERSE_RULES:
         case PROFILE_WALK_TIME:
             /* Applied after the CLI reads the CNF. */
             break;

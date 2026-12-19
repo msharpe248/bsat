@@ -86,6 +86,32 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(epoch in (1, 4, 16, 64) for epoch, _, _ in learned))
             self.assertEqual(events("restart-neural", "--no-ai-phase"), [])
 
+    def test_diverse_selector(self):
+        from diverse import instance, FAMILIES, MODES
+        from diverse_eval import prediction, rule
+        meta = json.loads((Path(__file__).parent/"results/diverse.json").read_text())
+        params = meta["parameters"][meta["selected"]]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"input.cnf"
+            for family in FAMILIES:
+                data, row = instance(family, 750)
+                path.write_bytes(data)
+                raw = cli("--profile", "diverse", "--stats", "--features", "--training-trace", path)
+                fields = {line.split()[1]: line.split()[2:] for line in raw.splitlines()
+                          if line.startswith(("c features ", "c diverse-"))}
+                row["features"] = list(map(float, fields["features"]))
+                scores = prediction(params, row["features"])
+                self.assertEqual(len(fields["diverse-logits"]), 4)
+                for a, b in zip(scores, fields["diverse-logits"]):
+                    self.assertAlmostEqual(a, float(b), delta=1e-4)
+                self.assertEqual(fields["diverse-choice"], [MODES[scores.index(max(scores))]])
+                control = cli("--profile", "diverse-rules", "--stats", "--features", path)
+                self.assertIn("c diverse-choice "+rule(row), control)
+            path.write_text("p cnf 0 0\n")
+            for mode in ("diverse", "diverse-rules"):
+                self.assertIn("c diverse-choice default", cli("--profile", mode, "--stats",
+                                                              "--features", path))
+
     def test_runtime_selector(self):
         from runtime_pack import case
         import lzma
