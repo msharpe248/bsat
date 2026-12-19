@@ -1,6 +1,9 @@
 # Conventional search on historical competition inputs
 
-Use the competition default for mixed inputs. Specialists helped on targeted panels.
+Use the competition default for mixed inputs. On the
+[60-second panel](#independent-60-second-comparison), default solved
+24 of 46, `--stable-conflicts` solved 25 and Kissat solved 20. Four
+exclusive wins came from two families that BSAT handled before search.
 [Group-cover](#battleship-and-school-timetables)
 recovered two missed Battleship runs. [Packing-vsids](#packing-with-vsids)
 cut mean solve time by 83.7% on two block puzzles. The
@@ -466,3 +469,51 @@ the pinned Linux comparison.
 Case 8 is a useful next test for reducing conflicts in proofs. Case 10
 needs a better way to find a model. The benefit on case 11 alone gives
 little reason to automate profile selection.
+
+## Independent 60-second comparison
+
+The [wide panel](../ai/results/study-wide.json) has two historical
+inputs per family across 23 families. Their digests are disjoint from
+the baseline, fresh, final and focus panels. We excluded block puzzles
+because they had already informed the packing work. Each formula ran
+with seed 757 in shuffled mode order on one pinned core. The limit
+included proof generation. Models and proofs were checked separately.
+Each timeout contributes 120 seconds to mean PAR-2.
+
+| Mode | Solved / 46 | SAT | UNSAT | PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| BSAT default | 24 | 15 | 9 | 59.36 |
+| BSAT diversify | 24 | 15 | 9 | 58.84 |
+| BSAT stable conflicts | 25 | 16 | 9 | 56.56 |
+| Kissat | 20 | 14 | 6 | 69.22 |
+
+Default and Kissat solved 19 in common. Default was faster on 10 of
+those 19. Its five exclusive solves were FRB 10, mchess 18 and 19,
+and tseitingrid 42 and 43. Kissat alone solved pcmax 22 in 27.90 s.
+Neither finished the other 21. The numbers here are wide panel indices.
+
+`--stable-conflicts` retained all default solves and added timetable 36
+in 13.63 s. It was faster than Kissat on 9 of the 19 shared solves.
+Diversify triggered stall restarts on eight completed runs and solved
+the same formulas as default. None of these policies recovered pcmax 22.
+
+### What accounts for the lead?
+
+All three BSAT modes proved both mchess and both tseitingrid instances
+UNSAT in under 0.03 seconds each with zero decisions and zero search
+conflicts. In a separate arm64 macOS check on the same inputs, use
+`--seed=757 --stats --binary-proof --proof FILE` with a four-second
+wall limit. Default produced four verified proofs. With `--no-matching`
+both mchess inputs timed out. With `--no-gauss` both tseitingrid inputs
+timed out while both mchess inputs still produced verified proofs.
+
+As a sensitivity check, removing those two families after seeing the
+results leaves default and Kissat tied at 20 of 42. Stable conflicts
+solved 21. The original panel used only one seed and equal family
+weights. The [short screen](#restart-and-rounding-screen) had three
+losses with stable conflicts, so keep it optional. The next comparison
+should repeat the whole panel across seeds and investigate pcmax 22.
+
+Replay the [checked records](../ai/results/study-wide.jsonl.gz) with
+`python3 -B ai/study_report.py wide`. The [protocol](../ai/STUDY.md#conventional-search-comparisons)
+covers all three panels and the archive audit.

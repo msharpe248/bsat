@@ -90,11 +90,16 @@ found two additional solved runs with conflict-based stable restarts,
 at the cost of three losses. [Packing-vsids](../docs/CONVENTIONAL.md#packing-with-vsids)
 reduced mean solve time on the two puzzles to 8.64 seconds.
 
+The [60-second comparison](../docs/CONVENTIONAL.md#independent-60-second-comparison)
+used 46 separate historical formulas. Default solved 24, conflict-based
+stable restarts solved 25 and Kissat solved 20. Four BSAT-only solves
+came from two families where BSAT needed no branching decisions.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-five
-experiments, 28,196 solver calls produced 14,947 checked SAT models, 3,023
-checked UNSAT proofs and 10,226 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across twenty-six
+experiments, 28,380 solver calls produced 15,007 checked SAT models, 3,056
+checked UNSAT proofs and 10,317 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
