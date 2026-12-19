@@ -1,4 +1,19 @@
-# Optional learning for BSAT
+# BSAT learning experiments · archived
+
+**Neural development closed on 19 December 2026.** We stopped training,
+dataset expansion and deployment work. The competition default runs
+without learned advice. The existing opt-in profiles, model weights,
+training code, benchmark tooling and results remain available for replay.
+No GPU service or scheduled training is required.
+
+The [10,000-formula selector](DIVERSE.md) trailed its hand-written
+control by two solved runs on 2,000 trials. Neither independent
+[decision test](DECISIONS.md) cleared the predeclared improvement
+threshold. In the [historical follow-up](CLASSIC.md), the network
+added zero solves over default at both five and thirty seconds.
+See [how the papers measured their gains](RUNTIME.md#what-the-published-improvements-measure)
+for the limits of that conclusion. The research plan below is historical.
+The active competition work focuses on conventional CDCL performance.
 
 [Rebuild every model from scratch](TRAINING.md) or verify the shipped checkpoints.
 
@@ -38,7 +53,7 @@ tests the fixed switch against default BSAT and Kissat on 36 fresh formulas.
 [Stall prediction](STALL.md) tests whether a small network can detect
 a stalled search and choose a single intervention after the switch.
 
-## Roadmap and acceptance criteria
+## Archived roadmap and acceptance criteria
 
 1. **AI-1** Give conventional and experimental configurations names, expose
    their settings and test override precedence.

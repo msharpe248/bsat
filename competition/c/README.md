@@ -44,8 +44,6 @@ share lines. In XOR-CNF, write `x 1 2 3 0` with a separate `x` token.
 | Limit a decision query to ten CPU seconds | `bin/bsat --time 10 input.cnf` |
 | Try the [assignment profile](ai/README.md#assignment-searches) | `bin/bsat --profile assignment --stats input.cnf` |
 | Try [phase saving and watch profiles](ai/CLASSIC.md) | `bin/bsat --profile phase-transient --stats input.cnf` |
-| Try the [mixed workload selector](ai/DIVERSE.md) | `bin/bsat --profile diverse --stats input.cnf` |
-| Try the [time-trained 3-CNF selector](ai/RUNTIME.md) | `bin/bsat --profile walk-time --stats input.cnf` |
 | Try [packing, timetable, witness or lean](ai/FOCUS.md) | `bin/bsat --profile witness --stats input.cnf` |
 | Try [automatic specialist selection](ai/WALK.md) | `bin/bsat --profile router-rules --stats input.cnf` |
 | Check [all model weights and rebuild instructions](ai/TRAINING.md) | `python3 -B ai/test_ai.py Tests.test_shipped_weights` |
@@ -99,4 +97,6 @@ with CSATSolver() as solver:
 See [binding tests](../../tests/test_c_solver.py) for failed assumptions,
 native constraints, limits, statistics and certificate export.
 
-See [Optional learning for BSAT](ai/README.md) for the experimental roadmap and training workspace.
+Neural development is closed. The [experiment archive](ai/README.md)
+documents the decision and preserves the optional profiles, weights and
+reproduction instructions. The competition default requires no learned advice.

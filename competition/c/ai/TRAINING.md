@@ -1,5 +1,7 @@
 # Rebuild the BSAT models
 
+These are reproduction instructions for the [archived learning experiments](README.md). Active training ended on 19 December 2026.
+
 Run commands from `competition/c` on the controlling machine. A fresh checkout
 contains all [C weight headers](models/) and the [training checkpoints](checkpoints/).
 `make -j6 all` builds the CPU solver directly. Python, PyTorch, GPU access and
