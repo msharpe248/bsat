@@ -39,6 +39,7 @@ NATIVE = ("default", "compact", "dynamic", "horizon-heap", *FIXED)
 
 CONTROLS = {
     **FIXED,
+    "stable-conflicts": ["default", "--stable-conflicts"],
     "packing-static": ["packing", "--no-inprocess"],
     "sweep-only": ["watch-local", "--no-watch-cache"],
     "backbone-target": ["backbone", "--backbone-target"],
@@ -82,9 +83,12 @@ REPAIR_OPTIONS = {"battleship": ["group-cover"],
 
 
 BLOCK_CASES = (6, 9)
+SCHOOL_CASES = (115, 116)
 
 
 def design(stage):
+    if stage == "school":
+        return "baseline", BASE, [(180, (601, 607), ("default", "stable-conflicts", "kissat"))]
     if stage == "block":
         return "baseline", BASE, [(150, (641, 643), ("default", "packing", "packing-static", "kissat"))]
     if stage == "repair":
@@ -176,7 +180,10 @@ def schedule(stage, root=ROOT):
                 continue
             slot = i*7 % 18
             host, core = ("ai01", slot+1) if slot < 7 else ("ai02", slot-6)
-            if stage == "block":
+            if stage == "school":
+                if i not in SCHOOL_CASES:
+                    continue
+            elif stage == "block":
                 if i not in BLOCK_CASES:
                     continue
             elif stage == "repair":
@@ -206,7 +213,11 @@ def schedule(stage, root=ROOT):
                 order = list(modes)
                 random.Random(f"{i}/{seed}").shuffle(order)
                 for mode in order:
-                    if stage == "block":
+                    if stage == "school":
+                        which = SCHOOL_CASES.index(i)
+                        host = ("ai01", "ai02")[(which + seeds.index(seed)) % 2]
+                        core = 1 + 3*which + (modes.index(mode)+seeds.index(seed)) % 3
+                    elif stage == "block":
                         # Same machine per formula/seed. Rotate three BSAT
                         # cores per puzzle. Share the seventh for Kissat.
                         host = ("ai01", "ai02")[(BLOCK_CASES.index(i)+seeds.index(seed)) % 2]
@@ -309,7 +320,7 @@ def worker(job):
             if stage == "block" and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block") and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school") and key["mode"] != "kissat":
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")

@@ -113,7 +113,7 @@ def validated(stage, records, root=ROOT):
     for groups, _ in results.values():
         selections = {}
         for key, rows in groups.items():
-            if stage in ("fresh", "cdcl", "block"):
+            if stage in ("fresh", "cdcl", "block", "school"):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
@@ -184,7 +184,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -289,7 +289,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("cdcl", "repair", "block"):
+        if stage in ("cdcl", "repair", "block", "school"):
             print("index seed", *modes)
             for (_, i, seed), g in sorted(groups.items()):
                 print(i, seed, *["timeout" if not g[m]["status"] else round(g[m]["par2"], 3)

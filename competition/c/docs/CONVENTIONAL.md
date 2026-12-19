@@ -300,3 +300,35 @@ They do not measure peak RSS.
 Replay with `python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-stores.csv`.
 To repeat, add `--reference /path/to/previous/bsat` to the collection
 command above and choose an unused output path.
+
+## Block puzzle proofs
+
+The [block study](../ai/results/study-block.jsonl.gz) revisits the 5×10
+and 9×9 puzzles (6 and 9) with seeds 641 and 643, a 150 s wall limit,
+and binary proofs. All 16 runs finished and DRAT-trim verified every
+proof. The solver column gives the **mean per run** including proof
+generation. Proof volume and checker time are **totals over four runs**.
+Checking ran separately with a 900 s limit per proof.
+
+| Mode | Mean solve (s) | Total proof MiB | Total check (s) | Peak solver MiB |
+|---|---:|---:|---:|---:|
+| Default | 61.39 | 1,408.52 | 223.44 | 122.1 |
+| Packing | 65.33 | 899.93 | 849.90 | 90.9 |
+| Packing-static | 29.80 | 745.36 | 121.75 | 90.8 |
+| Kissat | 3.13 | 86.39 | 46.47 | 29.4 |
+
+Use `--profile packing-static` to reproduce the measured combination
+`--profile packing --no-inprocess`. It beat default on each run with
+51.5% lower mean solve time and 47.1% less proof data. Total propagations
+fell from 797 million to 315 million. The original packing profile solved
+both runs on 9 a few seconds faster than packing-static but spent over
+300 seconds checking each proof. Proof size alone can mislead.
+
+Kissat still solved these two puzzles about 9.5 times faster than the
+best BSAT configuration by mean solve time. This small development
+panel does not establish a general packing policy. Each formula and
+seed used the same host for all solvers. BSAT modes ran concurrently
+on separate pinned cores rotated across seeds. Kissat shared a seventh
+core across its two puzzles. The two hosts swapped puzzles across seeds.
+Use `study-block` with the baseline pack on both hosts and replay with
+`python3 -B ai/study_report.py block`.

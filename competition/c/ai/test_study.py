@@ -152,6 +152,15 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated("repair", rows)
 
+    def test_school(self):
+        rows = [dict(k, cpu=180., par2=360., rss_kib=100, status=0, counters={})
+                for k, _ in schedule("school")]
+        groups, _ = validated("school", rows)[180]
+        self.assertEqual(len(groups), 4)
+        self.assertEqual(len({(r["host"], r["core"]) for r in rows}), 12)
+        for g in groups.values():
+            self.assertEqual(len({r["host"] for r in g.values()}), 1)
+
     def test_block(self):
         counters = dict.fromkeys(("Conflicts", "Decisions", "Propagations", "Reductions",
                                   "Deleted clauses", "Eliminated variables"), 2)
