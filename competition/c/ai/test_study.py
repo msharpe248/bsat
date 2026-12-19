@@ -1,0 +1,32 @@
+"""Checks for the competition study and its controls."""
+import unittest
+
+from study import schedule
+from study_report import selections, validated
+
+
+class Study(unittest.TestCase):
+    def test_schedule(self):
+        rows = [dict(k, cpu=.1, rss_kib=10, status=10, par2=1) for k, _ in schedule("baseline")]
+        self.assertEqual(len(rows), 6480)
+        self.assertEqual(len(validated("baseline", rows)[3][0]), 288)
+        for bad in [rows[:-1], rows+[rows[0]], [dict(rows[0], status=20)]+rows[1:],
+                    [dict(rows[0], status=0)]+rows[1:], [dict(rows[0], core=99)]+rows[1:]]:
+            with self.assertRaises(ValueError):
+                validated("baseline", bad)
+
+    def test_excludes_both_test_seeds_and_kissat(self):
+        groups = {("a", index, seed): {"default": {"par2": 3}, "other": {"par2": value},
+                                       "kissat": {"par2": .1}}
+                  for index, costs in enumerate([[1, 6], [1, 1]]) for seed, value in enumerate(costs)}
+        fixed, result, _ = selections(groups, list(next(iter(groups.values()))))
+        self.assertEqual(fixed, "other")
+        for seed in (0, 1):
+            group = result["a", 0, seed]
+            self.assertEqual(group["loo-family"]["selected"], "other")
+            self.assertEqual(group["oracle-formula"]["selected"], "default")
+            self.assertEqual(group["oracle-run"]["selected"], ["other", "default"][seed])
+
+
+if __name__ == "__main__":
+    unittest.main()

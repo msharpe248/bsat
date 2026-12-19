@@ -31,6 +31,8 @@ def design(stage):
 def schedule(stage, root=ROOT):
     pack, pin, rounds = design(stage)
     path = root/pack/"manifest.json"
+    if not path.exists() and root == ROOT:
+        path = ROOT/f"ai/results/study-{pack}.json"
     if digest(path) != pin:
         raise ValueError("pack mismatch")
     for seconds, seeds, modes in rounds:
