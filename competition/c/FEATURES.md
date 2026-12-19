@@ -39,6 +39,10 @@ profile tries a second placement order within the same visit limit.
 Use `factored` for explicit clause factoring. The CPU-only
 [`specialists` selector](docs/CONVENTIONAL.md#automatic-specialist-selection)
 can choose packing-sweep, group-cover, factored, pair-resolution or default after parsing.
+The experimental `--profile mixed` uses the same specialist rules and
+tries `--profile paired-modes --binary-cover` when none match. With LRAT
+or `--preprocess-budget=0` it leaves defaults in place. Use
+`--no-binary-cover` to disable the extra preprocessing on the fallback.
 Use `--stats` to see `c route` and `--features --show-profile` to inspect
 the options without solving.
 

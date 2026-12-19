@@ -46,6 +46,7 @@ static const char *names[ALL_PROFILES] = {
     [PACKING_SWEEP] = "packing-sweep",
     [FACTORED] = "factored",
     [SPECIALISTS] = "specialists",
+    [MIXED] = "mixed",
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",

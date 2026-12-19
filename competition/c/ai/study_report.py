@@ -92,6 +92,14 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("generated SAT problem refuted", key))
             if row["mode"] == "walk-time" and row.get("action") not in COST_MODES:
                 raise ValueError(("missing runtime selection", key))
+        if stage == "mixed" and row["mode"] in ("mixed", "specialists"):
+            expected = "paired-modes" if row["mode"] == "mixed" else "default"
+            if row["family"] == "blockpuzzle":
+                expected = "packing-sweep"
+            elif row["family"] in ("battleship", "frb"):
+                expected = "group-cover"
+            if row.get("profile") != expected:
+                raise ValueError(("unexpected mixed route", key, expected))
         if stage == "picks" and row["mode"] == "specialists":
             expected = "factored" if row["family"] == "pcmax" else "group-cover"
             if row.get("profile") != expected:
@@ -372,6 +380,13 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
+        if stage == "mixed":
+            for mode in ("specialists", "mixed"):
+                print(mode, "routes", dict(Counter(g[mode]["profile"] for g in groups.values())))
+            for reference in ("specialists", "cover-paired"):
+                report(groups, (reference, "mixed"), reference, "Selector comparison")
+            other = {k: g for k, g in groups.items() if k[0] != "blockpuzzle"}
+            report(other, modes, "default", "Excluding block puzzles")
         if "cover-paired" in modes:
             for mode in ("binary-cover", "cover-paired"):
                 if mode not in modes:

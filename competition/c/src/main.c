@@ -176,6 +176,7 @@ static void print_usage(const char* program) {
     printf("  --profile witness         Try a bounded break-count walk on 3-CNF\n");
     printf("  --profile lean            Allocate initial DIMACS watches in two passes\n");
     printf("  --profile timetable       Repair room and teacher conflicts before CDCL\n");
+    printf("  --profile mixed           Use specialists with paired modes and binary cover as fallback\n");
     printf("  --profile specialists     Select a conventional profile from clause structure\n");
     printf("  --profile factored        Enable clause factoring\n");
     printf("  --profile packing-sweep   Try both footprint orders before packing VSIDS\n");
@@ -992,7 +993,8 @@ int main(int argc, char** argv) {
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
-    bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || selector == SPECIALISTS;
+    bool specialists = selector == SPECIALISTS || selector == MIXED;
+    bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
     if (opts.backbone_target && !opts.backbone) {
@@ -1197,13 +1199,18 @@ int main(int argc, char** argv) {
     }
     if (route) {
         float logits[4] = {0};
-        profile = selector == SPECIALISTS ? profile_specialist(solver) :
+        profile = specialists ? profile_specialist(solver) :
                   ai_route(solver, selector == PROFILE_ROUTER_RULES, logits);
+        if (selector == MIXED && profile == PROFILE_DEFAULT && solver->opts.preprocess_budget &&
+            !solver->opts.lrat_path && !solver->lrat) {
+            profile = PAIRED_MODES;
+            profile_apply(BINARY_COVER, &solver->opts, overrides);
+        }
         profile_apply(profile, &solver->opts, overrides);
         /* The constructor copied the decay before DIMACS classification. */
-        if (selector == SPECIALISTS) solver->order.var_decay = solver->opts.var_decay;
+        if (specialists) solver->order.var_decay = solver->opts.var_decay;
         if (opts.lrat_path) solver_configure_lrat(&solver->opts);
-        if (opts.training_trace && selector != SPECIALISTS)
+        if (opts.training_trace && !specialists)
             printf("c route-logits %.9g %.9g %.9g %.9g\n",
                    logits[0], logits[1], logits[2], logits[3]);
         if (opts.stats && !opts.quiet) {

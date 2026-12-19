@@ -162,6 +162,34 @@ class Tests(unittest.TestCase):
                     self.assertIn("phase-saving=1 var-decay=0.91", out)
                 self.assertIsNone(run_case(SOLVER, n, rows, ["--profile", "specialists"], Path(tmp)))
 
+    def test_mixed_selector(self):
+        flags = ["--profile", "mixed", "--stats"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"anonymous.cnf"
+            rows = [[1, 2, 3], [-1, 4], [-2, 4]]
+            path.write_text(dimacs(4, rows))
+            inspect = [*flags, "--features", "--show-profile"]
+            out = cli(*inspect, path)
+            self.assertIn("c route paired-modes", out)
+            self.assertIn("binary-cover=1", out)
+            self.assertIn("paired-modes=1", out)
+            for flag, key in (("--no-binary-cover", "binary-cover=1"),
+                              ("--no-restarts", "paired-modes=1"),
+                              ("--no-alternating", "paired-modes=1")):
+                self.assertNotIn(key, cli(*inspect, flag, path))
+                self.assertNotIn(key, cli(flag, *inspect, path))
+            self.assertIn("c route default", cli(*inspect, "--preprocess-budget=0", path))
+            self.assertIsNone(run_case(SOLVER, 4, rows, flags, Path(tmp)))
+            rows = [[1, 2, 3, 4], [5, 6, 7, 8]]
+            rows += [[-a, -b] for r in rows for a, b in combinations(r, 2)]
+            for name, extra in (("group-cover", []), ("packing-sweep", [[-1, 5]])):
+                path.write_text(dimacs(8, rows+extra))
+                out = cli(*inspect, path)
+                self.assertIn("c route "+name, out)
+                self.assertNotIn("binary-cover=1", out)
+                self.assertNotIn("paired-modes=1", out)
+                self.assertIsNone(run_case(SOLVER, 8, rows+extra, flags, Path(tmp)))
+
     def test_pair_selection(self):
         # Two sources feed two pairs. Omit one link to allow a model.
         links = [[-a, -b, c, c+1] for a in (1, 2) for b in (3, 4) for c in (5, 7)]

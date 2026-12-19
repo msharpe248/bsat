@@ -199,11 +199,17 @@ class Study(unittest.TestCase):
         self.assertFalse(old & wide)
         self.assertEqual(len(wide), 46)
         for stage, n, seconds in (("switch", 180, 10), ("reasons", 144, 15), ("averages", 72, 30),
-                                  ("scheduling", 54, 45), ("crosscheck", 180, 12), ("implications", 90, 20), ("modes", 72, 25),
+                                  ("scheduling", 54, 45), ("mixed", 180, 12), ("crosscheck", 180, 12), ("implications", 90, 20), ("modes", 72, 25),
                                   ("grid", 36, 6), ("wide", 184, 60), ("recheck", 368, 60)):
             rows = [dict(k, cpu=seconds, par2=2*seconds, status=0, rss_kib=22, counters={})
                     for k, _ in schedule(stage)]
             self.assertEqual(len(rows), n)
+            if stage == "mixed":
+                for row in rows:
+                    if row["mode"] in ("specialists", "mixed"):
+                        row["profile"] = ("packing-sweep" if row["index"] in (6, 9) else
+                                          "group-cover" if row["index"] in (4, 36, 37) else
+                                          "default" if row["mode"] == "specialists" else "paired-modes")
             groups, _ = validated(stage, rows)[seconds]
             for g in groups.values():
                 self.assertEqual(len({(r["host"], r["core"]) for r in g.values()}), 1)

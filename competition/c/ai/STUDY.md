@@ -88,7 +88,7 @@ each input. This selection includes the PCMAX development case. Use the
 to judge transfer to other inputs.
 
 Run `study-modes` and `study-implications` with the wide pack.
-Use the baseline pack for `study-crosscheck` and `study-scheduling`.
+Use the baseline pack for `study-crosscheck`, `study-scheduling` and `study-mixed`.
 These compare [phase lengths and binary coverage](../docs/CONVENTIONAL.md#binary-coverage-and-search-schedules).
 Run each stage on both hosts. The label `cover-paired` is shorthand for
 `--profile paired-modes --binary-cover`.

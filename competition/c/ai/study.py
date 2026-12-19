@@ -110,15 +110,20 @@ AVERAGE_CASES = (0, 10, 13, 14, 16, 17, 21, 36, 45)
 MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 
+CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
     "modes": MODE_CASES,
     "scheduling": tuple(range(54, 60)),
-    "crosscheck": (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131),
+    "crosscheck": CROSSCHECK,
+    "mixed": CROSSCHECK,
     "implications": (5, 7, 8, 9, 10, 14, 16, 20, 21),
 }
 
 
 def design(stage):
+    if stage == "mixed":
+        return "baseline", BASE, [(12, (947, 953), ("default", "specialists", "cover-paired",
+                                                    "mixed", "kissat"))]
     if stage == "scheduling":
         return "baseline", BASE, [(45, (929, 937, 941), ("default", "cover-paired", "kissat"))]
     if stage == "crosscheck":
@@ -398,7 +403,7 @@ def worker(job):
                     if line.startswith("c "+profile.title()+" "):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules", "specialists"):
+            if pack in ("walk", "runtime") or key["mode"] in ("router", "router-rules", "specialists", "mixed"):
                 for line in path.with_suffix(".out").read_text().splitlines():
                     if line.startswith("c time-choice "):
                         row["action"] = line.split()[2]
