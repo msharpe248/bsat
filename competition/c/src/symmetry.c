@@ -1002,9 +1002,11 @@ static bool regular_choices(const SymState *st, const uint32_t *pos, const uint3
         const SymClause *c = st->cls + i;
         if (c->size < 3 || c->size > SYM_MAX_ROW_LEN) continue;
         unsigned degree = 0;
+        bool mixed = false;
         for (unsigned j = 0; j < c->size; ++j) {
             Lit l = c->lits[j];
             Var v = var(l);
+            if (sign(l) != sign(c->lits[0])) mixed = true;
             unsigned same = sign(l) ? negated[v] : pos[v];
             unsigned opposite = sign(l) ? pos[v] : negated[v];
             if (same != 1 || opposite < 2 || (j && opposite != degree)) {
@@ -1013,7 +1015,8 @@ static bool regular_choices(const SymState *st, const uint32_t *pos, const uint3
             }
             degree = opposite;
         }
-        if (!degree) continue;
+        /* Uniform rows already have the ordinary permutation pass. */
+        if (!degree || !mixed) continue;
         covered += c->size;
         if (++widths[c->size] >= 4) repeated = true;
         if (repeated && 3*covered >= s->num_vars) return true;

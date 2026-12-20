@@ -622,18 +622,27 @@ class Tests(unittest.TestCase):
                 self.assertRegex(skipped, r"Mirror pairs +: 0")
 
     def test_auto_choice_gate(self):
-        # The five rows have unequal exclusion degrees within each row.
+        # Uniform rows retain the ordinary permutation path. Even signed
+        # rows must have regular occurrence counts to trigger detection.
         rows = [list(range(i, i+5)) for i in range(1, 26, 5)]
         edges = [[-x, -y] for col in zip(*rows) for x, y in combinations(col, 2)]
         edges += [[-row[0], -row[1]] for row in rows]
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/"irregular.cnf"
-            path.write_text(dimacs(25, rows + edges))
-            args = ["--stats", "--no-probing", "-c", "10000", path]
-            text = cli("--auto-choices", *args, code=10)
-            self.assertRegex(text, r"Choices selected +: 0")
-            self.assertRegex(text, r"Signed swaps +: 0")
-            self.assertTrue(model_valid(rows + edges, text))
+            for signed, irregular in ((False, False), (True, True), (True, False)):
+                clauses = rows + (edges if irregular else edges[:-5])
+                if signed:
+                    clauses = [[-x if abs(x) % 5 == 1 else x for x in c] for c in clauses]
+                path.write_text(dimacs(25, clauses))
+                args = ["--stats", "--no-probing", "-c", "10000", path]
+                text = cli("--auto-choices", *args, code=10)
+                if signed and not irregular:
+                    self.assertRegex(text, r"Choices selected +: 1")
+                    self.assertRegex(text, r"Signed swaps +: [1-9]")
+                else:
+                    self.assertRegex(text, r"Choices selected +: 0")
+                    self.assertRegex(text, r"Signed swaps +: 0")
+                self.assertTrue(model_valid(clauses, text))
 
     def test_signed_choices(self):
         # No within-row exclusions. A switch enables all edges of K7.

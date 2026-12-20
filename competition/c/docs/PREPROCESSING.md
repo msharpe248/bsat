@@ -343,9 +343,9 @@ swaps and any such extra exclusions separately.
 
 `--auto-choices` schedules this same pass only on regular rows.
 At least half the variables must occur once in one polarity and at
-least twice in the other. In a qualifying row of width 3–64 each
-choice occurs once in its row polarity, with a common opposite count
-of at least two. Four rows must share a width and all qualifying rows
+least twice in the other. A qualifying row has width 3–64 and contains
+both signs. Each choice occurs once in its row polarity, with a
+common opposite count of at least two. Four rows must share a width and all qualifying rows
 together must cover at least one third of the variables. The selector
 uses the existing symmetry index. `Choices selected` reports an automatic
 selection. Explicit `--signed-choices` bypasses selection and `--no-sym`
