@@ -214,6 +214,7 @@ typedef struct SolverOpts {
     bool binary_cover; // Infer short clauses from shared binary implications
     bool order_reduction;      // Try checked elimination of predecessor alternatives
     bool pair_resolution; // Derive short clauses from binary alternatives
+    bool cover_squares;  // Derive exclusions in disjoint square covers
     bool group_cover;  // Repair grouped positive covers before CDCL
     bool timetable;  // Repair room and teacher conflicts before CDCL
     bool packing_grid;          // Recover rectangular cell order for packing
@@ -480,6 +481,7 @@ typedef struct Solver {
         uint64_t order_reductions;
         uint64_t pair_resolvents;
         uint64_t group_moves;
+        uint64_t cover_exclusions;
         bool group_found;
         uint64_t timetable_moves;
         bool timetable_found;
@@ -712,6 +714,7 @@ uint32_t solver_congruence(Solver* s);
 uint32_t solver_congruence_inproc(Solver* s);
 bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
+void solver_cover_squares(Solver *s);
 /* Terminal DRAT only. Caller has verified cols+1 required rows with
    pairwise exclusions in each column. Zero denotes a missing choice. */
 bool solver_emit_matching_proof(Solver *s, unsigned cols, const Lit *const *columns);

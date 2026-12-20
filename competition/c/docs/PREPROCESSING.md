@@ -314,6 +314,23 @@ terminators. The fast reader remains enabled even on the default
 route. Use `--no-fast-input` to disable it. Explicit switches take
 precedence in either argument order.
 
+### Disjoint square covers
+
+If group repair fails, the automatic profile checks for square covers
+on fresh inputs with 64–4096 clauses and at most 256 variables. It
+requires positive rows of width n between 4 and 16, n² variables and
+negative binary exclusions. The first row proposes the columns. BSAT
+checks every pair in each column for an explicit exclusion and checks
+that each row has one entry per column.
+
+For any n variable-disjoint rows, at least n different entries must
+be true. At most n can be true across the columns. Each selected row
+therefore has exactly one true entry. BSAT adds all within-row binary
+exclusions and charges n⁴ work units per square against the preprocessing
+budget. The greedy search may miss a square. A failed match leaves the
+original problem intact. See the [proof](PROOFS.md#square-cover-exclusions)
+and the [Battleship comparison](CONVENTIONAL.md#square-cover-on-battleship).
+
 ### Relations profile
 
 `--profile relations` combines `row-search` with `--auto-symmetry`,

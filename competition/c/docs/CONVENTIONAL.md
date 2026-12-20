@@ -1977,6 +1977,24 @@ timed out on wide 23 and baseline 72–77. Those cases give no evidence
 for a general scheduling speedup. Use `--profile factored` or `--factor`.
 Explicit `--no-factor` takes precedence.
 
+## Square cover on Battleship
+
+We repeated the UNSAT Battleship miss from the mixed comparison
+(`wide` index 0) in the original order and with three permutations of
+variables, literals and clauses. With `--profile competition-auto`,
+build `8b4447e` timed out on all four at four seconds. After group
+repair failed, [square covers](PREPROCESSING.md#disjoint-square-covers)
+added 6,655 checked exclusions in each run. All four finished with zero
+search conflicts in 7–12 ms, including binary proof output. The proofs
+were 692–698 kB each and DRAT-trim took 0.78–2.39 seconds per check.
+These are four orders of one development instance.
+
+Replay with `python3 -B scripts/grid_work.py benchmark_results/cdcl/cover-squares.jsonl.gz --cover`.
+To collect, use a new archive and append
+`--collect ROOT BEFORE AFTER DRAT_TRIM` with the wide pack under ROOT.
+The macOS run used four workers, solver seed 2082 and the permutations
+below.
+
 ## Recovering packing layouts
 
 On 13 development puzzles, the automatic profile with grid recovery

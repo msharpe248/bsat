@@ -126,6 +126,16 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
 
+    def test_square_covers(self):
+        rows = grid_work.read(self.root / "cdcl/cover-squares.jsonl.gz", cover=True)
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            if row["mode"] == "cover":
+                self.assertEqual(row["status"], 20)
+                self.assertEqual(row["Conflicts"], 0)
+            else:
+                self.assertEqual(row["status"], 0)
+
     def test_grid_search(self):
         rows = grid_work.read(self.root / "cdcl/packing-grid.jsonl.gz")
         self.assertEqual(len(rows), 104)

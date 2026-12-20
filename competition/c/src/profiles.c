@@ -453,6 +453,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->binary_closure && o->selective_closure) printf(" selective-closure=1");
     if (o->binary_cover) printf(" binary-cover=1");
     if (o->pair_resolution) printf(" pair-resolution=1");
+    if (o->cover_squares) printf(" cover-squares=1");
     if (o->group_cover) printf(" group-cover=1");
     if (o->timetable) printf(" timetable=1");
     if (p == PACKING_VSIDS || p == PACKING_SWEEP)

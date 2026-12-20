@@ -108,7 +108,7 @@ static Lit redirect(Solver *s, Lit a, Lit b, Lit p) {
    inherit r's chosen column. Derive each replacement exclusion immediately,
    while the other rows still contain either original or redirected literals.
    The row clauses and exclusions are RUP after each extension. */
-static bool refute(Solver *s, Table *t) {
+static bool refute(Solver *s, Table *t, Lit guard) {
     for (unsigned j = 0; j < t->cols; j++) {
         if (solver_budget_exhausted_now(s)) return false;
         for (unsigned i = 0; i < t->rows; i++) {
@@ -157,6 +157,7 @@ static bool refute(Solver *s, Table *t) {
                 if (t->cell[i][j]) clause[size++] = t->cell[i][j];
             }
             if (!size) return true; /* solve_at emits the final empty clause */
+            if (guard) clause[size++] = guard;
             proof_add_clause(s, clause, size);
         }
         memset(t->cell[r], 0, sizeof t->cell[r]);
@@ -172,9 +173,170 @@ bool solver_emit_matching_proof(Solver *s, unsigned cols, const Lit *const *colu
     for (unsigned j = 0; j < cols; ++j)
         for (unsigned i = 0; i <= cols; ++i)
             t->cell[i][j] = columns[j][i];
-    bool ok = refute(s, t);
+    bool ok = refute(s, t, 0);
     free(t);
     return ok && !s->error && !s->interrupted;
+}
+
+/* A square of n disjoint positive rows with n exclusive columns must
+   use every column exactly once. Let y[i,j] be the first true entry
+   in row i, and missing[j] mean that no row chose column j. If any
+   column is missing, a dummy row can choose one, giving n+1 rows.
+   Refute that conditional matching once for the whole square. */
+static bool prove_square(Solver *s, Table *t) {
+    unsigned n = t->cols;
+    Lit clause[ROWS];
+    for (unsigned i = 0; i < n; ++i) {
+        Lit *row = t->cell[i];
+        /* Work backwards so the earlier entries are still originals. */
+        for (unsigned j = n-1; j; --j) {
+            Lit y = mkLit(s->proof_aux_next++, false);
+            Lit take[] = {neg(y), row[j]};
+            proof_add_clause(s, take, 2);
+            for (unsigned k = 0; k < j; ++k) exclude(s, y, row[k]);
+            clause[0] = y;
+            clause[1] = neg(row[j]);
+            memcpy(clause+2, row, j*sizeof(Lit));
+            proof_add_clause(s, clause, j+2);
+            row[j] = y;
+        }
+        proof_add_clause(s, row, n);
+    }
+    Lit *missing = t->cell[n];
+    for (unsigned j = 0; j < n; ++j) {
+        missing[j] = mkLit(s->proof_aux_next++, false);
+        clause[0] = missing[j];
+        for (unsigned i = 0; i < n; ++i) {
+            clause[i+1] = t->cell[i][j];
+            exclude(s, missing[j], clause[i+1]);
+        }
+        proof_add_clause(s, clause, n+1);
+    }
+    Lit any = mkLit(s->proof_aux_next++, false);
+    clause[0] = neg(any);
+    memcpy(clause+1, missing, n*sizeof(Lit));
+    proof_add_clause(s, clause, n+1);
+    for (unsigned j = 0; j < n; ++j) {
+        Lit link[] = {any, neg(missing[j])};
+        proof_add_clause(s, link, 2);
+    }
+    t->rows = n+1;
+    Lit guard = neg(any);
+    if (!refute(s, t, guard) || s->error) return false;
+    proof_add_clause(s, &guard, 1);
+    return !s->error;
+}
+
+enum { SIDE_LIMIT = 16, CELL_LIMIT = SIDE_LIMIT*SIDE_LIMIT };
+typedef struct {
+    bool excludes[CELL_LIMIT+1][CELL_LIMIT+1];
+    Lit row[CELL_LIMIT][SIDE_LIMIT];
+    unsigned count, width;
+} Squares;
+
+/* Use the first row only to propose column names. Check every column
+   exclusion and every row before inferring anything. */
+static bool collect_squares(Solver *s, Squares *c) {
+    for (unsigned i = 0; i < s->num_clauses; ++i) {
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
+        const Lit *ls = CLAUSE_LITS(s->arena, cr);
+        unsigned n = CLAUSE_SIZE(s->arena, cr);
+        if (n == 2 && sign(ls[0]) && sign(ls[1])) {
+            Var a = var(ls[0]), b = var(ls[1]);
+            c->excludes[a][b] = c->excludes[b][a] = true;
+            continue;
+        }
+        if (n < 4 || n > SIDE_LIMIT || n*n != s->num_vars || c->count == CELL_LIMIT)
+            return false;
+        for (unsigned j = 0; j < n; ++j)
+            if (sign(ls[j])) return false;
+        c->width = n;
+        memcpy(c->row[c->count++], ls, n*sizeof(Lit));
+    }
+    unsigned n = c->width;
+    if (!n || c->count < n) return false;
+    unsigned col[CELL_LIMIT+1];
+    for (Var v = 1; v <= s->num_vars; ++v) {
+        unsigned j = 0;
+        while (j < n && v != var(c->row[0][j]) && !c->excludes[v][var(c->row[0][j])]) ++j;
+        if (j == n) return false;
+        col[v] = j;
+        for (Var w = 1; w < v; ++w)
+            if (col[w] == j && !c->excludes[v][w]) return false;
+    }
+    for (unsigned i = 0; i < c->count; ++i) {
+        Lit sorted[SIDE_LIMIT] = {0};
+        for (unsigned k = 0; k < n; ++k) {
+            Lit l = c->row[i][k];
+            unsigned j = col[var(l)];
+            if (sorted[j]) return false;
+            sorted[j] = l;
+        }
+        memcpy(c->row[i], sorted, n*sizeof(Lit));
+    }
+    return true;
+}
+
+/* Every disjoint set of n rows needs n entries from n mutually exclusive
+   columns. Choosing two entries in any row would require n+1 entries. */
+static void strengthen_squares(Solver *s, const Squares *c, Table *t) {
+    bool used[CELL_LIMIT] = {false};
+    unsigned n = c->width;
+    uint64_t cost = (uint64_t)n*n*n*n;
+    for (unsigned start = 0; start < c->count; ++start) {
+        if (used[start]) continue;
+        if (cost > s->opts.preprocess_budget || solver_budget_exhausted_now(s)) return;
+        bool seen[CELL_LIMIT+1] = {false};
+        unsigned chosen[SIDE_LIMIT], count = 0;
+        for (unsigned i = start; i < c->count && count < n; ++i) {
+            if (used[i]) continue;
+            const Lit *row = c->row[i];
+            unsigned j = 0;
+            while (j < n && !seen[var(row[j])]) ++j;
+            if (j < n) continue;
+            for (j = 0; j < n; ++j) seen[var(row[j])] = true;
+            chosen[count++] = i;
+        }
+        if (count != n) continue;
+        s->work += (uint64_t)n*n*n*n;
+        cost += (uint64_t)n*n*n*n;
+        if (s->proof_file) {
+            if (!s->proof_aux_next) s->proof_aux_next = s->proof_aux_base = s->num_vars+32768u;
+            memset(t, 0, sizeof *t);
+            t->cols = n;
+            for (unsigned i = 0; i < n; ++i)
+                memcpy(t->cell[i], c->row[chosen[i]], n*sizeof(Lit));
+            if (!prove_square(s, t)) return;
+        }
+        for (unsigned i = 0; i < n; ++i) {
+            used[chosen[i]] = true;
+            const Lit *row = c->row[chosen[i]];
+            for (unsigned j = 1; j < n; ++j)
+                for (unsigned k = 0; k < j; ++k) {
+                    Lit pair[] = {neg(row[j]), neg(row[k])};
+                    proof_add_clause(s, pair, 2);
+                    if (s->error || !solver_add_clause(s, pair, 2)) return;
+                    ++s->stats.cover_exclusions;
+                }
+        }
+    }
+}
+
+void solver_cover_squares(Solver *s) {
+    if (s->num_vars > CELL_LIMIT || s->num_clauses < 64 || s->num_clauses > 4096 ||
+        s->trail_size || s->has_solved || s->num_learnts || s->proof_aux_next ||
+        s->lrat || s->proof_journal || solver_budget_exhausted_now(s)) return;
+    Squares *c = calloc(1, sizeof *c);
+    if (c && collect_squares(s, c)) {
+        Table *t = s->proof_file ? malloc(sizeof *t) : NULL;
+        bool internal = s->internal_add;
+        s->internal_add = true;
+        if (!s->proof_file || t) strengthen_squares(s, c, t);
+        s->internal_add = internal;
+        free(t);
+    }
+    free(c);
 }
 
 /* Two-stage choices. A primary row chooses a position a. This activates
@@ -513,7 +675,7 @@ bool solver_matching_conflict(Solver *s) {
     if (found && s->proof_file) {
         /* Terminal proof only. Even ROWS cubed fresh variables fit. */
         s->proof_aux_next = s->num_vars + 1;
-        found = (!layered || project(s, layers, &m->table)) && refute(s, &m->table);
+        found = (!layered || project(s, layers, &m->table)) && refute(s, &m->table, 0);
     }
     free(layers);
     free(m);

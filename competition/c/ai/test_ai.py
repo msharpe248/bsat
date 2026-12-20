@@ -1255,6 +1255,78 @@ class Tests(unittest.TestCase):
                              [[1, 2], [-1, 2], [1, -2], [-1, -2]]):
                     self.assertIsNone(run_case(SOLVER, 2, rows, [flag], Path(tmp)))
 
+    def test_square_cover(self):
+        # Parallel classes of lines on a 5 by 5 board. Any two cells in
+        # different columns share a line. Omitting one slope allows a model.
+        rng = random.Random(2092)
+        name = rng.sample(range(1, 26), 25)
+        bans = [[-a, -b] for j in range(0, 25, 5)
+                for a, b in combinations(name[j:j+5], 2)]
+        lines = [[name[5*j + (shift+slope*j) % 5] for j in range(5)]
+                 for slope in range(5) for shift in range(5)]
+        for line in lines:
+            rng.shuffle(line)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"test.cnf", Path(tmp)/"test.drat"
+            flags = ["--profile", "competition-auto", "--stats", "--proof", proof]
+            for binary in (False, True):
+                rows = bans + lines
+                rng.shuffle(rows)
+                path.write_text(dimacs(25, rows))
+                text = cli(*flags, *(["--binary-proof"] if binary else []), path, code=20)
+                self.assertIn("c Cover exclusions   : 250\n", text)
+                self.assertTrue(any(not delete and not clause for delete, clause in
+                                    proof_steps(proof.read_bytes(), binary)))
+                checker = os.getenv("BSAT_AI_CHECKER")
+                if checker:
+                    result = subprocess.run([checker, path, proof], capture_output=True,
+                                            text=True, timeout=30)
+                    self.assertTrue(checker_verified(result), result.stdout[-300:])
+            for rows, expected in ((bans + lines[5:], 200), (bans[1:] + lines[5:], 0)):
+                path.write_text(dimacs(25, rows))
+                text = cli(*flags, path, code=10)
+                self.assertIn(f"c Cover exclusions   : {expected}\n", text)
+                self.assertTrue(model_valid(rows, text))
+
+    def test_square_cover_differential(self):
+        rng = random.Random(2093)
+        checker = os.getenv("BSAT_AI_CHECKER")
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"case.cnf", Path(tmp)/"case.drat"
+            for case in range(12):
+                n = 5
+                names = rng.sample(range(1, n*n+1), n*n)
+                groups = [names[j:j+n] for j in range(0, n*n, n)]
+                bans = [[-a, -b] for group in groups for a, b in combinations(group, 2)]
+                lines = []
+                for _ in range(3 + case % 3):
+                    cols = []
+                    for j, group in enumerate(groups):
+                        col = rng.sample(group, n)
+                        if case % 2:
+                            # Plant a transversal, still shuffling each column.
+                            k = col.index(group[0])
+                            col[j], col[k] = col[k], col[j]
+                        cols.append(col)
+                    for line in zip(*cols):
+                        lines.append(rng.sample(line, n))
+                # Picking an unused group member can only help a positive
+                # cover. Check all full assignments to the five groups.
+                required = [set(line) for line in lines]
+                sat = any(all(not line.isdisjoint(pick) for line in required)
+                          for pick in product(*groups))
+                rows = bans + lines
+                path.write_text(dimacs(n*n, rows))
+                text = cli("--profile", "competition-auto", "--stats", "--binary-proof",
+                           "--proof", proof, path, code=10 if sat else 20)
+                self.assertIn(f"c Cover exclusions   : {10*len(lines)}\n", text)
+                if sat:
+                    self.assertTrue(model_valid(rows, text))
+                elif checker:
+                    result = subprocess.run([checker, path, proof], capture_output=True,
+                                            text=True, timeout=30)
+                    self.assertTrue(checker_verified(result), result.stdout[-300:])
+
     def test_group_cover(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/"cover.cnf"

@@ -1202,6 +1202,8 @@ void solver_print_stats(const Solver* s) {
         printf("c Binary covers      : %llu\n", (unsigned long long)s->stats.binary_covers);
     if (s->opts.pair_resolution)
         printf("c Pair resolvents    : %llu\n", (unsigned long long)s->stats.pair_resolvents);
+    if (s->opts.cover_squares)
+        printf("c Cover exclusions   : %llu\n", (unsigned long long)s->stats.cover_exclusions);
     if (s->opts.group_cover)
         printf("c Group cover        : %llu moves, %s\n", (unsigned long long)s->stats.group_moves,
                s->stats.group_found ? "solved" : "fallback");
@@ -3667,6 +3669,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         if (s->opts.group_cover) {
             double started = solver_account_begin(s);
             s->stats.group_found = solver_group_cover(s);
+            if (!s->stats.group_found && s->opts.cover_squares && !s->error && !s->interrupted)
+                solver_cover_squares(s);
             solver_account_end(s, ACCOUNT_PREPROCESS, started);
             if (s->error || s->interrupted) return UNDEF;
             if (s->stats.group_found) return TRUE;

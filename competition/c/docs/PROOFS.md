@@ -56,6 +56,24 @@ The build script verifies upstream source hashes and compiles the distributed
 runtime and assembly. See the [checker project](https://github.com/tanyongkiam/cake_lpr)
 for its assurance scope.
 
+### Square cover exclusions
+
+The [matching proof writer](../src/matching.c) certifies the automatic
+profile's [square cover deduction](PREPROCESSING.md#disjoint-square-covers)
+with ordinary DRAT. It introduces variables for the first true entry in
+each row. Every row has a first choice, and two rows cannot choose the
+same column. If a column has no first choice, a dummy row can take it.
+This gives n+1 choices in n exclusive columns.
+
+The writer guards the derived row clauses in the pigeonhole refutation
+by the negation of the missing-column condition. Refuting that condition
+forces a first choice in every column. A second true entry in a row
+would occupy a column without being its first choice, preventing every
+other row from choosing that column. Unit propagation now verifies each
+added exclusion. Only the binary exclusions enter the solver. Use
+DRAT-trim for this proof, which has extensions beyond the restricted
+checker below.
+
 ### Experimental matching certificate checker
 
 The Linux symmetry benchmark uses a standalone C++17 checker for large

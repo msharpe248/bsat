@@ -1385,6 +1385,8 @@ int main(int argc, char** argv) {
             profile = PAIRED_MODES;
             profile_apply(BINARY_COVER, &solver->opts, overrides);
         }
+        if (selector == COMPETITION_AUTO && profile == GROUP_COVER)
+            solver->opts.cover_squares = true;
         /* Try both placement orders without changing CDCL when the
            board layout is unhelpful or recognition fails. */
         if (selector == COMPETITION_AUTO && profile == PACKING_SWEEP) {
