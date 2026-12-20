@@ -4387,11 +4387,15 @@ bool solver_amo_cliques(Solver *s) {
 
 /* Keep initial pass costs separate from periodic work. Record early
    contradictions too, then take the orchestrator's normal cleanup path. */
-#define RUN_PASS(phase, call) do {                                     \
-    double pass_start = preprocessing ? solver_account_begin(s) : -1;  \
-    bool pass_ok = (call);                                            \
-    if (pass_start >= 0) solver_account_end(s, phase, pass_start);     \
-    if (!pass_ok) goto finish;                                        \
+#define RUN_PASS(phase, call) do {                                         \
+    double pass_start = solver_account_begin(s);                           \
+    bool pass_ok = (call);                                                 \
+    if (pass_start >= 0) {                                                 \
+        AccountPhase timer = preprocessing ? ACCOUNT_PRE_##phase           \
+                                           : ACCOUNT_PERIODIC_##phase;     \
+        solver_account_end(s, timer, pass_start);                          \
+    }                                                                      \
+    if (!pass_ok) goto finish;                                             \
 } while (0)
 
 bool solver_inprocess(Solver *s, bool preprocessing) {
@@ -4438,18 +4442,18 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     /* Dedicated 100% LRAT-native RUP inprocessing pipeline:
      * root cleanup -> forward subsumption + 2-hint SSR -> gate-aware BVE -> SSR -> vivification -> GC. */
     if (s->lrat) {
-        RUN_PASS(ACCOUNT_PRE_ROOT, inproc_root_clean(s));
+        RUN_PASS(ROOT, inproc_root_clean(s));
         if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-            RUN_PASS(ACCOUNT_PRE_SUBSUME, inproc_subsume(s, base_budget / 2));
+            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2));
         }
         if (s->opts.var_elim && !solver_budget_exhausted_now(s)) {
-            RUN_PASS(ACCOUNT_PRE_BVE, inproc_elim(s, base_budget, grow_bound));
+            RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
             if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-                RUN_PASS(ACCOUNT_PRE_SUBSUME, inproc_subsume(s, base_budget / 3));
+                RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3));
             }
         }
         if (!solver_budget_exhausted_now(s)) {
-            RUN_PASS(ACCOUNT_PRE_VIVIFY, inproc_vivify(s, base_budget / 2));
+            RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2));
         }
         s->work_limit = 0;
         solver_collect_garbage(s);
@@ -4457,16 +4461,16 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     }
 
     /* 1. Root cleanup */
-    RUN_PASS(ACCOUNT_PRE_ROOT, inproc_root_clean(s));
+    RUN_PASS(ROOT, inproc_root_clean(s));
 
     /* 1b. GF(2) XOR extraction, root RREF, and in-search Bird/Han-Jiang matrix init */
     if ((preprocessing || (s->inprocess_rounds & 3) == 1) && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_GAUSS, gauss_extract_and_init(s, true));
+        RUN_PASS(GAUSS, gauss_extract_and_init(s, true));
     }
 
     /* 2. Failed-literal probing + Hyper-Binary Resolution (feeds SCC & gates!) */
     if (s->opts.probing && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_HBR, inproc_probe_hbr(s, base_budget / 4));
+        RUN_PASS(HBR, inproc_probe_hbr(s, base_budget / 4));
     }
 
     /* 2b. Periodic inprocessing congruence closure (100% RUP-verified). */
@@ -4474,7 +4478,9 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
         s->num_vars >= 300 && s->num_clauses <= 600000 && !solver_budget_exhausted_now(s)) {
         uint64_t cbud = MAX(base_budget / 4, (uint64_t)s->num_clauses * 40ULL);
         s->work_limit = s->work + MIN(cbud, 25000000ULL);
+        double closure = solver_account_begin(s);
         solver_congruence_inproc(s);
+        solver_account_end(s, ACCOUNT_PERIODIC_CONGRUENCE, closure);
         s->work_limit = 0;
         if (s->error || s->interrupted || s->result == FALSE) goto finish;
         if (!root_propagate(s)) goto finish;
@@ -4484,7 +4490,7 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     if (!s->opts.no_congruence && (preprocessing || (s->inprocess_rounds & 3) == 1) &&
         !solver_budget_exhausted_now(s)) {
         uint32_t ncong_merges = 0;
-        RUN_PASS(ACCOUNT_PRE_NARY, inproc_nary_congruence(s, base_budget / 4, &ncong_merges));
+        RUN_PASS(NARY, inproc_nary_congruence(s, base_budget / 4, &ncong_merges));
         if (preprocessing && s->opts.accounting) s->accounting.initial_nary_merges += ncong_merges;
         /* If multi-gate closure found new equivalences, feed them back into 2-input
          * AND/XOR/ITE congruence once so mixed circuits close to a joint fixpoint! */
@@ -4492,9 +4498,9 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
             !solver_budget_exhausted_now(s)) {
             uint64_t cbud = MAX(base_budget / 6, (uint64_t)s->num_clauses * 40ULL);
             s->work_limit = s->work + MIN(cbud, 25000000ULL);
-            double closure = preprocessing ? solver_account_begin(s) : -1;
+            double closure = solver_account_begin(s);
             solver_congruence_inproc(s);
-            solver_account_end(s, ACCOUNT_PRE_CONGRUENCE, closure);
+            solver_account_end(s, preprocessing ? ACCOUNT_PRE_CONGRUENCE : ACCOUNT_PERIODIC_CONGRUENCE, closure);
             s->work_limit = 0;
             if (s->error || s->interrupted || s->result == FALSE) goto finish;
             if (!root_propagate(s)) goto finish;
@@ -4503,48 +4509,51 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
 
     /* 2d. Model-guided global backbone extraction on later rounds (100% RUP-verified) */
     if (!preprocessing && (s->inprocess_rounds & 1) == 1 && s->opts.probing && !solver_budget_exhausted_now(s)) {
-        if (!inproc_backbone(s, base_budget / 8)) goto finish;
+        double backbone = solver_account_begin(s);
+        bool ok = inproc_backbone(s, base_budget / 8);
+        solver_account_end(s, ACCOUNT_PERIODIC_BACKBONE, backbone);
+        if (!ok) goto finish;
     }
 
     /* 3. In-place Tarjan SCC equivalence substitution */
     if (!solver_budget_exhausted_now(s)) {
         s->work_limit = s->work + base_budget / 3;
-        RUN_PASS(ACCOUNT_PRE_SCC, inproc_decompose(s));
+        RUN_PASS(SCC, inproc_decompose(s));
         s->work_limit = 0;
     }
 
     /* 4. Embedded Mini-Kitten CDCL SAT sweeper (periodic to keep inprocessing lean) */
     if (s->opts.probing && (preprocessing || (s->inprocess_rounds & 3) == 0) &&
         s->num_vars >= 250 && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_SWEEP, inproc_sweep(s, base_budget / 5));
+        RUN_PASS(SWEEP, inproc_sweep(s, base_budget / 5));
     }
 
     /* 5. Forward subsumption & self-subsuming resolution (SSR) */
     if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_SUBSUME, inproc_subsume(s, base_budget / 2));
+        RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2));
     }
 
     /* 6. Gate-aware BVE (cascading with SSR + SCC) */
     if (s->opts.var_elim && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_BVE, inproc_elim(s, base_budget, grow_bound));
+        RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
         if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-            RUN_PASS(ACCOUNT_PRE_SUBSUME, inproc_subsume(s, base_budget / 3));
+            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3));
         }
         if (!solver_budget_exhausted_now(s)) {
             s->work_limit = s->work + base_budget / 4;
-            RUN_PASS(ACCOUNT_PRE_SCC, inproc_decompose(s));
+            RUN_PASS(SCC, inproc_decompose(s));
             s->work_limit = 0;
         }
     }
 
     /* 6b. Transitive reduction of binary implication graph AFTER BVE (preserves all gates for BVE!) */
     if ((preprocessing || (s->inprocess_rounds & 3) == 2) && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_TRANSITIVE, inproc_transitive(s, base_budget / 6));
+        RUN_PASS(TRANSITIVE, inproc_transitive(s, base_budget / 6));
     }
 
     /* 7. O(n) prefix-sharing vivification */
     if (!solver_budget_exhausted_now(s)) {
-        RUN_PASS(ACCOUNT_PRE_VIVIFY, inproc_vivify(s, base_budget / 2));
+        RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2));
     }
 
     /* 8. Scaled tick-capped ProbSAT phase seeding (active-var/clause gated up to
@@ -4553,7 +4562,9 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
         if (preprocessing && s->num_vars <= 50000 && s->num_clauses <= 150000) {
             inproc_walk_seed_phases(s, 4000u, base_budget / 6);
         } else if (!preprocessing && (s->inprocess_rounds & 1) == 0) {
+            double walk = solver_account_begin(s);
             inproc_walk_seed_phases(s, 20000u, base_budget / 4);
+            solver_account_end(s, ACCOUNT_PERIODIC_WALK, walk);
         }
     }
 

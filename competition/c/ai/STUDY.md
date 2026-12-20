@@ -326,6 +326,14 @@ trials, then time and counters on paired completions per project.
 A timer includes writing the proof. The checker runs separately.
 An ablation includes all downstream changes to search.
 
+For a separate local CPU breakdown, run
+`python3 -B ai/jobshop_passes.py "$BSAT_DATA_DIR" bin/bsat CHECKER`
+with the jobshop pack and the path to DRAT-trim in place of CHECKER.
+It measures work-only and deferred on projects 4, 6 and 7 at seed 1553,
+checks each proof and writes CSV. Compare the proof digests within
+each project. The [local timings](results/jobshop-passes.csv) are
+intrusive, inclusive CPU seconds and separate from Linux wall times.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

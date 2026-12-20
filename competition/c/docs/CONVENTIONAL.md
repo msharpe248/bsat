@@ -1589,3 +1589,23 @@ and hurt on both MRPP inputs. The 11.60% overall PAR-2 saving for
 adaptive versus default has a paired 95% interval from −2.77% to
 27.52%. Keep normal phase changes for general testing and the Gripper
 settings opt-in. Replay with `python3 -B ai/study_report.py focus-search`.
+
+### Cost of periodic simplification
+
+A [local diagnostic](../ai/results/jobshop-passes.csv) on seed 1553
+measured each pass inside full periodic rounds. The work-only and
+deferred runs produced byte-identical proofs within each project. All
+six proofs verified. The table shows inclusive CPU seconds for the
+work-only policy with accounting enabled. Times within a row overlap.
+
+| Project | Search | Simplification | Root cleanup | Subsumption | Variable elimination | Vivification |
+|---|---:|---:|---:|---:|---:|---:|
+| 4 | 7.536 | 1.160 | 0.109 | 0.304 | 0.170 | 0.279 |
+| 6 | 5.157 | 1.126 | 0.174 | 0.251 | 0.157 | 0.255 |
+| 7 | 0.792 | 0.429 | 0.171 | 0.058 | 0.034 | 0.078 |
+
+Periodic simplification took about 15%, 22% and 54% of search CPU
+respectively. Subsumption and vivification were the two largest timed
+passes on projects 4 and 6. Root cleanup dominated on 7. These timings
+identify where the solver spends time. Skipping a pass may alter later
+search. See the [measurement protocol](../ai/STUDY.md) for reproduction.

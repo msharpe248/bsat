@@ -297,7 +297,10 @@ limits and checkpoints. A fresh process per query misses reuse and replay costs.
 
 - `--accounting` enables [inclusive phase timers](../src/accounting.c).
   Search includes preprocessing and propagation. Adding nested times double
-  counts work. Compare speed with accounting off.
+  counts work. Compare speed with accounting off. The `pre_*` timers
+  cover startup. The `periodic_*` timers measure individual passes in
+  full periodic simplification rounds, included in `simplify`. The latter
+  also includes round setup, cleanup and garbage collection.
 - Parsed and final capacities measure requested storage for watches, arena,
   input, variables and other owned structures. Check temporary congruence
   storage and overlapping old and new cores during rebuilds separately.

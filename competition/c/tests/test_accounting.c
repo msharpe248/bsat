@@ -1,5 +1,6 @@
 #include "solver.h"
 #include "dimacs.h"
+#include "inprocess.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -45,6 +46,25 @@ static void propagation_counters(void) {
     }
 }
 
+static void periodic_pass_counters(void) {
+    for (unsigned enabled = 0; enabled < 2; ++enabled) {
+        SolverOpts opts = default_opts();
+        opts.accounting = enabled;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s);
+        assert(dimacs_parse_string(s, "p cnf 4 2\n1 2 3 0\n-1 2 4 0\n") == DIMACS_OK);
+        assert(solver_inprocess(s, false));
+        assert(s->accounting.calls[ACCOUNT_SIMPLIFY] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PERIODIC_ROOT] == enabled);
+        assert(s->accounting.calls[ACCOUNT_PERIODIC_VIVIFY] == enabled);
+        for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PERIODIC_ROOT; ++i)
+            assert(!s->accounting.calls[i]);
+        for (unsigned i = ACCOUNT_PERIODIC_ROOT; i < ACCOUNT_PHASES; ++i)
+            assert(s->accounting.seconds[i] <= s->accounting.seconds[ACCOUNT_SIMPLIFY]);
+        solver_free(s);
+    }
+}
+
 static void initial_pass_counters(void) {
     for (unsigned mode = 0; mode < 3; ++mode) {
         bool enabled = mode != 0;
@@ -64,7 +84,7 @@ static void initial_pass_counters(void) {
         assert(s->accounting.calls[ACCOUNT_PRE_VIVIFY] == enabled);
         assert(s->accounting.calls[ACCOUNT_PRE_SYMMETRY] == enabled);
         assert(!s->accounting.calls[ACCOUNT_PRE_COVER_WALK]);
-        for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PHASES; ++i)
+        for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PERIODIC_ROOT; ++i)
             assert(s->accounting.seconds[i] <= s->accounting.seconds[ACCOUNT_PREPROCESS]);
         solver_free(s);
     }
@@ -95,6 +115,7 @@ int main(void) {
     mode_counters();
 #endif
     initial_pass_counters();
+    periodic_pass_counters();
     blocker_denominator();propagation_counters();
     for(unsigned enabled=0;enabled<2;++enabled) {
         SolverOpts o=default_opts();o.accounting=enabled;o.equiv=true;
