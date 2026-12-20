@@ -24,7 +24,9 @@ and confirmed four gains on [disjoint inputs](#signed-choices-on-disjoint-inputs
 coloring solves across two seeds.
 [Automatic symmetry on 565 formulas](#automatic-symmetry-on-565-formulas)
 added 26 solves over default at three seconds. Pigeonhole formulas
-accounted for 24 of those gains.
+accounted for 24 of those gains. On the [five Kissat wins](#five-kissat-wins)
+from the first run, `row-search` solved 45 of 66 repeated trials and
+`row-mixed` solved 47. Both are opt-in profiles.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
 Each comparison below uses its own inputs and budget.
@@ -743,6 +745,85 @@ digests and checked all three with DRAT-trim. Proof checking is outside
 the solver budget. On a separate local 48-column proof for case 22,
 DRAT-trim took 523 seconds and the restricted checker took 2.64 seconds.
 
+### Five Kissat wins
+
+The [combined comparison](#automatic-symmetry-on-565-formulas) left
+five formulas that only Kissat solved. We used these five to develop
+two [optional profiles](PREPROCESSING.md#automatic-row-search).
+They select passes from clause structure alone. The three-second
+limit includes input and proof output. Both Linux machines repeated
+seeds 2021–2028 on the SAT cases. Grid used seed 2021 on each host
+because of the cost of checking its proofs.
+
+| Formula | Runs | Default | `row-search` | `row-mixed` | Kissat 4.0.4 |
+|---|---:|---:|---:|---:|---:|
+| Grid 174 | 2 | 0 | 2 | 2 | 2 |
+| FRB 275 | 16 | 1 | 16 | 16 | 2 |
+| Van der Waerden 291 | 16 | 6 | 6 | 9 | 4 |
+| VLSAT 324 | 16 | 0 | 16 | 16 | 16 |
+| STRIPS 521 | 16 | 5 | 5 | 4 | 2 |
+| Total solved | 66 | 12 | 45 | 47 | 26 |
+| Mean PAR-2 (s) | | 5.231 | 2.543 | 2.600 | 4.335 |
+
+Both profiles and Kissat solved all five distinct formulas across
+seeds. At the original seed alone, `row-mixed` and Kissat each solved
+nine of ten runs. The former missed STRIPS on ai01 and the latter
+missed FRB on ai01. Default missed all ten. These are selected misses
+and give no estimate of general competition performance.
+
+* **Grid** used the existing pair-resolution pass. Both profiles
+  derived 55,871 checked clauses and proved UNSAT without CDCL conflicts.
+* **FRB** reached a complete disjoint support. Previously the solver
+  discarded it. Keeping forced last choices as well as decisions and
+  checking the original formula yielded 16 models without conflicts.
+* **VLSAT** has 1,186,888 clauses. It exceeded the assignment walk's
+  input limit and uses direct exclusions without mixed binary links.
+  The direct walk accepted all 16 models after original-input checks.
+* **Van der Waerden and STRIPS** used ordinary search or the mixed
+  fallback. On these two, results depend on the seed.
+
+Across the five formulas, `row-mixed` gained 41 runs over default and
+lost six. `row-search` gained 34 and lost one. On the 39 runs both
+profiles solved, `row-search` took 29.60 seconds in total against
+41.05 for `row-mixed`. This helps explain its lower mean PAR-2.
+
+The initial repeat (`misses`) gave 13 solves to default, 12 to stable
+conflict restarts and 27 to Kissat. The first `row-search` comparison
+(`recovery`) gave 45 solves against 12 default and 23 Kissat.
+On the other 45 formulas in these families (`neighbors`, seeds 2029
+and 2030), `row-search` gained five runs with no losses over default.
+It solved 23/90 runs on 13 distinct formulas, default 18 on ten and
+Kissat 15 on eight. Both Grid 179 runs and both FRB 274 runs improved,
+as did VLSAT 325 on ai01.
+
+A separate comparison on 291 and 521 (`remaining`) extended the seeds
+through 2036 on each host. The existing `mixed` profile solved 24/64,
+random phases 20, default 16, binary cover alone 14 and Kissat 14.
+On the eight added seeds per host, `mixed` solved 10/32 against
+four for default. This motivated testing the mixed fallback. The
+table above uses only the final four-way comparison (`fallback`).
+
+#### Transfer beyond the five cases
+
+The final `outside` comparison excluded all five development formulas.
+Both hosts ran the other 45 formulas from those families and the
+middle manifest entry from each of the other 55 groups. These are
+previously benchmarked inputs with new seeds (2031 and 2032).
+
+| Mode | Same families / 90 | Other groups / 110 | Solved / 200 | Distinct / 100 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 20 | 52 | 72 | 38 | 4.009 |
+| `row-search` | 24 | 51 | 75 | 40 | 3.899 |
+| `row-mixed` | 22 | 51 | 73 | 38 | 3.918 |
+| Kissat 4.0.4 | 15 | 38 | 53 | 28 | 4.530 |
+
+Prefer `--profile row-search` for similar structured inputs. It repeated
+the gains on Grid 179 and FRB 274 on both machines. It lost Hanoi 455
+on ai02, where default finished in 2.94 seconds. The mixed fallback
+gained six runs and lost five, including both VLSAT 329 runs. Keep
+the competition default for general use. Neither profile improved
+coverage on the 55 other groups.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching
@@ -872,7 +953,8 @@ Checking time was outside the solver's wall limit. The
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle combined early x9; do
+for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle combined early x9 \
+            misses recovery neighbors remaining fallback outside; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
 python3 -B scripts/matrix_work.py shuffle benchmark_results/cdcl/choice-unordered-ai0[12].jsonl.gz
@@ -905,6 +987,13 @@ solver from `29f333d` for `combined` and `c1f74a4` for `early` and `x9`.
 For `early` only, build the standalone checker and append
 `--matching-checker /tmp/check-matching` to the collection command.
 The `x9` seed check uses the same pack and includes Kissat.
+
+For the five-miss study, use this same pack, include Kissat, and use
+the current scripts with the following BSAT builds. The `misses` panel
+used `ec650ee`. The `recovery`, `neighbors` and `remaining` panels used
+`fec0db8`. Use `bb52d25` for `fallback` and `outside`. The archive mode
+`rows` denotes `--profile row-search`, `fallback` denotes
+`--profile row-mixed`, and `stable` denotes `--stable-conflicts`.
 
 ## Signed symmetry and reuse ranking
 

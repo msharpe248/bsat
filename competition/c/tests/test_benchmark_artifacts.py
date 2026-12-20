@@ -121,6 +121,48 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
 
+    def test_kissat_misses(self):
+        def load(test, n):
+            paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, test)
+            self.assertEqual(len(rows), n)
+            return rows
+
+        original = load("combined", 2260)
+        answers, solved = {}, {}
+        for r in original:
+            if r["status"]:
+                answers[r["index"]] = r["status"]
+                solved.setdefault(r["mode"], set()).add(r["index"])
+        misses = set(matrix_work.MISSES)
+        self.assertEqual(misses, solved["kissat"] - solved["combined"])
+        for test, count in (("misses", 198), ("recovery", 198), ("neighbors", 270),
+                            ("remaining", 320), ("fallback", 264), ("outside", 800)):
+            rows = load(test, count)
+            for r in rows:
+                if r["status"]:
+                    self.assertEqual(answers.setdefault(r["index"], r["status"]), r["status"])
+            indices = {r["index"] for r in rows}
+            if test == "neighbors":
+                self.assertEqual(len(indices), 45)
+                self.assertTrue(indices.isdisjoint(misses))
+            elif test == "outside":
+                self.assertEqual(len(indices), 100)
+                self.assertTrue(indices.isdisjoint(misses))
+                pack = matrix_work.inputs_for("combined")
+                self.assertEqual(len({pack[i]["family"] for i in indices}), 60)
+            elif test == "remaining":
+                self.assertEqual(indices, {291, 521})
+            else:
+                self.assertEqual(indices, misses)
+            if test == "recovery":
+                batch = [r for r in rows if r["host"] == 1]
+                model = next(r for r in batch if r.get("walk_model"))
+                for change in ({"route": "default"}, {"Support model": 1}, {"Pair resolvents": 1}):
+                    with self.assertRaises(ValueError):
+                        matrix_work.validate([dict(r, **change) if r is model else r
+                                              for r in batch], 1, test)
+
     def test_combined_sample(self):
         path = self.root.parent / "ai/results/study-combined.json"
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),

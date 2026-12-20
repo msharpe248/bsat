@@ -1,4 +1,4 @@
-"""Paired tests of optional signed symmetry on historical competition families."""
+"""Paired tests of signed symmetry and row search on historical competition families."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import gzip
@@ -11,6 +11,7 @@ from threading import Lock
 from restart_work import METRICS, SPLIT, inputs_for, measure, order, validate_result
 
 FAMILIES = ("clqcolor", "fclqcolor", "php", "rphp", "clqcl", "clique", "php_sudoku")
+MISSES = (174, 275, 291, 324, 521)
 MODES = {"default": [], "exact": ["--signed-rows"], "choices": ["--signed-choices"]}
 EXTRA = ("Signed swaps", "Signed exclusions")
 REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
@@ -20,6 +21,42 @@ REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test in ("fallback", "outside"):
+        modes = {"default": [], "rows": ["--profile", "row-search"],
+                 "fallback": ["--profile", "row-mixed"]}
+        if test == "fallback":
+            cases, _, limit = panel(host, "recovery")
+            return cases, modes, limit
+        # New seeds on the 45 neighbors and one middle entry per other
+        # filename group. Fix these controls by manifest order, not outcomes.
+        pack = inputs_for("combined")
+        same = {pack[i]["family"] for i in MISSES}
+        groups = {}
+        for i, case in enumerate(pack):
+            groups.setdefault(case["family"], []).append(i)
+        controls = [i for family, ids in groups.items()
+                    for i in (ids if family in same else [ids[len(ids)//2]]) if i not in MISSES]
+        return [("combined", i, 2030+host) for i in controls], modes, 3
+    if test == "remaining":
+        # Keep the original eight seeds and add eight new ones.
+        cases = [("combined", i, seed) for seed in range(2021, 2037) for i in (291, 521)]
+        return cases, {"default": [], "mixed": ["--profile", "mixed"],
+                       "random": ["--random-phase"], "cover": ["--profile", "binary-cover"]}, 3
+    if test == "neighbors":
+        pack = inputs_for("combined")
+        families = {pack[i]["family"] for i in MISSES}
+        # Both hosts run the other 45 inputs, using different seeds.
+        cases = [("combined", i, 2028+host) for i, case in enumerate(pack)
+                 if case["family"] in families and i not in MISSES]
+        return cases, {"default": [], "rows": ["--profile", "row-search"]}, 3
+    if test in ("misses", "recovery"):
+        cases = [("combined", i, seed) for seed in range(2021, 2029)
+                 for i in MISSES[1:]]
+        # Run the expensive reference proof check last.
+        cases.append(("combined", MISSES[0], 2021))
+        if test == "recovery":
+            return cases, {"default": [], "rows": ["--profile", "row-search"]}, 3
+        return cases, {"default": [], "stable": ["--stable-conflicts"]}, 3
     if test == "x9":
         _, modes, limit = panel(host, "combined")
         return [("combined", 492, seed) for seed in range(2021, 2029)], modes, limit
@@ -94,6 +131,11 @@ def panel(host, test):
 
 
 def annotate(row, output, stats):
+    if row["mode"] in ("rows", "fallback"):
+        row["route"] = re.search(r"^c route (\S+)$", output, re.M)[1]
+        row["Support model"] = int(stats["Support model"])
+        row["Pair resolvents"] = int(stats.get("Pair resolvents", 0))
+        row["walk_model"] = bool(re.search(r"^c Assignment walk +: \d+ moves, solved$", output, re.M))
     if row["mode"] in ("auto", "combined"):
         row["Choices selected"] = int(stats["Choices selected"])
     if row["mode"] == "combined":
@@ -168,6 +210,20 @@ def validate(rows, host, test):
                 or builds.setdefault(solver, row["solver"]) != row["solver"]):
             raise ValueError(("wrong job or build", key))
         validate_result(row, True, limit, False, (*METRICS, *SPLIT, *EXTRA), True)
+        if mode in ("rows", "fallback") and row["status"]:
+            route = row["route"]
+            model, walk, pairs = row["Support model"], row["walk_model"], row["Pair resolvents"]
+            if (route not in ("default", "pair-resolution", "direct-walk", "paired-modes")
+                    or (route == "paired-modes" and mode != "fallback")
+                    or (route == "default" and mode == "fallback")
+                    or type(model) is not int or model not in (0, 1) or type(walk) is not bool
+                    or type(pairs) is not int or (model and walk)
+                    or (walk and route != "direct-walk")
+                    or ((model or walk) and (row["status"] != 10 or row["Conflicts"]))
+                    or pairs < 0 or (pairs and route != "pair-resolution")):
+                raise ValueError(("bad row search", key))
+        elif {"route", "Support model", "walk_model", "Pair resolvents"}.intersection(row):
+            raise ValueError(("unexpected row search", key))
         swaps, exclusions = (row.get(k, 0) for k in EXTRA)
         if mode in ("auto", "combined") and row["status"]:
             if row["Choices selected"] not in (0, 1) or (swaps and not row["Choices selected"]):
@@ -306,6 +362,33 @@ def report(rows, test):
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
+    if test in ("misses", "recovery", "neighbors", "remaining", "fallback", "outside"):
+        pack = inputs_for("combined")
+        print("family runs-per-mode", *times)
+        for i in MISSES:
+            family = pack[i]["family"]
+            keys = [k for k in times["default"] if pack[k[1]]["family"] == family]
+            if keys:
+                print(family, len(keys), *(sum(t[k] <= limit for k in keys) for t in times.values()))
+        if test == "outside":
+            control = {pack[i]["family"] for i in MISSES}
+            keys = [k for k in times["default"] if pack[k[1]]["family"] not in control]
+            print("other-families", len(keys), *(sum(t[k] <= limit for k in keys) for t in times.values()))
+        elif test != "neighbors":
+            original = [k for k in times["default"] if k[3] == 2021]
+            print("original-seed", len(original), *(sum(t[k] <= limit for k in original)
+                                                    for t in times.values()))
+            if test == "remaining":
+                new = [k for k in times["default"] if k[3] >= 2029]
+                print("additional-seeds", len(new), *(sum(t[k] <= limit for k in new)
+                                                       for t in times.values()))
+        print("distinct formulas", *(len({k[1] for k, v in t.items() if v <= limit})
+                                     for t in times.values()))
+        for mode in ("rows", "fallback"):
+            if mode in modes:
+                batch = [r for r in rows if r["mode"] == mode]
+                print(mode, "models from supports and direct walks",
+                      sum(r.get("Support model", 0) for r in batch), sum(r.get("walk_model", 0) for r in batch))
     if test in ("combined", "early"):
         print("verified matching proofs", sum(bool(r.get("Color core width")) for r in rows))
     if test == "early":
@@ -352,7 +435,7 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("x9", "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
+    p.add_argument("test", choices=("fallback", "outside", "remaining", "recovery", "neighbors", "misses", "x9", "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
                                     "selection", "revised", "recheck", "activation", "reflect", "broad",
                                     "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
