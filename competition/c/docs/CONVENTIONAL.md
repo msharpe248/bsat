@@ -512,6 +512,117 @@ core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
 
+## Startup pass yield and learned clause minimization
+
+### Which passes are expensive?
+
+On 144 baseline formulas, subsumption and vivification consumed 57.4%
+of startup inspections. The table counts millions of inspections. The
+unchanged column includes only formulas where **every** invocation of
+that pass completed without an arena edit or a new root assignment.
+Two subsumption calls on a formula contribute one combined measurement.
+
+| Startup pass | Default | On unchanged formulas | Adaptive passes |
+|---|---:|---:|---:|
+| Subsumption and strengthening | 1,639 | 239 | 437 |
+| Vivification | 1,230 | 128 | 807 |
+| Variable elimination | 637 | 8 | 650 |
+| Hyper-binary resolution | 280 | 46 | 280 |
+
+[Adaptive passes](PREPROCESSING.md#stopping-stalled-passes) stopped
+subsumption 70 times and vivification 34 times across 58 inputs.
+Startup work fell 32.2%. The policy can miss useful late edits. For
+example, startup subsumption retired 2.50 million records, down from
+3.32 million. An unchanged formula can still have new phase hints or a
+matrix for search. The counters alone cannot establish the value of a
+pass.
+
+### What does minimization save?
+
+At 5,000 conflicts, default first-UIP analysis produced 39.18 million
+literals. Block shrinking removed 10.40 million in 88.45 million checks.
+Recursive minimization removed 2.40 million in 103.68 million checks.
+Binary resolution removed just 11,675 in 2.78 million watch visits.
+Disabling it traded one Ferry solve for another and increased search
+work. Disabling shrinking gained MRPP 69 at this cap but left 38.67
+million literals, up from 26.36 million.
+
+[Level minimization](SEARCH.md#learning-and-backtracking) skipped
+3.90 million calls to the redundancy check on 120 formulas. Recursive
+inspections fell 19.8% to 83.17 million. The saved budget can change the search. The
+solver reached its minimization budget 2,894 times, down from 3,259.
+Total solver inspections increased 0.3% for this option alone.
+
+| BSAT setting | Solved / 144 | Startup | Search | Total | Minimization |
+|---|---:|---:|---:|---:|---:|
+| Default | 42 | 4,995 | 1,783 | 7,140 | 195 |
+| Adaptive passes | 42 | 3,388 | 1,778 | 5,544 | 187 |
+| No shrinking | 43 | 4,995 | 1,788 | 7,164 | 147 |
+| No binary minimization | 42 | 4,995 | 1,856 | 7,205 | 177 |
+| Level minimization | 42 | 4,995 | 1,817 | 7,161 | 170 |
+| Both new options | 42 | 3,388 | 1,738 | 5,505 | 164 |
+
+Counts are millions. Total includes periodic work. Minimization has
+its own inspection counter outside that total. These macOS runs used
+seed 1801, six workers and accounting enabled. A conflict cap disables
+the CLI shortcuts. Use the wall-clock comparison below for coverage.
+
+### Thirty seconds per formula
+
+Each panel uses the first formula per family in manifest order. The
+38 formulas from fresh and final use seed 1823. The separate 23 from
+wide use seed 1829. These are historical inputs outside the development
+set above. Each formula ran on one core on one of two Linux hosts,
+with eight pinned workers per host, rotated order, GCC 15.2 native
+builds, accounting off and Kissat 4.0.4. Model and DRAT verification
+ran outside the wall limit. PAR-2 is mean time with each timeout
+charged 60 seconds.
+
+| Setting | Fresh and final solved / 38 | PAR-2 (s) | Wide solved / 23 | PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| BSAT default | 18 | 32.146 | 13 | 27.257 |
+| Adaptive passes | 18 | 32.110 | — | — |
+| No shrinking | 18 | 32.136 | — | — |
+| No binary minimization | 18 | 32.169 | — | — |
+| Level minimization | — | — | 13 | 27.260 |
+| Both new options | — | — | 13 | 27.296 |
+| Kissat | 14 | 39.934 | 13 | 29.279 |
+
+On fresh and final all four BSAT settings solved the same 18 inputs.
+Default finished 12 without a conflict, including all five BSAT-only
+solves (rphp, tseitingrid, lightsout, php_sudoku and clqcl). Kissat
+alone solved fclqcolor. The coverage lead comes from formulas that
+BSAT could finish before conflict analysis.
+
+On wide, BSAT and Kissat tied at 13. BSAT alone solved mchess and
+tseitingrid, both without conflicts. Kissat alone solved SC23_Timetable
+and Schur. Level minimization alone and with adaptive passes preserved
+the default solve set.
+
+Across the two panels all seven BSAT-only solves had zero conflicts.
+This leaves little evidence that conflict-driven search is ahead.
+
+Keep both switches off by default. These two panels use one seed each
+and different BSAT builds. Small time differences on a single run
+are weak evidence for changing the competition profile.
+
+Replay the [measurements](../benchmark_results/cdcl/) from `competition/c`.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/pass_work.py "$d"/pass-work-mac.jsonl.gz
+python3 -B scripts/pass_work.py "$d"/pass-ai0[12].jsonl.gz
+python3 -B scripts/pass_work.py --wide "$d"/pass-wide-ai0[12].jsonl.gz
+```
+
+To collect a new archive, replace the input paths with one unused
+output path and add `--collect PACK_ROOT bin/bsat CHECKER`. Put the
+hashed inputs under their manifest group names inside PACK_ROOT. For
+timed panels add `--kissat KISSAT --shard 0` on the first host and
+`--kissat KISSAT --shard 1` on the second. Use `--wide` for both
+shards of the wide panel. The 38-input run used 3914cad. The work
+and wide runs used the solver sources in 8879638.
+
 ## Search policies on 141 separate inputs
 
 Keep the competition default for mixed inputs. The following switches

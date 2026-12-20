@@ -1,3 +1,4 @@
+import gzip
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from suite_runner import run_one, checker_verified as wide_verified
 from acceptance_gate import checker_verified as gate_verified
 import compare_pinned
+import pass_work
 import fetch_corpora
 import suite_runner
 
@@ -49,6 +51,35 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     self.assertNotIn(key, seen)
                     seen.add(key)
                     self.assertRegex(row['sha256'], '^[a-f0-9]{64}$')
+
+    def test_pass_work(self):
+        def load_rows(name):
+            with gzip.open(self.root / 'cdcl' / (name + '.jsonl.gz'), 'rt') as src:
+                return list(map(json.loads, src))
+
+        groups = {g: pass_work.inputs_for(g) for g in ('baseline', 'wide', 'fresh', 'final')}
+        ids = set()
+        work = load_rows('pass-work-mac')
+        pass_work.validate(work, None, False)
+        panels = [(None, False)]
+        for shard in range(2):
+            for prefix, wide in [('pass', False), ('pass-wide', True)]:
+                rows = load_rows(f'{prefix}-ai0{shard+1}')
+                pass_work.validate(rows, shard, wide)
+                panels.append((shard, wide))
+        for shard, wide in panels:
+            for group, index in pass_work.cases(shard, wide):
+                key = groups[group][index]['gbd']
+                self.assertNotIn(key, ids)
+                ids.add(key)
+        self.assertEqual(len(ids), 144 + 38 + 23)
+        with self.assertRaises(ValueError):
+            pass_work.validate(work[:-1], None, False)
+        with self.assertRaises(ValueError):
+            pass_work.validate(work + work[:1], None, False)
+        work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
+        with self.assertRaises(ValueError):
+            pass_work.validate(work, None, False)
 
     def test_long_comparison(self):
         ai = self.root.parent / 'ai'

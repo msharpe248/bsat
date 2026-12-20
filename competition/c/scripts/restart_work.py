@@ -41,7 +41,7 @@ def order(index, seed, timed=False, flags=FLAGS):
 
 
 def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
-            *, flags=FLAGS, limit=LIMIT, counters=()):
+            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None):
     timed = kissat is not None
     prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
@@ -93,6 +93,8 @@ def measure(index, core, seed, inputs, solver, checker, kissat=None, group="base
             row["delays"] = int(stats["Deep restart delays"]) if guarded else 0
             for key, flag in counters:
                 row[key] = int(stats[key]) if flag in flags[mode] else 0
+            if annotate:
+                annotate(row, run.stdout, stats)
             yield row
 
 
