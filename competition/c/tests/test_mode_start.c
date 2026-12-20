@@ -77,6 +77,35 @@ static void search_clock(bool paired) {
     solver_free(s);
 }
 
+static void adaptive_restarts(void) {
+    SolverOpts o = default_opts();
+    assert(!o.adaptive_restarts);
+    o.adaptive_restarts = true;
+    o.glucose_k = 0.8;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    s->stable_mode = true;
+    s->decision_level = STABLE_RESTART_BASE;
+    s->restart.reluctant_countdown = 1;
+    s->restart.slow_ma = 8;
+    s->restart.fast_ma = 11;
+    s->lbd_samples = 200;
+    s->restart.conflicts_since = 31;
+    assert(!solver_should_restart(s));
+    s->restart.conflicts_since++;
+    s->opts.focused_averages = true;
+    assert(!solver_should_restart(s));
+    s->opts.focused_averages = false;
+    s->restart.fast_ma = 10;
+    assert(!solver_should_restart(s));
+    s->restart.fast_ma = 11;
+    assert(solver_should_restart(s));
+    assert(s->stats.restart_releases == 1 && s->stats.deep_restart_delays == 3);
+    assert(!s->restart.conflicts_since && s->restart.reluctant_u == 2);
+    s->decision_level = 0;
+    solver_free(s);
+}
+
 static void deep_restarts(void) {
     SolverOpts opts = default_opts();
     assert(!opts.deep_restarts);
@@ -140,6 +169,7 @@ static void deep_model(bool enabled) {
 }
 
 int main(void) {
+    adaptive_restarts();
     deep_restarts();
     deep_model(false);
     deep_model(true);

@@ -137,6 +137,7 @@ typedef struct SolverOpts {
     bool     focused_averages;   // Learn restart averages only during focused search
     bool     stable_saved_phases; // Use normal decision signs even in stable phases
     bool     stable_focused_restarts; // Use focused restart triggers even in stable phases
+    bool     adaptive_restarts; // Use observed LBD to end deep restart protection
     bool     deep_restarts;      // Protect deep stable trails during short conflict intervals
     bool     stable_conflicts;   // Count conflicts for stable restart intervals
     bool     random_phase;       // Use random phase selection (false)
@@ -418,6 +419,7 @@ typedef struct Solver {
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
         uint64_t stall_restarts;
+        uint64_t restart_releases;  // Early releases due to rising LBD
         uint64_t deep_restart_delays;  // Due checks postponed, including repeated checks
         uint64_t burst_decisions, guided, ranked;
         HorizonState horizon;

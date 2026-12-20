@@ -205,10 +205,18 @@ lets the restart proceed. A mode switch still takes priority. The
 `Deep restart delays` statistic counts postponed checks, including
 repeated checks during the same interval.
 
-This guard applies only to the default stable countdown. It has no
+`--adaptive-restarts` adds an early exit. After at least 32 conflicts
+in this interval it allows a due restart when fast LBD exceeds slow
+LBD by the focused trigger margin (10% by default). The test reuses
+the existing exponential averages. With `--focused-averages`, stable
+conflicts cannot refresh them, so protection follows the fixed rule.
+`Restart releases` counts these early exits. The last enabled option
+among `--deep-restarts` and `--adaptive-restarts` wins.
+
+Both guards apply only to the default stable countdown. They have no
 effect on focused triggers, `--stable-conflicts`, exact-cover trials
-or `--stable-focused-restarts`. Use `--no-deep-restarts` to turn it
-off. It is disabled by default. See the
+or `--stable-focused-restarts`. Both default to off. Use the
+corresponding `--no-` option to disable either. See the
 [work comparison](CONVENTIONAL.md#delaying-restarts-on-deep-trails).
 
 Move variables involved in the same conflict as a batch, oldest first. This

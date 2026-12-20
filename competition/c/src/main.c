@@ -266,6 +266,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]stable-saved-phases      Skip stable target polarity overrides\n");
     printf("  --[no-]stable-focused-restarts  Use focused restart triggers during stable phases\n");
     printf("  --[no-]lean-startup      Limit initial simplification on large formulas (default: off)\n");
+    printf("  --[no-]adaptive-restarts Release deep trails when recent LBD worsens (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -430,6 +431,8 @@ static struct option long_options[] = {
     {"no-stable-focused-restarts", no_argument, 0, 0},
     {"lean-startup", no_argument, 0, 0},
     {"no-lean-startup", no_argument, 0, 0},
+    {"adaptive-restarts", no_argument, 0, 0},
+    {"no-adaptive-restarts", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -786,7 +789,14 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "stable-saved-phases")) opts.stable_saved_phases = on;
                 else if (!strcmp(key, "stable-focused-restarts")) opts.stable_focused_restarts = on;
                 else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
-                else if (!strcmp(key, "deep-restarts")) opts.deep_restarts = on;
+                else if (!strcmp(key, "adaptive-restarts")) {
+                    opts.adaptive_restarts = on;
+                    if (on) opts.deep_restarts = false;
+                }
+                else if (!strcmp(key, "deep-restarts")) {
+                    opts.deep_restarts = on;
+                    if (on) opts.adaptive_restarts = false;
+                }
                 else if (!strcmp(flag, "no-stable-conflicts")) opts.stable_conflicts = false;
                 else if (strcmp(long_options[option_index].name, "bce") == 0) {
                     opts.bce = true;

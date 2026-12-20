@@ -1125,7 +1125,9 @@ void solver_print_stats(const Solver* s) {
     printf("c Propagations      : %llu\n", (unsigned long long)s->stats.propagations);
     printf("c Conflicts         : %llu\n", (unsigned long long)s->stats.conflicts);
     printf("c Restarts          : %llu\n", (unsigned long long)s->stats.restarts);
-    if (s->opts.deep_restarts)
+    if (s->opts.adaptive_restarts)
+        printf("c Restart releases  : %llu\n", (unsigned long long)s->stats.restart_releases);
+    if (s->opts.deep_restarts || s->opts.adaptive_restarts)
         printf("c Deep restart delays: %llu\n", (unsigned long long)s->stats.deep_restart_delays);
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
@@ -2391,11 +2393,20 @@ bool solver_should_restart(Solver* s) {
              * depth of one base interval, wait for that many conflicts
              * or a shallower trail. Keep the interval due and let the
              * mode switch above take precedence on every check. */
-            if (!by_conflict && s->opts.deep_restarts &&
+            if (!by_conflict && (s->opts.deep_restarts || s->opts.adaptive_restarts) &&
                 s->decision_level >= STABLE_RESTART_BASE &&
                 s->restart.conflicts_since < STABLE_RESTART_BASE) {
-                ++s->stats.deep_restart_delays;
-                return false;
+                /* Give the fast average a window of fresh samples before
+                 * treating deteriorating clause quality as a reason to
+                 * give up this trail. Never read focused-only averages. */
+                bool release = s->opts.adaptive_restarts && !s->opts.focused_averages &&
+                    s->restart.conflicts_since >= 32 && s->lbd_samples >= 32 &&
+                    s->restart.fast_ma * s->opts.glucose_k > s->restart.slow_ma;
+                if (!release) {
+                    ++s->stats.deep_restart_delays;
+                    return false;
+                }
+                ++s->stats.restart_releases;
             }
             uint64_t u = s->restart.reluctant_u;
             uint64_t v = s->restart.reluctant_v;

@@ -336,11 +336,17 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "adaptive-restarts",
                      "lean-startup",
                      "stable-saved-phases", "stable-focused-restarts", "deep-restarts"):
             self.assertNotIn(name+"=1", cli("--show-profile"))
             self.assertIn(name+"=1", cli("--"+name, "--show-profile"))
             self.assertNotIn(name+"=1", cli("--"+name, "--no-"+name, "--show-profile"))
+        for first, second in (("adaptive-restarts", "deep-restarts"),
+                              ("deep-restarts", "adaptive-restarts")):
+            text = cli("--"+first, "--"+second, "--show-profile")
+            self.assertIn(second+"=1", text)
+            self.assertNotIn(first+"=1", text)
         for fixed in ("--vsids", "--vmtf", "--lrb"):
             flags = [fixed, "--adaptive-branch"]
             for pair in (flags, flags[::-1]):
