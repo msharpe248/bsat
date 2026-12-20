@@ -208,7 +208,52 @@ static void signed_binary_strengthening(void) {
     assert(checks == 160);
     puts("PASS: 160 signed binary graph/budget cases, independent entailment, stable subsequence and cleanup");
 }
+
+/* A failed upper block keeps X, whose reason refers to the entire lower
+ * block. After that block collapses to 1 the final DFS can revisit every
+ * removed literal. The cleanup list has room for each variable only once. */
+static void revisit_shrunk_block(void) {
+    enum { LAST = 90, OUTSIDE, DECISION, X, Z, ASSERTING };
+    Solver *s = new_solver(ASSERTING);
+    Lit reason[ASSERTING], source[ASSERTING];
+    unsigned k = 0, n = 0;
+    reason[k++] = mkLit(X, false);
+    reason[k++] = mkLit(DECISION, true);
+    source[n++] = mkLit(ASSERTING, false);
+    source[n++] = mkLit(X, true);
+    source[n++] = mkLit(Z, true);
+    source[n++] = mkLit(DECISION, true);
+    for (Var v = 2; v <= LAST; ++v) {
+        edge(s, 1, v);
+        reason[k++] = source[n++] = mkLit(v, true);
+    }
+    Lit blocked[] = {mkLit(Z, false), mkLit(DECISION, true), mkLit(OUTSIDE, true)};
+    assert(solver_add_clause(s, reason, k));
+    assert(solver_add_clause(s, blocked, 3));
+    assert(solver_add_clause(s, source, n));
+    decision(s, mkLit(1, false));
+    decision(s, mkLit(OUTSIDE, false));
+    decision(s, mkLit(DECISION, false));
+    assert(s->values[ASSERTING] == TRUE);
+    for (unsigned i = 0; i < s->num_vars; ++i) s->minimize_touched[i] = 0;
+    unsigned original = n;
+    assert(solver_shrink_clause(s, source, &n) == original - 4);
+    assert(n == 4 && source[0] == mkLit(ASSERTING, false));
+    assert(source[1] == mkLit(Z, true) && source[2] == mkLit(DECISION, true));
+    assert(source[3] == mkLit(1, true));
+    bool registered[ASSERTING + 1] = {false};
+    for (unsigned i = 0; i < s->num_vars; ++i) {
+        Var v = s->minimize_touched[i];
+        if (!v) break;
+        assert(v <= ASSERTING && !registered[v]);
+        registered[v] = true;
+    }
+    clean(s);
+    solver_free(s);
+}
+
 int main(void) {
+    revisit_shrunk_block();
     binary_and_cache();long_mixed_chain();failed_branch();cyclic_and_disabled();
     legacy_limits();signed_binary_strengthening();
     puts("PASS: binary/arena minimization, shared dependencies, 2000-edge chains, failure rollback, budgets and scratch cleanup");

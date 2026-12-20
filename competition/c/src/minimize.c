@@ -435,14 +435,16 @@ static bool shrink_block(Solver *s, const Lit *block, uint32_t k, Level L,
             ok = false;
         } else {
             /* Clear all block marks, then mark the single UIP as SOURCE.
-             * Only push uip onto minimize_touched if it was previously UNSEEN. */
+             * A cached DFS result already owns a cleanup entry. Original
+             * sources are registered only when their block survives. */
             uint8_t uip_orig = MIN_UNSEEN;
             for (uint32_t i = 0; i < bt_count; ++i) {
                 if (btouched[i] == uip) uip_orig = orig_seen[i];
                 s->seen[btouched[i]] = (orig_seen[i] == MIN_SOURCE) ? MIN_UNSEEN : orig_seen[i];
             }
             s->seen[uip] = MIN_SOURCE;
-            if (uip_orig == MIN_UNSEEN) s->minimize_touched[(*touched)++] = uip;
+            if (uip_orig == MIN_UNSEEN || uip_orig == MIN_SOURCE)
+                s->minimize_touched[(*touched)++] = uip;
             *out_uip = mkLit(uip, s->values[uip] == TRUE);
             return true;
         }
@@ -472,9 +474,13 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
         Var v = var(learnt[i]);
         ASSERT(s->seen[v] == MIN_UNSEEN);
         s->seen[v] = MIN_SOURCE;
-        s->minimize_touched[touched++] = v;
         abstract_levels |= level_bit(s->vars[v].level);
     }
+
+    /* Delay cleanup registration until the block is finalized. A removed
+     * source becomes UNSEEN and can be encountered again by the final DFS.
+     * Registering it twice could exceed the one-entry-per-variable array. */
+    s->minimize_touched[touched++] = var(learnt[0]);
 
     /* Pass 1: Block-level all-UIP shrinking (high level -> low level). */
     uint32_t out = 1;
@@ -488,7 +494,10 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
             shrink_block(s, learnt + i, k, L, abstract_levels, &remaining, &touched, &uip)) {
             learnt[out++] = uip;
         } else {
-            for (uint32_t j = i; j < end; ++j) learnt[out++] = learnt[j];
+            for (uint32_t j = i; j < end; ++j) {
+                s->minimize_touched[touched++] = var(learnt[j]);
+                learnt[out++] = learnt[j];
+            }
         }
         i = end;
     }
