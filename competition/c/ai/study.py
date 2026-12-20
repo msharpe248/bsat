@@ -50,6 +50,8 @@ CONTROLS = {
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
     "heap-only": ["default", "--vsids", "--no-alternating"],
+    "heap-thin-short": ["default", "--vsids", "--no-alternating", "--short-clauses",
+                        "--reduce-fraction=.25", "--reduce-increment=25"],
     "closure": ["default", "--binary-closure"],
     "mixed-closure": ["mixed", "--binary-closure"],
     "cover-paired": ["paired-modes", "--binary-cover"],
@@ -128,6 +130,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "refute-repeat": (1, 2, 4),
     "refute": (0, 1, 2, 3, 4, 5, 7, 10, 11),
     "calendar": tuple(range(9)),
     "jobshop": tuple(range(9)),
@@ -147,6 +150,9 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "refute-repeat":
+        return "proofs", PROOFS, [(30, (1103, 1109, 1117, 1123, 1129, 1151),
+                                   ("default", "heap-only", "thin-short", "heap-thin-short", "kissat"))]
     if stage == "refute":
         return "proofs", PROOFS, [(30, (1087, 1091), ("default", "short", "thin", "thin-short",
                                                        "heap-only", "kissat"))]
@@ -484,7 +490,7 @@ def worker(job):
                                          "c eliminated", "c substituted", "c vivified"):
                         counters[label[2:].capitalize()] = int(value.split()[0])
                 row["counters"] = counters
-            if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop") and row["status"] == 20:
+            if stage in ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "jobshop") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
             if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] != "kissat":

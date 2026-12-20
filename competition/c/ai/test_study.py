@@ -289,6 +289,21 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_refute_repeat(self):
+        from study import CONTROLS
+        cases = list(schedule("refute-repeat"))
+        self.assertEqual(len(cases), 90)
+        self.assertEqual(CONTROLS["heap-thin-short"], CONTROLS["heap-only"] + CONTROLS["thin-short"][1:])
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        self.assertEqual(len({k["seed"] for k, _ in cases}), 6)
+        self.assertFalse({k["seed"] for k, _ in schedule("refute")} & {k["seed"] for k, _ in cases})
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("refute-repeat", rows)[30]
+        self.assertEqual(len(groups), 18)
+        for group in groups.values():
+            self.assertEqual(set(group), {"default", "thin-short", "heap-only", "heap-thin-short", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+
     def test_refute(self):
         cases = list(schedule("refute"))
         self.assertEqual(len(cases), 108)

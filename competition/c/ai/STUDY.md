@@ -155,6 +155,14 @@ Run default BSAT and Kissat alongside them. Compare conflicts and proof
 bytes only for matching verified UNSAT runs. Resample whole formulas
 across families, keeping seeds together.
 
+Repeat on the same pack using `study-refute-repeat` at 30 s for six
+new seeds (1103, 1109, 1117, 1123, 1129 and 1151). This diagnostic
+selects Battleship 1, clique coloring 2 and Gripper 4 after inspecting
+the development runs. Each had a BSAT solve over one second. Cross
+`heap-only` and `thin-short` in a two-by-two comparison with the same
+Kissat control. Report each formula separately. This measures seed
+sensitivity on three selected formulas and cannot establish transfer.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.

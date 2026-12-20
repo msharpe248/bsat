@@ -82,7 +82,7 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
-        if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop") and status == 20:
+        if stage in ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "jobshop") and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
                 raise ValueError(("missing proof measurements", key))
@@ -416,13 +416,13 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("proofs", "refute"):
+        if stage in ("proofs", "refute", "refute-repeat"):
             common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
             for mode in modes:
                 print(mode, len(common), "shared refutations, total proof bytes",
                       sum(g[mode]["proof_bytes"] for g in common), "checker seconds",
                       round(sum(g[mode]["check_seconds"] for g in common), 2))
-        if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop"):
+        if stage in ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "jobshop"):
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
                 if stage == "tiles":
@@ -450,14 +450,21 @@ def analyze(stage, records):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
-        if stage == "refute":
-            for variant, ref in (("short", "default"), ("thin", "default"), ("thin-short", "thin"),
-                                 ("heap-only", "default")):
+        if stage in ("refute", "refute-repeat"):
+            comparisons = [("heap-only", "default"), ("thin-short", "default")]
+            if stage == "refute":
+                comparisons.extend([("short", "default"), ("thin", "default"), ("thin-short", "thin")])
+            else:
+                comparisons.extend([("heap-thin-short", "heap-only"), ("heap-thin-short", "thin-short")])
+            for variant, ref in comparisons:
                 both = [g for g in groups.values() if g[ref]["status"] == g[variant]["status"] == 20]
                 print(variant, "vs", ref, head_to_head(groups, variant, ref))
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
+            if stage == "refute-repeat":
+                for family in sorted({k[0] for k in groups}):
+                    report({k: g for k, g in groups.items() if k[0] == family}, modes, "default", family)
         if stage in ("calendar", "jobshop"):
             for ref, variant in (("cover-paired", "cover-selective"),
                                  ("cover-selective", "project-scheduling"),
