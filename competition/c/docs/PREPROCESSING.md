@@ -34,6 +34,19 @@ The root-based policies below may still skip startup or choose a smaller
 budget. The option is off by default. Reset it with `--no-lean-startup`.
 See the [work and coverage comparison](CONVENTIONAL.md#search-policies-on-141-separate-inputs).
 
+### Stopping stalled passes
+
+`--adaptive-passes` ends a startup subsumption or vivification pass after
+a million inspections without retiring a clause. Each deletion or
+strengthening resets the window at the next check, every 64 subsumption
+candidates or 32 vivification candidates. Each pass starts fresh, including
+the second subsumption pass after elimination. The usual budget remains
+an upper bound. The policy leaves periodic rounds and LRAT unchanged.
+
+The option defaults to off. Use `--no-adaptive-passes` to reset it. An
+explicit CLI `--preprocess-budget` also disables it. With `--stats`,
+`Subsumption stops` and `Vivification stops` count early exits.
+
 ### Adaptive startup budget
 
 `--adaptive-preprocess` checks the fraction of variables assigned after

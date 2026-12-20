@@ -1274,6 +1274,10 @@ void solver_print_stats(const Solver* s) {
     }
 
     printf("c Literal inspections : %llu\n", (unsigned long long)s->work);
+    if (s->opts.adaptive_passes) {
+        printf("c Subsumption stops   : %llu\n", (unsigned long long)s->stats.subsume_stops);
+        printf("c Vivification stops  : %llu\n", (unsigned long long)s->stats.vivify_stops);
+    }
     printf("c Startup work        : %llu\n", (unsigned long long)s->stats.startup_work);
     printf("c Periodic work       : %llu\n", (unsigned long long)s->stats.periodic_work);
     printf("c Search work         : %llu\n", (unsigned long long)s->stats.search_work);

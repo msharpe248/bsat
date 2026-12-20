@@ -117,7 +117,37 @@ static void lean_startup(void) {
     assert(solver_inprocess_budget(&s, false) == 30000000);
 }
 
+/* Identical variable signatures force comparisons, but these distinct
+ * binary clauses cannot subsume one another. */
+static void adaptive_passes(bool enabled, bool startup) {
+    SolverOpts o = default_opts();
+    assert(!o.adaptive_passes);
+    o.adaptive_passes = enabled;
+    o.accounting = true;
+    o.var_elim = o.probing = false;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (Var v = 1; v <= 112 * 64; ++v) assert(solver_new_var(s) == v);
+    for (Var a = 64; a <= s->num_vars; a += 64) {
+        for (Var b = 64; b < a; b += 64) {
+            Lit c[] = {mkLit(a, false), mkLit(b, false)};
+            assert(solver_add_clause(s, c, 2));
+        }
+    }
+    assert(solver_inprocess(s, startup));
+    AccountPhase phase = startup ? ACCOUNT_PRE_SUBSUME : ACCOUNT_PERIODIC_SUBSUME;
+    PassStats p = s->accounting.passes[phase];
+    assert(p.unchanged == 1 && p.work >= 1000000);
+    assert(s->stats.subsume_stops == (enabled && startup));
+    assert((p.work < 1100000) == (enabled && startup));
+    assert(!s->stats.vivify_stops && !s->error);
+    solver_free(s);
+}
+
 int main(void) {
+    adaptive_passes(false, true);
+    adaptive_passes(true, true);
+    adaptive_passes(true, false);
     lean_startup();
     work_only();
     deferred(4096, 1023, 0);

@@ -579,7 +579,24 @@ static int cmp_cand_size(const void *a, const void *b) {
     return (x->cref > y->cref) - (x->cref < y->cref);
 }
 
-static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
+/* Both subsumption and vivification retire the old clause on every
+ * strengthening or deletion. Temporary assignments during vivification
+ * are not progress. Sample only between complete candidates. */
+typedef struct {
+    uint64_t work;
+    uint32_t deleted;
+} PassWindow;
+
+static bool pass_stalled(const Solver *s, PassWindow *window) {
+    if (window->deleted != s->arena->deleted_records) {
+        window->work = s->work;
+        window->deleted = s->arena->deleted_records;
+    }
+    return s->work - window->work >= 1000000;
+}
+
+static bool inproc_subsume(Solver *s, uint64_t tick_budget, bool adaptive) {
+    PassWindow window = {s->work, s->arena->deleted_records};
     if (s->error || s->result == FALSE || solver_budget_exhausted(s)) return true;
     uint64_t end_work = s->work + tick_budget;
     uint32_t nl = 2 * (s->num_vars + 1);
@@ -633,7 +650,13 @@ static bool inproc_subsume(Solver *s, uint64_t tick_budget) {
     Lit small_buf[128];
 
     for (uint32_t ci = 0; ci < nc && s->work < end_work && !unsat && !s->error; ++ci) {
-        if ((ci & 63) == 0 && solver_budget_exhausted_now(s)) break;
+        if ((ci & 63) == 0) {
+            if (solver_budget_exhausted_now(s)) break;
+            if (adaptive && pass_stalled(s, &window)) {
+                ++s->stats.subsume_stops;
+                break;
+            }
+        }
         CRef cr = cands[ci].cref;
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         uint32_t csize = CLAUSE_SIZE(s->arena, cr);
@@ -1757,7 +1780,8 @@ static uint32_t vivify_analyze(Solver *s, CRef confl, Lit implied, Lit *out) {
     return out_n;
 }
 
-static bool inproc_vivify(Solver *s, uint64_t tick_budget) {
+static bool inproc_vivify(Solver *s, uint64_t tick_budget, bool adaptive) {
+    PassWindow window = {s->work, s->arena->deleted_records};
     if (s->error || s->result == FALSE || solver_budget_exhausted(s)) return true;
     uint32_t nl = 2 * (s->num_vars + 1);
     uint32_t max_c = s->num_clauses + s->num_learnts;
@@ -1828,7 +1852,13 @@ static bool inproc_vivify(Solver *s, uint64_t tick_budget) {
     bool any_change = false;
 
     for (uint32_t ci = 0; ci < nc && s->work < end_work && !unsat && !s->error && !s->interrupted; ++ci) {
-        if ((ci & 31) == 0 && solver_budget_exhausted_now(s)) break;
+        if ((ci & 31) == 0) {
+            if (solver_budget_exhausted_now(s)) break;
+            if (adaptive && pass_stalled(s, &window)) {
+                ++s->stats.vivify_stops;
+                break;
+            }
+        }
         CRef cr = cands[ci].cref;
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         uint32_t sz = CLAUSE_SIZE(s->arena, cr);
@@ -4488,21 +4518,23 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     if (s->lrat) {
         RUN_PASS(ROOT, inproc_root_clean(s));
         if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2));
+            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2, false));
         }
         if (s->opts.var_elim && !solver_budget_exhausted_now(s)) {
             RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
             if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-                RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3));
+                RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3, false));
             }
         }
         if (!solver_budget_exhausted_now(s)) {
-            RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2));
+            RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2, false));
         }
         s->work_limit = 0;
         solver_collect_garbage(s);
         goto finish;
     }
+
+    bool adaptive = preprocessing && s->opts.adaptive_passes;
 
     /* 1. Root cleanup */
     RUN_PASS(ROOT, inproc_root_clean(s));
@@ -4574,14 +4606,14 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
 
     /* 5. Forward subsumption & self-subsuming resolution (SSR) */
     if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2));
+        RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 2, adaptive));
     }
 
     /* 6. Gate-aware BVE (cascading with SSR + SCC) */
     if (s->opts.var_elim && !solver_budget_exhausted_now(s)) {
         RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
         if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
-            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3));
+            RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3, adaptive));
         }
         if (!solver_budget_exhausted_now(s)) {
             s->work_limit = s->work + base_budget / 4;
@@ -4597,7 +4629,7 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
 
     /* 7. O(n) prefix-sharing vivification */
     if (!solver_budget_exhausted_now(s)) {
-        RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2));
+        RUN_PASS(VIVIFY, inproc_vivify(s, base_budget / 2, adaptive));
     }
 
     /* 8. Scaled tick-capped ProbSAT phase seeding (active-var/clause gated up to
