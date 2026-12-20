@@ -225,10 +225,14 @@ adaptive with normal phase changes led at 1.15 s mean PAR-2. Focused
 periodic improved on focused VSIDS but lost time against normal
 adaptive on both MRPP inputs.
 
+In [local job-shop controls](../docs/CONVENTIONAL.md#disabling-bsat-passes-on-the-harder-projects),
+disabling probing helped project 6 but cost time on project 4.
+Disabling subsumption increased total solve time.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 62
-experiments, 32,686 solver calls produced 16,588 checked SAT models, 4,298
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 63
+experiments, 32,722 solver calls produced 16,588 checked SAT models, 4,334
 checked UNSAT proofs and 11,800 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of

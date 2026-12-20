@@ -1609,3 +1609,25 @@ respectively. Subsumption and vivification were the two largest timed
 passes on projects 4 and 6. Root cleanup dominated on 7. These timings
 identify where the solver spends time. Skipping a pass may alter later
 search. See the [measurement protocol](../ai/STUDY.md) for reproduction.
+
+### Disabling BSAT passes on the harder projects
+
+The [local follow-up](../ai/results/study-shop-passes.jsonl.gz) used
+three fresh seeds on each project with accounting off, three unpinned
+arm64 workers and a 20 s limit. All 36 proofs verified. Columns for
+individual projects give mean solver seconds. Compare within this table.
+
+| Setting | Project 4 | Project 6 | Project 7 | Total for nine solves (s) |
+|---|---:|---:|---:|---:|
+| Default | 7.32 | 5.91 | 1.14 | 43.11 |
+| Work only | 6.79 | 6.08 | 0.77 | 40.95 |
+| Work only + disable probing | 7.43 | 5.30 | 0.72 | 40.35 |
+| Work only + disable subsumption | 7.51 | 6.10 | 0.72 | 42.99 |
+
+Disabling probing was faster on all three project 6 seeds and reduced
+total conflicts there from 180,202 to 156,899. On project 4 it raised
+conflicts from 221,097 to 246,064 and cost 0.64 s per solve on average.
+The flag also affects backbone extraction and sweeping. Disabling
+subsumption won six of nine comparisons but increased total solve
+time by 2.04 s. Neither change consistently improved on work-only.
+Replay with `python3 -B ai/study_report.py shop-passes`.
