@@ -61,6 +61,7 @@ typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
     bool uip_bonus;           // Extra VSIDS credit for the asserting variable
+    bool signed_rows;         // Align exact-one choices across opposite literal signs
     bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
     bool conflict_retention;  // Give recent short conflicts one reduction of protection
     bool short_clauses;       // Break equal LBD ties by clause length before activity

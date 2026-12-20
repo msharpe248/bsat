@@ -321,6 +321,15 @@ gate equivalences. It processes these structures before general elimination.
    Use `--no-auto-factor` to skip it. The existing factoring budget and
    fresh-variable limits apply. Worker zero handles it in a portfolio.
 
+The optional `--signed-rows` extends symmetry detection to rows of
+4–64 mutually exclusive choices with mixed literal signs. Binary
+exclusions suggest which choices correspond across rows. Ternary
+exclusions suggest interchangeable columns. Before adding an ordering
+clause, BSAT checks the signed swap against every affected live clause.
+It then uses the ordering and the exclusion to derive a root unit.
+The next swap must pass a fresh check. DRAT output includes the
+conditional swap proof. `--no-sym` disables the pass.
+
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own
 work, gain and fresh-variable bounds. See [proof modes](PROOFS.md) for why

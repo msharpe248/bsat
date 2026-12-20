@@ -537,25 +537,26 @@ static bool sym_sync_root_units_drat(Solver *s, uint32_t prev_trail) {
  * after 100% exact verification that swapping A[0..rlen-1] <-> B[0..rlen-1] is an
  * involution of the current live irredundant clause set s->clauses.
  * Only touches clauses mentioning A U B (O(1) rows, zero quadratic blowup). */
-static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
+static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
                                 uint32_t rlen, uint32_t col,
                                 Var *next_pvar, uint64_t end_work) {
     if (rlen == 0 || rlen > SYM_MAX_ROW_LEN || col >= rlen) return false;
     if (s->error || s->work >= end_work) return false;
 
     uint32_t max_v = s->num_vars;
-    Var *smap = calloc((size_t)max_v + 1u, sizeof *smap);
+    Lit *smap = calloc((size_t)max_v + 1u, sizeof *smap);
     if (!smap) { s->error = true; return false; }
     for (uint32_t j = 0; j < rlen; ++j) {
-        Var va = A[j], vb = B[j];
+        Var va = var(A[j]), vb = var(B[j]);
         if (va == vb || va > max_v || vb > max_v ||
             s->values[va] != UNDEF || s->values[vb] != UNDEF ||
             smap[va] || smap[vb]) {
             free(smap);
             return false;
         }
-        smap[va] = vb;
-        smap[vb] = va;
+        bool flip = sign(A[j]) != sign(B[j]);
+        smap[va] = mkLit(vb, flip);
+        smap[vb] = mkLit(va, flip);
     }
 
     uint32_t nw = 0, wcap = 64u, max_sz = 4u;
@@ -638,8 +639,8 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
         for (uint32_t k = 0; k < sz; ++k) {
             Lit l = wcls[m].lits[k];
             Var v = var(l);
-            Var mv = (v <= max_v) ? smap[v] : 0;
-            cbuf[k] = mv ? mkLit(mv, sign(l)) : l;
+            Lit mv = (v <= max_v) ? smap[v] : 0;
+            cbuf[k] = mv ? (mv ^ sign(l)) : l;
         }
         sym_sort_lits(cbuf, sz);
         uint64_t h = sym_hash_clause(cbuf, sz);
@@ -672,11 +673,16 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
         return false;
     }
 
+    if (!s->proof_file) {
+        for (uint32_t m = 0; m < nw; ++m) free(wcls[m].lits);
+        free(wcls); free(cbuf); free(sbuf);
+        return true;
+    }
     /* Emit the single conditional swap DRAT proof for (A, B) on column `col`! */
     Var Ap[SYM_MAX_ROW_LEN], Bp[SYM_MAX_ROW_LEN];
     Var sv = (*next_pvar)++;
     Lit s_pos = mkLit(sv, false), s_neg = mkLit(sv, true);
-    Lit ac = mkLit(A[col], false), bc = mkLit(B[col], false);
+    Lit ac = A[col], bc = B[col];
 
     Lit sd1[2] = {s_neg, ac};
     Lit sd2[2] = {s_neg, neg(bc)};
@@ -690,7 +696,7 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
         Bp[j] = (*next_pvar)++;
         Lit ap = mkLit(Ap[j], false), an = mkLit(Ap[j], true);
         Lit bp = mkLit(Bp[j], false), bn = mkLit(Bp[j], true);
-        Lit aj = mkLit(A[j], false), bj = mkLit(B[j], false);
+        Lit aj = A[j], bj = B[j];
 
         Lit ia1[3] = {an, s_pos, aj}, ia2[3] = {an, s_neg, bj};
         Lit ia3[3] = {ap, s_pos, neg(aj)}, ia4[3] = {ap, s_neg, neg(bj)};
@@ -711,8 +717,8 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
             Var v = var(ls[k]);
             Lit out = ls[k];
             for (uint32_t j = 0; j < rlen; ++j) {
-                if (v == A[j]) { out = mkLit(Ap[j], sign(ls[k])); break; }
-                if (v == B[j]) { out = mkLit(Bp[j], sign(ls[k])); break; }
+                if (v == var(A[j])) { out = mkLit(Ap[j], sign(ls[k]) ^ sign(A[j])); break; }
+                if (v == var(B[j])) { out = mkLit(Bp[j], sign(ls[k]) ^ sign(B[j])); break; }
             }
             cbuf[k] = out;
         }
@@ -732,7 +738,7 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
     for (uint32_t j = 0; j < rlen && !s->error; ++j) {
         Lit ap = mkLit(Ap[j], false), an = mkLit(Ap[j], true);
         Lit bp = mkLit(Bp[j], false), bn = mkLit(Bp[j], true);
-        Lit aj = mkLit(A[j], false), bj = mkLit(B[j], false);
+        Lit aj = A[j], bj = B[j];
         Lit ia1[3] = {an, s_pos, aj}, ia2[3] = {an, s_neg, bj};
         Lit ia3[3] = {ap, s_pos, neg(aj)}, ia4[3] = {ap, s_neg, neg(bj)};
         Lit ib1[3] = {bn, s_pos, bj}, ib2[3] = {bn, s_neg, aj};
@@ -750,8 +756,8 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
 
     /* Re-bind A[j] <-> Ap[j], B[j] <-> Bp[j] (A, B are fresh in proof!). */
     for (uint32_t j = 0; j < rlen && !s->error; ++j) {
-        Lit a = mkLit(A[j], false), ap = mkLit(Ap[j], false);
-        Lit b = mkLit(B[j], false), bp = mkLit(Bp[j], false);
+        Lit a = A[j], ap = mkLit(Ap[j], false);
+        Lit b = B[j], bp = mkLit(Bp[j], false);
         Lit ba1[2] = {a, neg(ap)}, ba2[2] = {neg(a), ap};
         Lit bb1[2] = {b, neg(bp)}, bb2[2] = {neg(b), bp};
         proof_add_clause(s, ba1, 2u); proof_add_clause(s, ba2, 2u);
@@ -766,8 +772,8 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
             Var v = var(ls[k]);
             Lit out = ls[k];
             for (uint32_t j = 0; j < rlen; ++j) {
-                if (v == A[j]) { out = mkLit(Ap[j], sign(ls[k])); break; }
-                if (v == B[j]) { out = mkLit(Bp[j], sign(ls[k])); break; }
+                if (v == var(A[j])) { out = mkLit(Ap[j], sign(ls[k]) ^ sign(A[j])); break; }
+                if (v == var(B[j])) { out = mkLit(Bp[j], sign(ls[k]) ^ sign(B[j])); break; }
             }
             cbuf[k] = out;
         }
@@ -782,8 +788,8 @@ static bool sym_prove_pair_drat(Solver *s, const Var *A, const Var *B,
         proof_delete_clause(s, ord_ab, 2u);
     }
     for (uint32_t j = 0; j < rlen && !s->error; ++j) {
-        Lit a = mkLit(A[j], false), ap = mkLit(Ap[j], false);
-        Lit b = mkLit(B[j], false), bp = mkLit(Bp[j], false);
+        Lit a = A[j], ap = mkLit(Ap[j], false);
+        Lit b = B[j], bp = mkLit(Bp[j], false);
         Lit ba1[2] = {a, neg(ap)}, ba2[2] = {neg(a), ap};
         Lit bb1[2] = {b, neg(bp)}, bb2[2] = {neg(b), bp};
         proof_delete_clause(s, ba1, 2u); proof_delete_clause(s, ba2, 2u);
@@ -885,6 +891,135 @@ static int cmp_row_cand(const void *a, const void *b) {
     if (x->size != y->size) return (x->size > y->size) - (x->size < y->size);
     if (x->sig != y->sig) return (x->sig > y->sig) - (x->sig < y->sig);
     return (x->cid > y->cid) - (x->cid < y->cid);
+}
+
+/* Find a block of disjoint exact-one rows using binary exclusions as
+ * alignment hints. A candidate is never sufficient to add a constraint:
+ * recheck the full signed involution on the live clauses after every unit. */
+static bool row_mutex(const SymState *st, Lit a, Lit b) {
+    Lit pair[2] = {neg(a), neg(b)};
+    if (pair[0] > pair[1]) { Lit t = pair[0]; pair[0] = pair[1]; pair[1] = t; }
+    return sym_clause_exists(st, pair, 2, sym_hash_clause(pair, 2));
+}
+
+static bool linked_choices(const SymState *st, Lit a, Lit b) {
+    for (unsigned i = st->vhead[var(a)]; i < st->vhead[var(a)+1]; ++i) {
+        if (++st->s->work >= st->end_work) return false;
+        const SymClause *c = &st->cls[st->vocc[i]];
+        if (c->size != 3) continue;
+        bool left = false, right = false;
+        for (unsigned k = 0; k < 3; ++k) {
+            left |= c->lits[k] == neg(a);
+            right |= c->lits[k] == neg(b);
+        }
+        if (left && right) return true;
+    }
+    return false;
+}
+
+static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
+                            unsigned nr, unsigned width) {
+    Solver *s = st->s;
+    unsigned added = 0;
+    /* The order clause (~a | b) and the mutex (~a | ~b) imply
+     * ~a. Only the successfully peeled prefix can be used again. */
+    for (unsigned col = 0; nr >= 2 && col < width; ++col) {
+        unsigned peeled = 0;
+        for (unsigned r = 0; r+1 < nr; ++r) {
+            Lit *left = rows[r]+col, *right = rows[r+1]+col;
+            if (s->error || s->result == FALSE || solver_budget_exhausted_now(s) ||
+                s->work >= st->end_work) return added;
+            s->work += s->num_clauses;
+            if (!sym_has_live_binary(s, neg(*left), neg(*right)) ||
+                !sym_prove_pair_drat(s, left, right, width-col, 0,
+                                     &s->proof_aux_next, st->end_work)) break;
+            Lit link[2] = {neg(*left), *right};
+            if (!sym_add_clause(s, link, 2)) return added;
+            ++added;
+            solver_rebuild_watches(s);
+            if (!sym_probe_failed_lit_drat(s, *left)) return added;
+            ++peeled;
+        }
+        nr = peeled;
+    }
+    return added;
+}
+
+static uint32_t signed_row_chain(SymState *st) {
+    Solver *s = st->s;
+    enum { MAX_ROWS = 32, MAX_CANDIDATES = 128 };
+    const SymClause *cand[MAX_CANDIDATES];
+    unsigned count = 0;
+    for (uint32_t i = 0; i < st->n_cls && count < MAX_CANDIDATES; ++i) {
+        const SymClause *c = st->cls + i;
+        if (c->size < 4 || c->size > SYM_MAX_ROW_LEN) continue;
+        bool ok = true;
+        for (unsigned j = 0; ok && j < c->size; ++j) {
+            if (solver_is_frozen(s, var(c->lits[j]))) ok = false;
+            for (unsigned k = 0; ok && k < j; ++k)
+                ok = row_mutex(st, c->lits[j], c->lits[k]);
+        }
+        if (ok) cand[count++] = c;
+    }
+    Lit rows[MAX_ROWS][SYM_MAX_ROW_LEN];
+    unsigned added = 0;
+    for (unsigned a = 0; a < count && !added && !s->error; ++a) {
+        const unsigned width = cand[a]->size;
+        unsigned nr = 1;
+        memcpy(rows[0], cand[a]->lits, width * sizeof(Lit));
+        for (unsigned b = a+1; b < count && nr < MAX_ROWS; ++b) {
+            if (cand[b]->size != width) continue;
+            uint64_t taken = 0;
+            unsigned j;
+            for (j = 0; j < width; ++j) {
+                unsigned k = 0;
+                for (; k < width; ++k) {
+                    if (taken & (UINT64_C(1) << k)) continue;
+                    Lit l = cand[b]->lits[k];
+                    if (!row_mutex(st, rows[0][j], l)) continue;
+                    rows[nr][j] = l;
+                    taken |= UINT64_C(1) << k;
+                    break;
+                }
+                if (k == width) break;
+            }
+            if (j == width) ++nr;
+        }
+        added += peel_signed(st, rows, nr, width);
+    }
+
+    /* A shared ternary exclusion (~a | ~b | edge) can identify the same
+     * color in different rows. Transpose the aligned matrix and test the
+     * color swaps independently, including any earlier root constraints. */
+    for (unsigned a = 0; a < count; ++a) {
+        unsigned width = cand[a]->size, height = 1;
+        if (width > MAX_ROWS) continue;
+        for (unsigned j = 0; j < width; ++j) rows[j][0] = cand[a]->lits[j];
+        for (unsigned b = a+1; b < count && height < SYM_MAX_ROW_LEN; ++b) {
+            if (cand[b]->size != width) continue;
+            if (s->error || s->result == FALSE || s->work >= st->end_work ||
+                solver_budget_exhausted_now(s)) return added;
+            uint64_t taken = 0;
+            unsigned j;
+            for (j = 0; j < width; ++j) {
+                unsigned k;
+                for (k = 0; k < width; ++k) {
+                    if (taken & (UINT64_C(1) << k)) continue;
+                    Lit l = cand[b]->lits[k];
+                    if (!linked_choices(st, rows[j][0], l)) continue;
+                    rows[j][height] = l;
+                    taken |= UINT64_C(1) << k;
+                    break;
+                }
+                if (k == width) break;
+            }
+            if (j == width) ++height;
+        }
+        if (height < 2) continue;
+        unsigned more = peel_signed(st, rows, width, height);
+        if (more) return added + more;
+    }
+    return added;
 }
 
 bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
@@ -1048,6 +1183,14 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     }
     free(vcur);
 
+    if (s->opts.signed_rows && !s->trail_size && !s->num_learnts) {
+        clauses_added = signed_row_chain(&st);
+        /* The original occurrence index is stale after root propagation. */
+        if (clauses_added || s->error || s->interrupted) {
+            free(var_sig_acc); free(pos_deg); free(neg_deg); free(used_var); free(lit_pool);
+            goto cleanup;
+        }
+    }
     uint32_t aux_added = 0;
 
     /* -----------------------------------------------------------------
@@ -1269,7 +1412,12 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
                                         s->values[rem_rows[r + 1u][0]] != UNDEF) {
                                         break;
                                     }
-                                    if (!sym_prove_pair_drat(s, rem_rows[r], rem_rows[r + 1u],
+                                    Lit left[SYM_MAX_ROW_LEN], right[SYM_MAX_ROW_LEN];
+                                    for (uint32_t k = 0; k < act_cols; ++k) {
+                                        left[k] = mkLit(rem_rows[r][k], false);
+                                        right[k] = mkLit(rem_rows[r + 1u][k], false);
+                                    }
+                                    if (!sym_prove_pair_drat(s, left, right,
                                                              act_cols, 0u, next_pvar_ptr, st.end_work)) {
                                         break;
                                     }

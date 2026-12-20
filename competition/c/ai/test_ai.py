@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "signed-rows",
                      "reuse-rank",
                      "decision-guard",
                      "level-minimize",
@@ -484,6 +485,79 @@ class Tests(unittest.TestCase):
                         verify_schedule(jobs, horizon, dict(enumerate(model, 1)))
                     else:
                         verify_proof(rows, proof.read_bytes(), binary=True, allow_rat=True)
+
+    def test_signed_rows(self):
+        # Permute and independently negate the choices in an injection.
+        # Five rows cannot fit in four columns. A fifth column admits a
+        # permutation. Asymmetric binary constraints destroy row swaps.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"rows.cnf", Path(d)/"proof.drat"
+            for seed in range(4):
+                rng = random.Random(1900 + seed)
+                for width, asymmetric in ((4, False), (5, False), (5, True)):
+                    n = 5 * width
+                    xs = [v * rng.choice((-1, 1)) for v in range(1, n+1)]
+                    rng.shuffle(xs)
+                    rows = [xs[i:i+width] for i in range(0, n, width)]
+                    clauses = rows[:] + [[-x, -y] for group in rows + list(zip(*rows))
+                                         for x, y in combinations(group, 2)]
+                    if asymmetric:
+                        # Distinct row signatures, with a known diagonal witness.
+                        clauses += [[-row[j], row[(j+1) % width]] for i, row in enumerate(rows)
+                                    for j in range(i)]
+                    rng.shuffle(clauses)
+                    path.write_text(dimacs(n, clauses))
+                    expected = 20 if width == 4 else 10
+                    for binary in (None, False, True):
+                        args = ["--signed-rows", "--accounting", "--no-probing", "-c", "10000"]
+                        if binary is not None:
+                            args += ["--proof", proof]
+                            if binary:
+                                args.append("--binary-proof")
+                        text = cli(*args, path, code=expected)
+                        if expected == 10:
+                            self.assertTrue(model_valid(clauses, text))
+                        if binary is None:
+                            continue
+                        counts = [int(line.split()[-1]) for line in text.splitlines()
+                                  if line.startswith("c Symmetry clauses:")]
+                        if not asymmetric:
+                            self.assertGreater(counts[-1], 0)
+                        if seed == 0:
+                            verify_proof(clauses, proof.read_bytes(), binary,
+                                         require_empty=expected == 20, allow_rat=True)
+                        if expected == 20 and os.getenv("BSAT_AI_CHECKER"):
+                            result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                                    capture_output=True, text=True, timeout=30)
+                            self.assertTrue(checker_verified(result), result.stdout + result.stderr)
+
+    def test_signed_rows_columns(self):
+        # A five-vertex clique needs five colors. The last two clauses
+        # require the edge switch, without an initial unit assignment.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"columns.cnf", Path(d)/"proof.drat"
+            for seed in range(4):
+                rng = random.Random(1950 + seed)
+                xs = [v * rng.choice((-1, 1)) for v in range(1, 21)]
+                rng.shuffle(xs)
+                rows = [xs[i:i+4] for i in range(0, 20, 4)]
+                clauses = rows[:] + [[-x, -y] for row in rows for x, y in combinations(row, 2)]
+                clauses += [[-x, -y, -21] for col in zip(*rows) for x, y in combinations(col, 2)]
+                clauses += [[21, 22], [21, -22]]
+                rng.shuffle(clauses)
+                path.write_text(dimacs(22, clauses))
+                binary = seed % 2
+                flags = ["--binary-proof"] if binary else []
+                text = cli("--signed-rows", "--no-probing", "--accounting", "--proof", proof,
+                           *flags, path, code=20)
+                counts = [int(line.split()[-1]) for line in text.splitlines()
+                          if line.startswith("c Symmetry clauses:")]
+                self.assertGreater(counts[-1], 0)
+                verify_proof(clauses, proof.read_bytes(), binary, allow_rat=True)
+                if os.getenv("BSAT_AI_CHECKER"):
+                    result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertTrue(checker_verified(result), result.stdout + result.stderr)
 
     def test_timetable_search(self):
         name = "timetable-search"
