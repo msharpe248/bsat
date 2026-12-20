@@ -204,6 +204,14 @@ Check each model against both the CNF and the original schedule and
 verify every refutation with DRAT-trim. Resample whole instances.
 Report these generated cases separately from competition results.
 
+Run `study-jobshop-cost` on both hosts with the same job-shop pack
+and seeds 1181 and 1187. At 20 seconds compare default and Kissat with
+`--preprocess-budget=0` alone and with `--no-inprocess` added. The
+budget suppresses startup work while periodic database simplification
+can still run. Compare total time and propagation counts only over
+cases solved by all settings. Include every run in PAR-2. These are
+repeat measurements on the same nine generated projects.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

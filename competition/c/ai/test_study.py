@@ -336,6 +336,19 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             jobshop.verify_schedule(serial, 2, {2: True, 4: True})
 
+    def test_jobshop_cost(self):
+        cases = list(schedule("jobshop-cost"))
+        self.assertEqual(len(cases), 72)
+        self.assertEqual({pin for _, pin in cases}, {pin for _, pin in schedule("jobshop")})
+        self.assertFalse({k["seed"] for k, _ in cases} & {k["seed"] for k, _ in schedule("jobshop")})
+        rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("jobshop-cost", rows)[20]
+        for group in groups.values():
+            self.assertEqual(set(group), {"default", "no-pre", "no-pre-static", "kissat"})
+        rows[0].update(status=20, par2=1)
+        with self.assertRaisesRegex(ValueError, "missing proof measurements"):
+            validated("jobshop-cost", rows)
+
     def test_jobshop_panel(self):
         cases = list(schedule("jobshop"))
         self.assertEqual(len(cases), 90)
