@@ -110,6 +110,12 @@ distance (LBD) counts distinct non-root levels represented in a clause.
 | Focused | [Variable move-to-front](../src/vmtf.c) queue | Saved polarity, fast and slow LBD averages, priority-based trail reuse |
 | Stable | VSIDS activity on an indexed 4-ary heap | Target polarity and reluctant doubling restarts |
 
+With `--uip-bonus`, VSIDS awards one extra activity increment to
+the asserting variable of a minimized learned clause with at most 16
+literals and LBD at most four. This keeps the queue order intact and
+can influence a later stable phase. Pure VMTF and LRB skip the bonus.
+`UIP bonuses` counts these increments. The option defaults to off.
+
 Focused search [preserves relative queue order](CONVENTIONAL.md#sorting-the-focused-queue)
 when moving a batch of conflict variables to the front.
 
@@ -260,6 +266,14 @@ middle-tier clauses temporary protection. With default settings the two LBD
 thresholds start at 2 and 6. On formulas with at least 300 variables and
 1,000 usage samples they adapt to the median and 90th percentile, bounded
 to 2–3 and 5–8. The remaining candidates compete on LBD and activity.
+
+The opt-in `--conflict-retention` gives a learned clause that directly
+caused a conflict one reduction of protection when its updated LBD is
+above six and at most `--max-lbd` and it has at most 16 literals.
+Reason clauses alone do not qualify. It requires used-clause protection
+and consumes the credit even for a locked clause. `Conflict retentions`
+counts extra exemptions from ranking. The credit uses the reserved value
+three in the existing two-bit use field.
 
 The optional `--short-clauses` tie-breaker favors shorter learned clauses
 at equal LBD. It ranks by LBD first, then by the number of literals

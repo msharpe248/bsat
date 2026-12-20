@@ -1125,6 +1125,10 @@ void solver_print_stats(const Solver* s) {
     printf("c Propagations      : %llu\n", (unsigned long long)s->stats.propagations);
     printf("c Conflicts         : %llu\n", (unsigned long long)s->stats.conflicts);
     printf("c Restarts          : %llu\n", (unsigned long long)s->stats.restarts);
+    if (s->opts.uip_bonus)
+        printf("c UIP bonuses       : %llu\n", (unsigned long long)s->stats.uip_bonuses);
+    if (s->opts.conflict_retention)
+        printf("c Conflict retentions: %llu\n", (unsigned long long)s->stats.conflict_retentions);
     if (s->opts.adaptive_restarts)
         printf("c Restart releases  : %llu\n", (unsigned long long)s->stats.restart_releases);
     if (s->opts.deep_restarts || s->opts.adaptive_restarts)
@@ -1816,6 +1820,8 @@ general: ;
     return lbd;
 }
 
+enum { CONFLICT_REPRIEVE = 3 };
+
 static void improve_clause_lbd(Solver *s, CRef cr) {
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     /* Observe score staleness at valid conflict/reason assignments without
@@ -1899,6 +1905,12 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
         // Regular conflict from arena
         if (s->proof_file && s->gauss) gauss_ensure_clause_proved(s, conflict);
         improve_clause_lbd(s, conflict);
+        if (s->opts.conflict_retention && s->opts.protect_used &&
+            clause_learned(s->arena, conflict)) {
+            ClauseHeader *h = CLAUSE_HEADER(s->arena, conflict);
+            if (h->size <= 16 && h->lbd > 6 && h->lbd <= s->opts.max_lbd)
+                h->used = CONFLICT_REPRIEVE;
+        }
         bump_learned_clause_activity(s, conflict);
         uint32_t size = CLAUSE_SIZE(s->arena, conflict);
         Lit* lits = CLAUSE_LITS(s->arena, conflict);
@@ -2764,7 +2776,12 @@ static void solver_reduce_db_account_impl(Solver* s) {
             bool frozen = (h->flags & CLAUSE_FROZEN) != 0;
             h->flags &= ~CLAUSE_FROZEN;
             bool protected_use = (h->lbd <= mid_lbd && (h->used > 0 || frozen));
-            if (h->used > 0) h->used--;
+            if (s->opts.conflict_retention && h->used == CONFLICT_REPRIEVE) {
+                /* Consume even if locked. Never grant three reductions. */
+                h->used = 0;
+                if (!locked && !protected_use) ++s->stats.conflict_retentions;
+                protected_use = true;
+            } else if (h->used > 0) h->used--;
             if (locked || protected_use) {
                 account_reduction_use(s, cr, false);
                 continue;
@@ -3923,6 +3940,12 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 ++jump.learned;
             }
             bump_reason_side_literals(s, learnt, n);
+            /* The asserting variable survived minimization. Credit it
+             * once more without disturbing the focused queue order. */
+            if (s->opts.uip_bonus && !s->opts.vmtf && !s->opts.lrb && lbd <= 4 && n <= 16) {
+                bump_numeric_activity(s, var(learnt[0]), s->order.var_inc);
+                ++s->stats.uip_bonuses;
+            }
             /* Put the highest remaining decision level in watch position 1. */
             backtrack=0;
             for (uint32_t i=1;i<n;++i) if (s->vars[var(learnt[i])].level > backtrack) {

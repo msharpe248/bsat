@@ -336,6 +336,8 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "conflict-retention",
+                     "uip-bonus",
                      "adaptive-restarts",
                      "lean-startup",
                      "stable-saved-phases", "stable-focused-restarts", "deep-restarts"):

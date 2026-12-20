@@ -402,6 +402,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->adaptive_preprocess) printf(" adaptive-preprocess=1");
     if (o->lean_startup) printf(" lean-startup=1");
     if (o->adaptive_restarts) printf(" adaptive-restarts=1");
+    if (o->uip_bonus) printf(" uip-bonus=1");
+    if (o->conflict_retention) printf(" conflict-retention=1");
     if (o->deep_restarts) printf(" deep-restarts=1");
     if (o->stable_saved_phases) printf(" stable-saved-phases=1");
     if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");

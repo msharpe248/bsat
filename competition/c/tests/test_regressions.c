@@ -219,11 +219,13 @@ static void lbd_boundaries(void) {
 }
 
 static void dynamic_clause_quality(void) {
+    for (unsigned retain = 0; retain < 2; ++retain)
     for (unsigned initial_lbd = 4; initial_lbd <= 7; ++initial_lbd)
     for (unsigned protect = 0; protect < 2; ++protect)
     for (unsigned enabled = 0; enabled < 2; ++enabled)
     for (unsigned learned = 0; learned < 2; ++learned) {
         Solver *s = formula("p cnf 4 3\n-1 -2 3 4 0\n-1 -2 3 -4 0\n-1 -3 0\n");
+        s->opts.conflict_retention = retain;
         s->opts.dynamic_lbd = enabled;
         s->opts.accounting = true;
         s->opts.protect_used = protect;
@@ -278,7 +280,13 @@ static void dynamic_clause_quality(void) {
             s->num_learnts = s->learnts_size = 2;
             s->opts.reduce_fraction = 0;
             solver_reduce_db(s);
-            assert(s->num_learnts == (enabled || (protect && initial_lbd <= 6) ? 2u : 0u));
+            bool extra = retain && protect && !enabled && initial_lbd > 6;
+            assert(s->stats.conflict_retentions == (unsigned)extra);
+            assert(s->num_learnts == (enabled || (protect && initial_lbd <= 6) ? 2u : (unsigned)extra));
+            if (extra) {
+                assert(!CLAUSE_HEADER(s->arena, s->learnts[0])->used);
+                assert(clause_lbd(s->arena, s->learnts[0]) == 7);
+            }
             solver_reduce_db(s);
             assert(s->num_learnts == (enabled || (protect && initial_lbd <= 4) ? 2u : 0u));
             solver_reduce_db(s);
@@ -426,7 +434,24 @@ static void proof_export(void) {
         fclose(out);solver_free(s);assert(!remove(path));
     }
 }
+static void uip_bonus(void) {
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        SolverOpts opts = default_opts();
+        assert(!opts.uip_bonus && !opts.conflict_retention);
+        opts.preprocess_budget = 0;
+        opts.uip_bonus = mode != 0;
+        opts.vmtf = mode == 2;
+        opts.lrb = mode == 3;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s && dimacs_parse_string(s, "p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n") == DIMACS_OK);
+        assert(solver_solve(s) == FALSE && s->stats.learned_clauses == 1);
+        assert(s->stats.uip_bonuses == (unsigned)(mode == 1));
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    uip_bonus();
     parser();assumptions();persistent_errors();api_fuzz();backtrack();assignment_growth();circular_scan_order();lbd_boundaries();dynamic_clause_quality();used_clause_lifecycle();clause_normalization_boundaries();reduction_and_gc();restart();proof_export();
     puts("PASS: parser, 800 API solves, assumptions, backjump boundaries, reduction/GC, restart regressions");
     return 0;

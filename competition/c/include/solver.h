@@ -60,6 +60,8 @@ typedef struct SolverOpts {
     bool general_policy;
     Continuation continuation;
     unsigned excluded_actions;
+    bool uip_bonus;           // Extra VSIDS credit for the asserting variable
+    bool conflict_retention;  // Give recent short conflicts one reduction of protection
     bool short_clauses;       // Break equal LBD ties by clause length before activity
     bool mode_tiers;          // Learn retention cutoffs per search mode
     bool early_elim;          // Allow bounded growth in early elimination rounds
@@ -419,6 +421,7 @@ typedef struct Solver {
         uint64_t propagations;
         uint64_t probing_calls, probing_work;
         uint64_t stall_restarts;
+        uint64_t uip_bonuses, conflict_retentions;
         uint64_t restart_releases;  // Early releases due to rising LBD
         uint64_t deep_restart_delays;  // Due checks postponed, including repeated checks
         uint64_t burst_decisions, guided, ranked;

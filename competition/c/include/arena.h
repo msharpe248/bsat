@@ -39,7 +39,7 @@ typedef struct ClauseHeader {
     uint32_t flags    : 4;   // Clause flags (learned, deleted, etc.)
     uint32_t search;         // Circular watch search cursor
     uint32_t lbd      : 28;  // Literal Block Distance score
-    uint32_t used     : 2;   // Recent usage counter (0..3) for 3-tier retention
+    uint32_t used     : 2;   // Use credit (0..2), or 3 for a single conflict reprieve
     uint32_t vivified : 1;   // Already vivified marker
     uint32_t hyper    : 1;   // Reserved / hyper-binary flag
     float    activity;       // Clause activity for deletion
