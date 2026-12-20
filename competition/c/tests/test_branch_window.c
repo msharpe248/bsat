@@ -26,11 +26,12 @@ static void compare(void) {
     assert(block(&b, 3, 4) == BRANCH_HEAP && b.order == BRANCH_HEAP);
 }
 
-static void search(bool alternating, bool assume) {
+static void search(bool alternating, bool assume, bool fixed_queue) {
     SolverOpts opts = default_opts();
     assert(!opts.adaptive_branch);
     opts.adaptive_branch = true;
     opts.alternating = alternating;
+    opts.vmtf = fixed_queue;
     opts.preprocess_budget = 0;
     opts.inprocess = false;
     opts.max_conflicts = 5400;
@@ -54,14 +55,16 @@ static void search(bool alternating, bool assume) {
     assert(result != TRUE && !s->error);
     assert(s->stats.learned_clauses >= 1024);
     uint64_t expected = (s->stats.learned_clauses + BRANCH_HOLD)/(BRANCH_HOLD + 2*BRANCH_SAMPLE);
-    assert(s->stats.branch_heap + s->stats.branch_queue == (alternating && !assume ? expected : 0));
+    assert(s->stats.branch_heap + s->stats.branch_queue == (!fixed_queue && !assume ? expected : 0));
     solver_free(s);
 }
 
 int main(void) {
     compare();
-    search(true, false);
-    search(false, false);
-    search(true, true);
+    search(true, false, false);
+    search(false, false, false);
+    search(true, false, true);
+    search(false, true, false);
+    search(true, true, false);
     puts("PASS: paired branching samples, ties, order reversal and query guards");
 }

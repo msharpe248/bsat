@@ -370,7 +370,8 @@ static Var heap_extract_max(Solver* s) {
 }
 
 static inline bool track_vmtf(const Solver *s) {
-    return s->opts.vmtf || (s->opts.alternating && !s->opts.lrb);
+    return s->opts.vmtf || s->stats.branch_order != BRANCH_NORMAL ||
+           (s->opts.alternating && !s->opts.lrb);
 }
 
 static inline bool use_vmtf_order(const Solver *s) {
@@ -428,7 +429,7 @@ static void bump_numeric_activity(Solver *s, Var v, double inc) {
 }
 
 static void bump_var_activity(Solver* s, Var v, double inc) {
-    /* Maintain VMTF queue whenever queue mode or alternating mode is enabled. */
+    /* Keep the queue current even when the active sample uses VSIDS. */
     if (track_vmtf(s)) {
         ASSERT(s->vmtf.pending < s->num_vars);
         s->analyze_stack[s->vmtf.pending++] = v;
@@ -3768,7 +3769,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
     /* Both data structures must stay live. Leave explicit orders, retained
        queries and other branching controllers in charge when configured. */
-    const bool adapt = s->opts.adaptive_branch && s->opts.alternating &&
+    const bool adapt = s->opts.adaptive_branch &&
         !s->opts.vmtf && !s->opts.lrb && !s->opts.horizon && !s->opts.continuation &&
         !s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts;
     BranchWindow branch = branch_begin(s->work);

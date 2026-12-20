@@ -136,8 +136,9 @@ work counter, excluding startup preprocessing from the comparison.
 Restart triggers and phase selection still use the normal modes.
 The two win counts in `--stats` count completed sample pairs.
 
-This experiment requires alternation with both orders maintained.
-Fixed VMTF, LRB, horizon, continuation and decision controllers,
+Use `--adaptive-branch --no-alternating` to keep both orders available
+while using focused restarts throughout. With adaptive branching off,
+`--no-alternating` still uses the fixed order. Fixed VMTF, LRB, horizon, continuation and decision controllers,
 assumption queries and retained learning bypass the experiment.
 Use `--no-adaptive-branch` to turn it off. The default stays off.
 
