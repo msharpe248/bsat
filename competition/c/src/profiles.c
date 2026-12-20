@@ -397,6 +397,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->compact_watches) printf(" compact-watches=1");
     if (p == EAGER_PREP) printf(" early-elim=%d factor-max-variables=%u", o->early_elim,
                                 o->factor_max_variables);
+    if (o->adaptive_branch) printf(" adaptive-branch=1");
     if (o->short_clauses) printf(" short-clauses=1");
     if (o->mode_tiers) printf(" mode-tiers=1");
     if (o->local_watches) printf(" local-watches=1");

@@ -8,6 +8,7 @@
 #define BSAT_SOLVER_H
 
 #include "types.h"
+#include "branch_window.h"
 #include "arena.h"
 #include "watch.h"
 #include "elim.h"
@@ -90,6 +91,7 @@ typedef struct SolverOpts {
     uint32_t factor_min_gain;    // Minimum net clauses removed per rectangle
 
     // Branching heuristic
+    bool     adaptive_branch;    // Compare VSIDS and VMTF during search
     bool     vmtf;              // Experimental move-to-front variable queue
     bool     lrb;                // Use LRB/CHB instead of VSIDS (false)
     ReasonBump reason_bump;    // Extra priorities from short reasons after minimization
@@ -427,6 +429,8 @@ typedef struct Solver {
         uint64_t packing_nodes;
         bool packing_found;
         bool assignment_found, assignment_cover_found;
+        BranchOrder branch_order;
+        uint64_t branch_heap, branch_queue;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
         uint64_t conflicts;

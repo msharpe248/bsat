@@ -254,6 +254,7 @@ static void print_usage(const char* program) {
     printf("  --glucose-window-size <n> Window size for short-term average (default: 50)\n");
     printf("\n");
     printf("Branching heuristic:\n");
+    printf("  --[no-]adaptive-branch    Compare VSIDS and VMTF in paired samples (default: off)\n");
     printf("  --vmtf                    Use move-to-front variable queue in all modes\n");
     printf("  --lrb                     Use LRB/CHB instead of VSIDS\n");
     printf("  --vsids                   Use VSIDS (default in stable mode)\n");
@@ -464,6 +465,8 @@ static struct option long_options[] = {
     {"rephase-interval", required_argument, 0, 0},
     {"max-lbd",         required_argument, 0, 0},
     {"glue-lbd",        required_argument, 0, 0},
+    {"adaptive-branch", no_argument, 0, 0},
+    {"no-adaptive-branch", no_argument, 0, 0},
     {"short-clauses", no_argument, 0, 0},
     {"no-short-clauses", no_argument, 0, 0},
     {"reduce-fraction", required_argument, 0, 0},
@@ -695,6 +698,7 @@ int main(int argc, char** argv) {
                     opts.binary_closure = on;
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }
+                else if (!strcmp(key, "adaptive-branch")) opts.adaptive_branch = on;
                 else if (!strcmp(key, "short-clauses")) opts.short_clauses = on;
                 else if (!strcmp(key, "heap-after")) {
                     opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);

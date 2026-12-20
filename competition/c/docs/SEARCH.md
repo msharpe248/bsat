@@ -126,6 +126,23 @@ On those order-encoded job shops, default BSAT with
 `--preprocess-budget=0` saved time while retaining periodic simplification.
 See the [startup comparison](CONVENTIONAL.md#job-shop-preprocessing-costs).
 
+### Adaptive branching
+
+`--adaptive-branch` samples VSIDS and VMTF for 512 learned clauses
+each. It uses the order with the smaller product of work ticks and
+summed LBD for the next 3,072 learned clauses. Ties favor VSIDS. Probe
+order reverses on each new pair. Each sample starts at the current
+work counter, excluding startup preprocessing from the comparison.
+Restart triggers and phase selection still use the normal modes.
+The two win counts in `--stats` count completed sample pairs.
+
+This experiment requires alternation with both orders maintained.
+Fixed VMTF, LRB, horizon, continuation and decision controllers,
+assumption queries and retained learning bypass the experiment.
+Use `--no-adaptive-branch` to turn it off. The default stays off.
+
+### Restart triggers
+
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the
 restart. A mode switch also triggers a restart, so `--no-restarts` disables

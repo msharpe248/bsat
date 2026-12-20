@@ -376,6 +376,8 @@ static inline bool track_vmtf(const Solver *s) {
 static inline bool use_vmtf_order(const Solver *s) {
     if (s->opts.vmtf) return true;
     if (s->opts.lrb) return false;
+    if (s->stats.branch_order != BRANCH_NORMAL)
+        return s->stats.branch_order == BRANCH_QUEUE;
     if (s->opts.horizon && s->opts.alternating) {
         if (s->stats.horizon.action == HORIZON_HEAP) return false;
         if (s->stats.horizon.action == HORIZON_QUEUE) return true;
@@ -1121,6 +1123,10 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.adaptive_branch) {
+        printf("c Branch heap wins: %llu\n", (unsigned long long)s->stats.branch_heap);
+        printf("c Branch queue wins: %llu\n", (unsigned long long)s->stats.branch_queue);
+    }
     if (s->opts.horizon) {
         const HorizonState *p = &s->stats.horizon;
         printf("c Horizon windows    : %llu keep %llu heap %llu queue %llu burst %.9f seconds\n",
@@ -3732,6 +3738,13 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     uint64_t decision_at = s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts &&
         !s->lrat && !s->proof_journal && s->opts.phase_saving && !s->opts.random_phase &&
         s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
+    /* Both data structures must stay live. Leave explicit orders, retained
+       queries and other branching controllers in charge when configured. */
+    const bool adapt = s->opts.adaptive_branch && s->opts.alternating &&
+        !s->opts.vmtf && !s->opts.lrb && !s->opts.horizon && !s->opts.continuation &&
+        !s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts;
+    BranchWindow branch = branch_begin(s->work);
+    s->stats.branch_order = adapt ? branch.order : BRANCH_NORMAL;
     DynamicJump jump = {0};
     uint32_t jump_limit = s->opts.chrono_levels;
     const bool horizon = s->opts.horizon && !n_assumps && !s->opts.reuse_learnts;
@@ -3979,6 +3992,12 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             s->stats.learned_clauses++;s->stats.learned_literals+=n;
             s->stats.max_lbd=MAX(s->stats.max_lbd,lbd);
             if (lbd<=s->opts.glue_lbd) s->stats.glue_clauses++;
+            if (adapt) {
+                BranchOrder winner = branch_observe(&branch, s->work, lbd);
+                s->stats.branch_order = branch.order;
+                if (winner == BRANCH_HEAP) ++s->stats.branch_heap;
+                if (winner == BRANCH_QUEUE) ++s->stats.branch_queue;
+            }
             decay_var_inc(s);
             if ((s->opts.training_trace || s->opts.ai_partial) && !n_assumps &&
                 !s->opts.reuse_learnts && s->stats.learned_clauses == PREFIX_CLAUSES)
