@@ -350,6 +350,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]support-model      Check a complete signed row selection (default: off)\n");
     printf("  --support-budget <n>      Conditional support search nodes (60000000, 0 disables)\n");
     printf("  --no-circuit             Skip the bounded circuit check\n");
+    printf("  --[no-]fast-input          Decode short DIMACS literals directly in the input buffer\n");
     printf("  --[no-]wide-matching       Check wide, guarded two-stage choices (default: off)\n");
     printf("  --no-matching            Skip the pigeonhole check\n");
     printf("  --no-gauss                Skip GF(2) extraction\n");
@@ -600,6 +601,8 @@ static struct option long_options[] = {
     {"no-circuit", no_argument, 0, 0},
     {"order-reduction", no_argument, 0, 0},
     {"no-order-reduction", no_argument, 0, 0},
+    {"fast-input", no_argument, 0, 0},
+    {"no-fast-input", no_argument, 0, 0},
     {"wide-matching", no_argument, 0, 0},
     {"no-wide-matching", no_argument, 0, 0},
     {"no-matching", no_argument, 0, 0},
@@ -867,6 +870,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
                 else if (!strcmp(key, "color-choices")) opts.color_choices = on;
                 else if (!strcmp(key, "order-reduction")) { overrides.order_reduction = true; opts.order_reduction = on; }
+                else if (!strcmp(key, "fast-input")) opts.fast_input = on;
                 else if (!strcmp(key, "wide-matching")) { overrides.wide_matching = true; opts.wide_matching = on; }
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
                 else if (!strcmp(key, "auto-symmetry")) { overrides.auto_symmetry = true; opts.auto_symmetry = on; }

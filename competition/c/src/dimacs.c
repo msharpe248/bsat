@@ -49,6 +49,26 @@ static int token(struct InputReader *reader, char *buf, size_t cap, bool comment
     return 1;
 }
 
+/* A sign, nine decimal digits and a delimiter fit in eleven bytes.
+   Commit only a complete token. Refill boundaries, unusual whitespace,
+   comments, XOR markers and long or malformed tokens keep the regular
+   tokenizer and its exact length and overflow checks. */
+static inline bool short_integer(struct InputReader *reader, long long *out) {
+    if (reader->size - reader->at < 11) return false;
+    const unsigned char *p = reader->bytes + reader->at;
+    bool negative = *p == '-';
+    p += negative;
+    unsigned value = *p - '0';
+    if (value > 9) return false;
+    ++p;
+    for (unsigned i = 1; i < 9 && (unsigned)(*p - '0') <= 9; ++i)
+        value = value * 10 + (*p++ - '0');
+    if (*p != ' ' && *p != '\n') return false;
+    *out = negative ? -(long long)value : (long long)value;
+    reader->at = (size_t)(p - reader->bytes) + 1;
+    return true;
+}
+
 static bool integer(const char *buf, long long *v) {
     char *end;
     errno = 0;
@@ -111,15 +131,17 @@ static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xo
     s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved &&
         !s->num_clauses && !s->input_size && !s->num_learnts && !s->watches->updates;
     for (;;) {
-        int status = token(&reader, buf, sizeof buf, true);
-        if (!status) break;
-        if (status < 0) goto done;
-        if (allow_xor && !is_xor && size == 0 && strcmp(buf, "x") == 0) {
-            is_xor = true;
-            continue;
-        }
         long long value;
-        if (!integer(buf, &value)) goto done;
+        if (!s->opts.fast_input || !short_integer(&reader, &value)) {
+            int status = token(&reader, buf, sizeof buf, true);
+            if (!status) break;
+            if (status < 0) goto done;
+            if (allow_xor && !is_xor && size == 0 && strcmp(buf, "x") == 0) {
+                is_xor = true;
+                continue;
+            }
+            if (!integer(buf, &value)) goto done;
+        }
         if (!value) {
             if (++count > (uint32_t)nclauses) goto done;
             if (is_xor) {

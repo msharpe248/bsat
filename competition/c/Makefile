@@ -70,6 +70,9 @@ $(TARGET): $(OBJECTS)
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | dirs
 	$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<
 
+$(BINDIR)/bench_input: $(TESTDIR)/bench_input.c $(filter-out $(OBJDIR)/main.o,$(OBJECTS))
+	$(CC) $(CFLAGS) -o $@ $^ -lm
+
 # Test binaries (match only test_* files to avoid conflict with main solver)
 $(TEST_BINDIR)/test_%: $(TESTDIR)/test_%.c $(filter-out $(OBJDIR)/main.o,$(OBJECTS))
 	@mkdir -p $(TEST_BINDIR)

@@ -448,6 +448,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->mirror_choices) printf(" mirror-choices=1");
     if (o->color_choices) printf(" color-choices=1");
     if (o->order_reduction) printf(" order-reduction=1");
+    if (o->fast_input) printf(" fast-input=1");
     if (o->wide_matching) printf(" wide-matching=1");
     if (o->support_model) printf(" support-model=1");
     if (o->auto_symmetry) printf(" auto-symmetry=1");

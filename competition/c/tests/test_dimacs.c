@@ -37,6 +37,59 @@ static int tests_passed = 0;
  * Test Cases
  *********************************************************************/
 
+static void compare_input(const char *data, size_t len, DimacsError expected) {
+    Solver *a = solver_new(), *b = solver_new();
+    if (!a || !b) FAIL("Allocation failure");
+    b->opts.fast_input = true;
+    FILE *file = tmpfile();
+    if (!file || fwrite(data, 1, len, file) != len) FAIL("Temporary input");
+    rewind(file);
+    DimacsError regular = dimacs_parse_stream_xor(a, file, NULL);
+    rewind(file);
+    DimacsError fast = dimacs_parse_stream_xor(b, file, NULL);
+    fclose(file);
+    if (regular != expected || fast != regular || a->num_vars != b->num_vars ||
+        a->input_size != b->input_size ||
+        (a->input_size && memcmp(a->input, b->input, a->input_size * sizeof(Lit))))
+        FAIL("Different DIMACS input streams");
+    solver_free(a);
+    solver_free(b);
+}
+
+static void test_fast_input(void) {
+    TEST("buffered DIMACS literals, malformed tokens and refill boundaries");
+    const char *valid[] = {
+        "c test\np cnf 10 2\n-10 02 +3 0\nc interleaved\n  4\t-6\r\n-0",
+        "p cnf 3 2\n00000000000001 2 0 -3 1 0\n",
+        "p cnf 4 2\nx 1 -2 3 0\n-4 3 2 0\n",
+        "p cnf 3 1\n1 -2 3 0"
+    };
+    for (unsigned i = 0; i < sizeof valid / sizeof *valid; ++i)
+        compare_input(valid[i], strlen(valid[i]), DIMACS_OK);
+    const char *bad[] = {
+        "p cnf 4 1\n- 2 3 4 1 2 3 4 0\n",
+        "p cnf 4 1\n1-2 3 4 2 4 0\n",
+        "p cnf 4 1\n2 999999999 0\n",
+        "p cnf 4 1\n-12345678912345678912345 0\n",
+        "p cnf 4 1\n1 -2 3 4 1 2 3 "
+    };
+    for (unsigned i = 0; i < sizeof bad / sizeof *bad; ++i)
+        compare_input(bad[i], strlen(bad[i]), DIMACS_ERROR_FORMAT);
+    const char nul[] = "p cnf 2 1\n1\0 2 1 -2 -1 0\n";
+    compare_input(nul, sizeof nul - 1, DIMACS_ERROR_FORMAT);
+    char buf[65536 + 128];
+    const char *header = "p cnf 123 2\nc";
+    for (unsigned k = 0; k < 16; ++k) {
+        memset(buf, ' ', sizeof buf);
+        memcpy(buf, header, strlen(header));
+        size_t off = 65536 - k;
+        const char *body = "\n-123 17 0 122 -9 7 11 0\n";
+        memcpy(buf + off, body, strlen(body));
+        compare_input(buf, off + strlen(body), DIMACS_OK);
+    }
+    PASS();
+}
+
 void test_trivial_sat(void) {
     TEST("trivial_sat.cnf");
 
@@ -287,6 +340,7 @@ int main(void) {
     printf("========================================\n\n");
 
     // Parsing tests
+    test_fast_input();
     test_trivial_sat();
     test_trivial_unsat();
     test_empty();

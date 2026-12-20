@@ -98,6 +98,7 @@ typedef struct SolverOpts {
     bool support_model;         // Check complete signed row selections on the input
     uint32_t support_budget;    // Node limit on conditional support search
     bool circuit;               // Exhaust small functional circuits after a CDCL warmup
+    bool fast_input;            // Decode short DIMACS literals in the input buffer
     bool wide_matching;         // Extend guarded matching to wider signed rows
     bool matching;              // Check positive clauses for a pigeonhole contradiction
     bool no_gauss, adaptive_gauss; /* experimental extraction policies */

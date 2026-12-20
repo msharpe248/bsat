@@ -222,6 +222,7 @@ excludes `--portfolio`. Use `--project` only with `--models`.
 --binary-proof                         Use binary DRAT format
 --lrat <file>                          Write native linearly checkable LRAT proof
 --binary-lrat                          Use binary LRAT format (with --lrat)
+--fast-input                           Read short DIMACS integers directly from the buffer
 --opb                                  Parse & solve Pseudo-Boolean (.opb) input
 --maxsat                               Parse & solve Weighted Partial MaxSAT (.wcnf)
 --models <n|all>                       Enumerate up to n (or all) models (AllSAT)
