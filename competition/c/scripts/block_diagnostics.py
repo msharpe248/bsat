@@ -21,7 +21,14 @@ BSAT = ("block_capacity", "lower_blocked", "startup_bve_calls", "periodic_bve_ca
 KISSAT = ("block_capacity", "block_attempts", "block_successes")
 
 
-def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False):
+def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False, replay=False):
+    if replay:
+        for order, seed in enumerate((2125, 2126, 2127, 2128)):
+            modes = ("preserve", "plain") if order % 2 == 0 else ("plain", "preserve")
+            for pos, mode in enumerate(modes):
+                yield dict(group="confirm", index=13, mode=mode, position=pos, host=0,
+                           core=None, seed=seed, conflicts_limit=4_000_000)
+        return
     if decisions:
         modes = ("plain", "forced", "repeat")
         for order, seed in enumerate((1, 2125, 2, 3, 4, 5)):
@@ -100,7 +107,7 @@ def block_counts(row):
             row["Shrink removed"])
 
 
-def read(path, long=False, detail=False, transfer=False, timed=False, decisions=False):
+def read(path, long=False, detail=False, transfer=False, timed=False, decisions=False, replay=False):
     with gzip.open(path, "rt") as fp:
         rows = list(map(json.loads, fp))
     common = []
@@ -135,11 +142,19 @@ def read(path, long=False, detail=False, transfer=False, timed=False, decisions=
         for k in keys:
             del rec[k]
         common.append(rec)
-    gap.validate(common, 3 if timed else 0, jobs=schedule(long, detail, transfer, timed, decisions))
+    gap.validate(common, 3 if timed else 0, jobs=schedule(long, detail, transfer, timed, decisions, replay))
     return rows
 
 
 def report(rows):
+    if rows and (rows[0].get("conflicts_limit") == 4_000_000 or rows[0].get("limit") == 120):
+        print("seed mode verdict conflicts seconds proof-bytes check-seconds mean-width")
+        for r in rows:
+            n = r["Analyzed clauses"]
+            verdict = {0: "UNKNOWN", 10: "SAT", 20: "UNSAT"}[r["status"]]
+            print(r["seed"], r["mode"], verdict, r["conflicts"], r["seconds"], r["size"],
+                  r.get("check_seconds", "-"), round(r["Final literals"] / n, 2) if n else "-")
+        return
     if rows and "lower_decision" in rows[0]:
         print("seed mode decisions auxiliary-decisions blocked no-reason", *DECISIONS)
         for r in rows:
@@ -174,6 +189,7 @@ if __name__ == "__main__":
     panel.add_argument("--transfer", action="store_true", help="Previously solved competition controls")
     panel.add_argument("--timed", action="store_true", help="Schur 13 at 120 seconds")
     panel.add_argument("--decisions", action="store_true", help="Logistics dependency diagnostics")
+    panel.add_argument("--replay", action="store_true", help="Schur 13 at four million conflicts")
     args = parser.parse_args()
     selection = {key: value for key, value in vars(args).items() if value is True}
     if args.collect:

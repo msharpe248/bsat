@@ -2194,6 +2194,35 @@ for p in decisions timed; do
 done
 ```
 
+### Schur 13 with a fixed conflict limit
+
+The [four-million-conflict comparison](../benchmark_results/cdcl/block-replay.jsonl.gz)
+used the same BSAT binary as the timed experiment. All four plain
+runs reached the cap. DRAT-trim verified both completed selective
+proofs. Seed 2125 was selected from the earlier success. Of the three
+fresh seeds, only 2127 solved.
+
+| Seed | Plain width | Selective width | Selective conflicts | Result | Check (s) |
+|---|---:|---:|---:|---|---:|
+| 2125 | 38.46 | 32.30 | 3,895,436 | UNSAT | 74.99 |
+| 2126 | 38.67 | 33.22 | 4,000,000 | Unknown | — |
+| 2127 | 38.38 | 32.65 | 3,945,955 | UNSAT | 74.57 |
+| 2128 | 37.84 | 32.98 | 4,000,000 | Unknown | — |
+
+Seed 2125 reproduced the verdict with a different proof digest and
+95,135 fewer conflicts. Checking the same input with `--show-profile
+--features` showed that competition-auto selected `relations` under
+the 120-second limit and `competition` under the conflict cap. The
+cap bypasses specialist selection in `profile_specialist`. Compare
+modes within each panel. Eight concurrent jobs shared the host, so
+these timings cannot establish a speedup. No release settings changed.
+
+Replay with `python3 -B scripts/block_diagnostics.py --replay benchmark_results/cdcl/block-replay.jsonl.gz`.
+Collection uses the same confirm pack and arguments as the timed
+panel. The external process timeout is 600 seconds for these longer
+fixed-conflict jobs. Only the solver's conflict limit counts as a
+valid incomplete run.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

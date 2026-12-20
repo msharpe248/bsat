@@ -117,6 +117,12 @@ def added_literals(path):
     return count
 
 
+def solver_timeout(job):
+    if job["host"] == 0:
+        return 180 if job["conflicts_limit"] <= CAP else 600
+    return job["limit"] * 3 + 30
+
+
 def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=None, reference_counters=None,
             force_factor=True):
     group, index = job["group"], job["index"]
@@ -138,7 +144,7 @@ def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=Non
         cmd = [*prefix, exe, f"--seed={job['seed']}", *args]
         build = sha256(exe.read_bytes()).hexdigest()
         start = time.monotonic()
-        p = subprocess.run(cmd, text=True, capture_output=True, timeout=180 if fixed else limit*3+30)
+        p = subprocess.run(cmd, text=True, capture_output=True, timeout=solver_timeout(job))
         elapsed = time.monotonic()-start
         if p.returncode not in (0, 10, 20) or p.stderr:
             raise ValueError((job, p.returncode, p.stderr[-300:]))
@@ -202,7 +208,7 @@ def validate(rows, host, *, jobs=None, extra_counts=()):
         other = mode == "kissat" or mode in CONTROLS
         if not job or any(r.get(k) != v for k, v in job.items()):
             raise ValueError(("unexpected job", key))
-        timeout = 180 if not host else job["limit"]*3+30
+        timeout = solver_timeout(job)
         if (code not in (0, 10, 20) or not 0 < r["seconds"] <= timeout
                 or builds.setdefault(other, r["solver"]) != r["solver"]):
             raise ValueError(("invalid measurement", key))

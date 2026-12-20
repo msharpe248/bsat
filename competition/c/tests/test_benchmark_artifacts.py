@@ -337,6 +337,26 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 self.assertEqual(r["lower_auxiliary"], 0)
                 self.assertEqual(r["auxiliary_decisions"], 0)
 
+    def test_schur_conflict_replay(self):
+        base = self.root / "cdcl"
+        timed = block_diagnostics.read(base / "block-timed.jsonl.gz", timed=True)
+        original = next(r for r in timed if r["status"] == 20)
+        rows = block_diagnostics.read(base / "block-replay.jsonl.gz", replay=True)
+        self.assertEqual({r["solver"] for r in rows}, {original["solver"]})
+        pairs = {(r["seed"], r["mode"]): r for r in rows}
+        self.assertEqual(set(pairs), {(seed, mode) for seed in range(2125, 2129)
+                                      for mode in ("plain", "preserve")})
+        self.assertEqual({key for key, r in pairs.items() if r["status"]},
+                         {(2125, "preserve"), (2127, "preserve")})
+        self.assertNotEqual(pairs[2125, "preserve"]["proof"], original["proof"])
+        for r in rows:
+            self.assertEqual(r["conflicts_limit"], 4_000_000)
+            if not r["status"]:
+                self.assertEqual(r["conflicts"], r["conflicts_limit"])
+            else:
+                self.assertEqual(r["status"], 20)
+                self.assertEqual(r["checker"], original["checker"])
+
     def test_clause_quality(self):
         base = self.root / "cdcl"
         traces = {(r["index"], r["seed"]): r["proof"] for r in proof_gap.read(
