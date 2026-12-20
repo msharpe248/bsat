@@ -356,6 +356,15 @@ def main():
             if failure:
                 raise SystemExit(f'FAIL root unit after SCC {options}: {failure}')
             total += 1
+        # Probing proves -2, which propagates -5. SCC retires (2 or -5).
+        # The proof must record -5 before losing that binary reason.
+        implied = [[5, -2], [8, -6], [4, -5], [2, -5], [7, 6], [3, -5, -7],
+                   [-6, -7], [-2, 7, -6], [1, -3, -4], [6, -1, -4, -7]]
+        for options in ([], ['--binary-proof']):
+            failure = run_case(solver, 8, implied, options, directory, args.checker)
+            if failure:
+                raise SystemExit(f'FAIL propagated unit before SCC {options}: {failure}')
+            total += 1
         for i in range(args.cases + len(fixed)):
             if i < len(fixed):
                 n, clauses, text = fixed[i]

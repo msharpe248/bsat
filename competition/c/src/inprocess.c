@@ -240,18 +240,24 @@ static bool clean_clause_array(Solver *s, CRef *arr, uint32_t *count, bool learn
     return true;
 }
 
+/* Record root consequences while the proof still contains their
+ * reasons. Root cleanup and SCC can both retire satisfied binaries. */
+static bool emit_root_units(Solver *s) {
+    ASSERT(!s->decision_level);
+    while (s->proof_root_units < s->trail_size) {
+        Lit u = s->trail[s->proof_root_units++].lit;
+        proof_add_clause(s, &u, 1);
+        if (s->error) return false;
+    }
+    return true;
+}
+
 static bool inproc_root_clean(Solver *s) {
     for (;;) {
         if (!root_propagate(s)) return false;
         if (s->lrat) lrat_sync_level0_units(s, 0);
         if (s->error) return false;
-        /* Emit all newly propagated level-0 units to the DRAT proof BEFORE deleting
-         * any satisfied clauses that may have implied them! */
-        while (s->proof_root_units < s->trail_size) {
-            Lit u = s->trail[s->proof_root_units++].lit;
-            proof_add_clause(s, &u, 1);
-            if (s->error) return false;
-        }
+        if (!emit_root_units(s)) return false;
         bool changed = false;
         uint32_t before_trail = s->trail_size;
         if (!clean_clause_array(s, s->clauses, &s->num_clauses, false, &changed)) return false;
@@ -408,6 +414,10 @@ static bool inproc_decompose(Solver *s) {
     }
 
     if (!substituted) { free(repr); return true; }
+
+    /* Probing may have propagated additional units since root cleanup.
+     * Phase B can remove their last reasons before the next cleanup. */
+    if (!emit_root_units(s)) { free(repr); return false; }
 
     /* Record reconstruction witnesses for all substituted variables. */
     elim_init(s);
