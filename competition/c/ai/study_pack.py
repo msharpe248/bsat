@@ -203,7 +203,7 @@ def walk_controls(rows, archive):
 
 
 def entry_sample(rows, archive, root, split):
-    """Recreate the frozen competition-auto sample without resampling."""
+    """Recreate a frozen competition sample without resampling."""
     path = Path(__file__).with_name("results")/f"study-{split}.json"
     by_id = {r["gbd"]: r for r in rows}
     for case in json.loads(path.read_text()):
@@ -240,7 +240,7 @@ def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
     packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
              "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls",
-             "entry", "transfer97", "confirm", "refine")
+             "entry", "transfer97", "confirm", "refine", "proofgap")
     if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
@@ -248,7 +248,7 @@ def build(root, out, split):
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split in ("entry", "transfer97", "confirm", "refine"):
+        if split in ("entry", "transfer97", "confirm", "refine", "proofgap"):
             stream = entry_sample(rows, archive, root, split)
         elif split == "walk-controls":
             stream = walk_controls(rows, archive)

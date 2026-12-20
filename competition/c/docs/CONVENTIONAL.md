@@ -38,6 +38,8 @@ uses one launch command across families. It added two solves over default
 on [97 additional inputs](#97-additional-inputs).
 At [60 seconds on one input per family](#one-input-per-family-at-60-seconds)
 automatic and reflection each solved 30 of 53 against 26 for Kissat.
+[Repeated factoring](#factoring-the-replacements) improved solve time
+on one logistics input across six seeds at a cost in verification time.
 Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
@@ -1656,6 +1658,113 @@ d=benchmark_results/cdcl
 python3 -B scripts/factor_selection.py "$d/selection-timed.jsonl.gz"
 python3 -B scripts/factor_selection.py --fixed "$d/selection-fixed.jsonl.gz"
 python3 -B scripts/factor_selection.py --fixed --shuffled "$d/selection-permuted.jsonl.gz"
+```
+
+### Search and proof output on Schur and logistics
+
+We compared BSAT `de0ed34` and Kissat 4.0.4 on two shared misses
+and a logistics control. Linux runs used GCC 15.2 on ai01 (seed 1)
+and ai02 (seed 2125). The two hosts ran opposite command orders.
+Each case stayed on one core per host. Both solvers wrote binary
+DRAT. We used each command's own time limit, which counts CPU time
+for BSAT and elapsed time for Kissat. Reported seconds are wall time
+including proof output. We checked models and DRAT proofs separately.
+
+| Input | Limit (s) | Automatic | Wider vivification | Kissat |
+|---|---:|---:|---:|---:|
+| Schur `confirm` 13 | 90 | — / — | — / — | 80.77 / 60.28 |
+| Logistics `refine` 29 | 30 | — / — | — / — | 6.90 / 5.05 |
+| Logistics `transfer97` 78 | 30 | 23.47 / 11.71 | 14.21 / 11.11 | 6.53 / 7.21 |
+
+A dash means no proof within the limit. On Schur, Kissat finished
+after 2.42 and 2.20 million conflicts. Automatic reached 2.60 and
+3.42 million conflicts without finishing. On logistics 29 Kissat
+finished in 295,000 and 206,000 conflicts. Automatic continued past
+1.2 million on both. Search efficiency matters on both inputs.
+
+#### Clause width on Schur
+
+On macOS we capped each run at 700,000 conflicts. Kissat completed
+up to two additional conflicts. These are **partial traces** on Schur.
+Mean width counts literal occurrences in all DRAT additions divided
+by the number of additions, excluding deletions. It includes
+simplification steps. A change to a pass can change the search path
+as well as the clauses produced at any given conflict.
+
+| Setting | BSAT mean width, seeds 1 / 2125 | Kissat mean width, seeds 1 / 2125 |
+|---|---:|---:|
+| Baseline | 35.80 / 33.31 | 26.95 / 26.07 |
+| Disable shrinking | 36.60 / 36.50 | 30.62 / 30.58 |
+| Disable minimization including shrinking | 64.18 / 62.06 | 54.47 / 54.83 |
+
+Kissat added about 728,000 clauses per run against BSAT's 712,000,
+but wrote 65–67 MB against 85–91 MB. Turning off Kissat's factoring,
+elimination or vivification separately kept mean width below 28.
+BSAT's `--vivify-used` gave mixed results (33.29 / 36.75).
+`--no-inprocess` reduced width to 27.13 / 27.27 and
+`--no-alternating` to 30.01 / 29.45. All six 90-second macOS runs
+with automatic and those last two overrides timed out. Shorter
+clauses alone did not recover the proof.
+
+The fixed-conflict logistics controls use explicit `--factor` because
+the cap disables automatic selection. Explicit factoring also selects
+the restricted periodic simplification path. Use the timed controls
+to evaluate the actual competition profile.
+
+#### Factoring the replacements
+
+The `large` control uses `--factor-max-variables=8192` and
+`--factor-budget=250000000` with `competition-auto`. The `repeat`
+command adds `--factor-repeat` within those same limits.
+On `refine` 29 the second pass raised the number of new variables
+from 3,179 to 7,472, still short of Kissat's 8,509 and 8,432.
+Neither BSAT command proved UNSAT. On `transfer97` 78 the number
+rose from 2,414 to 5,545. These are the results on 78, with paired
+values in ai01 / ai02 order.
+
+| Command | Solve (s) | Conflicts | Proof (MB) | DRAT-trim (s) |
+|---|---:|---:|---:|---:|
+| Automatic | 23.47 / 11.71 | 796,119 / 648,126 | 72.5 / 60.4 | 86.75 / 47.68 |
+| Large | 10.73 / 9.92 | 434,328 / 490,279 | 39.5 / 46.0 | 94.39 / 61.75 |
+| Repeat | 6.19 / 6.94 | 229,708 / 221,168 | 27.4 / 27.4 | 111.81 / 93.44 |
+| Kissat | 6.53 / 7.21 | 341,843 / 369,542 | 27.8 / 30.1 | 44.66 / 51.89 |
+
+Four additional seeds (2126–2129) ran on ai02, one pinned core per
+command and seed, with the two commands alternating core positions.
+Repeat won all four on solve time, averaging 6.87 seconds against
+9.13 for Large. Mean conflicts fell from 426,054 to 233,521. Mean
+DRAT-trim time rose from 135.10 to 179.82 seconds. The checks
+overlapped on the host. Across all six seeds, Repeat solved faster
+and wrote fewer bytes every time, but every proof took longer to
+verify. This result is specific to one input.
+
+#### Eight additional historical inputs
+
+The [proofgap pack](../ai/results/study-proofgap.json) adds six
+Tseitin grids and two larger logistics inputs. Their names and GBD
+identifiers were absent from the tracked text files under
+`competition/c` at `e3946d1`. Both hosts ran all eight. Automatic
+and `--vivify-used` solved eight each per host. Kissat solved three
+per host. All five differences came from the grids at 15 seconds.
+BSAT proved all six without search conflicts. At 30 seconds both
+solvers found models for the two logistics cases and Kissat was
+faster on both. Neither larger case used a second factoring pass
+to introduce extra variables. These results give no general estimate
+of the new options' benefit. Keep both opt-in.
+
+Rebuild `proofgap`, `confirm`, `refine` and `transfer97` with
+`ai/study_pack.py`. Replay from `competition/c` using the loop below.
+To recollect use a new path and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. The `mac` panel
+uses the conflict cap. The `schur` panel runs the 90-second macOS
+controls. The two Linux panels and `extra` use cores 0–7.
+A status of 0 means a partial trace, 10 a checked model and 20
+a verified proof.
+
+```sh
+for p in mac schur ai01 ai02 extra; do
+    python3 -B scripts/proof_gap.py --panel "$p" "benchmark_results/cdcl/proof-gap-$p.jsonl.gz"
+done
 ```
 
 ### Color certificate costs

@@ -26,6 +26,7 @@ import schur_work
 import loss_controls
 import logistics_work
 import factor_selection
+import proof_gap
 import matrix_work
 import entry_work
 import tuning_work
@@ -211,6 +212,55 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 if r["status"]:
                     self.assertLessEqual(r["chrono"], r["Conflicts"])
         self.assertEqual(len(builds), 1)
+
+    def test_proof_gap(self):
+        base = self.root / "cdcl"
+        answers = {}
+        cases = entry_work.inputs_for("proofgap")
+        self.assertEqual(len({r["gbd"] for r in cases}), 8)
+        self.assertEqual({i for i, r in enumerate(cases) if r["family"] == "logistics"}, {2, 6})
+        for group in (*reflect_work.PACKS, "refine", "combined", "baseline", "fresh"):
+            old = entry_work.inputs_for(group)
+            for field in ("sha256", "name", "gbd"):
+                self.assertTrue({r[field] for r in cases}.isdisjoint(r[field] for r in old))
+        counts = {"mac": 34, "ai01": 41, "ai02": 41, "schur": 6, "extra": 8}
+        builds = {}
+        for name, count in counts.items():
+            host = proof_gap.PANELS[name]
+            rows = proof_gap.read(base / f"proof-gap-{name}.jsonl.gz", host)
+            self.assertEqual(len(rows), count)
+            for r in rows:
+                if r["mode"] in proof_gap.OPTIONS:
+                    machine = {"extra": "ai02", "schur": "mac"}.get(name, name)
+                    self.assertEqual(builds.setdefault(machine, r["solver"]), r["solver"])
+                if r["status"]:
+                    key = r["group"], r["index"]
+                    self.assertEqual(answers.setdefault(key, r["status"]), r["status"])
+            with self.assertRaises(ValueError):
+                proof_gap.validate(rows[1:], host)
+            with self.assertRaises(ValueError):
+                proof_gap.validate(rows + rows[:1], host)
+            bad = dict(rows[0], additions=rows[0]["size"]+1)
+            with self.assertRaises(ValueError):
+                proof_gap.validate([bad, *rows[1:]], host)
+            proof = next((r for r in rows if r["status"] == 20), None)
+            if proof:
+                with self.assertRaises(ValueError):
+                    proof_gap.validate([dict(r, check_seconds=0) if r is proof else r for r in rows], host)
+
+    def test_drat_trace_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"trace"
+            # End one record exactly at the read boundary. The multibyte
+            # literal is one literal, and deleted literals are excluded.
+            path.write_bytes(b"a" + b"\x02"*(2**20-2) + b"\0d\x03\0a\x80\x01\0a\0")
+            stats = proof_gap.trace(path)
+            self.assertEqual((stats["additions"], stats["deletions"]), (3, 1))
+            self.assertEqual(proof_gap.added_literals(path), 2**20-1)
+            for data in (b"a\x02", b"d\x03\0z\x02\0"):
+                path.write_bytes(data)
+                with self.assertRaises(ValueError):
+                    proof_gap.trace(path)
 
     def test_factor_selection(self):
         base = self.root / "cdcl"
