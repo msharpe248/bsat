@@ -254,6 +254,9 @@ typedef struct SolverOpts {
     bool circular;             // Circular replacement watch search
     uint32_t seed;
     bool reuse_learnts;         // Opt-in safe repeated-call fast path
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    bool skip_periodic_bve, skip_startup_bve;
+#endif
     bool accounting;           // Opt-in intrusive phase CPU diagnostics
     // Output options
     bool     verbose;           // Verbose output (false) - same as BSAT_VERBOSE
@@ -348,6 +351,9 @@ typedef struct SolverAccounting {
     uint64_t scan_size_3, scan_size_4_8, scan_size_9_plus;
     uint64_t learned_reason_uses, learned_reason_lbd_sum;
     uint64_t reduced_candidates, deleted_without_analysis_use;
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    uint64_t block_capacity, lower_blocked, periodic_bve_calls, startup_bve_calls;
+#endif
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     uint64_t stable_decisions, stable_learned, stable_glue, stable_restarts;
     uint64_t stable_lbd, focused_lbd, mode_switches;

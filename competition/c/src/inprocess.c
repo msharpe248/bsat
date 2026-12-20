@@ -4614,7 +4614,18 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
 
     /* 6. Gate-aware BVE (cascading with SSR + SCC) */
     if (s->opts.var_elim && !solver_budget_exhausted_now(s)) {
-        RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+        if (preprocessing ? !s->opts.skip_startup_bve : !s->opts.skip_periodic_bve)
+#endif
+        {
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+            if (s->opts.accounting) {
+                if (preprocessing) ++s->accounting.startup_bve_calls;
+                else ++s->accounting.periodic_bve_calls;
+            }
+#endif
+            RUN_PASS(BVE, inproc_elim(s, base_budget, grow_bound));
+        }
         if (s->opts.subsumption && !solver_budget_exhausted_now(s)) {
             RUN_PASS(SUBSUME, inproc_subsume(s, base_budget / 3, adaptive));
         }

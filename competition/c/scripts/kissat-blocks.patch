@@ -1,0 +1,18 @@
+--- a/src/statistics.h
++++ b/src/statistics.h
+@@ -151,2 +151,5 @@
+   METRIC (literals_bumped, 1, PER_CLS_LEARNED, 0, "per clause") \
++  METRIC (block_capacity, 1, PER_CLS_LEARNED, 0, "per clause") \
++  METRIC (block_attempts, 1, PER_CLS_LEARNED, 0, "per clause") \
++  METRIC (block_successes, 1, PER_CLS_LEARNED, 0, "per clause") \
+   METRIC (literals_deduced, 1, PER_CLS_LEARNED, 0, "per clause") \
+--- a/src/shrink.c
++++ b/src/shrink.c
+@@ -343,4 +343,7 @@
+   else {
++    INC (block_attempts);
++    ADD (block_capacity, open - 1);
+     block_shrunken =
+         shrink_block (solver, begin_block, end_block, level, max_trail);
++    if (block_shrunken) INC (block_successes);
+     if (!block_shrunken)

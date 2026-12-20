@@ -398,6 +398,10 @@ static void print_usage(const char* program) {
     printf("  --binary-proof            Use binary DRAT format (more compact)\n");
     printf("  --lrat <file>             Write native LRAT proof directly (linearly checkable)\n");
     printf("  --binary-lrat             Use binary LRAT format (with --lrat)\n");
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    printf("  --no-startup-bve           Skip startup variable elimination (non-LRAT)\n");
+    printf("  --no-periodic-bve          Skip periodic variable elimination (non-LRAT)\n");
+#endif
     printf("  --accounting              Report intrusive phase CPU and owned capacities\n");
     printf("  --opb                     Parse and solve input as Pseudo-Boolean (.opb) format\n");
     printf("  --maxsat                  Parse and solve input as Weighted Partial MaxSAT (.wcnf)\n");
@@ -648,6 +652,10 @@ static struct option long_options[] = {
     {"ls-save-phases", no_argument, 0, 0},
     {"ls-noise",        required_argument, 0, 0},
     {"proof",           required_argument, 0, 0},
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    {"no-startup-bve", no_argument, 0, 0},
+    {"no-periodic-bve", no_argument, 0, 0},
+#endif
     {"accounting",      no_argument,       0, 0},
     {"binary-proof",    no_argument,       0, 0},
     {"lrat",            required_argument, 0, 0},
@@ -1149,6 +1157,12 @@ int main(int argc, char** argv) {
                     opts.ls_noise = atof(optarg);
                 } else if (strcmp(long_options[option_index].name, "proof") == 0) {
                     opts.proof_path = optarg;
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+                } else if (strcmp(long_options[option_index].name, "no-periodic-bve") == 0) {
+                    opts.skip_periodic_bve = true;
+                } else if (strcmp(long_options[option_index].name, "no-startup-bve") == 0) {
+                    opts.skip_startup_bve = true;
+#endif
                 } else if (strcmp(long_options[option_index].name, "accounting") == 0) {
                     opts.accounting = true;
                 } else if (strcmp(long_options[option_index].name, "binary-proof") == 0) {

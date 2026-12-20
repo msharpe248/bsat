@@ -2025,6 +2025,64 @@ for p in stages interactions holdout; do
 done
 ```
 
+### Block opportunities and variable elimination
+
+The [six-seed comparison](../benchmark_results/cdcl/block-diagnostics.jsonl.gz)
+uses seeds 1, 2125 and 2–5 at 200,000 conflicts. All 22 controls that
+overlap the width, passes and holdout panels reproduced the earlier
+binary DRAT trace hashes. The dedicated blocks build keeps the release
+binary-reason path. The general diagnostic build changes that path and
+did not reproduce the controls.
+
+For each attempted block of k literals, replacing it with one UIP
+could remove at most k minus one literals. Summing those bounds gives
+capacity, including blocks that cannot legally collapse. On logistics 29
+the following values are means of six per-run measurements.
+
+| Solver | Capacity per clause | Removed per clause | Successful attempts | Capacity used |
+|---|---:|---:|---:|---:|
+| BSAT repeated factoring | 19.24 | 11.48 | 72.92% | 59.66% |
+| Kissat | 20.66 | 15.60 | 82.44% | 75.60% |
+
+Kissat used a larger share of capacity on every seed. Over 99.9% of
+BSAT's unused capacity came from blocks stopped at a lower-level
+dependency marked nonremovable or failing a redundancy check without
+an abort. This measures potential block savings before recursive
+fallback. It does not establish that those literals could safely be
+removed or that both solvers encountered comparable dependencies.
+
+On Schur 13, the switches skip only the indicated non-LRAT bounded
+variable elimination (BVE) call. Follow-up subsumption and component
+decomposition remain enabled. Other preprocessing settings stay fixed.
+
+| BVE enabled | Variables eliminated | Mean final width |
+|---|---:|---:|
+| Startup and periodic | 118 | 33.60 |
+| Startup only | 118 | 33.60 |
+| Periodic only | 118 | 29.98 |
+| Neither | 0 | 23.25 |
+
+Skipping periodic BVE alone preserved all six trace hashes. With
+startup BVE disabled, periodic BVE still eliminated 118 variables.
+The [700,000-conflict check](../benchmark_results/cdcl/block-long.jsonl.gz)
+with both disabled produced widths 26.23 / 26.86 against the earlier
+36.20 / 33.69. All 56 runs reached their caps without a verdict.
+Keep the switches experimental.
+
+Replay from `competition/c` with the commands below. For collection
+build `make MODE=blocks bin/bsat_blocks`. In a separate copy of Kissat
+4.0.4 apply [the metrics patch](../scripts/kissat-blocks.patch) with
+`patch -p1`, configure with `./configure --metrics` and run `make`.
+Use fresh archive paths and append
+`--collect ROOT bin/bsat_blocks DRAT_TRIM KISSAT` with the confirm and
+refine packs under ROOT.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/block_diagnostics.py "$d/block-diagnostics.jsonl.gz"
+python3 -B scripts/block_diagnostics.py --long "$d/block-long.jsonl.gz"
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

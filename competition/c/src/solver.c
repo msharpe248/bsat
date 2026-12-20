@@ -1282,6 +1282,12 @@ void solver_print_stats(const Solver* s) {
     printf("c Binary minimize removed: %llu\n", (unsigned long long)s->stats.binary_minimize_removed);
     if (s->opts.accounting) {
         printf("c Analyzed clauses : %llu\n", (unsigned long long)s->stats.analyzed_clauses);
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+        printf("c block_capacity : %llu\n", (unsigned long long)s->accounting.block_capacity);
+        printf("c lower_blocked : %llu\n", (unsigned long long)s->accounting.lower_blocked);
+        printf("c startup_bve_calls : %llu\n", (unsigned long long)s->accounting.startup_bve_calls);
+        printf("c periodic_bve_calls : %llu\n", (unsigned long long)s->accounting.periodic_bve_calls);
+#endif
         printf("c Shrink attempts : %llu\n", (unsigned long long)s->stats.shrink_attempts);
         printf("c Shrink successes : %llu\n", (unsigned long long)s->stats.shrink_successes);
         printf("c Recursive removed : %llu\n", (unsigned long long)s->stats.recursive_removed);

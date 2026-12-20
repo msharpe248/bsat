@@ -28,6 +28,7 @@ import logistics_work
 import factor_selection
 import proof_gap
 import clause_quality
+import block_diagnostics
 import unsat_search
 import matrix_work
 import entry_work
@@ -249,6 +250,30 @@ class CompetitionEvidenceTests(unittest.TestCase):
             if proof:
                 with self.assertRaises(ValueError):
                     proof_gap.validate([dict(r, check_seconds=0) if r is proof else r for r in rows], host)
+
+    def test_block_diagnostics(self):
+        base = self.root / "cdcl"
+        rows = block_diagnostics.read(base / "block-diagnostics.jsonl.gz")
+        previous = {}
+        for panel in ("width", "passes", "holdout"):
+            for r in clause_quality.read(base / f"quality-{panel}.jsonl.gz", panel):
+                previous[r["group"], r["mode"], r["seed"]] = r["proof"]
+        matches = 0
+        for r in rows:
+            key = r["group"], r["mode"], r["seed"]
+            if key in previous:
+                self.assertEqual(r["proof"], previous[key], key)
+                matches += 1
+            if r["group"] == "confirm":
+                self.assertEqual(bool(r["startup_bve_calls"]), r["mode"] in ("plain", "skip"))
+                self.assertEqual(bool(r["periodic_bve_calls"]), r["mode"] in ("plain", "startup-off", "initial-off"))
+        self.assertEqual(matches, 22)
+        plain = {r["seed"]: r["proof"] for r in rows if r["mode"] == "plain"}
+        skipped = {r["seed"]: r["proof"] for r in rows if r["mode"] == "skip"}
+        self.assertEqual(plain, skipped)
+        for r in block_diagnostics.read(base / "block-long.jsonl.gz", long=True):
+            self.assertEqual(r["solver"], rows[0]["solver"])
+            self.assertEqual(r["eliminated"], 0)
 
     def test_clause_quality(self):
         base = self.root / "cdcl"

@@ -420,9 +420,12 @@ static bool shrink_block(Solver *s, const Lit *block, uint32_t k, Level L,
             } else {
                 uint8_t st = s->seen[u];
                 if (st == MIN_SOURCE || st == MIN_REMOVABLE) continue;
-                if (st == MIN_POISON) { ok = false; break; }
                 bool aborted = false;
-                if (!dfs_redundant(s, u, abstract_levels, 1, remaining, touched, &aborted)) {
+                if (st == MIN_POISON ||
+                    !dfs_redundant(s, u, abstract_levels, 1, remaining, touched, &aborted)) {
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+                    if (s->opts.accounting && !aborted) s->accounting.lower_blocked += k - 1;
+#endif
                     ok = false; break;
                 }
             }
@@ -491,7 +494,12 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
         uint32_t k = end - i;
         Lit uip = LIT_UNDEF;
         bool attempt = k >= 2 && remaining && !s->interrupted;
-        if (attempt && s->opts.accounting) ++s->stats.shrink_attempts;
+        if (attempt && s->opts.accounting) {
+            ++s->stats.shrink_attempts;
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+            s->accounting.block_capacity += k - 1;
+#endif
+        }
         if (attempt &&
             shrink_block(s, learnt + i, k, L, abstract_levels, &remaining, &touched, &uip)) {
             if (s->opts.accounting) ++s->stats.shrink_successes;

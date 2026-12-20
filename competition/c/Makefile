@@ -36,6 +36,9 @@ MODE ?= release
 ifeq ($(MODE),debug)
     CFLAGS += $(DEBUGFLAGS)
     TARGET := $(TARGET)_debug
+else ifeq ($(MODE),blocks)
+    CFLAGS += $(OPTFLAGS) -DBSAT_BLOCK_DIAGNOSTICS
+    TARGET := $(TARGET)_blocks
 else ifeq ($(MODE),diagnostic)
     CFLAGS += $(OPTFLAGS) -DBSAT_SEARCH_DIAGNOSTICS
     TARGET := $(TARGET)_diagnostic
@@ -246,6 +249,7 @@ help:
 	@echo "  release   - Optimized build (default)"
 	@echo "  debug     - Debug build with sanitizers"
 	@echo "  profile   - Profiling build"
+	@echo "  blocks - UIP counters and variable elimination controls"
 	@echo "  diagnostic - Optimized build with opt-in detailed search counters"
 	@echo ""
 	@echo "Examples:"
