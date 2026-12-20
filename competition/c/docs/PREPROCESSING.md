@@ -134,6 +134,22 @@ clauses if the pass finishes without a contradiction. The eligibility
 rules above apply, including `--preprocess-budget=0` to disable the pass.
 No filename or benchmark identifier is used.
 
+### Predecessor clauses
+
+`--order-reduction` tries to shorten a system of predecessor clauses
+for 5–96 vertices. The pass looks for one disjoint clause per vertex
+and a binary exclusion for each pair of opposite orientations.
+To remove a vertex it tries to delete the corresponding option from
+every other remaining row. In a strict order, a predecessor of the
+removed vertex also precedes its successors.
+
+The shape only suggests clauses. BSAT checks each one by reverse unit
+propagation on the live formula before adding it and recording it in
+the proof. If a check fails, the vertex stays available and previously
+proved clauses remain valid. The pass stops proposing clauses after
+24 million work units and shares the binary alternatives restrictions.
+`Order reductions` counts accepted clauses.
+
 ### Column-based covers
 
 [`--profile group-cover`](../src/group_cover.c) tries one choice per
@@ -256,6 +272,14 @@ with `--no-binary-cover` and `--no-alternating`, respectively. The
 latter also turns off mode alternation. Both row profiles can be
 combined with `--auto-symmetry`. The [row profile comparisons](CONVENTIONAL.md#five-kissat-wins)
 used each profile alone.
+
+### Relations profile
+
+`--profile relations` combines `row-search` with `--auto-symmetry`,
+`--wide-matching` and `--order-reduction`. All three accept explicit
+`--no-` overrides in either argument order. The CDCL fallback uses
+competition settings. Run with `--stats` to inspect the selected pass,
+the width of a matching proof and the number of checked reductions.
 
 ### Matching and support
 

@@ -1136,6 +1136,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.order_reduction)
+        printf("c Order reductions   : %llu\n", (unsigned long long)s->stats.order_reductions);
     if (s->opts.wide_matching)
         printf("c Guarded width      : %u\n", s->stats.matching_width);
     if (s->opts.support_model)
@@ -3624,11 +3626,14 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
     }
     if (s->error || s->interrupted) return UNDEF;
     if (adaptive_startup_enabled(&s->opts)) adapt_startup(s, n_assumps);
-    if ((s->opts.pair_resolution || s->opts.binary_cover) && !n_assumps && !s->opts.reuse_learnts &&
+    if ((s->opts.pair_resolution || s->opts.binary_cover || s->opts.order_reduction) &&
+        !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
         double started = solver_account_begin(s);
-        if (s->opts.binary_cover) solver_binary_cover(s);
+        if (s->opts.order_reduction) solver_reduce_order(s);
+        if (s->opts.binary_cover && s->result != FALSE && !s->error && !s->interrupted)
+            solver_binary_cover(s);
         if (s->opts.pair_resolution && s->result != FALSE && !s->error && !s->interrupted)
             solver_pair_resolution(s);
         solver_account_end(s, ACCOUNT_PREPROCESS, started);

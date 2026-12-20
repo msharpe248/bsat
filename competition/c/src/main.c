@@ -160,9 +160,11 @@ static void print_usage(const char* program) {
     printf("  --profile paired-modes     Match stable work to the preceding focused phase\n");
     printf("  --[no-]binary-cover       Toggle implication coverage before search\n");
     printf("  --profile binary-cover     Derive short clauses from shared implications\n");
+    printf("  --profile relations        Combine row search, automatic symmetry, wide matching and order reduction\n");
     printf("  --profile row-mixed        Add paired modes and binary cover to the row-search fallback\n");
     printf("  --profile row-search       Check signed selections and route large choices or sparse quads\n");
     printf("  --profile direct-walk      Allow assignment walks on direct binary exclusions\n");
+    printf("  --[no-]order-reduction     Shorten predecessor rows with checked implications\n");
     printf("  --profile pair-resolution  Derive common consequences of binary alternatives\n");
     printf("  --profile focused-averages   Exclude stable runs from focused restart averages\n");
     printf("  --profile fused-stable    Fuse VSIDS ramp and count stable conflicts\n");
@@ -596,6 +598,8 @@ static struct option long_options[] = {
     {"no-support-model", no_argument, 0, 0},
     {"support-budget", required_argument, 0, 0},
     {"no-circuit", no_argument, 0, 0},
+    {"order-reduction", no_argument, 0, 0},
+    {"no-order-reduction", no_argument, 0, 0},
     {"wide-matching", no_argument, 0, 0},
     {"no-wide-matching", no_argument, 0, 0},
     {"no-matching", no_argument, 0, 0},
@@ -862,9 +866,10 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "signed-choices")) opts.signed_choices = on;
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
                 else if (!strcmp(key, "color-choices")) opts.color_choices = on;
-                else if (!strcmp(key, "wide-matching")) opts.wide_matching = on;
+                else if (!strcmp(key, "order-reduction")) { overrides.order_reduction = true; opts.order_reduction = on; }
+                else if (!strcmp(key, "wide-matching")) { overrides.wide_matching = true; opts.wide_matching = on; }
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
-                else if (!strcmp(key, "auto-symmetry")) opts.auto_symmetry = on;
+                else if (!strcmp(key, "auto-symmetry")) { overrides.auto_symmetry = true; opts.auto_symmetry = on; }
                 else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;
                 else if (!strcmp(key, "relaxed-mirror")) opts.relaxed_mirror = on;
                 else if (!strcmp(key, "partial-mirror")) opts.partial_mirror = on;
@@ -1148,7 +1153,7 @@ int main(int argc, char** argv) {
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
-    bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED;
+    bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
     bool specialists = selector == SPECIALISTS || selector == MIXED || row_search;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;

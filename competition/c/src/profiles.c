@@ -53,6 +53,7 @@ static const char *names[ALL_PROFILES] = {
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
+    [RELATIONS] = "relations",
     [ROW_MIXED] = "row-mixed",
     [ROW_SEARCH] = "row-search",
     [DIRECT_WALK] = "direct-walk",
@@ -96,6 +97,11 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
             break;
+        case RELATIONS:
+            if (!set.auto_symmetry) o->auto_symmetry = true;
+            if (!set.wide_matching) o->wide_matching = true;
+            if (!set.order_reduction) o->order_reduction = true;
+            /* fall through */
         case ROW_MIXED:
         case ROW_SEARCH:
             if (!set.support_model) o->support_model = true;
@@ -441,6 +447,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->signed_choices) printf(" signed-choices=1");
     if (o->mirror_choices) printf(" mirror-choices=1");
     if (o->color_choices) printf(" color-choices=1");
+    if (o->order_reduction) printf(" order-reduction=1");
     if (o->wide_matching) printf(" wide-matching=1");
     if (o->support_model) printf(" support-model=1");
     if (o->auto_symmetry) printf(" auto-symmetry=1");

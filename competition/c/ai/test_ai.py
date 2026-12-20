@@ -190,6 +190,43 @@ class Tests(unittest.TestCase):
                 self.assertNotIn("paired-modes=1", out)
                 self.assertIsNone(run_case(SOLVER, 8, rows+extra, flags, Path(tmp)))
 
+    def test_relations(self):
+        args = ["--profile", "relations", "--stats"]
+        for key in ("auto-symmetry", "order-reduction", "support-model", "wide-matching"):
+            self.assertIn(key+"=1", cli(*args, "--show-profile"))
+            for flags in ([*args, "--no-"+key], ["--no-"+key, *args]):
+                self.assertNotIn(key+"=1", cli(*flags, "--show-profile"))
+
+        # A strict order on a finite nonempty set needs a minimum.
+        # Dropping all transitivity clauses permits a directed cycle.
+        rng = random.Random(2053)
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"order.cnf", Path(tmp)/"order.drat"
+            for n in (5, 7, 12):
+                v = range(n)
+                names = [i*rng.choice((-1, 1)) for i in range(1, n*(n-1)+1)]
+                rng.shuffle(names)
+                edge = {(a, b): names.pop() for a in v for b in v if b != a}
+                rows = [[edge[a, b] for b in v if b != a] for a in v]
+                rows += [[-edge[a, b], -edge[b, a]] for a, b in combinations(v, 2)]
+                trans = [[-edge[a, b], -edge[b, c], edge[a, c]]
+                         for a in v for b in v for c in v if len({a, b, c}) == 3]
+                for sat in (False, True):
+                    clauses = rows + ([] if sat else trans)
+                    rng.shuffle(clauses)
+                    path.write_text(dimacs(n*(n-1), clauses))
+                    for binary in (False, True):
+                        flags = ["--binary-proof"] if binary else []
+                        text = cli(*args, *flags, "--proof", proof, path, code=10 if sat else 20)
+                        if sat:
+                            self.assertTrue(model_valid(clauses, text))
+                        else:
+                            self.assertRegex(text, r"Order reductions +: [1-9]")
+                            self.assertRegex(text, r"Conflicts +: 0\b")
+                            verify_proof(clauses, proof.read_bytes(), binary)
+                text = cli(*args, "--preprocess-budget=0", path, code=10)
+                self.assertRegex(text, r"Order reductions +: 0\b")
+
     def test_pair_selection(self):
         # Two sources feed two pairs. Omit one link to allow a model.
         links = [[-a, -b, c, c+1] for a in (1, 2) for b in (3, 4) for c in (5, 7)]
