@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "lean-startup",
                      "stable-saved-phases", "stable-focused-restarts", "deep-restarts"):
             self.assertNotIn(name+"=1", cli("--show-profile"))
             self.assertIn(name+"=1", cli("--"+name, "--show-profile"))
@@ -344,9 +345,10 @@ class Tests(unittest.TestCase):
             flags = [fixed, "--adaptive-branch"]
             for pair in (flags, flags[::-1]):
                 self.assertNotIn("adaptive-branch=1", cli(*pair, "--show-profile"))
-        flags = ["--preprocess-budget=20000", "--adaptive-preprocess"]
-        for pair in (flags, flags[::-1]):
-            self.assertNotIn("adaptive-preprocess=1", cli(*pair, "--show-profile"))
+        for name in ("lean-startup", "adaptive-preprocess"):
+            flags = ["--preprocess-budget=20000", "--"+name]
+            for pair in (flags, flags[::-1]):
+                self.assertNotIn(name+"=1", cli(*pair, "--show-profile"))
 
     def test_deferred_preprocess(self):
         flag = "--deferred-preprocess"

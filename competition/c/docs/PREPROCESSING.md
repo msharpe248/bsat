@@ -20,6 +20,19 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
+### Smaller initial passes on large formulas
+
+`--lean-startup` changes the base budget of the first full simplification
+round when at least 250,000 clauses remain at its entry. It uses four
+ticks per clause, clamped to 4–100 million. Each pass still has its own
+allowance. This is not a limit on total work. The first periodic pass can
+come sooner because its scheduling uses actual startup cost.
+
+Periodic budgets, smaller instances and LRAT keep their normal rules.
+An explicit `--preprocess-budget` overrides this option in either order.
+The root-based policies below may still skip startup or choose a smaller
+budget. The option is off by default. Reset it with `--no-lean-startup`.
+
 ### Adaptive startup budget
 
 `--adaptive-preprocess` checks the fraction of variables assigned after

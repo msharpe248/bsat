@@ -4402,6 +4402,18 @@ bool solver_amo_cliques(Solver *s) {
     if (!pass_ok) goto finish;                                             \
 } while (0)
 
+uint64_t solver_inprocess_budget(const Solver *s, bool preprocessing) {
+    uint64_t n = s->num_clauses;
+    if (!preprocessing) return MAX(10000000ULL, MIN(n * 100, 30000000ULL));
+    if (s->opts.preprocess_budget && s->opts.preprocess_budget < 500000)
+        return s->opts.preprocess_budget;
+    /* Allow at least four million ticks for setup. This changes only
+     * the initial round. The passes still have separate allowances. */
+    if (s->opts.lean_startup && !s->lrat && n >= 250000)
+        return MAX(4000000ULL, MIN(n * 4, 100000000ULL));
+    return MAX(25000000ULL, MIN(n * 200, 100000000ULL));
+}
+
 bool solver_inprocess(Solver *s, bool preprocessing) {
     if (!s || s->decision_level || s->error || s->interrupted || s->result == FALSE) {
         return s && s->result != FALSE;
@@ -4410,13 +4422,7 @@ bool solver_inprocess(Solver *s, bool preprocessing) {
     double started = solver_account_begin(s);
     uint64_t saved_wl = s->work_limit;
 
-    uint64_t scaled = (uint64_t)s->num_clauses * 200ULL;
-    uint64_t base_budget = preprocessing ? MAX(25000000ULL, MIN(scaled, 100000000ULL))
-                                         : MAX(10000000ULL, MIN(scaled / 2, 30000000ULL));
-    /* Only clamp below base_budget if caller set an explicit small preprocess_budget (< 500k). */
-    if (preprocessing && s->opts.preprocess_budget > 0 && s->opts.preprocess_budget < 500000ULL) {
-        base_budget = s->opts.preprocess_budget;
-    }
+    uint64_t base_budget = solver_inprocess_budget(s, preprocessing);
 
     /* Reset vivified flags periodically (every 4th inprocessing round) so newly
      * strengthened formulas can be re-vivified. */

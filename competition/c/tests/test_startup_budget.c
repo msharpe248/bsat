@@ -97,7 +97,28 @@ static void work_only(void) {
     solver_free(s);
 }
 
+static void lean_startup(void) {
+    Solver s = {0};
+    s.opts = default_opts();
+    assert(!s.opts.lean_startup);
+    s.num_clauses = 250000;
+    assert(solver_inprocess_budget(&s, true) == 50000000);
+    s.opts.lean_startup = true;
+    assert(solver_inprocess_budget(&s, true) == 4000000);
+    assert(solver_inprocess_budget(&s, false) == 25000000);
+    --s.num_clauses;
+    assert(solver_inprocess_budget(&s, true) == 49999800);
+    s.num_clauses = 1400000;
+    assert(solver_inprocess_budget(&s, true) == 5600000);
+    s.num_clauses = UINT32_MAX;
+    assert(solver_inprocess_budget(&s, true) == 100000000);
+    s.opts.preprocess_budget = 15000;
+    assert(solver_inprocess_budget(&s, true) == 15000);
+    assert(solver_inprocess_budget(&s, false) == 30000000);
+}
+
 int main(void) {
+    lean_startup();
     work_only();
     deferred(4096, 1023, 0);
     deferred(4096, 1024, 1536);

@@ -265,6 +265,7 @@ static void print_usage(const char* program) {
     printf("  --random-bursts           Sample variables after focused restarts\n");
     printf("  --[no-]stable-saved-phases      Skip stable target polarity overrides\n");
     printf("  --[no-]stable-focused-restarts  Use focused restart triggers during stable phases\n");
+    printf("  --[no-]lean-startup      Limit initial simplification on large formulas (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -427,6 +428,8 @@ static struct option long_options[] = {
     {"no-stable-saved-phases", no_argument, 0, 0},
     {"stable-focused-restarts", no_argument, 0, 0},
     {"no-stable-focused-restarts", no_argument, 0, 0},
+    {"lean-startup", no_argument, 0, 0},
+    {"no-lean-startup", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -782,6 +785,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(flag, "no-random-bursts")) opts.random_bursts = false;
                 else if (!strcmp(key, "stable-saved-phases")) opts.stable_saved_phases = on;
                 else if (!strcmp(key, "stable-focused-restarts")) opts.stable_focused_restarts = on;
+                else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
                 else if (!strcmp(key, "deep-restarts")) opts.deep_restarts = on;
                 else if (!strcmp(flag, "no-stable-conflicts")) opts.stable_conflicts = false;
                 else if (strcmp(long_options[option_index].name, "bce") == 0) {
@@ -1048,7 +1052,7 @@ int main(int argc, char** argv) {
 #ifdef BSAT_TRAIN_HORIZON
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
-    if (fixed_preprocess) opts.adaptive_preprocess = opts.deferred_preprocess = opts.work_preprocess = false;
+    if (fixed_preprocess) opts.lean_startup = opts.adaptive_preprocess = opts.deferred_preprocess = opts.work_preprocess = false;
     if (overrides.branching) opts.adaptive_branch = opts.periodic_branch = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
