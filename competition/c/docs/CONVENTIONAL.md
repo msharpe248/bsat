@@ -34,8 +34,8 @@ coverage mainly on pigeonhole formulas and cut solve time on finite orders.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
 The [automatic competition profile](#automatic-competition-profile)
-uses one launch command across families. It matched `relations` on
-the new sample and added solves on previously studied packing puzzles.
+uses one launch command across families. It added two solves over default
+on [97 additional inputs](#97-additional-inputs).
 Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
@@ -1106,6 +1106,54 @@ arguments above with one new output path and append
 `--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Use host 2
 for the other Linux run and omit `--host` on macOS. PACK_ROOT contains
 the input subdirectories `entry`, `wide` or `focus`.
+
+### 97 additional inputs
+
+We tested the automatic profile from `6f621a4` on a
+[disjoint sample](../ai/results/study-transfer97.json) at 15 seconds
+per run. All four commands used seed 2091 and wrote binary proofs.
+The two Linux hosts split the inputs by index with eight pinned workers
+each. All completed models and proofs passed independent checks.
+
+| Configuration | SAT | UNSAT | Solved / 97 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 24 | 25 | 49 | 15.506 |
+| Relations with fast input | 26 | 26 | 52 | 14.726 |
+| Automatic | 26 | 25 | 51 | 14.887 |
+| Kissat 4.0.4 | 27 | 20 | 47 | 16.419 |
+
+Automatic kept all the default solves and added Grid and rbsat.
+Both gains also appeared with relations. The default route handled
+54 inputs, relations 35, group cover six, pair resolution one and
+direct walk one. No packing puzzle was selected. The [packing](#recovering-packing-layouts)
+and [square cover](#square-cover-on-battleship) development gains
+therefore need separate evidence on new instances.
+
+Automatic solved eight cases that timed out with Kissat, seven of them
+UNSAT. Three came from Tseitin grids and two from Urquhart. Kissat
+solved four that timed out with automatic, one each from Schur,
+Van der Waerden, atco and logistics. This sample favors automatic over
+default and gives no evidence of an advantage over relations.
+
+The only difference in solved sets between the two opt-in profiles was
+Van der Waerden index 54. Relations took 14.38 seconds. Automatic selected
+relations but timed out. A [separate macOS replay](../benchmark_results/cdcl/transfer97-recheck.jsonl.gz)
+at 45 seconds ran relations first, then automatic. Both finished in
+about 8.5 seconds, with 471,663 conflicts, 2,107,321,922 literal
+inspections and the same proof digest as the Linux relations solve.
+This is consistent with timing variation. The table retains the timeout.
+
+We selected up to three inputs per eligible prefix from 35 groups
+after excluding previously recorded names and identifiers. We used
+compressed size strata up to 2 MiB, breaking ties by GBD identifier.
+The 81 historical inputs exclude the main tracks. The 16 reserved
+inputs also satisfy the 250,000 variable and one million clause caps.
+This is one short run per input from a size-limited sample.
+
+Replay with `python3 -B scripts/entry_work.py transfer97 benchmark_results/cdcl/transfer97-ai0[12].jsonl.gz`.
+Build the pack and collect as above using `transfer97` in place of
+`entry`. To repeat the boundary case, run the same two configurations
+on index 54 with the same seed and allow 45 seconds each.
 
 ### Color certificate costs
 

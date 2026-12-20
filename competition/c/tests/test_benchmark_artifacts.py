@@ -144,16 +144,15 @@ class CompetitionEvidenceTests(unittest.TestCase):
                       r["mode"] == "grid" and r.get("placed")}
             self.assertEqual(placed, {4, 7, 8, 10, 11})
 
-    def test_competition_auto(self):
-        manifest = self.root.parent / "ai/results/study-entry.json"
-        self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(),
-                         "860461191a6d07e5ad1ed163dc5733e79a9007bc4d7b0cdc2b2a24354bdc9cd4")
-        cases = entry_work.inputs_for("entry")
-        self.assertEqual(len(cases), 28)
-        self.assertEqual(len({r["family"] for r in cases}), 28)
+    def check_entry_manifest(self, group, count, families, checksum):
+        manifest = self.root.parent / f"ai/results/study-{group}.json"
+        self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(), checksum)
+        cases = entry_work.inputs_for(group)
+        self.assertEqual(len(cases), count)
+        self.assertEqual(len({r["family"] for r in cases}), families)
         for key in ("gbd", "name", "sha256"):
             values = {r[key] for r in cases}
-            self.assertEqual(len(values), 28)
+            self.assertEqual(len(values), count)
             for path in manifest.parent.glob("study-*.json"):
                 if path != manifest:
                     data = json.loads(path.read_text())
@@ -161,6 +160,26 @@ class CompetitionEvidenceTests(unittest.TestCase):
                         self.assertTrue(values.isdisjoint(r.get(key) for r in data
                                                          if isinstance(r, dict)), (path, key))
 
+    def test_transfer97(self):
+        self.check_entry_manifest("transfer97", 97, 35,
+                                  "174d78e9ccdbf5d3de159dcbfdb1da7042d9f310b6e9d2a30375a18b405a74d9")
+        base = self.root / "cdcl"
+        rows = entry_work.read("transfer97", [base / f"transfer97-ai0{h}.jsonl.gz" for h in (1, 2)])
+        self.assertEqual(len(rows), 388)
+        with gzip.open(base / "transfer97-recheck.jsonl.gz", "rt") as fp:
+            a, b = map(json.loads, fp)
+        self.assertEqual([a["mode"], b["mode"]], ["relations", "entry"])
+        for r in (a, b):
+            self.assertEqual((r["index"], r["seed"], r["status"]), (54, 2091, 20))
+            entry_work.validate_result(r, True, 45, False, (*entry_work.METRICS, *entry_work.SPLIT), True)
+        linux = next(r for r in rows if r["index"] == 54 and r["mode"] == "relations")
+        self.assertEqual(linux["proof"], a["proof"])
+        for key in ("solver", "proof", *entry_work.METRICS, *entry_work.SPLIT):
+            self.assertEqual(a[key], b[key], key)
+
+    def test_competition_auto(self):
+        self.check_entry_manifest("entry", 28, 28,
+                                  "860461191a6d07e5ad1ed163dc5733e79a9007bc4d7b0cdc2b2a24354bdc9cd4")
         base = self.root / "cdcl"
         builds, routes, packing = {}, set(), {}
         for group, label, count in (("entry", "fresh", 112), ("wide", "wide", 368),

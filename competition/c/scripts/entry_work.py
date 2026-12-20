@@ -56,6 +56,8 @@ def panel(group, host):
     if host not in (1, 2):
         raise ValueError("host must be 1 or 2")
     ids = range(len(inputs_for(group)))
+    if group == "transfer97":
+        return ids[host-1::2], 2091, 15
     if group == "entry":
         return ids[host-1::2], 2081, 30
     if group == "wide":
@@ -160,7 +162,7 @@ def report(group, rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("group", choices=("entry", "wide", *PACKING))
+    parser.add_argument("group", choices=("entry", "wide", "transfer97", *PACKING))
     parser.add_argument("archives", type=Path, nargs="+")
     parser.add_argument("--host", type=int, choices=(1, 2))
     parser.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))
