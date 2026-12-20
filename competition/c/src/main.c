@@ -137,6 +137,7 @@ static int cli_progress(void *state) {
 static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
+    printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
@@ -876,7 +877,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
                 else if (!strcmp(key, "color-choices")) opts.color_choices = on;
                 else if (!strcmp(key, "order-reduction")) { overrides.order_reduction = true; opts.order_reduction = on; }
-                else if (!strcmp(key, "fast-input")) opts.fast_input = on;
+                else if (!strcmp(key, "fast-input")) { overrides.fast_input = true; opts.fast_input = on; }
                 else if (!strcmp(key, "wide-matching")) { overrides.wide_matching = true; opts.wide_matching = on; }
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
                 else if (!strcmp(key, "adaptive-choice-walk")) { overrides.adaptive_choice_walk = true; opts.adaptive_choice_walk = on; }
@@ -1166,7 +1167,7 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
-    bool specialists = selector == SPECIALISTS || selector == MIXED || row_search;
+    bool specialists = selector == SPECIALISTS || selector == MIXED || row_search || selector == COMPETITION_AUTO;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
@@ -1372,8 +1373,12 @@ int main(int argc, char** argv) {
     }
     if (route) {
         float logits[4] = {0};
-        profile = specialists ? profile_specialist(solver, row_search) :
+        profile = specialists ? profile_specialist(solver, selector) :
                   ai_route(solver, selector == PROFILE_ROUTER_RULES, logits);
+        /* Keep the row checks when the automatic entry selects a
+           direct walk. The route is the extra pass, as in relations. */
+        if (selector == COMPETITION_AUTO && profile == DIRECT_WALK)
+            profile_apply(RELATIONS, &solver->opts, overrides);
         if ((selector == MIXED || selector == ROW_MIXED) && profile == PROFILE_DEFAULT &&
             solver->opts.preprocess_budget &&
             !solver->opts.lrat_path && !solver->lrat) {

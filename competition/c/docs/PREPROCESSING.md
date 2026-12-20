@@ -275,6 +275,38 @@ latter also turns off mode alternation. Both row profiles can be
 combined with `--auto-symmetry`. The [row profile comparisons](CONVENTIONAL.md#five-kissat-wins)
 used each profile alone.
 
+### Automatic competition profile
+
+`--profile competition-auto` is a deterministic C selector. It enables
+`--fast-input` before parsing and scans the original clauses once to
+choose the search configuration. Only the structure of the clauses
+affects the choice. No filename, family label or learned model is used.
+Use `--stats` to see `c route` and add `--show-profile --features` to
+inspect the effective options without solving.
+
+| Route | Evidence used by the selector |
+|---|---|
+| `pair-resolution` | Units, binaries and a sparse collection of signed four-literal clauses |
+| `group-cover` | Uniform positive rows with more positions than variables and only negative binary exclusions between choices |
+| `direct-walk` | Positive rows with exclusions and root units or enough rows or variables to exceed the small support search |
+| `factored` | Scheduling pattern with units, exclusions, positive rows, balanced mixed ternary clauses and many negative triples |
+| `packing-sweep` | Uniform rows covering as many positions as variables, with binary links and many exclusions |
+| `relations` | Binary links to candidate rows or a dense set of negative triples on positive choices |
+| `default` | No matching pattern or a guard below applies |
+
+The direct walk also keeps the relation checks. Group cover takes
+priority over the walk on overlapping rows. Each pass checks its own
+preconditions, and every model search validates the assignment before
+returning SAT. A failed heuristic can continue into CDCL.
+
+The [selector](../src/profiles.c) skips dispatch on LRAT runs, reused
+learning, explicit conflict or decision limits, disabled preprocessing,
+empty inputs or clauses, clauses wider than 192 literals, more than
+250,000 variables or more than 10 million input entries including
+terminators. The fast reader remains enabled even on the default
+route. Use `--no-fast-input` to disable it. Explicit switches take
+precedence in either argument order.
+
 ### Relations profile
 
 `--profile relations` combines `row-search` with `--auto-symmetry`,

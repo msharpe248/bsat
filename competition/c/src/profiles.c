@@ -53,6 +53,7 @@ static const char *names[ALL_PROFILES] = {
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
+    [COMPETITION_AUTO] = "competition-auto",
     [RELATIONS] = "relations",
     [ROW_MIXED] = "row-mixed",
     [ROW_SEARCH] = "row-search",
@@ -96,6 +97,9 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             break;
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
+            break;
+        case COMPETITION_AUTO:
+            if (!set.fast_input) o->fast_input = true;
             break;
         case RELATIONS:
             if (!set.adaptive_choice_walk) o->adaptive_choice_walk = true;
@@ -323,20 +327,26 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
 /* Select from the original clauses, independently of filenames and labels.
    These tests only set search defaults. Each model finder still validates
    its own encoding and the candidate assignment. */
-Profile profile_specialist(const Solver *s, bool row_search) {
+Profile profile_specialist(const Solver *s, Profile selector) {
+    bool entry = selector == COMPETITION_AUTO;
+    bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
+    if (entry && (s->opts.max_conflicts || s->opts.max_decisions || s->opts.reuse_learnts))
+        return PROFILE_DEFAULT;
     if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
         s->lrat || s->opts.lrat_path || s->num_vars > 250000) return PROFILE_DEFAULT;
     unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
     unsigned triples[4] = {0}, binaries = 0, quads = 0, signed_quads = 0;
-    bool uniform = true;
+    bool uniform = true, signed_long = false;
+    unsigned longest = 0;
     for (size_t i = 0; i < s->input_size;) {
         unsigned n = 0, neg = 0;
         while (s->input[i]) {
             neg += sign(s->input[i++]);
-            if (++n > 128) return PROFILE_DEFAULT;
+            if (++n > (entry ? 192u : 128u)) return PROFILE_DEFAULT;
         }
         ++i;
         if (!n) return PROFILE_DEFAULT;
+        if (n > longest) longest = n;
         if (n == 2) ++binaries;
         if (n == 4) ++quads;
         if (n == 1) ++units;
@@ -344,8 +354,10 @@ Profile profile_specialist(const Solver *s, bool row_search) {
         else if (n == 2 && neg == 1) ++links;
         else if (n == 3) ++triples[neg];
         else if (n == 4 && neg) ++signed_quads;
-        else if (neg) return PROFILE_DEFAULT;
-        else {
+        else if (neg) {
+            if (!entry) return PROFILE_DEFAULT;
+            signed_long = true;
+        } else {
             if (rows && n != width) uniform = false;
             width = n;
             ++rows;
@@ -360,31 +372,48 @@ Profile profile_specialist(const Solver *s, bool row_search) {
             s->input_clauses <= 400000 && s->input_clauses <= 3*s->num_vars &&
             !s->opts.max_conflicts && !s->opts.max_decisions && !s->opts.reuse_learnts)
             return PAIR_RESOLUTION;
-        return PROFILE_DEFAULT;
+        if (!entry) return PROFILE_DEFAULT;
     }
-    if (row_search) {
-        /* Small, unguarded choices get the existing support search.
-           Try min-conflicts when root units or size prevent that search.
-           The walk checks row disjointness after root propagation. */
-        if (exclusions && !links && !triples[1] && !triples[2] && !triples[3] &&
-            rows + triples[0] >= 2 && s->input_size <= DIRECT_WALK_LIMIT &&
-            (units || rows + triples[0] > 64 || s->num_vars > 4096 || s->input_size > 400000))
+    unsigned choices = rows + triples[0];
+    Profile fallback = PROFILE_DEFAULT;
+    if (entry) {
+        /* A binary-linked row system, sparse signed choices, or a
+           dense set of forbidden triples warrants the relation checks.
+           The underlying passes validate every proposed deduction. */
+        unsigned nonbinary = s->input_clauses - units - binaries;
+        bool linked = binaries && nonbinary >= 2 &&
+                      (nonbinary <= s->num_vars / 3 || (!units && longest >= 4) ||
+                       (exclusions && choices >= 2 && !links && !triples[1] && !triples[2]));
+        if (linked) fallback = RELATIONS;
+        if (signed_quads || signed_long || longest > 128) return fallback;
+        if (!binaries && choices >= 2 && triples[3] >= 32u * choices &&
+            units + choices + triples[3] == s->input_clauses)
+            return RELATIONS;
+    }
+    bool positive_rows = exclusions && !links && !triples[1] && !triples[2] && !triples[3];
+    bool cover = positive_rows && rows && uniform && width >= 4 && !units && !triples[0] &&
+                 width <= 96 && rows <= 2048 && s->num_vars <= 4096;
+    /* Prefer cover repair when at least one variable must occur in
+       multiple rows. Disjoint rows can use the direct walk instead. */
+    if (entry && cover && rows * width > s->num_vars) return GROUP_COVER;
+    if (row_search || entry) {
+        if (positive_rows && choices >= 2 && s->input_size <= DIRECT_WALK_LIMIT &&
+            (units || choices > 64 || s->num_vars > 4096 || s->input_size > 400000))
             return DIRECT_WALK;
-        return PROFILE_DEFAULT;
+        if (row_search) return PROFILE_DEFAULT;
     }
-    if (!exclusions || !rows) return PROFILE_DEFAULT;
+    if (!exclusions || !rows) return fallback;
     /* Scheduling choices plus paired ternary transitions and forbidden triples. */
     if (units && !links && triples[1] && triples[1] == triples[2] &&
         triples[3] >= triples[1] && triples[3] >= s->num_vars)
         return FACTORED;
     if (!uniform || width < 4 || triples[0] || triples[1] || triples[2] || triples[3])
-        return PROFILE_DEFAULT;
+        return fallback;
     if (links && rows <= 128 && rows * width == s->num_vars &&
         exclusions >= (uint64_t)rows * width * (width-1) / 2)
         return PACKING_SWEEP;
-    if (!links && !units && width <= 96 && rows <= 2048 && s->num_vars <= 4096)
-        return GROUP_COVER;
-    return PROFILE_DEFAULT;
+    if (!entry && cover) return GROUP_COVER;
+    return fallback;
 }
 
 void profile_show(Profile p, const SolverOpts *o) {

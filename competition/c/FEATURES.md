@@ -15,11 +15,19 @@ For a competition entry, choose the launch flags once. Under the
 [2026 sequential submission instructions](https://satcompetition.github.io/2026/nhr.html)
 the organizers pass the input path and proof directory to `run.sh`.
 [Different command-line configurations count as different entries](https://satcompetition.github.io/2026/rules.html).
-Omitting `--profile` uses the competition defaults. With
-`--profile relations`, BSAT examines the clauses and can select
-pair resolution, a direct walk or the ordinary search path. See
-[the mixed-input test](docs/CONVENTIONAL.md#one-configuration-for-mixed-inputs).
-Use `--stats` to inspect the selected route.
+Omitting `--profile` uses the competition defaults. The opt-in
+[`competition-auto` profile](docs/PREPROCESSING.md#automatic-competition-profile)
+uses fast input and picks a search configuration from the clauses.
+Inspect the choice without solving, or run the same profile with proof output.
+
+```sh
+bin/bsat --profile competition-auto --stats --show-profile --features input.cnf
+bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
+```
+
+The `c route` line names the selected configuration. The existing
+`relations` profile enables its checks on every input and can additionally
+select pair resolution or a direct walk. See [the mixed-input test](docs/CONVENTIONAL.md#one-configuration-for-mixed-inputs).
 
 Use `--reason-bump=activity` (default) to raise numeric activity for
 extra variables found through reasons. Use `off` to skip those extra bumps

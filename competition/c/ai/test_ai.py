@@ -138,6 +138,54 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_competition_auto(self):
+        flags = ["--profile", "competition-auto"]
+        inspect = [*flags, "--stats", "--features", "--show-profile"]
+        self.assertIn("competition-auto", cli("--list-profiles").splitlines())
+        self.assertIn("fast-input=1", cli(*flags, "--show-profile"))
+        self.assertEqual(cli("--show-profile"), cli("--profile", "competition", "--show-profile"))
+        cells = [[1, 2, 3, 4], [5, 6, 7, 8]]
+        exclusions = [[-a, -b] for row in cells for a, b in combinations(row, 2)]
+        pair = [[1, 2], [3, 4], [-5], [-6]]
+        pair += [[-a, -b, c, c+1] for a in (1, 2) for b in (3, 4) for c in (5, 7)]
+        schedule = [[1, 2, 3, 4], [1], [-1, -2], [-1, 2, 3], [-1, -2, 3]]
+        schedule += [[-a, -b, -c] for a, b, c in combinations(range(1, 5), 3)]
+        dense = [[1, 2, 3], [4, 5, 6], [7, 8, 9]] + [[-1, -4, -7]] * 96
+        samples = [
+            ("default", 4, [[1, 2, 3], [-1, 4], [-2, 4]]),
+            ("relations", 8, cells + exclusions),
+            ("relations", 8, [[-1, 2, -3, 4], [5, 6, -7, 8], [1, -6]]),
+            ("relations", 9, dense),
+            ("pair-resolution", 8, pair),
+            ("direct-walk", 7, [[1], [2, 3, 4], [5, 6, 7], [-2, -5]]),
+            ("packing-sweep", 8, cells + exclusions + [[-1, 5], [-5, 1]]),
+            ("group-cover", 7, [[1, 2, 3, 4], [1, 5, 6, 7], [-2, -5]]),
+            ("factored", 4, schedule),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            for expected, n, rows in samples:
+                path = Path(tmp)/"anonymous.cnf"
+                path.write_text(dimacs(n, rows))
+                out = cli(*inspect, path)
+                self.assertIn("c route "+expected+"\n", out)
+                self.assertIn("fast-input=1", out)
+                self.assertEqual("adaptive-choice-walk=1" in out, expected in ("relations", "direct-walk"))
+                # A misleading filename and reversed clause order cannot change the dispatch.
+                other = Path(tmp)/"packing-sweep.cnf"
+                other.write_text(dimacs(n, list(reversed(rows))))
+                self.assertIn("c route "+expected+"\n", cli(*inspect, other))
+                for limit in ("--conflicts=100", "--preprocess-budget=0", "--lrat="+str(Path(tmp)/"proof.lrat")):
+                    self.assertIn("c route default\n", cli(*inspect, limit, path))
+                overrides = [
+                    "--no-fast-input", "--no-auto-symmetry", "--no-order-reduction",
+                    "--no-assignment-walk", "--phase-saving", "--alternating", "--no-factor"]
+                before = cli(*overrides, *inspect, path)
+                self.assertEqual(before.split("c route ")[1],
+                                 cli(*inspect, *overrides, path).split("c route ")[1])
+                for key in ("fast-input", "auto-symmetry", "order-reduction", "assignment-walk", "factor"):
+                    self.assertNotIn(key+"=1", before)
+                self.assertIsNone(run_case(SOLVER, n, rows, [*flags, "--binary-proof"], Path(tmp)))
+
     def test_specialists(self):
         cells = [[1, 2, 3, 4], [5, 6, 7, 8]]
         exclusions = [[-a, -b] for row in cells for a, b in combinations(row, 2)]
