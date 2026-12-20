@@ -77,6 +77,14 @@ void solver_print_accounting(const Solver *s) {
     for(unsigned i=0;i<ACCOUNT_PHASES;++i)
         printf("c Inclusive phase %s: %.9f seconds, %llu calls\n",names[i],
             s->accounting.seconds[i],(unsigned long long)s->accounting.calls[i]);
+    for (unsigned i = 0; i < ACCOUNT_PHASES; ++i) {
+        const PassStats *p = &s->accounting.passes[i];
+        if (!(p->work || p->additions || p->deletions || p->units || p->unchanged)) continue;
+        printf("c Pass %s: %llu work, %llu additions, %llu deletions, %llu units, %llu unchanged\n",
+               names[i], (unsigned long long)p->work, (unsigned long long)p->additions,
+               (unsigned long long)p->deletions, (unsigned long long)p->units,
+               (unsigned long long)p->unchanged);
+    }
     printf("c Symmetry clauses: %llu\n", (unsigned long long)s->accounting.symmetry_clauses);
     printf("c Initial n-ary merges: %llu\n", (unsigned long long)s->accounting.initial_nary_merges);
     printf("c Temporary congruence capacity peak: %llu\n",(unsigned long long)s->accounting.congruence_temporary_peak);

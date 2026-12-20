@@ -90,6 +90,9 @@ static void periodic_pass_counters(void) {
         assert(s->accounting.calls[ACCOUNT_SIMPLIFY] == enabled);
         assert(s->accounting.calls[ACCOUNT_PERIODIC_ROOT] == enabled);
         assert(s->accounting.calls[ACCOUNT_PERIODIC_VIVIFY] == enabled);
+        assert(s->accounting.passes[ACCOUNT_PERIODIC_ROOT].unchanged == enabled);
+        assert(s->accounting.passes[ACCOUNT_PERIODIC_BVE].deletions == 2u * enabled);
+        assert(!s->accounting.passes[ACCOUNT_PERIODIC_BVE].unchanged);
         for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PERIODIC_ROOT; ++i)
             assert(!s->accounting.calls[i]);
         for (unsigned i = ACCOUNT_PERIODIC_ROOT; i < ACCOUNT_PHASES; ++i)
@@ -115,6 +118,9 @@ static void initial_pass_counters(void) {
         assert(s->accounting.calls[ACCOUNT_PRE_ROOT] == enabled);
         assert(s->accounting.calls[ACCOUNT_PRE_GAUSS] == enabled);
         assert(s->accounting.calls[ACCOUNT_PRE_VIVIFY] == enabled);
+        assert(s->accounting.passes[ACCOUNT_PRE_ROOT].unchanged == enabled);
+        assert(s->accounting.passes[ACCOUNT_PRE_BVE].deletions == 2u * enabled);
+        assert(!s->accounting.passes[ACCOUNT_PRE_BVE].unchanged);
         assert(s->accounting.calls[ACCOUNT_PRE_SYMMETRY] == enabled);
         assert(!s->accounting.calls[ACCOUNT_PRE_COVER_WALK]);
         for (unsigned i = ACCOUNT_PRE_CONGRUENCE; i < ACCOUNT_PERIODIC_ROOT; ++i)

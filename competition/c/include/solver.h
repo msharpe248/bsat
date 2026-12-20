@@ -302,7 +302,12 @@ typedef enum {
 #define SEARCH_DIAGNOSTICS(s) false
 #endif
 
+typedef struct PassStats {
+    uint64_t work, additions, deletions, units, unchanged;
+} PassStats;
+
 typedef struct SolverAccounting {
+    PassStats passes[ACCOUNT_PHASES];
     uint64_t congruence_temporary_peak, rebuild_overlap_peak;
     uint64_t symmetry_clauses, initial_nary_merges;
     uint64_t binary_visits, long_visits, blocker_hits, first_hits;

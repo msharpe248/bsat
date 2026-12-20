@@ -61,6 +61,7 @@ bool solver_rebuild_timed(Solver *s, double start_time, double max_time) {
     for (unsigned phase=0;phase<ACCOUNT_PHASES;++phase) {
         fresh->accounting.seconds[phase] += s->accounting.seconds[phase];
         fresh->accounting.calls[phase] += s->accounting.calls[phase];
+        fresh->accounting.passes[phase] = s->accounting.passes[phase];
     }
     fresh->reused_solves=s->reused_solves;
     Solver old = *s; *s = *fresh; *fresh = old; solver_free(fresh);

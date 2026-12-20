@@ -223,6 +223,7 @@ uint32_t solver_substitute_equivalences(Solver *s) {
     for (unsigned phase=0;phase<ACCOUNT_PHASES;++phase) {
         fresh->accounting.seconds[phase] += s->accounting.seconds[phase];
         fresh->accounting.calls[phase] += s->accounting.calls[phase];
+        fresh->accounting.passes[phase] = s->accounting.passes[phase];
     }
     fresh->stats.equiv_variables += count;
     fresh->stats.equiv_clauses += rewritten;

@@ -4399,14 +4399,38 @@ bool solver_amo_cliques(Solver *s) {
  * Main Inprocessing Orchestrator
  * ===================================================================== */
 
+typedef struct PassStart {
+    uint64_t work;
+    uint32_t records, deleted, trail;
+} PassStart;
+
+static PassStart pass_start_state(const Solver *s) {
+    return (PassStart){s->work, s->arena->records, s->arena->deleted_records, s->trail_size};
+}
+
+/* No collection within a pass. Count rewrites as both an addition
+ * and a deletion, including any nested root cleanup. */
+static void record_pass(Solver *s, AccountPhase phase, PassStart start, bool ok) {
+    PassStats *stats = &s->accounting.passes[phase];
+    stats->work += s->work - start.work;
+    stats->additions += s->arena->records - start.records;
+    stats->deletions += s->arena->deleted_records - start.deleted;
+    if (s->trail_size > start.trail) stats->units += s->trail_size - start.trail;
+    if (ok && start.records == s->arena->records &&
+        start.deleted == s->arena->deleted_records && start.trail == s->trail_size)
+        ++stats->unchanged;
+}
+
 /* Keep initial pass costs separate from periodic work. Record early
    contradictions too, then take the orchestrator's normal cleanup path. */
 #define RUN_PASS(phase, call) do {                                         \
+    PassStart snapshot = pass_start_state(s);                              \
     double pass_start = solver_account_begin(s);                           \
     bool pass_ok = (call);                                                 \
     if (pass_start >= 0) {                                                 \
         AccountPhase timer = preprocessing ? ACCOUNT_PRE_##phase           \
                                            : ACCOUNT_PERIODIC_##phase;     \
+        record_pass(s, timer, snapshot, pass_ok);                          \
         solver_account_end(s, timer, pass_start);                          \
     }                                                                      \
     if (!pass_ok) goto finish;                                             \

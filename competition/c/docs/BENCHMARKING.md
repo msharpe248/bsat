@@ -309,6 +309,12 @@ limits and checkpoints. A fresh process per query misses reuse and replay costs.
   cover startup. The `periodic_*` timers measure individual passes in
   full periodic simplification rounds, included in `simplify`. The latter
   also includes round setup, cleanup and garbage collection.
+- The `c Pass` lines aggregate work and effects per simplification pass.
+  Additions and deletions count arena records, so rewriting a clause
+  contributes to both. Units measure root trail growth. Unchanged counts
+  successful calls with none of these effects. This misses other outputs
+  such as a Gaussian matrix or saved phases. Some work such as allocating
+  and sorting candidates contributes time without charging inspections.
 - Parsed and final capacities measure requested storage for watches, arena,
   input, variables and other owned structures. Check temporary congruence
   storage and overlapping old and new cores during rebuilds separately.
