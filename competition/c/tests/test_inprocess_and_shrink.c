@@ -185,7 +185,41 @@ static void test_exhaustive_random_inprocessing(void) {
            sat_cnt, unsat_cnt);
 }
 
+static void test_vivify_used(void) {
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        SolverOpts opts = default_opts();
+        assert(!opts.vivify_used);
+        opts.vivify_used = mode & 1;
+        opts.var_elim = opts.subsumption = opts.probing = false;
+        Solver *s = solver_new_with_opts(&opts);
+        assert(s);
+        Lit lits[7];
+        for (unsigned i = 0; i < 7; ++i) {
+            assert(solver_new_var(s) == i+1);
+            lits[i] = mkLit(i+1, false);
+        }
+        /* The binary entails the learned clause. Only a used clause
+           with the switch enabled is eligible at LBD seven. */
+        assert(solver_add_clause(s, lits, 2));
+        CRef cr = arena_alloc(s->arena, lits, 7, true);
+        assert(cr != INVALID_CLAUSE);
+        set_clause_lbd(s->arena, cr, 7);
+        CLAUSE_HEADER(s->arena, cr)->used = (mode >> 1);
+        s->learnts = malloc(sizeof *s->learnts);
+        assert(s->learnts);
+        s->learnts[0] = cr;
+        s->num_learnts = s->learnts_size = 1;
+        watch_add(s->watches, lits[0], cr, lits[1]);
+        watch_add(s->watches, lits[1], cr, lits[0]);
+        assert(solver_inprocess(s, false) && !s->error);
+        assert(s->num_learnts == 1);
+        assert(CLAUSE_SIZE(s->arena, s->learnts[0]) == (mode == 3 ? 2u : 7u));
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    test_vivify_used();
     test_block_shrinking(false, false);
     test_block_shrinking(true, false);
     test_block_shrinking(false, true);

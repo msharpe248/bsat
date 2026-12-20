@@ -1793,7 +1793,8 @@ static bool inproc_vivify(Solver *s, uint64_t tick_budget, bool adaptive) {
     if (!cands) { free(lit_freq); s->error = true; return false; }
 
     uint32_t nc = 0;
-    /* Collect irredundant clauses (size 3..64) and Tier-1/Tier-2 learned clauses (size 3..32). */
+    /* Collect original clauses and low-LBD learned clauses. The opt-in
+       extension admits wider learned clauses with a nonzero use marker. */
     for (uint32_t i = 0; i < s->num_clauses; ++i) {
         CRef cr = s->clauses[i];
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
@@ -1807,7 +1808,9 @@ static bool inproc_vivify(Solver *s, uint64_t tick_budget, bool adaptive) {
         CRef cr = s->learnts[i];
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         ClauseHeader *h = CLAUSE_HEADER(s->arena, cr);
-        if (h->size < 3 || h->size > 32 || h->lbd > 6 || h->vivified) continue;
+        if (h->size < 3 || h->vivified) continue;
+        if ((h->size > 32 || h->lbd > 6) &&
+            !(s->opts.vivify_used && h->used && h->size <= 48 && h->lbd <= 12)) continue;
         const Lit *ls = CLAUSE_LITS(s->arena, cr);
         for (uint32_t j = 0; j < h->size; ++j) lit_freq[ls[j]]++;
         cands[nc++] = (VivCand){cr, i, {0, 0, 0}, true};

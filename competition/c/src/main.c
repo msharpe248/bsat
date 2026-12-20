@@ -350,6 +350,8 @@ static void print_usage(const char* program) {
     printf("  --no-auto-factor          Skip automatic large-input factoring\n");
     printf("  --factor                 Experimental binary/ternary clause factoring\n");
     printf("  --factor-degree           Visit high-degree factoring rows first\n");
+    printf("  --factor-repeat           Rebuild the factoring graph once if budget remains\n");
+    printf("  --vivify-used             Consider recently used wider learned clauses\n");
     printf("  --factor-refine           Narrow rectangles to improve net clause savings\n");
     printf("  --factor-budget <n>       Factoring work budget (100000000)\n");
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
@@ -604,6 +606,8 @@ static struct option long_options[] = {
     {"no-auto-factor", no_argument, 0, 0},
     {"factor", no_argument, 0, 0},
     {"factor-degree", no_argument, 0, 0},
+    {"factor-repeat", no_argument, 0, 0},
+    {"vivify-used", no_argument, 0, 0},
     {"factor-refine", no_argument, 0, 0},
     {"factor-budget", required_argument, 0, 0},
     {"factor-max-variables", required_argument, 0, 0},
@@ -924,6 +928,10 @@ int main(int argc, char** argv) {
                     opts.auto_factor = false;
                 } else if (!strcmp(flag, "factor-degree")) {
                     opts.factor_degree = true;
+                } else if (!strcmp(flag, "factor-repeat")) {
+                    opts.factor_repeat = true;
+                } else if (!strcmp(flag, "vivify-used")) {
+                    opts.vivify_used = true;
                 } else if (!strcmp(flag, "factor-refine")) {
                     opts.factor_refine = true;
                 } else if (strcmp(long_options[option_index].name, "factor-budget") == 0) {

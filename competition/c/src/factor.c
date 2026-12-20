@@ -249,10 +249,7 @@ done:
     free(next);
 }
 
-uint32_t solver_factor(Solver *s) {
-    if(!s || s->decision_level || s->has_solved || s->elim || s->num_learnts ||
-       s->factor_original_vars || s->opts.local_search ||
-       s->result==FALSE || !s->num_vars)return 0;
+static void factor_pass(Solver *s) {
     Factor f={.s=s,.literals=2*(s->num_vars+1)};
     if(graph(&f)) {
         if(s->opts.factor_degree)by_degree(&f);
@@ -263,5 +260,19 @@ uint32_t solver_factor(Solver *s) {
     }
     free(f.pairs);free(f.edges);free(f.reverse);free(f.residues);free(f.column_offset);free(f.offset);free(f.counts);free(f.marked);
     free(f.touched);free(f.columns);free(f.rows);
+}
+
+uint32_t solver_factor(Solver *s) {
+    if(!s || s->decision_level || s->has_solved || s->elim || s->num_learnts ||
+       s->factor_original_vars || s->opts.local_search ||
+       s->result==FALSE || !s->num_vars)return 0;
+    factor_pass(s);
+    /* Replacement clauses are absent from the original graph. A fresh
+       graph can factor those clauses too. Keep the original auxiliary
+       namespace, deadline and cumulative variable count across passes. */
+    if (s->opts.factor_repeat && s->stats.factor_variables &&
+        s->stats.factor_variables < s->opts.factor_max_variables &&
+        !solver_budget_exhausted_now(s))
+        factor_pass(s);
     return s->stats.factor_variables;
 }

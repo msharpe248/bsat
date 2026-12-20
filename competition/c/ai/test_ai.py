@@ -2352,6 +2352,25 @@ class Tests(unittest.TestCase):
                 verify_proof(clauses, proof.read_bytes(), binary=True,
                              require_empty=unsat, allow_rat=True)
 
+    def test_repeat_factoring(self):
+        rows = [[a, b] for a in range(1, 5) for b in
+                ([5, 6, 7, 8, 9] if a <= 2 else [5, 6, 7, 10, 11])]
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"input.cnf", Path(tmp)/"proof"
+            flags = ["--factor-repeat", "--factor", "--vivify-used", "--no-probing",
+                     "--support-budget=0", "--stats", "--show-profile", "--proof", proof, path]
+            for binary in (False, True):
+                for unsat in (False, True):
+                    clauses = rows + ([[-1, -2], [-5, -6, -7]] if unsat else [])
+                    path.write_text(dimacs(11, clauses))
+                    out = cli(*(["--binary-proof"] if binary else []), *flags, code=20 if unsat else 10)
+                    self.assertIn("factor-repeat=1 vivify-used=1", out)
+                    self.assertIn("c Factoring variables: 3", out)
+                    if not unsat:
+                        self.assertTrue(model_valid(clauses, out))
+                    verify_proof(clauses, proof.read_bytes(), binary=binary,
+                                 require_empty=unsat, allow_rat=True)
+
     def test_factoring_proof_steps(self):
         # The fresh pivot is legal, the reverse direction needs [1, 2].
         prefix = b"-3 1 0\n3 2 0\n"

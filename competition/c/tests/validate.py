@@ -298,7 +298,8 @@ def main():
                 ['--congruence', '--binary-proof'],
                 ['--congruence', '--equiv', '--no-probing'],
                 ['--congruence', '--portfolio', '0.000000000001', '--bce', '--elim']]
-    configs += [['--factor', '--factor-refine', '--no-probing'],
+    configs += [['--factor', '--factor-repeat', '--factor-refine', '--no-probing'],
+                ['--vivify-used', '--binary-proof'],
                 ['--factor', '--factor-degree', '--factor-refine', '--binary-proof']]
     configs += [['--chrono-mode', mode, '--chrono-levels', '0', '--no-probing', '--binary-proof']
                 for mode in ('focused', 'stable')]

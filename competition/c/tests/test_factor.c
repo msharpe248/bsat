@@ -155,7 +155,32 @@ static void selection(void) {
     }
 }
 
+static void repeat_pass(void) {
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        Solver *s = selection_solver(11, 0);
+        assert(!s->opts.factor_repeat);
+        s->opts.factor_repeat = mode != 0;
+        s->opts.factor_max_variables = mode == 1 ? 2 : 10;
+        /* Two 2x5 blocks yield two auxiliary rows sharing three columns.
+           A new graph can see this last 2x3 block. */
+        for (unsigned row = 1; row <= 4; ++row) {
+            link_row(s, row, 5, 7);
+            link_row(s, row, row <= 2 ? 8 : 10, row <= 2 ? 9 : 11);
+        }
+        if (mode == 2) s->work_limit = s->work + 500;
+        assert(solver_factor(s) == (mode == 3 ? 3u : 2u));
+        if (mode == 2) assert(s->stats.factor_work == 500);
+        s->work_limit = 0;
+        assert(s->factor_original_vars == 11);
+        assert(s->stats.factor_deleted == (mode == 3 ? 26u : 20u));
+        assert(solver_solve(s) == TRUE && solver_check_model(s));
+        assert(solver_new_var(s) == 12);
+        solver_free(s);
+    }
+}
+
 int main(void) {
+    repeat_pass();
     selection();
     automatic_factoring();
     two_columns();

@@ -512,8 +512,8 @@ gate equivalences. It processes these structures before general elimination.
    Use `--no-auto-factor` to skip it. The existing factoring budget and
    fresh-variable limits apply. Worker zero handles it in a portfolio.
 
-Two optional switches change how the factoring pass chooses clauses.
-They apply to both automatic and explicit factoring. Neither enables
+Three optional switches change how the factoring pass chooses clauses.
+They apply to both automatic and explicit factoring. None enables
 the pass by itself.
 
 * `--factor-degree` visits literals with more occurrences first. Counts
@@ -527,6 +527,16 @@ the pass by itself.
   a larger saving. It recounts complete rows after each change, with
   at most four changes per block. The original proof steps, work
   budget and variable limit still apply.
+* `--factor-repeat` rebuilds the graph once if the first pass introduced
+  variables and both work and variable budgets remain. This lets the
+  pass find common columns among the new clauses. Both passes share
+  one budget and one auxiliary variable limit. A first pass that uses
+  all 1,024 variables at the default limit leaves no room to repeat.
+
+During vivification, `--vivify-used` admits additional learned clauses
+with a nonzero use marker, length at most 48 and LBD at most 12.
+The usual learned candidates have length at most 32 and LBD at most
+6. This option keeps the same work limit and prefix ordering.
 
 The optional `--signed-rows` extends symmetry detection to rows of
 4–64 mutually exclusive choices with mixed literal signs. Binary

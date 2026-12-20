@@ -107,6 +107,7 @@ typedef struct SolverOpts {
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
     bool sym;                   // Exact syntactic symmetry breaking (non-proof mode)
     uint64_t factor_budget;
+    bool factor_repeat;          // Rebuild the factoring graph once within the same limits
     bool factor_degree;          // Visit dense literal rows first
     bool factor_refine;          // Trade columns for rows when net savings grow
     uint32_t factor_max_variables;
@@ -240,6 +241,7 @@ typedef struct SolverOpts {
     bool     ls_save_phases;    // Experimental feedback from improved walks
     double   ls_noise;          // Noise parameter for WalkSAT (0.5)
 
+    bool     vivify_used;         // Include recently used wider learned clauses
     bool     adaptive_passes;     // Stop startup passes after a window without edits
     bool     lean_startup;        // Limit the initial pass budgets on large formulas
     bool     work_preprocess;     // Wait for the full work delay without a conflict threshold
