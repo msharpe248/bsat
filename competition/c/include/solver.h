@@ -214,6 +214,7 @@ typedef struct SolverOpts {
     bool timetable;  // Repair room and teacher conflicts before CDCL
     bool packing_sweep;         // Try both footprint orders within the packing budget
     bool packing;               // Search disjoint placements before CDCL
+    bool direct_walk;           // Also allow pure binary exclusions in the assignment walk
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool choice_walk;           // Search disjoint choices with forbidden tuples
     uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)

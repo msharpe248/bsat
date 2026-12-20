@@ -4,6 +4,8 @@
 /* Private state shared by the two bounded assignment trials. */
 #include "solver.h"
 
+enum { DIRECT_WALK_LIMIT = 4200000 };
+
 enum { MAX_ROWS = 8192, MAX_PEERS = 4000000, WORK_LIMIT = 32000000 };
 
 typedef struct {

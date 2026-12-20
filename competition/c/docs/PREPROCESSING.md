@@ -211,8 +211,11 @@ Use `--assignment-cover` and `--assignment-walk` independently or together.
 First remove satisfied clauses and false literals under the root assignment
 in a private projection. Positive clauses must be disjoint. Follow binary
 implications through auxiliary variables to find conflicting choices in
-other rows. Cover can also use direct pairwise exclusions. A walk alone
-requires at least one mixed binary clause. Wider Horn constraints can
+other rows. Cover can also use direct pairwise exclusions. The standalone
+`--assignment-walk` flag requires a mixed binary clause. Use
+`--profile direct-walk` to allow direct exclusions alone and raise the
+input limit from 3.5 to 4.2 million entries (literals plus terminators).
+The 32-million work limit and 50,000-move cap stay in place. Wider Horn constraints can
 force more auxiliaries during reconstruction. This repeats until no new
 value is forced, a constraint fails or the work budget runs out.
 
@@ -229,6 +232,22 @@ value is forced, a constraint fails or the work budget runs out.
 Both trials share a work limit. They reconstruct auxiliary values and
 check every original clause before accepting SAT. Neither can infer UNSAT.
 See [assignment search limits and results](../ai/README.md#assignment-searches).
+
+### Automatic row search
+
+`--profile row-search` enables `--support-model` and uses the original
+clauses to select one extra pass. The sparse pattern of units, binary
+alternatives and four-literal clauses used by the specialist selector
+gets [pair resolution](#binary-alternatives). Positive choices with
+direct binary exclusions and no mixed links or negative triples can
+get [direct walk](#binary-linked-choices) when units or input size
+put them outside the small disjoint support search. The walk checks
+disjointness after root propagation. It only proposes SAT models.
+
+`--no-support-model` and `--no-assignment-walk` override the corresponding
+profile settings. `--stats` shows the additional pass as `route`.
+A default route still checks complete signed support selections.
+The usual preprocessing, assumption and proof restrictions apply.
 
 ### Matching and support
 

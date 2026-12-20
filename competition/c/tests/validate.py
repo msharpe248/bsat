@@ -283,6 +283,8 @@ def main():
                 ['--portfolio', '0.000000000001', '--binary-proof'],
                 ['--portfolio', '0.000000000001', '--elim', '--bce', '--equiv'],
                 ['--portfolio', '2']]
+    configs += [['--profile', 'row-search'], ['--profile', 'direct-walk', '--binary-proof'],
+                ['--support-model', '--auto-symmetry', '--binary-proof']]
     configs += [['--no-congruence'], ['--congruence', '--no-probing'],
                 ['--congruence', '--binary-proof'],
                 ['--congruence', '--equiv', '--no-probing'],

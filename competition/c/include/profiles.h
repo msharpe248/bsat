@@ -11,13 +11,13 @@ typedef enum {
     DECISION_HOLD, DECISION_BRANCH, DECISION_PHASE, DECISION_RESTART, DECISION_RULE,
     DECISION_LINEAR, DECISION_NET, DECISION_REPEAT,
     PHASE_TRANSIENT, PHASE_SPARSE, WATCH_TIGHT, WATCH_LOCAL, MODE_TIERS, EAGER_PREP, GROUP_COVER, PACKING_STATIC, FUSED_STABLE, DIVERSIFY, PACKING_VSIDS,
-    PACKING_SWEEP, FACTORED, SPECIALISTS, FOCUSED_AVERAGES, PAIR_RESOLUTION, SEARCH_CLOCK, PAIRED_MODES, BINARY_COVER, MIXED, PROJECT_SCHEDULING, TIMETABLE_SEARCH, ALL_PROFILES
+    PACKING_SWEEP, FACTORED, SPECIALISTS, FOCUSED_AVERAGES, PAIR_RESOLUTION, SEARCH_CLOCK, PAIRED_MODES, BINARY_COVER, MIXED, PROJECT_SCHEDULING, TIMETABLE_SEARCH, ROW_SEARCH, DIRECT_WALK, ALL_PROFILES
 } Profile;
 
 typedef struct {
     unsigned general;
     bool saving, decay, rounding, inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
-    bool closure, binary_cover, branching, reuse, reuse_rank, assignment_cover, assignment_walk, partial, adaptive_walk;
+    bool support_model, closure, binary_cover, branching, reuse, reuse_rank, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
 
 int profile_find(const char *name);
@@ -25,7 +25,7 @@ const char *profile_name(Profile p);
 void profile_apply(Profile p, SolverOpts *opts, Overrides overrides);
 void profile_show(Profile p, const SolverOpts *opts);
 void profile_list(void);
-Profile profile_specialist(const Solver *s);
+Profile profile_specialist(const Solver *s, bool row_search);
 
 enum { FEATURE_COUNT = 10 };
 void formula_features(const Solver *solver, float *out);

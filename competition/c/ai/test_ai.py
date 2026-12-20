@@ -205,9 +205,44 @@ class Tests(unittest.TestCase):
                 path.write_text(dimacs(8, rows))
                 inspect = [*flags, "--features", "--show-profile"]
                 self.assertIn("c route "+choice+"\n", cli(*inspect, path))
+                self.assertIn("c route "+choice+"\n",
+                              cli("--profile", "row-search", *inspect[2:], path))
                 for limit in ("--conflicts=100", "--preprocess-budget=0"):
                     self.assertIn("c route default\n", cli(*inspect, limit, path))
                 self.assertIsNone(run_case(SOLVER, 8, rows, flags, Path(tmp)))
+
+    def test_row_search(self):
+        rows = [[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]]
+        bans = [[-x, -y] for col in zip(*rows[1:]) for x, y in combinations(col, 2)]
+        flags = ["--profile", "row-search", "--stats"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"rows.cnf"
+            path.write_text(dimacs(10, rows + bans))
+            text = cli(*flags, path, code=10)
+            self.assertIn("c route direct-walk", text)
+            self.assertRegex(text, r"Assignment walk +: \d+ moves, solved")
+            self.assertTrue(model_valid(rows + bans, text))
+            for option in ("--no-assignment-walk", "--preprocess-budget=0"):
+                self.assertNotIn("Assignment walk", cli(option, *flags, path, code=10))
+            for args in (["--no-support-model", *flags], [*flags, "--no-support-model"]):
+                self.assertNotIn("Support model", cli(*args, path, code=10))
+            # Without the unit, all three rows fit the signed support search.
+            path.write_text(dimacs(10, rows[1:] + bans))
+            text = cli(*flags, "--no-matching", path, code=10)
+            self.assertRegex(text, r"Support model +: 1\b")
+            self.assertTrue(model_valid(rows[1:] + bans, text))
+            # A projected walk can fail. Require a proof for every UNSAT
+            # fallback and a full model even when choices overlap.
+            rng = random.Random(2031)
+            for i in range(32):
+                clauses = rows + bans + [[-x, -y] for x in rows[1] for y in rows[2]
+                                         if i % 4 == 0 or rng.random() < .5]
+                if i % 3 == 0:
+                    clauses.append([3, 6, 8])
+                rng.shuffle(clauses)
+                opts = flags + (["--binary-proof"] if i % 2 else [])
+                self.assertIsNone(run_case(SOLVER, 10, clauses, opts, Path(tmp),
+                                           checker=os.getenv("BSAT_AI_CHECKER"), allow_rat=True), i)
 
     def test_specialists_differential(self):
         rng = random.Random(797)

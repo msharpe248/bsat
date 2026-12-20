@@ -1,4 +1,5 @@
 #include "../include/advice.h"
+#include "../include/assignment.h"
 #include "../ai/models/router.h"
 #include "../ai/models/runtime.h"
 #include <math.h>
@@ -52,6 +53,8 @@ static const char *names[ALL_PROFILES] = {
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
+    [ROW_SEARCH] = "row-search",
+    [DIRECT_WALK] = "direct-walk",
     [PAIR_RESOLUTION] = "pair-resolution",
     [FOCUSED_AVERAGES] = "focused-averages"
 };
@@ -91,6 +94,13 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             break;
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
+            break;
+        case ROW_SEARCH:
+            if (!set.support_model) o->support_model = true;
+            break;
+        case DIRECT_WALK:
+            if (!set.assignment_walk) o->assignment_walk = true;
+            o->direct_walk = o->assignment_walk;
             break;
         case PAIR_RESOLUTION:
             o->pair_resolution = true;
@@ -303,7 +313,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
 /* Select from the original clauses, independently of filenames and labels.
    These tests only set search defaults. Each model finder still validates
    its own encoding and the candidate assignment. */
-Profile profile_specialist(const Solver *s) {
+Profile profile_specialist(const Solver *s, bool row_search) {
     if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
         s->lrat || s->opts.lrat_path || s->num_vars > 250000) return PROFILE_DEFAULT;
     unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
@@ -340,6 +350,16 @@ Profile profile_specialist(const Solver *s) {
             s->input_clauses <= 400000 && s->input_clauses <= 3*s->num_vars &&
             !s->opts.max_conflicts && !s->opts.max_decisions && !s->opts.reuse_learnts)
             return PAIR_RESOLUTION;
+        return PROFILE_DEFAULT;
+    }
+    if (row_search) {
+        /* Small, unguarded choices get the existing support search.
+           Try min-conflicts when root units or size prevent that search.
+           The walk checks row disjointness after root propagation. */
+        if (exclusions && !links && !triples[1] && !triples[2] && !triples[3] &&
+            rows + triples[0] >= 2 && s->input_size <= DIRECT_WALK_LIMIT &&
+            (units || rows + triples[0] > 64 || s->num_vars > 4096 || s->input_size > 400000))
+            return DIRECT_WALK;
         return PROFILE_DEFAULT;
     }
     if (!exclusions || !rows) return PROFILE_DEFAULT;
@@ -438,6 +458,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     else if (o->cover_bp) printf(" cover-bp=1");
     if (o->label_tables) printf(" label-tables=1");
     if (o->assignment_cover) printf(" assignment-cover=1");
+    if (o->direct_walk) printf(" direct-walk=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
     if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));
     putchar('\n');

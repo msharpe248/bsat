@@ -51,7 +51,7 @@ static bool index_input(Assignment *a) {
             a->wider = true;
         }
     }
-    return a->count && (implications || s->opts.assignment_cover);
+    return a->count && (implications || s->opts.assignment_cover || s->opts.direct_walk);
 }
 
 static bool append_peer(Assignment *a, Var v) {
@@ -190,7 +190,8 @@ done:
 
 bool solver_assignment_walk(Solver *s) {
     if (s->decision_level || !s->num_vars || s->num_vars > 350000 ||
-        !s->input_size || s->input_size > 3500000 || solver_budget_exhausted_now(s))
+        !s->input_size || s->input_size > (s->opts.direct_walk ? DIRECT_WALK_LIMIT : 3500000) ||
+        solver_budget_exhausted_now(s))
         return false;
     Assignment a = {.s = s, .rng = s->opts.seed};
     unsigned literals = 2*(s->num_vars+1);
