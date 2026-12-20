@@ -107,6 +107,8 @@ typedef struct SolverOpts {
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
     bool sym;                   // Exact syntactic symmetry breaking (non-proof mode)
     uint64_t factor_budget;
+    bool factor_degree;          // Visit dense literal rows first
+    bool factor_refine;          // Trade columns for rows when net savings grow
     uint32_t factor_max_variables;
     uint32_t factor_min_gain;    // Minimum net clauses removed per rectangle
 

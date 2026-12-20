@@ -349,6 +349,8 @@ static void print_usage(const char* program) {
     printf("  --congruence-budget <n>   Gate work budget (100000000)\n");
     printf("  --no-auto-factor          Skip automatic large-input factoring\n");
     printf("  --factor                 Experimental binary/ternary clause factoring\n");
+    printf("  --factor-degree           Visit high-degree factoring rows first\n");
+    printf("  --factor-refine           Narrow rectangles to improve net clause savings\n");
     printf("  --factor-budget <n>       Factoring work budget (100000000)\n");
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
     printf("  --factor-min-gain <n>      Minimum net clause saving per rectangle (1)\n");
@@ -601,6 +603,8 @@ static struct option long_options[] = {
     {"congruence-budget", required_argument, 0, 0},
     {"no-auto-factor", no_argument, 0, 0},
     {"factor", no_argument, 0, 0},
+    {"factor-degree", no_argument, 0, 0},
+    {"factor-refine", no_argument, 0, 0},
     {"factor-budget", required_argument, 0, 0},
     {"factor-max-variables", required_argument, 0, 0},
     {"factor-min-gain", required_argument, 0, 0},
@@ -918,6 +922,10 @@ int main(int argc, char** argv) {
                     opts.factor = true;
                 } else if (strcmp(long_options[option_index].name, "no-auto-factor") == 0) {
                     opts.auto_factor = false;
+                } else if (!strcmp(flag, "factor-degree")) {
+                    opts.factor_degree = true;
+                } else if (!strcmp(flag, "factor-refine")) {
+                    opts.factor_refine = true;
                 } else if (strcmp(long_options[option_index].name, "factor-budget") == 0) {
                     opts.factor_budget = strtoull(optarg,NULL,10);
                 } else if (strcmp(long_options[option_index].name, "factor-max-variables") == 0) {

@@ -99,11 +99,68 @@ static void automatic_factoring(void) {
     solver_free(s);
 }
 
+static Solver *selection_solver(unsigned n, unsigned mode) {
+    SolverOpts opts = default_opts();
+    assert(!opts.factor_degree && !opts.factor_refine);
+    opts.factor = true;
+    opts.probing = false;
+    opts.factor_max_variables = 1;
+    opts.factor_degree = mode & 1;
+    opts.factor_refine = mode & 2;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    for (unsigned i = 0; i < n; ++i) assert(solver_new_var(s));
+    return s;
+}
+
+static void link_row(Solver *s, unsigned row, unsigned start, unsigned end) {
+    for (unsigned j = start; j <= end; ++j) {
+        Lit pair[] = { mkLit(row, false), mkLit(j, true) };
+        assert(solver_add_clause(s, pair, 2));
+    }
+}
+
+static void selection(void) {
+    /* Three profitable intersections. A fourth would shrink the saving. */
+    Solver *nested = selection_solver(14, 2);
+    link_row(nested, 1, 7, 14);
+    for (unsigned i = 2; i <= 6; ++i) link_row(nested, i, 7, 16-i);
+    assert(solver_factor(nested) == 1);
+    assert(nested->stats.factor_deleted == 25 && nested->stats.factor_added == 10);
+    solver_free(nested);
+
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        /* Only one auxiliary is available. The 3x4 block is denser. */
+        Solver *s = selection_solver(12, mode);
+        for (unsigned i = 1; i <= 2; ++i) link_row(s, i, 3, 5);
+        for (unsigned i = 6; i <= 8; ++i) link_row(s, i, 9, 12);
+        assert(solver_factor(s) == 1);
+        assert(s->stats.factor_deleted == ((mode & 1) ? 12u : 6u));
+        solver_free(s);
+
+        /* Dropping the last column turns 2x5 into 3x4. Check that the
+           two clauses outside the narrowed block are still enforced. */
+        for (unsigned bits = 0; bits < 256; ++bits) {
+            s = selection_solver(8, mode);
+            for (unsigned i = 1; i <= 3; ++i) link_row(s, i, 4, i == 3 ? 7 : 8);
+            bool sat = original_value(s, bits);
+            assert(solver_factor(s) == 1);
+            assert(s->stats.factor_deleted == ((mode & 2) ? 12u : 10u));
+            assert(s->stats.factor_added == 7);
+            Lit assumptions[8];
+            for (unsigned i = 0; i < 8; ++i) assumptions[i] = mkLit(i+1, !((bits>>i)&1));
+            assert(solver_solve_with_assumptions(s, assumptions, 8) == (sat ? TRUE : FALSE));
+            solver_free(s);
+        }
+    }
+}
+
 int main(void) {
+    selection();
     automatic_factoring();
     two_columns();
     auxiliary_growth();
-    unsigned cases=2048; /* two-column projection and gain-boundary cases */
+    unsigned cases=2048+1024; /* two-column and selection projection cases */
     for(unsigned signs=0;signs<64;++signs)for(unsigned bad=0;bad<2;++bad)
     for(unsigned cutoff=0;cutoff<20;++cutoff) {
         Solver *s=formula(signs,bad,cutoff==19?100000:cutoff*17);
@@ -131,6 +188,7 @@ int main(void) {
         }
         if(kind)for(unsigned cut=0;cut<40;++cut) {
             s=ternary(signs,true,cut==39?100000:cut*17);
+            s->opts.factor_degree=signs&1;s->opts.factor_refine=signs&2;
             assert(solver_solve(s)==FALSE && !s->error);
             if(cut==39)assert(s->stats.factor_variables>0);
             assert(solver_new_var(s)==10);solver_free(s);++cases;

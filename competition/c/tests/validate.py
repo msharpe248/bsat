@@ -148,6 +148,7 @@ def verify_proof(clauses, data, binary=False, require_empty=True, allow_rat=Fals
 
 
 def run_case(solver, n, clauses, options, directory, checker=None, text=None, allow_rat=False):
+    allow_rat = allow_rat or '--factor' in options
     inp, proof = directory/'input.cnf', directory/'proof.drat'
     inp.write_text(text if text is not None else cnf_text(n, clauses))
     cmd = [solver, *options, '--proof', str(proof), str(inp)]
@@ -297,6 +298,8 @@ def main():
                 ['--congruence', '--binary-proof'],
                 ['--congruence', '--equiv', '--no-probing'],
                 ['--congruence', '--portfolio', '0.000000000001', '--bce', '--elim']]
+    configs += [['--factor', '--factor-refine', '--no-probing'],
+                ['--factor', '--factor-degree', '--factor-refine', '--binary-proof']]
     configs += [['--chrono-mode', mode, '--chrono-levels', '0', '--no-probing', '--binary-proof']
                 for mode in ('focused', 'stable')]
     configs += [['--chrono'],

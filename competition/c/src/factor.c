@@ -151,6 +151,9 @@ static bool rectangle(Factor *f,Lit a) {
         Edge e=f->edges[i];if(live(f,e)&&f->marked[e.other])f->columns[columns++]=e.other;
     }
     for(size_t i=f->offset[a];i<f->offset[a+1];++i){if(!tick(f))return false;f->marked[f->edges[i].other]=0;}
+    unsigned refinements=0;
+    uint32_t rows;
+recount:
     touched=0;
     for(uint32_t i=0;i<columns;++i) {
         Lit b=f->columns[i];f->marked[b]=1;
@@ -160,10 +163,38 @@ static bool rectangle(Factor *f,Lit a) {
             if(!f->counts[e.other]++)f->touched[touched++]=e.other;
         }
     }
-    uint32_t rows=0;
+    rows=0;
+    Lit partial=0;
+    uint32_t overlap=1;
     for(uint32_t i=0;i<touched;++i) {
         if(!tick(f))return false;
-        Lit b=f->touched[i];if(f->counts[b]==columns)f->rows[rows++]=b;f->counts[b]=0;
+        Lit b=f->touched[i];
+        if(f->counts[b]==columns)f->rows[rows++]=b;
+        else if(s->opts.factor_refine && f->counts[b]>overlap) {
+            partial=b;
+            overlap=f->counts[b];
+        }
+        f->counts[b]=0;
+    }
+    /* Net gain is (rows-1)*(columns-1)-1. Intersecting with a partial
+       row adds at least one complete row, possibly more on recount. */
+    if(partial && refinements<4 &&
+       (uint64_t)rows*(overlap-1) > (uint64_t)(rows-1)*(columns-1)) {
+        for(size_t j=f->offset[partial];j<f->offset[partial+1];++j) {
+            if(!tick(f))return false;
+            Edge e=f->edges[j];
+            if(f->marked[e.other] && live(f,e))f->marked[e.other]=2;
+        }
+        uint32_t keep=0;
+        for(uint32_t i=0;i<columns;++i) {
+            if(!tick(f))return false;
+            Lit b=f->columns[i];
+            if(f->marked[b]==2)f->columns[keep++]=b;
+            f->marked[b]=0;
+        }
+        columns=keep;
+        ++refinements;
+        goto recount;
     }
     uint64_t removed=(uint64_t)rows*columns,added=(uint64_t)rows+columns;
     if(removed<=added || removed-added<s->opts.factor_min_gain)goto done;
@@ -192,14 +223,43 @@ done:
     for(uint32_t i=0;i<columns;++i){if(!tick(f))return false;f->marked[f->columns[i]]=0;}
     return true;
 }
+/* Bucket the original row sizes by powers of two. Each row is visited
+   at most once, in literal order within a bucket. Recheck live edges
+   inside rectangle() because earlier replacements can shrink a row. */
+static void by_degree(Factor *f) {
+    Solver *s=f->s;
+    Lit heads[32]={0};
+    Lit *next=malloc((size_t)f->literals*sizeof *next);
+    if(!next){s->error=true;return;}
+    for(Lit a=f->literals;a-- > 2;) {
+        if(!tick(f))goto done;
+        size_t n=f->offset[a+1]-f->offset[a];
+        if(n<2 || s->values[var(a)]!=UNDEF)continue;
+        unsigned bucket=0;
+        while(n>>=1)++bucket;
+        next[a]=heads[bucket];
+        heads[bucket]=a;
+    }
+    for(unsigned b=32;b-- > 1;)
+        for(Lit a=heads[b];a;a=next[a]) {
+            if(!tick(f) || s->stats.factor_variables>=s->opts.factor_max_variables ||
+               !rectangle(f,a))goto done;
+        }
+done:
+    free(next);
+}
+
 uint32_t solver_factor(Solver *s) {
     if(!s || s->decision_level || s->has_solved || s->elim || s->num_learnts ||
        s->factor_original_vars || s->opts.local_search ||
        s->result==FALSE || !s->num_vars)return 0;
     Factor f={.s=s,.literals=2*(s->num_vars+1)};
-    if(graph(&f))for(Lit a=2;a<f.literals;++a) {
-        if(!tick(&f) || s->stats.factor_variables>=s->opts.factor_max_variables)break;
-        if(s->values[var(a)]==UNDEF && f.offset[a+1]-f.offset[a]>=2 && !rectangle(&f,a))break;
+    if(graph(&f)) {
+        if(s->opts.factor_degree)by_degree(&f);
+        else for(Lit a=2;a<f.literals;++a) {
+            if(!tick(&f) || s->stats.factor_variables>=s->opts.factor_max_variables)break;
+            if(s->values[var(a)]==UNDEF && f.offset[a+1]-f.offset[a]>=2 && !rectangle(&f,a))break;
+        }
     }
     free(f.pairs);free(f.edges);free(f.reverse);free(f.residues);free(f.column_offset);free(f.offset);free(f.counts);free(f.marked);
     free(f.touched);free(f.columns);free(f.rows);

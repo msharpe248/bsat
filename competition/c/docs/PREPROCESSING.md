@@ -512,6 +512,22 @@ gate equivalences. It processes these structures before general elimination.
    Use `--no-auto-factor` to skip it. The existing factoring budget and
    fresh-variable limits apply. Worker zero handles it in a portfolio.
 
+Two optional switches change how the factoring pass chooses clauses.
+They apply to both automatic and explicit factoring. Neither enables
+the pass by itself.
+
+* `--factor-degree` visits literals with more occurrences first. Counts
+  use the initial graph, grouped by powers of two with literal order
+  inside each group. The pass checks for deleted clauses on each visit.
+* `--factor-refine` trades columns for extra rows. A row is one
+  literal and a column is the rest of a binary or ternary clause.
+  A complete block of `r` rows and `c` columns saves `r*c - r - c`
+  clauses. The pass considers the partial row with the most overlap
+  and keeps the columns it covers if adding that row alone guarantees
+  a larger saving. It recounts complete rows after each change, with
+  at most four changes per block. The original proof steps, work
+  budget and variable limit still apply.
+
 The optional `--signed-rows` extends symmetry detection to rows of
 4–64 mutually exclusive choices with mixed literal signs. Binary
 exclusions suggest which choices correspond across rows. Ternary

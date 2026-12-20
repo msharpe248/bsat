@@ -2335,6 +2335,23 @@ class Tests(unittest.TestCase):
                 self.assertNotIn("c prefix-outside-training-range", out)
                 check_model(n, clauses, out)
 
+    def test_factor_selection(self):
+        rows = [[i, j] for i in range(1, 4) for j in range(4, 9) if (i, j) != (3, 8)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"input.cnf", Path(tmp)/"proof"
+            flags = ["--factor", "--factor-degree", "--factor-refine", "--factor-max-variables=1",
+                     "--support-budget=0", "--no-probing", "--stats", "--binary-proof", "--proof", proof, path]
+            for unsat in (False, True):
+                clauses = rows + ([[-1, -2, -3], [-4, -5, -6, -7]] if unsat else [])
+                path.write_text(dimacs(8, clauses))
+                out = cli("--show-profile", *flags, code=20 if unsat else 10)
+                self.assertIn("factor-degree=1 factor-refine=1", out)
+                self.assertIn("c Factoring deleted: 12", out)
+                if not unsat:
+                    self.assertTrue(model_valid(clauses, out))
+                verify_proof(clauses, proof.read_bytes(), binary=True,
+                             require_empty=unsat, allow_rat=True)
+
     def test_factoring_proof_steps(self):
         # The fresh pivot is legal, the reverse direction needs [1, 2].
         prefix = b"-3 1 0\n3 2 0\n"
