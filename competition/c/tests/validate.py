@@ -307,6 +307,7 @@ def main():
     configs += [['--lean-startup', '--adaptive-restarts', '--uip-bonus', '--conflict-retention',
                  '--reduce-interval', '1', '--reduce-increment', '1', '--binary-proof'],
                 ['--deep-restarts', '--binary-proof'],
+                ['--mirror-choices'],
                 ['--signed-choices'],
                 ['--signed-rows', '--row-order'],
                 ['--row-phases', '--rephase-interval=1'],

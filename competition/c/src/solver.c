@@ -1220,6 +1220,11 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.assignment_walk && !s->stats.assignment_cover_found)
         printf("c Assignment walk    : %llu moves, %s\n", (unsigned long long)s->stats.assignment_moves,
                s->stats.assignment_found ? "solved" : "fallback");
+    if (s->opts.mirror_choices) {
+        printf("c Mirror pairs       : %llu\n", (unsigned long long)s->stats.mirror_pairs);
+        printf("c Mirror conflicts   : %llu\n", (unsigned long long)s->stats.mirror_conflicts);
+        printf("c Mirror model       : %u\n", (unsigned)s->stats.mirror_found);
+    }
     if (s->opts.signed_rows || s->opts.signed_choices) {
         printf("c Signed swaps       : %llu\n", (unsigned long long)s->stats.signed_swaps);
         printf("c Signed exclusions  : %llu\n", (unsigned long long)s->stats.signed_exclusions);
@@ -3615,13 +3620,20 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         if (s->error || s->interrupted) return UNDEF;
         if (s->result == FALSE) { s->base_unsat = true; return FALSE; }
     }
-    if ((s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
+    if ((s->opts.mirror_choices || s->opts.exact_cover || s->opts.matching || s->opts.support_budget ||
          s->opts.cover_walk || s->opts.weighted_walk || s->opts.choice_walk ||
          s->opts.assignment_walk || s->opts.assignment_cover || s->opts.label_tables ||
          s->opts.cover_bp || s->opts.witness || s->opts.group_cover || s->opts.timetable || s->opts.packing) &&
         !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
+        if (s->opts.mirror_choices) {
+            double started = solver_account_begin(s);
+            bool found = solver_try_mirror(s);
+            solver_account_end(s, ACCOUNT_PREPROCESS, started);
+            if (s->error || s->interrupted) return UNDEF;
+            if (found) return TRUE;
+        }
         if (s->opts.witness) {
             double started = solver_account_begin(s);
             s->stats.witness_found = solver_witness(s);

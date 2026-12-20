@@ -290,6 +290,33 @@ phase saving, no assumptions or retained queries, at most 4,096 variables
 and at most 200,000 input entries including clause terminators.
 `Row phases` counts selected clauses across resets.
 
+### Reflected choice sequences
+
+`--mirror-choices` tries a bounded SAT model search before ordinary
+preprocessing. [The implementation](../src/mirror.c) reads positive
+clauses in input order. For every negative triple, the three row
+indices must satisfy `i + j + d = k` for a single positive offset `d`
+and zero-based `i < j < k`. Variables joined by a triple receive the
+same color label. Shared variables use their last row, and the trial
+skips the prefix containing shared choices.
+
+For a sequence of `n` rows the trial equates matching colors at row
+indices summing to `n - d`. These extra equations belong only to a
+private solver capped at 350,000 conflicts. The main solver accepts
+only a complete model that satisfies all original clauses and root
+values. A failed trial resumes ordinary search with no new clauses.
+`Mirror pairs`, `Mirror conflicts` and `Mirror model` report the trial
+separately from the main search. Total elapsed time includes both.
+
+The option targets 16–512 rows of width 2–8, at most 4,096 variables
+and 300,000 input entries. It requires at least three negative triples
+per row on average. It skips assumptions, retained queries, journals,
+LRAT, root assignments, disabled preprocessing and queries with
+decision or conflict limits. A time limit applies to both searches.
+See [the Schur comparison](CONVENTIONAL.md#signed-choices-and-schur).
+
+### Periodic local search
+
 The optional periodic [WalkSAT search](../src/local_search.c) uses its own
 assignment and respects root facts. A Fenwick tree selects an unsatisfied
 clause by rank in logarithmic time while preserving clause order for a given

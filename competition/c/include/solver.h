@@ -63,6 +63,7 @@ typedef struct SolverOpts {
     bool uip_bonus;           // Extra VSIDS credit for the asserting variable
     bool row_order;           // Seed branching priorities during symmetry detection
     bool row_phases;          // Choose one positive phase per disjoint choice row
+    bool mirror_choices;      // Private model trial on additive choice sequences
     bool signed_choices;      // Also verify rows with single-use choice literals
     bool signed_rows;         // Align exact-one choices across opposite literal signs
     bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
@@ -444,6 +445,8 @@ typedef struct Solver {
         unsigned partial_scored, partial_changes;
         unsigned switch_best, switch_walks, switch_updates, switch_keep;
         Continuation chosen;
+        uint64_t mirror_pairs, mirror_conflicts;
+        bool mirror_found;
         uint64_t row_priorities, row_phases, signed_swaps, signed_exclusions;
         uint64_t choice_moves, assignment_moves;
         unsigned cover_bp_decisions, cover_bp_nodes;
@@ -698,6 +701,7 @@ bool solver_timetable(Solver *s);
 bool solver_packing(Solver *s);
 bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
+bool solver_try_mirror(Solver *s);
 bool solver_cover_bp(Solver *s);
 bool solver_label_tables(Solver *s);
 bool solver_probe_literals(Solver *s, const Lit *choices, unsigned count);

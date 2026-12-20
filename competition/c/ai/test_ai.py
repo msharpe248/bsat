@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "mirror-choices",
                      "signed-choices",
                      "row-phases",
                      "row-order",
@@ -554,6 +555,39 @@ class Tests(unittest.TestCase):
                             result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
                                                     capture_output=True, text=True, timeout=30)
                             self.assertTrue(checker_verified(result), result.stdout + result.stderr)
+
+    def test_mirror_choices(self):
+        # Forbid monochromatic triples i+j=k on the numbers 1..16.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"sequence.cnf", Path(d)/"proof.drat"
+            for colors in (2, 5):
+                rows = [list(range(i*colors+1, i*colors+colors+1)) for i in range(16)]
+                edges = [[-row[a], -row[b], -row[a+b+1]] for row in zip(*rows)
+                         for a, b in combinations(range(16), 2) if a+b+1 < 16]
+                path.write_text(dimacs(16*colors, rows + edges))
+                args = ["--mirror-choices", "--stats", "--binary-proof", "--proof", proof]
+                text = cli(*args, path, code=10 if colors == 5 else 20)
+                self.assertRegex(text, r"Mirror pairs +: [1-9]")
+                if colors == 2:
+                    self.assertRegex(text, r"Mirror model +: 0")
+                    verify_proof(rows + edges, proof.read_bytes(), True, allow_rat=True)
+                    continue
+                self.assertRegex(text, r"Mirror model +: 1")
+                self.assertTrue(model_valid(rows + edges, text))
+                # Make every proposed pair incompatible. The private
+                # contradiction cannot imply UNSAT for the original CNF.
+                extra = [[-row[i], -row[15-i]] for row in zip(*rows) for i in range(8)]
+                path.write_text(dimacs(16*colors, rows + edges + extra))
+                text = cli(*args, path, code=10)
+                self.assertRegex(text, r"Mirror pairs +: [1-9]")
+                self.assertRegex(text, r"Mirror model +: 0")
+                self.assertTrue(model_valid(rows + edges + extra, text))
+                limited = cli(*args, "-c", "10000", path, code=10)
+                self.assertRegex(limited, r"Mirror pairs +: 0")
+                # An inconsistent sum offset disables recognition.
+                path.write_text(dimacs(16*colors, rows + edges + [[-1, -6, -16]]))
+                skipped = cli(*args, path, code=10)
+                self.assertRegex(skipped, r"Mirror pairs +: 0")
 
     def test_signed_choices(self):
         # No within-row exclusions. A switch enables all edges of K7.
