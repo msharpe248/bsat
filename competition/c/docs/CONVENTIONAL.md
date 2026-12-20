@@ -1244,3 +1244,25 @@ time on project 4 from 19.94 to 31.01 s across both seeds. That cost
 outweighed the extra savings on shorter runs. Test the startup budget
 on independent jobs before choosing a scheduling default. Replay with
 `python3 -B ai/study_report.py jobshop-cost`.
+
+## Adaptive branching with normal phase changes
+
+The [branching comparison](../ai/results/study-branching.jsonl.gz)
+used six more seeds on the three selected proof inputs. Each run
+had 30 seconds. Each input column counts verified refutations out
+of six. PAR-2 includes every timeout at 60 seconds.
+
+| Setting | Battleship 1 | Clique coloring 2 | Gripper 4 | Total | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 0 | 6 | 6 | 12/18 | 26.73 |
+| Adaptive branching | 0 | 6 | 5 | 11/18 | 28.85 |
+| VSIDS with normal phase changes | 2 | 6 | 1 | 9/18 | 34.78 |
+| VSIDS without alternation | 4 | 6 | 5 | 15/18 | 20.63 |
+| Kissat | 6 | 6 | 6 | 18/18 | 7.12 |
+
+The controller chose VSIDS in 579 of 1,052 sample pairs on completed
+runs. It lost a Gripper solve against default and added none.
+Disabling phase changes while keeping VSIDS added six solves over
+VSIDS with normal phase changes. Those changes also affect restarts
+and phase selection, so branching order alone cannot explain the
+earlier gains. Replay with `python3 -B ai/study_report.py branching`.
