@@ -138,6 +138,41 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_competition_reflect(self):
+        profile = ["--profile", "competition-reflect"]
+        self.assertIn("competition-reflect", cli("--list-profiles").splitlines())
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"input.cnf", Path(d)/"output.drat"
+
+            def settings(*opts):
+                text = cli("--show-profile", "--stats", "--features", *opts, path)
+                return next(line for line in text.splitlines() if line.startswith("c search "))
+
+            for colors in (2, 5):
+                rows = [list(range(i*colors+1, i*colors+colors+1)) for i in range(16)]
+                edges = [[-row[a], -row[b], -row[a+b+1]] for row in zip(*rows)
+                         for a, b in combinations(range(16), 2) if a+b+1 < 16]
+                path.write_text(dimacs(16*colors, rows + edges))
+                self.assertIn("mirror-choices=1", settings(*profile))
+                for flag in ("--no-mirror-choices", "--conflicts=100", "--preprocess-budget=0"):
+                    self.assertIn("mirror-choices=0", settings(flag, *profile))
+                    self.assertEqual(settings(flag, *profile), settings(*profile, flag))
+                text = cli(*profile, "--stats", "--binary-proof", "--proof", proof,
+                           path, code=10 if colors == 5 else 20)
+                self.assertRegex(text, r"Mirror pairs +: [1-9]")
+                if colors == 5:
+                    self.assertRegex(text, r"Mirror model +: 1")
+                    self.assertTrue(model_valid(rows + edges, text))
+                else:
+                    verify_proof(rows + edges, proof.read_bytes(), True, allow_rat=True)
+
+            original = "c search mirror-choices=0 chrono=1 factor-max-variables=1024"
+            path.write_text(dimacs(4096, [[1, -2, 3], [-1, 2, -3, 4]]))
+            self.assertEqual(settings(*profile), original)
+            path.write_text("p cnf 2 250001\n" + "1 -2 0\n"*250001)
+            self.assertEqual(settings(*profile), original)
+            self.assertIn("factor-max-variables=700", settings("--factor-max-variables=700", *profile))
+
     def test_competition_search(self):
         profile = ["--profile", "competition-search"]
         inspect = ["--stats", "--features", "--show-profile"]

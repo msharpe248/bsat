@@ -314,6 +314,17 @@ terminators. The fast reader remains enabled even on the default
 route. Use `--no-fast-input` to disable it. Explicit switches take
 precedence in either argument order.
 
+### Competition reflection profile
+
+`--profile competition-reflect` applies only the first rule in the table
+below to `competition-auto`. It preserves the selected base route and
+uses the normal chronological backtracking and factoring settings.
+The trial runs in a separate solver with a 350,000 conflict limit.
+Only a checked model can finish the original solve. A contradiction or
+an exhausted trial returns control to ordinary search. Use
+`--stats --show-profile --features` to inspect the settings without
+solving, or `--stats` to see trial conflicts and model acceptance.
+
 ### Competition search profile
 
 `--profile competition-search` uses the same parser, routes and dispatch limits as

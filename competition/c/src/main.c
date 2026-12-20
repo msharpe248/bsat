@@ -137,6 +137,7 @@ static int cli_progress(void *state) {
 static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
+    printf("  --profile competition-reflect  Automatic routing with a reflected model trial\n");
     printf("  --profile competition-search  Automatic routing with reflection, jump and factoring rules\n");
     printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
@@ -1170,7 +1171,7 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
-    bool competition = selector == COMPETITION_AUTO || selector == COMPETITION_SEARCH;
+    bool competition = competition_profile(selector);
     bool specialists = selector == SPECIALISTS || selector == MIXED || row_search || competition;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
@@ -1411,7 +1412,7 @@ int main(int argc, char** argv) {
     }
     if (show_profile) {
         profile_show(profile, &solver->opts);
-        if (selector == COMPETITION_SEARCH)
+        if (selector == COMPETITION_SEARCH || selector == COMPETITION_REFLECT)
             printf("c search mirror-choices=%d chrono=%d factor-max-variables=%u\n",
                    solver->opts.mirror_choices, solver->opts.chrono, solver->opts.factor_max_variables);
     }

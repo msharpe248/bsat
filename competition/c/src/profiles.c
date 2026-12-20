@@ -54,6 +54,7 @@ static const char *names[ALL_PROFILES] = {
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
     [COMPETITION_AUTO] = "competition-auto",
+    [COMPETITION_REFLECT] = "competition-reflect",
     [COMPETITION_SEARCH] = "competition-search",
     [RELATIONS] = "relations",
     [ROW_MIXED] = "row-mixed",
@@ -99,6 +100,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
             break;
+        case COMPETITION_REFLECT:
         case COMPETITION_SEARCH:
         case COMPETITION_AUTO:
             if (!set.fast_input) o->fast_input = true;
@@ -330,7 +332,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
    These tests only set search defaults. Each model finder still validates
    its own encoding and the candidate assignment. */
 Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
-    bool entry = selector == COMPETITION_AUTO || selector == COMPETITION_SEARCH;
+    bool entry = competition_profile(selector);
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
     if (entry && (s->opts.max_conflicts || s->opts.max_decisions || s->opts.reuse_learnts))
         return PROFILE_DEFAULT;
@@ -365,14 +367,15 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
             ++rows;
         }
     }
+    /* The private trial checks the additive sequence and its model. */
+    if ((selector == COMPETITION_REFLECT || selector == COMPETITION_SEARCH) &&
+        !set.mirror && s->num_vars <= 4096 && s->input_size <= 300000 &&
+        rows + triples[0] >= 16 && triples[3] >= 3*(rows + triples[0]))
+        s->opts.mirror_choices = true;
     if (selector == COMPETITION_SEARCH) {
         unsigned clauses = s->input_clauses;
         unsigned ternary = triples[0] + triples[1] + triples[2] + triples[3];
         unsigned longer = clauses - units - binaries - ternary;
-        /* The private trial checks the additive sequence and its model. */
-        if (!set.mirror && s->num_vars <= 4096 && s->input_size <= 300000 &&
-            rows + triples[0] >= 16 && triples[3] >= 3*(rows + triples[0]))
-            s->opts.mirror_choices = true;
         /* Keep ordinary jumps on large mixed-width formulas where few
            binary implications constrain the early decision levels. */
         if (!set.chronological && !set.chrono && s->num_vars >= 4096 &&

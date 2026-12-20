@@ -25,6 +25,9 @@ bin/bsat --profile competition-auto --stats --show-profile --features input.cnf
 bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
 ```
 
+Use `--profile competition-reflect` to add only the reflected model trial
+to automatic routing. It keeps the usual backtracking and factoring settings.
+
 The opt-in [`competition-search` profile](docs/PREPROCESSING.md#competition-search-profile)
 adds rules for reflection, chronological backtracking and factoring.
 See the [paired comparisons](docs/CONVENTIONAL.md#longer-runs-and-competition-search)
