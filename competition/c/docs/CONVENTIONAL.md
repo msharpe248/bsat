@@ -1147,3 +1147,29 @@ seed 1061. All three models passed validation. The earlier J30 gains
 provide little guidance on these harder inputs. Keep the profile opt-in.
 Replay the [90 runs](../ai/results/study-calendar.jsonl.gz) with
 `python3 -B ai/study_report.py calendar`.
+
+## Learned clauses on UNSAT searches
+
+The [refutation follow-up](../ai/results/study-refute.jsonl.gz) reused
+nine inputs from the proof comparison, excluding three BSAT refutations
+with zero search conflicts. Each setting ran on seeds 1087 and 1091
+with a 30 s limit. All completed calls produced verified proofs.
+The last three columns cover the same six runs for every setting.
+
+| Setting | Solved | Mean PAR-2 (s) | Shared wall time (s) | Shared conflicts | Shared proof bytes (MB) |
+|---|---:|---:|---:|---:|---:|
+| Default | 6/18 | 42.28 | 41.06 | 1,615,038 | 148.11 |
+| Shorter at equal LBD | 6/18 | 42.36 | 42.56 | 1,736,677 | 149.32 |
+| Thinner retention | 6/18 | 42.28 | 41.03 | 2,001,757 | 162.60 |
+| Both | 7/18 | 39.67 | 29.87 | 1,654,346 | 124.62 |
+| VSIDS only | 7/18 | 40.41 | 48.01 | 2,099,580 | 161.27 |
+| Kissat | 8/18 | 35.43 | 31.61 | — | 102.88 |
+
+Thinner retention keeps 25% of eligible clauses and increases the
+reduction interval by 25. Combining it with `--short-clauses` saved
+12.4 s on the two Gripper 4 runs and cost 1.2 s across the other four
+shared solves. Both this combination and VSIDS alone solved Battleship
+1 only on seed 1091. Kissat solved it on both seeds. The estimated
+PAR-2 saving for the combined clause changes was 6.17% against default
+(95% interval −0.31% to 16.75%). These are development results.
+Replay with `python3 -B ai/study_report.py refute`.
