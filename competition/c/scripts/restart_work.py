@@ -41,12 +41,14 @@ def order(index, seed, timed=False, flags=FLAGS):
 
 
 def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
-            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP, wall_limit=False):
+            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP, wall_limit=False, transform=None):
     timed = kissat is not None or wall_limit
     prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"input.cnf"
-        path.write_bytes(lzma.decompress(load_case(group, index, inputs)))
+        data = lzma.decompress(load_case(group, index, inputs))
+        path.write_bytes(transform(data) if transform else data)
+        del data
         proof = path.with_suffix(".drat")
         for position, mode in enumerate(order(index, seed, kissat is not None, flags)):
             proof.unlink(missing_ok=True)

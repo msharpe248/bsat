@@ -90,14 +90,19 @@ class CompetitionEvidenceTests(unittest.TestCase):
         path = self.root.parent / "ai/results/study-transfer.json"
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
                          "9ab0e8df3f822b977c8c1db58fca89cd97aacc000535089f0ac5f1c618df8196")
+        coloring = path.with_name("study-coloring.json")
+        self.assertEqual(hashlib.sha256(coloring.read_bytes()).hexdigest(),
+                         "4c4f039212d4e2d4ad84c9c6162723fb23fd4db87e3651610be19bed2c9798c3")
         cases = matrix_work.inputs_for("transfer")
         self.assertEqual(len(cases), 123)
         self.assertEqual(len({r["family"] for r in cases}), 32)
+        cases += matrix_work.inputs_for("coloring")
+        self.assertEqual(len(cases), 133)
         for field in ("gbd", "sha256"):
             sample = {r[field] for r in cases}
             self.assertEqual(len(sample), len(cases))
             for prev in path.parent.glob("study-*.json"):
-                if prev != path:
+                if prev not in (path, coloring):
                     self.assertTrue(sample.isdisjoint(row.get(field) for row in json.loads(prev.read_text())
                                                       if isinstance(row, dict)), prev)
         self.assertEqual(len(matrix_work.original_cases("transfer")), 24)
@@ -106,7 +111,8 @@ class CompetitionEvidenceTests(unittest.TestCase):
         answers, gains, forced = {}, set(), []
         for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96),
                             ("broad", 1324), ("reflect", 128), ("recheck", 48),
-                            ("revised", 662), ("transfer", 492)):
+                            ("revised", 662), ("transfer", 492), ("replicate", 24),
+                            ("colors", 108), ("ordered", 108), ("shuffle", 30)):
             paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
             rows = matrix_work.read(paths, test)
             self.assertEqual(len(rows), count)
@@ -124,7 +130,10 @@ class CompetitionEvidenceTests(unittest.TestCase):
             if test == "broad":
                 gains = solved("auto") ^ solved("default")
                 forced = [r for r in rows if r["mode"] == "choices"]
-            if test in ("repeat", "recheck"):
+            if test == "transfer":
+                self.assertEqual(solved("auto"), solved("choices"))
+                gains = solved("auto") - solved("default")
+            if test in ("repeat", "recheck", "replicate"):
                 for host in (1, 2):
                     self.assertEqual(gains, {(g, i) for g, i, _ in matrix_work.panel(host, test)[0]})
             batch = [r for r in rows if r["host"] == 1]
@@ -164,6 +173,34 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 hit["Signed exclusions"] = hit["Signed swaps"] + 1
             with self.assertRaises(ValueError):
                 matrix_work.validate(batch, 1, test)
+
+    def test_color_permutations(self):
+        # A bijective renaming with consistent signs must preserve complements.
+        data = b"p cnf 3 2\n1 -2 3 0\n-1 2 -3 0\n"
+        for seed in (2001, 2002):
+            result = matrix_work.shuffle_colors(data, seed)
+            self.assertEqual(result, matrix_work.shuffle_colors(data, seed))
+            header, a, b = result.splitlines()
+            self.assertEqual(header, b"p cnf 3 2")
+            literals = list(map(int, a.split()))
+            self.assertEqual(sorted(map(abs, literals)), [0, 1, 2, 3])
+            self.assertEqual(list(map(int, b.split())), [-x for x in literals])
+            with self.assertRaises(ValueError):
+                matrix_work.shuffle_colors(data[:-3], seed)
+
+        builds = {}
+        for name in ("colors", "ordered", "unordered", "shuffle"):
+            paths = [self.root / "cdcl" / f"choice-{name}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, "shuffle" if name == "unordered" else name)
+            builds[name] = {(r["host"], r["solver"]) for r in rows if r["mode"] == "color"}
+            if name == "shuffle":
+                hits = [r for r in rows if r["mode"] == "color"]
+                self.assertEqual(len(hits), 10)
+                for row in hits:
+                    self.assertEqual((row["status"], row["Conflicts"]), (20, 0))
+                    self.assertGreater(row["Signed swaps"], 0)
+        self.assertEqual(builds["colors"], builds["unordered"])
+        self.assertEqual(builds["ordered"], builds["shuffle"])
 
     def test_transfer_activation(self):
         rows = matrix_work.read_activation(self.root / "cdcl" / "choice-selection.jsonl.gz",

@@ -139,11 +139,21 @@ sudoku rook mchess Ramsey knight hcp connm gripper mrpp grid timetable
 tseitingrid urquhart EDP sgen""".split()
 
 
-def choice_sample(rows, archive):
+def choice_sample(rows, archive, coloring=False):
     excluded = PRIOR.copy()
     for group in CHOICE_PRIOR:
         path = Path(__file__).with_name("results")/f"study-{group}.json"
         excluded.update(r["gbd"] for r in json.loads(path.read_text()))
+    if coloring:
+        path = Path(__file__).with_name("results")/"study-transfer.json"
+        excluded.update(r["gbd"] for r in json.loads(path.read_text()))
+        for r in sorted(rows, key=lambda row: row["gbd"]):
+            if r["split"] != "historical" or r["main_tracks"] or r["gbd"] in excluded:
+                continue
+            name = r["member"]
+            if ".col." in name.lower() and archive.getinfo(name).file_size <= 2**21:
+                yield name.split(".")[0].split("_")[0], r["gbd"], name, archive.read(name)
+        return
     for family in CHOICE_FAMILIES:
         pool = sorted((archive.getinfo(r["member"]).file_size, r["gbd"], r["member"])
                       for r in rows if r["split"] == "historical" and not r["main_tracks"]
@@ -175,15 +185,17 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar", "gripper-check", "transfer"):
+    packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
+             "calendar", "gripper-check", "transfer", "coloring")
+    if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split == "transfer":
-            stream = choice_sample(rows, archive)
+        if split in ("transfer", "coloring"):
+            stream = choice_sample(rows, archive, split == "coloring")
         elif split in ("general", "j30"):
             stream = unseen(rows, archive, split)
         elif split in ("proofs", "calendar", "gripper-check"):

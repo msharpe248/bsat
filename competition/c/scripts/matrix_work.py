@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 import json
+import random
 from pathlib import Path
 from threading import Lock
 
@@ -18,6 +19,17 @@ REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test == "replicate":
+        cases = [("transfer", i, 1982+host) for i in (1, 13, 14, 18)]
+        return cases, {"default": [], "auto": ["--auto-choices"]}, 12
+    if test in ("colors", "ordered", "shuffle"):
+        cases = [(g, i, 1990+host) for g in ("transfer", "coloring")
+                 for i, row in enumerate(inputs_for(g))
+                 if g == "coloring" or row["family"] in ("color", "queen")]
+        if test == "shuffle":
+            cases = [(g, i, seed) for g, i, seed in cases
+                     if (g == "transfer" and 45 <= i <= 47) or (g == "coloring" and i in (5, 6))]
+        return cases, {"default": [], "color": ["--color-choices"]}, 5
     if test == "transfer":
         cases = [("transfer", i, 1981) for i in range(len(inputs_for("transfer")))]
         modes = {"default": [], "choices": MODES["choices"], "auto": ["--auto-choices"]}
@@ -83,16 +95,40 @@ def annotate(row, output, stats):
         row[name] = int(stats.get(name, 0))
 
 
+def shuffle_colors(data, seed):
+    """Rename variables, flip signs and permute the one-clause-per-line inputs."""
+    rng = random.Random(seed)
+    header, *lines = data.decode("ascii").splitlines()
+    p, cnf, variables, count = header.split()
+    names = [v*rng.choice((1, -1)) for v in range(1, int(variables)+1)]
+    rng.shuffle(names)
+    clauses = [list(map(int, line.split())) for line in lines if line.strip()]
+    if (p, cnf) != ("p", "cnf") or len(clauses) != int(count):
+        raise ValueError(header)
+    rng.shuffle(clauses)
+    result = [header]
+    for row in clauses:
+        if row.pop() != 0 or not all(row):
+            raise ValueError("unexpected clause layout")
+        mapped = (names[abs(x)-1] * (1 if x > 0 else -1) for x in row)
+        result.append(" ".join(map(str, mapped))+" 0")
+    return ("\n".join(result)+"\n").encode("ascii")
+
+
 def collect(path, root, solver, checker, kissat, host, test):
     cases, modes, limit = panel(host, test)
     if (kissat is None) != (test == "revised"):
         raise ValueError("only the revised timing panel omits Kissat")
     lock = Lock()
 
+    def permute(data):
+        return shuffle_colors(data, 2000+host)
+
     def worker(core):
         for group, index, seed in cases[core::8]:
             for row in measure(index, core, seed, root, solver, checker, kissat, group,
-                               flags=modes, limit=limit, annotate=annotate, wall_limit=True):
+                               flags=modes, limit=limit, annotate=annotate, wall_limit=True,
+                               transform=permute if test == "shuffle" else None):
                 with lock:
                     out.write(json.dumps(dict(row, host=host, group=group))+"\n")
                     out.flush()
@@ -122,8 +158,8 @@ def validate(rows, host, test):
                 raise ValueError(("bad activation", key))
         elif "Choices selected" in row:
             raise ValueError(("unexpected activation", key))
-        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto"))
-                or (swaps and mode not in ("exact", "choices", "auto"))):
+        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto", "color"))
+                or (swaps and mode not in ("exact", "choices", "auto", "color"))):
             raise ValueError(("invalid symmetry counts", key))
         if (mode not in REFLECTIONS or not row["status"]) and any(k.startswith("Mirror ") for k in row):
             raise ValueError(("unexpected trial statistics", key))
@@ -249,6 +285,10 @@ def report(rows, test):
             counts = {m: sum(v <= limit for k, v in t.items() if (k[:2] in original) == selected)
                       for m, t in times.items()}
             print(label, counts)
+    if test in ("colors", "ordered", "shuffle"):
+        for group in ("transfer", "coloring"):
+            print(group, {m: sum(t <= limit for key, t in data.items() if key[0] == group)
+                          for m, data in times.items()})
     if test == "reflect":
         hits = [r for r in rows if r.get("Mirror model")]
         for r in sorted(hits, key=lambda r: (r["group"], r["index"], r["host"], r["seed"], r["mode"])):
@@ -271,7 +311,8 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("transfer", "selection", "revised", "recheck", "activation", "reflect", "broad",
+    p.add_argument("test", choices=("colors", "ordered", "shuffle", "replicate", "transfer",
+                                    "selection", "revised", "recheck", "activation", "reflect", "broad",
                                     "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
     p.add_argument("--host", type=int, choices=(1, 2))

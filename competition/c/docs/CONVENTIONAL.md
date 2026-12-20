@@ -18,7 +18,10 @@ additional solves. On [Grid](#binary-alternatives-on-grid), pair-resolution
 matched Kissat's eight solves in 12 runs and improved on default by two.
 [Signed choices](#signed-choices-and-schur) recovered eight timeouts
 across pigeonholes and clique coloring. We also tested
-[automatic selection on 39 families](#automatic-selection-on-39-families).
+[automatic selection on 39 families](#automatic-selection-on-39-families)
+and confirmed four gains on [disjoint inputs](#signed-choices-on-disjoint-inputs).
+[Color alignment](#color-alignment-and-row-order) added three queen
+coloring solves across two seeds.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
 Each comparison below uses its own inputs and budget.
@@ -643,6 +646,52 @@ instances with verified swaps. The four `color` and two `connm` activations
 produced no swaps. The additional wins still come from pigeonholes and
 clique coloring. Keep automatic selection opt-in for mixed workloads.
 
+At 12 seconds we repeated just the four gains on both hosts with
+seeds 1983 and 1984. Automatic selection solved all eight runs in
+0.034–2.058 seconds. Default and Kissat timed out on all eight.
+
+### Color alignment and row order
+
+Try [`--color-choices`](PREPROCESSING.md) for direct graph-coloring
+encodings. The five-second comparison used all eight `color` and
+`queen` cases from `transfer`, plus all ten remaining eligible
+historical `.col.` inputs under the 2 MiB compressed size limit.
+Each formula ran on both machines, at seed 1991 on ai01 and 1992 on
+ai02. The 36 runs cover **18 distinct formulas**.
+
+| Setting | Earlier 8 × 2 | Additional 10 × 2 | Total / 36 | Mean PAR2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 8 | 2 | 10 | 7.591 |
+| `--color-choices` | 10 | 6 | 16 | 5.860 |
+| Kissat 4.0.4 | 4 | 2 | 6 | 8.423 |
+
+All six gains came from three queen problems, transfer 47 and coloring
+5 and 6. The new pass proved them UNSAT without search conflicts on
+both machines. It retained every default solve. None of the other
+encodings contributed a new solve. The proof cost can be substantial.
+A local binary proof on transfer 47 was about 135 MiB.
+
+To isolate sensitivity to input order, we also tested **five of those
+formulas** with a signed variable permutation and a clause shuffle.
+Each host used a different permutation (2001 or 2002) and the same
+solver seeds as above. We selected these five queen problems after
+observing their color symmetries. They include the three gains and
+transfer 45 and 46. These repetitions measure robustness on known
+inputs.
+
+| Shuffled comparison | Solved / 10 |
+|---|---:|
+| Default | 0 |
+| Color swaps in input order | 1 |
+| Color swaps with clique priority | 10 |
+| Kissat 4.0.4 | 1 |
+
+The two color builds both solved 16 of the original 36 runs. Clique
+priority made the difference after shuffling. Every reordered proof
+finished with zero search conflicts in 0.116–0.958 seconds of solver
+time. The ordering heuristic uses exclusion edges as hints. The solver
+checks each proposed swap against the live formula before using it.
+
 ### What mattered in the Kissat Schur solve?
 
 Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
@@ -748,9 +797,10 @@ proof. Checking time was outside the solver's wall limit. The
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm reflect broad recheck revised transfer; do
+for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
+python3 -B scripts/matrix_work.py shuffle benchmark_results/cdcl/choice-unordered-ai0[12].jsonl.gz
 python3 -B scripts/matrix_work.py selection benchmark_results/cdcl/choice-selection.jsonl.gz
 for version in regular activation; do
   python3 -B scripts/matrix_work.py activation benchmark_results/cdcl/choice-"$version".jsonl.gz
@@ -758,8 +808,13 @@ done
 ```
 
 Build the transfer pack with `python3 -B ai/study_pack.py transfer` from
-the directory containing the pinned `keep/competition` mirror. The
-`transfer` and `selection` archives used the solver from `e185284`.
+the directory containing the pinned `keep/competition` mirror. Use
+`coloring` for the additional ten graphs. The `transfer` and `selection`
+archives used the solver from `e185284`. The `replicate` comparison
+repeated the four gains. For the input-order control use the solver
+from `5991cd0` with panels `colors` and `shuffle`, storing the second
+result as `unordered`. For clique priority use `d85400e` with panels
+`ordered` and `shuffle`.
 The `broad` and `regular` archives use the initial selector. Use the
 current harness with the solver from `92bc2ec` for `broad` and
 `806165d` for `regular`. To collect a local activation diagnostic,
