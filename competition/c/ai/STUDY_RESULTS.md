@@ -216,11 +216,15 @@ On the [17-family transfer check](../docs/CONVENTIONAL.md#focused-search-outside
 all nine settings solved the same 16/34 runs. Periodic switching and
 the combined stable-phase controls lost time, mainly on FRB and MRPP.
 
+The [work-only delay](../docs/CONVENTIONAL.md#work-only-scheduling-of-the-first-periodic-pass)
+matched deferred search counters on all 32 shared job-shop solves.
+Kissat retained a 9.36 s lead over work-only on the harder set.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 59
-experiments, 32,344 solver calls produced 16,411 checked SAT models, 4,154
-checked UNSAT proofs and 11,779 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 61
+experiments, 32,524 solver calls produced 16,481 checked SAT models, 4,244
+checked UNSAT proofs and 11,799 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

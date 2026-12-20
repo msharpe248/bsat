@@ -1081,5 +1081,45 @@
       "solver": "9feb0582ab2fc8fbeb820ea7cebedeea729a4fd9ed1e62ba03a5daefdaafa8bb",
       "source": "aae6604a87da6db0f8b4cc4c4a7bf6b9811f8a7be729ce8d83329eedbc83b6d1"
     }
+  ],
+  "work-delay": [
+    {
+      "checker": "91c862df607d18fb0b1d8fc138103af3725b3ab75b91730898d4f9f50b61dd7f",
+      "folder": "20261220T015204Z-study-work-delay",
+      "host": "ai01",
+      "kissat": "14f8f6f37bee5001aae655f631d6e957006d4099b206b12b5264d67577dc023d",
+      "platform": "x86_64",
+      "solver": "03842e913c524599ff95234c15139edb0f4d390c97b5dd6944cb3a0ac59bdb78",
+      "source": "1cdcee72cdde65435e4376bdca3330173b13b8280a706bf58fa7777a4fe7e2af"
+    },
+    {
+      "checker": "feb9ae32e5bd8c8ea61ac2c88f0a663bd669da941616407a8a6703dd7517524a",
+      "folder": "20261220T015210Z-study-work-delay",
+      "host": "ai02",
+      "kissat": "7eed72b8f9ad57b68c5ef61d6ea8fb6d6ebbb342433650a4d3bd3c8c7ffc3504",
+      "platform": "x86_64",
+      "solver": "1b2bd09ca89a629b9d8baaba0fec782fb8d654fb66e780212d727ca022e9eca9",
+      "source": "23c6898323ad2f8140d1ea1f3ff99d29d2e6e9b2e5b7dc475400868ac10cfd34"
+    }
+  ],
+  "work-repeat": [
+    {
+      "checker": "e2caa32fd1edc5c5373e517d3f14cb0ba747f0f5c75e128e048fa6e7b091e453",
+      "folder": "20261220T015003Z-study-work-repeat",
+      "host": "ai01",
+      "kissat": "2f4e011ac78542ddab8ac3cfe816639f8b52e12d99757c123546458dbb4fa9fe",
+      "platform": "x86_64",
+      "solver": "03842e913c524599ff95234c15139edb0f4d390c97b5dd6944cb3a0ac59bdb78",
+      "source": "a1564370eb81b178f815b9c31b4025e7139d467a9907fd69bcf3b6cea6aaa050"
+    },
+    {
+      "checker": "9a66994026419a090b89c4d7fa51787c8d582ed97e0c29cd9ef8a6476f9701db",
+      "folder": "20261220T015003Z-study-work-repeat",
+      "host": "ai02",
+      "kissat": "04e5f42285606e36db978d5b108f5a486451619b0f11dc555009abaebcb2c96b",
+      "platform": "x86_64",
+      "solver": "1b2bd09ca89a629b9d8baaba0fec782fb8d654fb66e780212d727ca022e9eca9",
+      "source": "862b123c69fb6864e3ed9e2826191e0300d1a6b16f3d8fe34b321763903c8391"
+    }
   ]
 }

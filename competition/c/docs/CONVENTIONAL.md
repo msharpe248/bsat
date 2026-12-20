@@ -1527,3 +1527,36 @@ took 13.03 s against 6.13 s for adaptive branching alone. Those two
 inputs dominate total time. Only five of the 16 solved periodic runs
 finished a pair of probes. The apparent Gripper advantage did not
 carry over here. Replay with `python3 -B ai/study_report.py focus-transfer`.
+
+## Work-only scheduling of the first periodic pass
+
+The [work-only policy](PREPROCESSING.md#work-only-delay) waits until
+the full work limit. Removing the conflict trigger had no observed
+effect on search on the [startup pack](../ai/results/study-work-delay.jsonl.gz)
+or the [harder repeat](../ai/results/study-work-repeat.jsonl.gz).
+All settings solved the same 16 of 18 runs per pack at 20 s. Each
+pack contains nine projects with two new solver seeds per project.
+
+| Setting | Startup shared time (s) | Harder shared time (s) | Startup PAR-2 (s) | Harder PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 25.52 | 51.38 | 5.86 | 7.30 |
+| Zero startup budget | 10.92 | 46.59 | 5.05 | 7.03 |
+| Deferred | 11.44 | 42.54 | 5.08 | 6.81 |
+| Work only | 10.85 | 42.66 | 5.05 | 6.81 |
+| Kissat | 12.73 | 33.30 | 5.15 | 6.29 |
+
+Work-only and deferred matched on every collected search counter on
+32/32 shared solves, excluding their two configuration parameters.
+The paired 95% intervals for PAR-2 savings include zero on both packs.
+Use the simpler work limit for further tests. There is no evidence
+for changing the default or attributing a speed gain to removing
+the conflict trigger. Timed-out searches lack final counters.
+
+On the harder set, work-only beat Kissat in 10 of 16 shared runs.
+Project 6 alone cost 18.48 s against 12.14 s. BSAT recorded 103,930
+conflicts against 82,463 for Kissat there. On project 4 the counts
+were closer (132,498 and 131,717), yet BSAT needed 19.84 s against
+17.37 s. The two solvers can count propagation work differently.
+Reported propagations alone cannot explain the time difference.
+Replay with `python3 -B ai/study_report.py work-delay` and
+`python3 -B ai/study_report.py work-repeat`.
