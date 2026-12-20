@@ -41,7 +41,7 @@ def order(index, seed, timed=False, flags=FLAGS):
 
 
 def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
-            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None):
+            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP):
     timed = kissat is not None
     prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
@@ -54,8 +54,8 @@ def measure(index, core, seed, inputs, solver, checker, kissat=None, group="base
             if mode == "kissat":
                 args = ["-s", f"--seed={seed}", path, proof]
             else:
-                cap = [] if timed else ["-c", str(CAP)]
-                args = [*flags[mode], "--stats", f"--seed={seed}", *cap, "--binary-proof", "--proof", proof, path]
+                conflict_args = [] if timed else ["-c", str(cap)]
+                args = [*flags[mode], "--stats", f"--seed={seed}", *conflict_args, "--binary-proof", "--proof", proof, path]
             cmd = [*prefix, exe, *args]
             row = dict(index=index, core=core or 0, seed=seed, position=position, mode=mode,
                        solver=sha256(exe.read_bytes()).hexdigest())
@@ -110,7 +110,7 @@ def collect(seed, inputs, solver, checker, kissat=None, group="baseline"):
         return [row for batch in pool.map(worker, range(1, 7)) for row in batch]
 
 
-def validate_result(row, timed, limit, guarded, metrics, split):
+def validate_result(row, timed, limit, guarded, metrics, split, cap=CAP):
     i, mode = int(row["index"]), row["mode"]
     code, seconds = int(row["status"]), float(row["seconds"])
     if (code not in (0, 10, 20) or not 0 < seconds <= (limit if timed else 180)
@@ -134,7 +134,7 @@ def validate_result(row, timed, limit, guarded, metrics, split):
         raise ValueError(("invalid work", i, mode))
     elif split and sum(int(row[k]) for k in SPLIT) != int(row["Literal inspections"]):
         raise ValueError(("work split does not add up", i, mode))
-    if not timed and (int(row["Conflicts"]) > CAP or (not code and int(row["Conflicts"]) != CAP)):
+    if not timed and (int(row["Conflicts"]) > cap or (not code and int(row["Conflicts"]) != cap)):
         raise ValueError(("invalid conflict cap", i, mode))
 
 

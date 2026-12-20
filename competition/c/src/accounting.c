@@ -104,6 +104,9 @@ void solver_print_accounting(const Solver *s) {
     PRINT_SEARCH(learned_reason_uses);PRINT_SEARCH(learned_reason_lbd_sum);
     PRINT_SEARCH(reduced_candidates);PRINT_SEARCH(deleted_without_analysis_use);
 #ifdef BSAT_SEARCH_DIAGNOSTICS
+    PRINT_SEARCH(stable_decisions);PRINT_SEARCH(stable_learned);
+    PRINT_SEARCH(stable_glue);PRINT_SEARCH(stable_restarts);
+    PRINT_SEARCH(stable_lbd);PRINT_SEARCH(focused_lbd);PRINT_SEARCH(mode_switches);
     PRINT_SEARCH(learned_scans_eligible_size);PRINT_SEARCH(learned_scans_oversize);
     PRINT_SEARCH(learned_scans_unlocked);PRINT_SEARCH(vivify_attempts);
     PRINT_SEARCH(vivify_replaced);PRINT_SEARCH(vivify_removed_literals);
