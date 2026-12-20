@@ -955,6 +955,26 @@
       "source": "8c891877ff1453840c910d3f762cb7178988a79c2fb00533e71898fd5c8fbbf5"
     }
   ],
+  "shop-gap": [
+    {
+      "checker": "c9f698149e1b354d744b2977db3c2054cce25f386507f01213ec46512a5b1dba",
+      "folder": "20261220T015444Z-study-shop-gap",
+      "host": "ai01",
+      "kissat": "3a0c0450dbc735c524929e820236f24c15074437a735fe82dcc71a3369c1c1f8",
+      "platform": "x86_64",
+      "solver": "03842e913c524599ff95234c15139edb0f4d390c97b5dd6944cb3a0ac59bdb78",
+      "source": "75e931dcaa1d05a6a9300778480a044fda602ec5301367c7810871dc0a8b15fb"
+    },
+    {
+      "checker": "e9de8bc1c316f9eaf751156b3ed8ec7c09fc9cd2ba9925ee7676cc4a63caf32e",
+      "folder": "20261220T015508Z-study-shop-gap",
+      "host": "ai02",
+      "kissat": "6be73fe0e24fb4461aef58b0fc4fffc11173679405450e6aa2d1dc59372828df",
+      "platform": "x86_64",
+      "solver": "1b2bd09ca89a629b9d8baaba0fec782fb8d654fb66e780212d727ca022e9eca9",
+      "source": "dabf1a4e8e75e78c233147f68c75b6da9a8f8febd4d36c541a12d5a50963bbcd"
+    }
+  ],
   "shop-passes": [
     {
       "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",

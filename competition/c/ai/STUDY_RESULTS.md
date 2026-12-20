@@ -229,11 +229,16 @@ In [local job-shop controls](../docs/CONVENTIONAL.md#disabling-bsat-passes-on-th
 disabling probing helped project 6 but cost time on project 4.
 Disabling subsumption increased total solve time.
 
+Across [three costly job shops](../docs/CONVENTIONAL.md#why-kissat-led-on-the-harder-job-shops),
+work-only improved coverage from 13/18 to 16/18. Kissat solved 18/18.
+Disabling stable phases cost Kissat two solves, while disabling
+vivification sped up 16 runs. All timeouts occurred on ai01.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 63
-experiments, 32,722 solver calls produced 16,588 checked SAT models, 4,334
-checked UNSAT proofs and 11,800 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 64
+experiments, 32,848 solver calls produced 16,588 checked SAT models, 4,451
+checked UNSAT proofs and 11,809 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

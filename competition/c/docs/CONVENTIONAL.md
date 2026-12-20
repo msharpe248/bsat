@@ -1631,3 +1631,51 @@ The flag also affects backbone extraction and sweeping. Disabling
 subsumption won six of nine comparisons but increased total solve
 time by 2.04 s. Neither change consistently improved on work-only.
 Replay with `python3 -B ai/study_report.py shop-passes`.
+
+## Why Kissat led on the harder job shops
+
+The [targeted Linux comparison](../ai/results/study-shop-gap.jsonl.gz)
+used six fresh seeds on three previously expensive refutations.
+Each run had 20 s including proof output. Checking ran separately.
+Every mode for a project and seed used the same pinned core. The
+Kissat controls each changed one option from stock 4.0.4 with
+statistics enabled. Each project column shows mean PAR-2 in seconds.
+A timeout costs 40 s.
+
+| Setting | Verified / 18 | Project 4 | Project 6 | Project 7 | Overall |
+|---|---:|---:|---:|---:|---:|
+| Default BSAT | 13 | 27.42 | 20.88 | 2.66 | 16.99 |
+| Work-only BSAT | 16 | 22.80 | 12.01 | 2.02 | 12.28 |
+| Kissat | 18 | 11.77 | 8.63 | 1.25 | 7.22 |
+| Kissat without preprocessing | 18 | 12.73 | 9.71 | 1.30 | 7.91 |
+| Kissat without factoring | 18 | 12.48 | 6.65 | 1.03 | 6.72 |
+| Kissat without vivification | 18 | 11.15 | 7.05 | 1.12 | 6.44 |
+| Kissat focused only | 16 | 22.81 | 8.74 | 1.37 | 10.97 |
+
+Kissat beat work-only on all 16 joint solves. Two different effects
+show up in the paired data.
+
+| Project | Joint proofs | BSAT conflicts | Kissat conflicts | BSAT seconds | Kissat seconds |
+|---|---:|---:|---:|---:|---:|
+| 4 | 4 | 324,455 | 267,382 | 56.82 | 40.53 |
+| 6 | 6 | 307,327 | 275,718 | 72.03 | 51.79 |
+| 7 | 6 | 26,505 | 31,517 | 12.13 | 7.52 |
+
+BSAT needed more conflicts on projects 4 and 6. On project 7 it
+needed fewer yet still took longer. The [local timers](#cost-of-periodic-simplification)
+showed high simplification cost on that project. They cannot allocate
+the Linux time difference between individual passes and search.
+
+Removing stable phases cost Kissat two project 4 proofs. Skipping
+preprocessing raised its overall PAR-2 by about 10% but preserved
+coverage. Disabling vivification beat stock Kissat on 16/18 runs,
+and disabling factoring won 14/18. Copying those two passes has
+little support here. Test the timing of expensive periodic passes
+and preserve stable search in the scheduling baseline.
+
+All nine timeouts occurred on ai01. Work-only solved 5/7 there and
+11/11 on ai02, against 2/7 and 11/11 for default. Each seed and
+project pair ran on just one host. This design compares solvers
+within a pair but cannot separate host effects from seed or project
+difficulty. These results concern three selected projects. Replay
+with `python3 -B ai/study_report.py shop-gap`.
