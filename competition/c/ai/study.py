@@ -19,7 +19,11 @@ from suite_runner import parse_model_from_output
 import jobshop
 from long_eval import KISSAT, digest
 
-PROOF_METRICS = ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "branching", "focused-order", "jobshop", "jobshop-cost", "budgets", "adaptive-check")
+BUDGET_PANELS = ("budgets", "budget-repeat")
+SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
+BRANCH_PANELS = ("branching", "focused-order")
+SHARED_PROOFS = ("proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
+PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
 BUDGETS = "9f640960e703ba6c565115a35a7c9423d7b3f7c94d7082501b88b8514425f7b6"
 JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
 CALENDAR = "14a72cfed56f7b751320e68a70df6f43c5ee78533f3fa5b0b3f7c1f839132c4b"
@@ -140,6 +144,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
     "budgets": tuple(range(9)),
+    "budget-repeat": tuple(range(9)),
     "adaptive-check": tuple(range(18)),
     "focused-order": (1, 2, 4),
     "branching": (1, 2, 4),
@@ -164,8 +169,11 @@ PANELS = {
 
 
 def design(stage):
-    if stage == "budgets":
-        return stage, BUDGETS, [(20, (1259, 1277), ("default", "no-pre", "budget", "both", "kissat"))]
+    if stage in BUDGET_PANELS:
+        modes = ("default", "no-pre", "budget", "both", "kissat")
+        if stage == "budget-repeat":
+            return "jobshop", JOBSHOP, [(20, (1321, 1327), modes)]
+        return stage, BUDGETS, [(20, (1259, 1277), modes)]
     if stage == "adaptive-check":
         return "general", GENERAL, [(15, (1283,), ("default", "adaptive", "budget", "both", "kissat"))]
     if stage == "focused-order":

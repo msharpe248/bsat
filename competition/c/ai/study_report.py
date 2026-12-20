@@ -9,7 +9,8 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import PROOF_METRICS, J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
+from study import BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS
+from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
 def check_decisions(key, rows):
@@ -73,7 +74,7 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
-        if stage in ("jobshop", "jobshop-cost", "budgets") and status == 10 and row.get("schedule_checked") is not True:
+        if stage in SHOP_PANELS and status == 10 and row.get("schedule_checked") is not True:
             raise ValueError(("unchecked schedule", key))
         if stage == "repair" and row["mode"] == "family-policy":
             if row.get("options") != REPAIR_OPTIONS[row["family"]]:
@@ -171,13 +172,13 @@ def validated(stage, records, root=ROOT):
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
-                    if stage in ("budgets", "adaptive-check") and mode in ("budget", "both") and run["status"]:
+                    if stage in (*BUDGET_PANELS, "adaptive-check") and mode in ("budget", "both") and run["status"]:
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 <= delay <= 32000000 if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                    if stage in ("branching", "focused-order", "budgets", "adaptive-check") and mode in ("adaptive", "adaptive-focused", "both") and run["status"]:
+                    if stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check") and mode in ("adaptive", "adaptive-focused", "both") and run["status"]:
                         if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
                                 or counts["Branch heap wins"] + counts["Branch queue wins"] !=
                                 (counts["Learned clauses"] + 3072) // 4096):
@@ -427,7 +428,7 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("proofs", "refute", "refute-repeat", "branching", "focused-order", "jobshop", "jobshop-cost", "budgets", "adaptive-check"):
+        if stage in SHARED_PROOFS:
             common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
             for mode in modes:
                 print(mode, len(common), "shared refutations, total proof bytes",
@@ -460,7 +461,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("averages", *PANELS) and stage not in ("breadth", "proofs", "calendar", "jobshop", "jobshop-cost", "budgets"):
+        if stage in ("averages", *PANELS) and stage not in ("breadth", "proofs", "calendar", *SHOP_PANELS):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
@@ -476,7 +477,7 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
-        if stage in ("branching", "focused-order"):
+        if stage in BRANCH_PANELS:
             for variant in ("adaptive", "adaptive-focused"):
                 if variant not in modes:
                     continue
@@ -485,12 +486,12 @@ def analyze(stage, records):
                     print(variant, field, "on completed runs", sum(c[field] for c in completed))
                 for m in sorted(set(modes) - {variant, "kissat"}):
                     print(variant, "vs", m, head_to_head(groups, variant, m))
-        if stage in ("budgets", "adaptive-check"):
+        if stage in (*BUDGET_PANELS, "adaptive-check"):
             for m in ("budget", "both"):
                 print(m, "completed startup budgets",
                       dict(Counter(g[m]["counters"]["Startup budget"] for g in groups.values() if g[m]["status"])))
             print("both vs budget", head_to_head(groups, "both", "budget"))
-        if stage in ("jobshop-cost", "budgets", "adaptive-check"):
+        if stage in ("jobshop-cost", *BUDGET_PANELS, "adaptive-check"):
             common = [g for g in groups.values() if all(r["status"] for r in g.values())]
             for m in modes:
                 print(m, len(common), "shared solves, seconds", round(sum(g[m]["par2"] for g in common), 3))
@@ -643,9 +644,10 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "budgets", "refute", "refute-repeat", "branching", "focused-order"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", *SHOP_PANELS,
+                         "refute", "refute-repeat", *BRANCH_PANELS):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
-                label = "Solved on all six seeds" if stage in ("refute-repeat", "branching", "focused-order") else "Solved on both seeds"
+                label = "Solved on all six seeds" if stage in ("refute-repeat", *BRANCH_PANELS) else "Solved on both seeds"
                 print(label, {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %

@@ -292,7 +292,8 @@ class Study(unittest.TestCase):
     def test_budget_panels(self):
         old = {pin for _, pin in schedule("jobshop")}
         self.assertTrue(old.isdisjoint(pin for _, pin in schedule("budgets")))
-        for stage, limit, n in (("budgets", 20, 9), ("adaptive-check", 15, 18)):
+        self.assertEqual(old, {pin for _, pin in schedule("budget-repeat")})
+        for stage, limit, n in (("budgets", 20, 9), ("budget-repeat", 20, 9), ("adaptive-check", 15, 18)):
             cases = list(schedule(stage))
             self.assertEqual(len(cases), 90)
             self.assertEqual(len({pin for _, pin in cases}), n)

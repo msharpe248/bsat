@@ -234,6 +234,11 @@ with seeds 1259 and 1277. Compare default, no startup preprocessing,
 `--adaptive-preprocess`, both adaptive flags and Kissat. Decode and
 check every SAT schedule. Keep the same instances together in resampling.
 
+Use `study-budget-repeat` for the same comparison on the earlier nine
+job shops at 20 seconds with seeds 1321 and 1327. This checks the
+more difficult projects used during development, including the project
+that timed out on every earlier run. Keep these results separate.
+
 For a wider regression check run `study-adaptive-check` against the
 previous general pack. Compare each adaptive flag separately and
 together, default and Kissat at 15 seconds with seed 1283. Resample
