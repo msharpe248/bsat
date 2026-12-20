@@ -208,7 +208,8 @@ repeated checks during the same interval.
 This guard applies only to the default stable countdown. It has no
 effect on focused triggers, `--stable-conflicts`, exact-cover trials
 or `--stable-focused-restarts`. Use `--no-deep-restarts` to turn it
-off. It is disabled by default.
+off. It is disabled by default. See the
+[work comparison](CONVENTIONAL.md#delaying-restarts-on-deep-trails).
 
 Move variables involved in the same conflict as a batch, oldest first. This
 preserves their previous relative priority regardless of graph traversal

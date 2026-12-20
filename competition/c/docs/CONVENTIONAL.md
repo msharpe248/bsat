@@ -512,6 +512,57 @@ core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
 
+## Delaying restarts on deep trails
+
+Try [`--deep-restarts`](SEARCH.md#decisions-and-restarts) on school
+timetables. On Grid 47, 433 of 474 stable restarts in a diagnostic
+run (seed 601, 5,000 conflicts) occurred without an intervening conflict.
+The guard gives a deep trail longer to produce conflicts before restarting.
+It can also keep an unproductive branch alive.
+
+The first comparison capped each run at 5,000 conflicts. The changes
+below compare aggregate counts against default BSAT on the same inputs
+and seed. The last column includes startup and periodic work.
+
+| Pack and host | Seed | Solved, default / deep / stable conflicts | Deep decisions | Deep literal inspections |
+|---|---:|---:|---:|---:|
+| Baseline, ai01 | 1601 | 44 / 44 / 43 of 144 | −33.85% | −0.32% |
+| Baseline, ai02 | 1602 | 42 / 42 / 42 of 144 | −33.80% | −0.50% |
+| Baseline, Mac | 1601 | 42 / 42 / 43 of 144 | −34.80% | −0.79% |
+| Wide, Mac | 1621 | 13 / 13 / 13 of 46 | −42.50% | −0.58% |
+
+On each baseline run the guard activated on the same 26 formulas.
+It activated on 10 of the 46 disjoint wide inputs. Both default and deep
+left every affected case open at the cap. On every other input, deep and
+default matched on counters, proof bytes and model output. A lower decision
+count alone says little about solve time.
+
+The Mac runs [separate the work](BENCHMARKING.md#interpret-diagnostics).
+Startup consumed 70.3% of baseline ticks. Excluding startup and periodic
+simplification, search work fell 2.7% on baseline and 2.1% on wide.
+For school timetables alone it fell 28.9% and 27.3%, respectively.
+The one wide MRPP input that triggered the guard used 50.3% more
+search work. Keep the competition default for mixed workloads.
+
+Replay the [archived measurements](../benchmark_results/cdcl/) from
+`competition/c`. Collection uses six workers, pins each input to one
+CPU on Linux (1–6) and rotates mode order by input and seed parity.
+Linux runs used BSAT at `1d1b976`. Mac runs used `2a597b9` to split the
+work and ran unpinned. The collector checks the compressed input hashes,
+validates SAT assignments against the original clauses and checks finished
+UNSAT proofs with DRAT-trim outside solver timing. An unfinished proof
+prefix can show that two runs agreed up to the cutoff.
+
+```sh
+dir=benchmark_results/cdcl
+for host in ai01 ai02 mac; do
+  python3 -B scripts/restart_work.py "$dir/restart-work-$host.csv.gz"
+done
+python3 -B scripts/restart_work.py --group wide "$dir/restart-work-wide-mac.csv.gz"
+# Collect a new archive from the baseline or wide pack in INPUTS.
+python3 -B scripts/restart_work.py new.csv.gz --seed 1601 --collect "$INPUTS" bin/bsat "$CHECKER"
+```
+
 ## Restart and rounding screen
 
 The [10-second screen](../ai/results/study-switch.jsonl.gz) used 18
