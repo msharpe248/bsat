@@ -399,6 +399,26 @@
       "source": "6cad9cd960e9a54b1b20d66416af0e61e7967998f5d2155569280092af30cb03"
     }
   ],
+  "jobshop": [
+    {
+      "checker": "a6c4397730fd7388dc22585e08f1797a36d777171680d47d03678f908c2a65d3",
+      "folder": "20261220T000310Z-study-jobshop",
+      "host": "ai01",
+      "kissat": "0b4d22a5fc225e24715ad42f6f3fb9bb785f92989a346c31ddc1cc8f61c9a2ee",
+      "platform": "x86_64",
+      "solver": "05a50b2fe0f970f527a5888ac1fa0c7b972ea4efeefd8d86f8f03e939efc3c41",
+      "source": "62ba25073de2fda9f162336cfd551a2190d71c496ecc4351e15ff5f0cd8962e6"
+    },
+    {
+      "checker": "a4b560ab81f1cf229c6ee46dbc38af27bd3fcbaecbd7bd3530fc0ab3e369c714",
+      "folder": "20261220T000355Z-study-jobshop",
+      "host": "ai02",
+      "kissat": "28f74d1de1175ffbd1e26f39744b5594fe312f63daa220083963570d64d80f26",
+      "platform": "x86_64",
+      "solver": "58e12c6a8db45509da51e3608567319534131ee7aa7b8bd3466ef7a8f8a36d39",
+      "source": "ece00c13acd0f93aa2681cb5ef79862ad81ad9d6e65c56ed2d150d9ee7f52eda"
+    }
+  ],
   "large": [
     {
       "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",

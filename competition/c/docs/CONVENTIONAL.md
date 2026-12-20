@@ -1173,3 +1173,26 @@ shared solves. Both this combination and VSIDS alone solved Battleship
 PAR-2 saving for the combined clause changes was 6.17% against default
 (95% interval −0.31% to 16.75%). These are development results.
 Replay with `python3 -B ai/study_report.py refute`.
+
+## Generated job shops
+
+On [nine synthetic job shops](../ai/results/study-jobshop.json) with
+14–18 jobs, all five settings solved the same eight projects on both
+seeds within 20 seconds. All timed out on project 8. Each setting
+produced four SAT models and 12 UNSAT proofs. The checker also decoded
+all 20 models and verified job order, completion times and machine
+capacity against the original projects.
+
+| Setting | Mean PAR-2 (s) | Faster than Kissat on shared solves | Total proof checking (s) |
+|---|---:|---:|---:|
+| Default | 7.43 | 0/16 | 45.48 |
+| Paired modes with binary cover | 7.64 | 1/16 | 47.01 |
+| Add selective closure | 7.68 | 1/16 | 43.75 |
+| Project scheduling | 7.52 | 1/16 | 44.43 |
+| Kissat | 6.45 | — | 102.72 |
+
+Kissat was faster than default BSAT on every shared solve. DRAT-trim
+spent more time on Kissat proofs, which does not affect the solver
+score. The scheduling options added no solves on this encoding.
+Replay the [90 trials](../ai/results/study-jobshop.jsonl.gz) with
+`python3 -B ai/study_report.py jobshop`.
