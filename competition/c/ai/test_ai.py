@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "relaxed-mirror",
                      "auto-choices",
                      "mirror-choices",
                      "signed-choices",
@@ -583,6 +584,28 @@ class Tests(unittest.TestCase):
                 self.assertRegex(text, r"Mirror pairs +: [1-9]")
                 self.assertRegex(text, r"Mirror model +: 0")
                 self.assertTrue(model_valid(rows + edges + extra, text))
+                # One row-pair exception must allow changing both color bits.
+                banned = [[-col[0], -col[15]] for col in zip(*rows)]
+                path.write_text(dimacs(16*colors, rows + edges + banned))
+                text = cli(*args, path, code=10)
+                self.assertRegex(text, r"Mirror model +: 0")
+                for mode in ([], ["--mirror-choices"]):
+                    text = cli(*mode, "--relaxed-mirror", *args[1:], path, code=10)
+                    self.assertRegex(text, r"Mirror limit +: 1")
+                    self.assertRegex(text, r"Mirror mismatches +: 1")
+                    self.assertRegex(text, r"Mirror model +: 1")
+                    self.assertTrue(model_valid(rows + edges + banned, text))
+                # Two required exceptions exceed the private limit. No
+                # private clause or auxiliary may escape into the proof.
+                banned += [[-col[1], -col[14]] for col in zip(*rows)]
+                path.write_text(dimacs(16*colors, rows + edges + banned))
+                text = cli("--relaxed-mirror", *args[1:], path, code=10)
+                self.assertRegex(text, r"Mirror limit +: 1")
+                self.assertRegex(text, r"Mirror model +: 0")
+                self.assertTrue(model_valid(rows + edges + banned, text))
+                verify_proof(rows + edges + banned, proof.read_bytes(), True,
+                             require_empty=False, allow_rat=True)
+                path.write_text(dimacs(16*colors, rows + edges + extra))
                 limited = cli(*args, "-c", "10000", path, code=10)
                 self.assertRegex(limited, r"Mirror pairs +: 0")
                 # An inconsistent sum offset disables recognition.

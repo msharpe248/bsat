@@ -3,6 +3,7 @@
  * leaves the private solver. Failed trials cannot change the original CNF. */
 #include "../include/solver.h"
 #include "../include/local_search.h"
+#include "../include/pb_enc.h"
 
 enum { MAX_ROWS = 512, MAX_WIDTH = 8, MIRROR_VARS = 4096, CONFLICTS = 350000 };
 
@@ -72,35 +73,66 @@ static bool sequence(Solver *s, Sequence *q) {
 }
 
 /* For values d..n+d-1, complementary pairs sum to n+d. */
-static bool constrain(Solver *trial, Sequence *q, unsigned *pairs) {
+static bool constrain(Solver *trial, Sequence *q, unsigned *pairs, unsigned *limit) {
+    Lit exceptions[MAX_ROWS/2];
+    unsigned used = 0;
     unsigned axis = q->count - q->offset;
     for (unsigned i = q->boundary; 2*i < axis; ++i) {
         unsigned j = axis-i;
+        Lit exception = 0;
         for (unsigned a = 0; a < q->width[i]; ++a) {
             Lit x = q->row[i][a];
             for (unsigned b = 0; b < q->width[j]; ++b) {
                 Lit y = q->row[j][b];
                 if (color(q, var(x)) != color(q, var(y))) continue;
-                Lit fwd[] = {neg(x), y}, rev[] = {x, neg(y)};
-                if (!solver_add_clause(trial, fwd, 2) || !solver_add_clause(trial, rev, 2))
+                /* Both directions for every shared color use the same
+                 * exception. A color change costs one row, not two bits. */
+                if (limit && !exception) {
+                    Var v = solver_new_var(trial);
+                    if (v == INVALID_VAR) return false;
+                    exceptions[used++] = exception = mkLit(v, false);
+                }
+                Lit fwd[] = {neg(x), y, exception}, rev[] = {x, neg(y), exception};
+                unsigned size = limit ? 3 : 2;
+                if (!solver_add_clause(trial, fwd, size) || !solver_add_clause(trial, rev, size))
                     return false;
                 ++*pairs;
             }
         }
     }
-    return *pairs >= q->count;
+    if (*pairs < q->count) return false;
+    if (!limit) return true;
+    *limit = (used + 15u)/16u;
+    return pb_add_atmost_sinz(trial, exceptions, used, *limit);
+}
+
+/* A selector may be true even when its rows match. Count actual
+ * disagreements on shared colors in the original-variable model. */
+static unsigned mismatches(Sequence *q, const bool *model) {
+    unsigned axis = q->count - q->offset, count = 0;
+    for (unsigned i = q->boundary; 2*i < axis; ++i) {
+        unsigned j = axis-i;
+        bool different = false;
+        for (unsigned a = 0; !different && a < q->width[i]; ++a) {
+            Var x = var(q->row[i][a]);
+            for (unsigned b = 0; b < q->width[j]; ++b) {
+                Var y = var(q->row[j][b]);
+                if (model[x] != model[y] && color(q, x) == color(q, y)) {
+                    different = true;
+                    break;
+                }
+            }
+        }
+        count += different;
+    }
+    return count;
 }
 
 static int stop_trial(void *state) {
     return solver_budget_exhausted(state);
 }
 
-bool solver_try_mirror(Solver *s) {
-    if (!s->input || s->input_size > 300000 || s->num_vars > MIRROR_VARS ||
-        s->trail_size || solver_budget_exhausted_now(s)) return false;
-    Sequence q = {0};
-    if (!sequence(s, &q) || solver_budget_exhausted_now(s)) return false;
-
+static bool try_sequence(Solver *s, Sequence *q, bool relaxed) {
     SolverOpts opts = default_opts();
     opts.max_conflicts = CONFLICTS;
     opts.seed = s->opts.seed;
@@ -119,18 +151,34 @@ bool solver_try_mirror(Solver *s) {
             !solver_add_clause(trial, s->input + start, (uint32_t)(i-start))) goto done;
         ++i;
     }
-    if (!constrain(trial, &q, &pairs)) goto done;
+    if (!constrain(trial, q, &pairs, relaxed ? &s->stats.mirror_limit : NULL)) goto done;
     if (solver_solve(trial) == TRUE && !trial->error) {
         bool model[MIRROR_VARS+1];
         for (Var v = 1; v <= s->num_vars; ++v)
             model[v] = trial->values[v] == TRUE;
-        found = solver_try_model(s, model);
+        unsigned differences = relaxed ? mismatches(q, model) : 0;
+        if (differences <= s->stats.mirror_limit && solver_try_model(s, model)) {
+            s->stats.mirror_mismatches = differences;
+            found = true;
+        }
     }
 done:
     s->stats.mirror_pairs = pairs;
-    s->stats.mirror_conflicts = trial->stats.conflicts;
+    s->stats.mirror_conflicts += trial->stats.conflicts;
+    if (relaxed) s->stats.relaxed_conflicts = trial->stats.conflicts;
     s->stats.mirror_found = found;
     s->error |= trial->error;
     solver_free(trial);
     return found;
+}
+
+bool solver_try_mirror(Solver *s) {
+    if (!s->input || s->input_size > 300000 || s->num_vars > MIRROR_VARS ||
+        s->trail_size || solver_budget_exhausted_now(s)) return false;
+    Sequence q = {0};
+    if (!sequence(s, &q) || solver_budget_exhausted_now(s)) return false;
+
+    if (s->opts.mirror_choices && try_sequence(s, &q, false)) return true;
+    return s->opts.relaxed_mirror && !solver_budget_exhausted_now(s) &&
+           try_sequence(s, &q, true);
 }

@@ -308,6 +308,7 @@ def main():
                  '--reduce-interval', '1', '--reduce-increment', '1', '--binary-proof'],
                 ['--deep-restarts', '--binary-proof'],
                 ['--mirror-choices'],
+                ['--relaxed-mirror'],
                 ['--signed-choices'],
                 ['--auto-choices'],
                 ['--signed-rows', '--row-order'],

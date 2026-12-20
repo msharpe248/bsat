@@ -315,6 +315,17 @@ LRAT, root assignments, disabled preprocessing and queries with
 decision or conflict limits. A time limit applies to both searches.
 See [the Schur comparison](CONVENTIONAL.md#signed-choices-and-schur).
 
+`--relaxed-mirror` replaces strict equalities with a shared exception
+variable for both directions of every matching color in a row pair.
+A [sequential counter](../src/pb_enc.c) permits one exception per
+16 linked row pairs, rounded up. For 75 pairs the limit is five.
+`Mirror mismatches` counts row pairs differing on a shared color in
+an accepted model. This can be smaller than the number of true
+exception variables. The counter and exceptions remain private.
+With both flags enabled the strict trial runs first. The second
+trial has its own 350,000-conflict cap. `Mirror conflicts` includes
+both trials and `Relaxed conflicts` counts only the relaxed one.
+
 ### Periodic local search
 
 The optional periodic [WalkSAT search](../src/local_search.c) uses its own
