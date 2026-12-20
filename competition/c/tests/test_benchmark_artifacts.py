@@ -20,6 +20,7 @@ from acceptance_gate import checker_verified as gate_verified
 import compare_pinned
 import pass_work
 import search_gaps
+import structure_work
 import fetch_corpora
 import suite_runner
 
@@ -81,6 +82,29 @@ class CompetitionEvidenceTests(unittest.TestCase):
         work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
+
+    def test_structure_panels(self):
+        answers = {}
+        for test, count in (("broad", 561), ("school", 80), ("trials", 80), ("repeat", 48)):
+            paths = [self.root / "cdcl" / f"structure-{test}-ai0{host}.jsonl.gz"
+                     for host in (1, 2)]
+            rows = structure_work.read(paths, test)
+            self.assertEqual(len(rows), count)
+            for row in rows:
+                if row["status"]:
+                    key = row["group"], row["index"]
+                    self.assertEqual(answers.setdefault(key, row["status"]), row["status"])
+            batch = [r for r in rows if r["host"] == 1]
+            for bad in (batch[:-1], batch + batch[:1],
+                        [dict(batch[0], position=99)] + batch[1:]):
+                with self.assertRaises(ValueError):
+                    structure_work.validate(bad, 1, test)
+            default = next((r for r in batch if r["mode"] == "default" and r["status"]), None)
+            if default:
+                name, _ = structure_work.counters_for(test)[0]
+                default[name] = 1
+                with self.assertRaises(ValueError):
+                    structure_work.validate(batch, 1, test)
 
     def test_search_gaps(self):
         def read(name):

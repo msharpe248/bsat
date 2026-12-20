@@ -16,7 +16,9 @@ cut mean solve time by 83.7% on two block puzzles. The
 [independent watch panel](#independent-watch-validation) gave no
 additional solves. On [Grid](#binary-alternatives-on-grid), pair-resolution
 matched Kissat's eight solves in 12 runs and improved on default by two.
-Each comparison below uses its own inputs and budget.
+On [clique coloring](#signed-symmetry-and-reuse-ranking), signed symmetry
+recovered one hard formula on both Linux machines. Each comparison
+below uses its own inputs and budget.
 
 ## Where Kissat won
 
@@ -511,6 +513,108 @@ on separate pinned cores rotated across seeds. Kissat shared a seventh
 core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
+
+## Signed symmetry and reuse ranking
+
+Try [`--signed-rows`](PREPROCESSING.md) on clique coloring with mixed
+literal signs. It removed a persistent timeout on one formula. Keep
+the default for mixed workloads. All switches below are opt-in.
+
+### Coloring and Schur
+
+Each row counts eight **runs**, including repeated seeds on the same
+formulas. Each run had 30 seconds on one pinned Linux core. The first
+panel used fresh 9, 10 and 11. The second used wide 38 and 39. Both
+machines ran each formula, with seed 1921 on ai01 and 1922 on ai02.
+Fresh 9 and both Schur formulas also ran with seeds 1923 and 1924
+respectively on those machines.
+
+| Family | Default | Signed swaps | Row order | Both | Kissat |
+|---|---:|---:|---:|---:|---:|
+| fclqcolor | 2 | 6 | 2 | 6 | 4 |
+
+Every configuration solved both runs of 11 and timed out on 10.
+On 9, signed swaps alone gave four checked UNSAT proofs in 1.46–2.85 s.
+With `--row-order` they took 1.68–1.90 s. Default and row order alone
+always timed out. Kissat solved twice in 22.33 and 27.64 s. The
+evidence favors eliminating interchangeable choices. Changing decision
+priority alone recovered no solves.
+
+All eight Schur runs timed out for each of default, `--row-phases`,
+`--random-phase`, `--profile diversify` and Kissat. These runs cannot
+distinguish the phase policies.
+
+### Reuse ranking and timetables
+
+The eight-second panel covered every fresh, final and wide entry, split
+alternately across hosts at seed 1901. Mean PAR2 counts each timeout
+as twice the limit. Gains and losses compare each configuration with
+the default on identical inputs.
+
+| Solver | Solved / 187 | Mean PAR2 (s) | Gains | Losses |
+|---|---:|---:|---:|---:|
+| Default | 76 | 9.806 | 0 | 0 |
+| `--reuse-rank` | 78 | 9.682 | 2 | 0 |
+| Kissat | 44 | 12.411 | 2 | 34 |
+
+The gains were final 38 (`adv_gc`) and wide 21 (`mrpp`).
+The eight SC23_Timetable inputs ran separately at 30 seconds each,
+with seed 1911 on ai01 and 1912 on ai02. Host and seed effects overlap.
+
+| Setting | Solved / 16 | Mean PAR2 (s) |
+|---|---:|---:|
+| Default | 0 | 60.000 |
+| `--reuse-rank` | 1 | 57.711 |
+| `--stable-conflicts` | 4 | 50.642 |
+| `--profile timetable-search` (both) | 0 | 60.000 |
+| Kissat | 2 | 55.317 |
+
+Prefer stable conflict restarts alone when trying a timetable
+specialization. They solved baseline 119 and wide 36 twice each.
+Combining them with reuse ranking lost all four solves.
+
+### Longer checks
+
+Both Linux machines reran the two earlier misses at the original
+seeds, with 45 seconds per solve. Independent conflict-limited checks
+of `--row-phases --seed=1921 -c 12000 --stats` on macOS recorded 157
+and 158 row updates on wide 38 and 39. The phase heuristic activated
+on both inputs.
+
+| Input | Seed | Default | Optional flag | ai01 / ai02 (s) | Kissat ai01 / ai02 (s) |
+|---|---:|---|---|---|---|
+| fresh 9 | 1823 | Both timed out | `--signed-rows` | 1.65 / 1.62 | 33.35 / 25.38 |
+| wide 38 | 1829 | Both timed out | `--row-phases` | Both timed out | 16.23 / 13.53 |
+
+The two gains at eight seconds ran at 45 seconds on both machines
+with seed 1901 and two more seeds per machine (1931 and 1933 on ai01,
+1932 and 1934 on ai02). Default and reuse ranking each solved all
+12 runs. Reuse ranking reduced mean time on this selected subset
+from 7.74 to 6.44 seconds. It was faster in 10 pairs, but wide 21
+at seed 1931 took 14.61 seconds compared with 4.44 by default.
+Treat the earlier gains as short-limit results.
+
+### Reproduction
+
+Each Linux job used a native GCC release build, CPU pinning on cores
+0–7, rotated solver order, a wall clock limit and binary proof output.
+The runner checks each completed SAT model on the original input and
+each UNSAT proof with DRAT-trim outside the time limit. The archives
+retain solver and output digests. To replay from `competition/c` run
+
+```sh
+for test in broad school trials repeat; do
+  python3 -B scripts/structure_work.py "$test" benchmark_results/cdcl/structure-"$test"-ai0[12].jsonl.gz
+done
+```
+
+To collect a new archive, supply the host number and the same
+[competition inputs](../ai/results/) by pack. For example, run
+
+```sh
+python3 -B scripts/structure_work.py trials trials-ai01.jsonl.gz --host 1 \
+  --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT
+```
 
 ## Branching and clause reuse on three Kissat misses
 
