@@ -400,6 +400,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->work_preprocess) printf(" work-preprocess=1");
     if (o->deferred_preprocess) printf(" deferred-preprocess=1");
     if (o->adaptive_preprocess) printf(" adaptive-preprocess=1");
+    if (o->deep_restarts) printf(" deep-restarts=1");
     if (o->stable_saved_phases) printf(" stable-saved-phases=1");
     if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");
     if (o->periodic_branch) printf(" periodic-branch=1");

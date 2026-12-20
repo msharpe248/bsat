@@ -77,7 +77,72 @@ static void search_clock(bool paired) {
     solver_free(s);
 }
 
+static void deep_restarts(void) {
+    SolverOpts opts = default_opts();
+    assert(!opts.deep_restarts);
+    opts.deep_restarts = true;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    s->stable_mode = true;
+    s->decision_level = STABLE_RESTART_BASE;
+    s->restart.reluctant_countdown = 2;
+    assert(!solver_should_restart(s) && s->restart.reluctant_countdown == 1);
+    assert(!solver_should_restart(s));
+    s->restart.conflicts_since = STABLE_RESTART_BASE - 1;
+    assert(!solver_should_restart(s));
+    assert(s->stats.deep_restart_delays == 2);
+    assert(s->restart.reluctant_countdown == 1 && s->restart.reluctant_u == 1);
+    ++s->restart.conflicts_since;
+    assert(solver_should_restart(s) && !s->restart.conflicts_since);
+    assert(s->restart.reluctant_countdown == STABLE_RESTART_BASE && s->restart.reluctant_u == 2);
+
+    s->restart.reluctant_countdown = 1;
+    assert(!solver_should_restart(s));
+    --s->decision_level;
+    assert(solver_should_restart(s));
+    ++s->decision_level;
+    s->restart.reluctant_countdown = 1;
+    s->opts.stable_conflicts = true;
+    s->restart.conflicts_since = 1;
+    assert(solver_should_restart(s));
+    s->opts.stable_conflicts = false;
+    s->restart.reluctant_countdown = 1;
+    s->work = s->next_mode_ticks;
+    assert(solver_should_restart(s) && !s->stable_mode);
+    assert(s->stats.deep_restart_delays == 3);
+    s->decision_level = 0;
+    solver_free(s);
+}
+
+/* An uninterrupted stable dive must be able to finish a model even
+ * when the decision count exceeds the next reluctant interval. */
+static void deep_model(bool enabled) {
+    SolverOpts opts = default_opts();
+    opts.deep_restarts = enabled;
+    opts.preprocess_budget = 0;
+    opts.probing = opts.inprocess = false;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    unsigned n = 2 * STABLE_RESTART_BASE + 8;
+    for (Var v = 1; v <= n; ++v) assert(solver_new_var(s) == v);
+    s->stable_mode = true;
+    s->restart.reluctant_countdown = 2 * STABLE_RESTART_BASE;
+    assert(solver_solve(s) == TRUE && solver_check_model(s));
+    assert(!s->stats.conflicts);
+    if (enabled) {
+        assert(s->stats.decisions == n && !s->stats.restarts);
+        assert(s->stats.deep_restart_delays > 0);
+    } else {
+        assert(s->stats.decisions > n && s->stats.restarts > 0);
+        assert(!s->stats.deep_restart_delays);
+    }
+    solver_free(s);
+}
+
 int main(void) {
+    deep_restarts();
+    deep_model(false);
+    deep_model(true);
     search_clock(false);
     search_clock(true);
     for (unsigned q = 0; q < 2; ++q) {

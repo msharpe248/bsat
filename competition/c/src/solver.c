@@ -549,7 +549,7 @@ Solver* solver_new_with_opts(const SolverOpts* opts) {
     s->restart.luby_index = 0;
     s->restart.reluctant_u = 1;
     s->restart.reluctant_v = 1;
-    s->restart.reluctant_countdown = 1024;
+    s->restart.reluctant_countdown = STABLE_RESTART_BASE;
     s->mode_limit = 1000;
     s->mode_ticks_span = 1000000;
     s->next_mode_ticks = 1000000;
@@ -1125,6 +1125,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Propagations      : %llu\n", (unsigned long long)s->stats.propagations);
     printf("c Conflicts         : %llu\n", (unsigned long long)s->stats.conflicts);
     printf("c Restarts          : %llu\n", (unsigned long long)s->stats.restarts);
+    if (s->opts.deep_restarts)
+        printf("c Deep restart delays: %llu\n", (unsigned long long)s->stats.deep_restart_delays);
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
@@ -2382,13 +2384,23 @@ bool solver_should_restart(Solver* s) {
         if (by_conflict ?
             s->restart.conflicts_since >= s->restart.reluctant_countdown :
             s->restart.reluctant_countdown <= 1) {
+            /* A stable interval can expire solely on decisions. At a
+             * depth of one base interval, wait for that many conflicts
+             * or a shallower trail. Keep the interval due and let the
+             * mode switch above take precedence on every check. */
+            if (!by_conflict && s->opts.deep_restarts &&
+                s->decision_level >= STABLE_RESTART_BASE &&
+                s->restart.conflicts_since < STABLE_RESTART_BASE) {
+                ++s->stats.deep_restart_delays;
+                return false;
+            }
             uint64_t u = s->restart.reluctant_u;
             uint64_t v = s->restart.reluctant_v;
             if ((u & (~u + 1)) == v) { u++; v = 1; }
             else { v <<= 1; }
             s->restart.reluctant_u = u;
             s->restart.reluctant_v = v;
-            s->restart.reluctant_countdown = v * 1024ULL;
+            s->restart.reluctant_countdown = v * STABLE_RESTART_BASE;
             restart = true;
         } else if (!by_conflict) {
             s->restart.reluctant_countdown--;

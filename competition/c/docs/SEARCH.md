@@ -196,6 +196,20 @@ a burst. `--stable-conflicts` counts conflicts for the stable reluctant
 doubling interval. The default counts restart checks. The exact-cover
 trial always counts conflicts.
 
+The optional `--deep-restarts` delays a due stable restart while the
+decision level is at least 1,024 and fewer than 1,024 conflicts have
+occurred since the last restart or mode switch. Both thresholds use
+the base reluctant interval. The countdown stays due. At the next
+consistent propagation point, a shallower trail or enough conflicts
+lets the restart proceed. A mode switch still takes priority. The
+`Deep restart delays` statistic counts postponed checks, including
+repeated checks during the same interval.
+
+This guard applies only to the default stable countdown. It has no
+effect on focused triggers, `--stable-conflicts`, exact-cover trials
+or `--stable-focused-restarts`. Use `--no-deep-restarts` to turn it
+off. It is disabled by default.
+
 Move variables involved in the same conflict as a batch, oldest first. This
 preserves their previous relative priority regardless of graph traversal
 order. When a variable becomes unassigned, make it reachable by the queue

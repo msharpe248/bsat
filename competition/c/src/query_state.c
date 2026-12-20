@@ -104,7 +104,7 @@ bool solver_prepare_next(Solver *s, double start) {
     uint32_t *recent=s->restart.recent_lbds;
     memset(&s->restart,0,sizeof s->restart);
     s->restart.recent_lbds=recent;s->restart.threshold=s->opts.restart_first;
-    s->restart.reluctant_u=1;s->restart.reluctant_v=1;s->restart.reluctant_countdown=1024;
+    s->restart.reluctant_u=1;s->restart.reluctant_v=1;s->restart.reluctant_countdown=STABLE_RESTART_BASE;
     if (s->lrb_last_conflict) memset(s->lrb_last_conflict,0,((size_t)s->var_capacity+1)*sizeof *s->lrb_last_conflict);
     s->last_vivify=0;s->lbd_samples=0;s->recent_lbd_sum=0;
     s->rephase.conflicts_since=0;s->next_rephase=s->opts.rephase_interval;

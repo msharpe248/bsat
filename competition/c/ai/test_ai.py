@@ -336,7 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
-                     "stable-saved-phases", "stable-focused-restarts"):
+                     "stable-saved-phases", "stable-focused-restarts", "deep-restarts"):
             self.assertNotIn(name+"=1", cli("--show-profile"))
             self.assertIn(name+"=1", cli("--"+name, "--show-profile"))
             self.assertNotIn(name+"=1", cli("--"+name, "--no-"+name, "--show-profile"))
