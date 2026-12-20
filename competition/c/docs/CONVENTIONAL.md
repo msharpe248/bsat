@@ -27,6 +27,8 @@ added 26 solves over default at three seconds. Pigeonhole formulas
 accounted for 24 of those gains. On the [five Kissat wins](#five-kissat-wins)
 from the first run, `row-search` solved 45 of 66 repeated trials and
 `row-mixed` solved 47. Both are opt-in profiles.
+[Stopping stalled walks](#when-a-choice-walk-stalls) recovered all
+three repeated connm misses across four seeds.
 The [relations profile](#relations-on-the-other-55-families) improved
 coverage mainly on pigeonhole formulas and cut solve time on finite orders.
 Strict reflection found checked models on three Schur inputs.
@@ -890,8 +892,9 @@ shared solves (29.51 versus 29.06 seconds). Keep the profile opt-in.
 On the final seed the profile solved 102 formulas that Kissat missed,
 and Kissat solved five the profile missed. Three of those five
 (`connm` 150, 151 and 152) were exclusive to Kissat in all three
-head-to-head comparisons. These are the clearest remaining targets
-on this pack. The short wall limits and reuse of these formulas
+head-to-head comparisons. These motivated the
+[choice walk comparison](#when-a-choice-walk-stalls).
+The short wall limits and reuse of these formulas
 limit what the results say about future competitions.
 
 #### Predecessor clauses and search timing
@@ -951,6 +954,66 @@ runs with identical proof and model digests and work counters. Their
 shared solves took 12.786 and 12.596 seconds respectively. Adding
 `relations` to the fast reader solved 57, with all four gains in the
 pigeonhole groups. Kissat solved 39.
+
+### When a choice walk stalls
+
+On the three repeated `connm` misses above, the default choice walk
+ran for two million moves before CDCL got a turn at seed 2068.
+[`--adaptive-choice-walk`](PREPROCESSING.md#model-searches) ends a
+dense walk after 16,384 moves without a new best if the best
+assignment still violates at least two tuples. The `relations` profile now enables this rule.
+The standalone switch and the profile both retained every default
+solve in the two-second comparisons below.
+
+| Configuration | Original connm / 40 | Three misses / 12 | Other connm / 58 | noL / 22 |
+|---|---:|---:|---:|---:|
+| Default | 5 | 1 | 5 | 13 |
+| `--no-choice-walk` | 16 | 12 | 12 | 1 |
+| `--adaptive-choice-walk` | 16 | 12 | 12 | 13 |
+| `--profile relations --fast-input` | 16 | 12 | 12 | 13 |
+| Kissat 4.0.4 | 16 | 12 | 13 | 0 |
+
+The 12 runs on the three misses are included in the 40 original runs. The original
+ten formulas ran with seeds 2068–2071. Two machines each ran two seeds.
+The other 29 connm and 11 noL formulas ran with seeds 2072 and 2073,
+one per host. These formulas are disjoint from the original combined,
+transfer and coloring packs.
+The noL cases include
+[previously tested walk controls](BENCHMARKING.md). Every completed
+run returned a checked SAT model. On the 28 completed adaptive runs
+where the cutoff fired, disabling the walk produced identical output
+digests and CDCL work counters. Skipping it entirely lost 12 noL runs.
+This is why the cutoff is selective.
+
+At ten seconds on the ten original formulas (seeds 2076 and 2077),
+default solved nine of 20 runs, the profile ten and Kissat ten.
+All three solved every run on indices 150–152. Across those six
+runs, default spent 13.71 seconds, the profile 1.16 and Kissat 3.11.
+Index 149 accounted for the one extra solve over default.
+All three solvers timed out on indices 153–157. These results show
+that much of the two-second gap was startup cost.
+
+### One configuration for mixed inputs
+
+Each entry gets the same launch flags on every input. BSAT can still
+inspect the clauses after parsing and choose a search path. We ran
+one fixed configuration on 46 historical inputs from 23 families on
+both Linux hosts. Only the seed varied by host (2074 and 2075).
+The four-second wall limit included binary proof output.
+
+| Configuration | SAT runs | UNSAT runs | Solved / 92 | Distinct / 46 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 24 | 12 | 36 | 18 | 4.920 |
+| `--profile relations --fast-input` | 24 | 22 | 46 | 23 | 4.055 |
+| Kissat 4.0.4 | 24 | 6 | 30 | 15 | 5.479 |
+
+The profile kept all default solves and added five formulas on each
+host, one each from clqcolor, Grid and php plus two from rphp. Of
+the 46 completed runs, 38 used the ordinary route, four used direct
+walk and four used pair resolution. The ordinary route still includes
+the profile's optional checks. The profile and parser were tested
+together here. This is a short comparison on previously used inputs,
+so the competition default remains unchanged.
 
 ### Color certificate costs
 
@@ -1082,7 +1145,8 @@ digests. Replay the measurements from `competition/c` with
 
 ```sh
 for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle combined early x9 \
-            misses recovery neighbors remaining fallback outside families family-repeat orders family-check color-clock family-final; do
+            misses recovery neighbors remaining fallback outside families family-repeat orders family-check color-clock family-final \
+            walk walk-transfer fixed-profile walk-long; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
 for machine in mac ai01 ai02; do
@@ -1126,6 +1190,13 @@ Use the current scripts with `4778ab8` for `families`, `c580665` for
 For parser timings, run `make bin/bench_input` at `c580665` and use
 `python3 -B scripts/input_work.py NEW.gz --collect PACK_ROOT bin/bench_input`
 with the current scripts. The Linux parser runs used core 3.
+
+For `walk` and `walk-transfer` use solver `871e451` with the current
+scripts. Build the extra historical pack with
+`python3 -B ai/study_pack.py walk-controls`. The `fixed-profile`
+and `walk-long` comparisons used build `c27e75a` with its experimental
+scoring switch off, using the `wide` and `combined` packs respectively.
+All four panels use Kissat and DRAT-trim.
 
 For the five-miss study, use this same pack, include Kissat, and use
 the current scripts with the following BSAT builds. The `misses` panel

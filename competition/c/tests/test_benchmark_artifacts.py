@@ -124,6 +124,38 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
 
+    def test_adaptive_choice_walk(self):
+        manifest = self.root.parent / "ai/results/study-walk-controls.json"
+        self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                         "4a81ed9de97acd93dca8c5cb63c04dcb4f3942c8725a88660e905988790c6d19")
+        controls = matrix_work.inputs_for("walk-controls")
+        self.assertEqual(len(controls), 40)
+        self.assertEqual(sum(r["family"] == "connm" for r in controls), 29)
+        answers = {}
+        for test, count in (("walk", 200), ("walk-transfer", 400),
+                            ("fixed-profile", 276), ("walk-long", 60)):
+            paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, test)
+            self.assertEqual(len(rows), count)
+            for r in rows:
+                if r["status"]:
+                    key = r["group"], r["index"]
+                    self.assertEqual(answers.setdefault(key, r["status"]), r["status"])
+            if test not in ("walk", "walk-transfer"):
+                continue
+            off = {(r["index"], r["seed"]): r for r in rows if r["mode"] == "off"}
+            cuts = [r for r in rows if r["mode"] == "adaptive" and r.get("Choice stalled")]
+            self.assertTrue(cuts)
+            for r in cuts:
+                ref = off[r["index"], r["seed"]]
+                for key in ("status", "model", "proof", *matrix_work.METRICS, *matrix_work.SPLIT):
+                    self.assertEqual(ref[key], r[key])
+            hit = cuts[0]
+            batch = [r for r in rows if r["host"] == hit["host"]]
+            with self.assertRaisesRegex(ValueError, "invalid choice walk"):
+                matrix_work.validate([dict(r, **{"Choice moves": 1}) if r is hit else r
+                                      for r in batch], hit["host"], test)
+
     def test_ordered_lbd(self):
         signatures = {}
         for host in (1, 2):

@@ -28,6 +28,24 @@ PROOF_PANELS = ("early", "families", "family-repeat", "family-check", "family-fi
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test in ("fixed-profile", "walk-long"):
+        modes = {"default": [], "relations": ["--profile", "relations", "--fast-input"]}
+        if test == "fixed-profile":
+            return [("wide", i, 2073+host) for i in range(len(inputs_for("wide")))], modes, 4
+        cases = [("combined", i, 2075+host)
+                 for i, case in enumerate(inputs_for("combined")) if case["family"] == "connm"]
+        return cases, modes, 10
+    if test in ("walk", "walk-transfer"):
+        if test == "walk":
+            cases = [("combined", i, seed) for seed in (2067+host, 2069+host)
+                     for i, case in enumerate(inputs_for("combined")) if case["family"] == "connm"]
+        else:
+            cases = [("walk-controls", i, 2071+host)
+                     for i in range(len(inputs_for("walk-controls")))]
+        modes = {"default": [], "off": ["--no-choice-walk"],
+                 "adaptive": ["--adaptive-choice-walk"],
+                 "relations": ["--profile", "relations", "--fast-input"]}
+        return cases, modes, 2
     if test == "color-clock":
         # Repeat the two original seeds and add an independent seed per host.
         cases = [("combined", i, seed)
@@ -169,6 +187,12 @@ def panel(host, test):
     raise ValueError(test)
 
 
+def annotate_walk(row, output, stats):
+    annotate(row, output, stats)
+    row["Choice moves"] = int(stats.get("Choice moves", 0))
+    row["Choice stalled"] = int(stats.get("Choice stalled", 0))
+
+
 def annotate(row, output, stats):
     if row["mode"] in RELATION_MODES:
         for key in ("Guarded width", "Order reductions"):
@@ -226,7 +250,8 @@ def collect(path, root, solver, checker, kissat, host, test, matching_checker=No
     def worker(core):
         for group, index, seed in cases[core::8]:
             for row in measure(index, core, seed, root, solver, checker, kissat, group,
-                               flags=modes, limit=limit, annotate=annotate, wall_limit=True,
+                               flags=modes, limit=limit, wall_limit=True,
+                               annotate=annotate_walk if test in ("walk", "walk-transfer") else annotate,
                                transform=permute if test == "shuffle" else None,
                                matching_checker=matching_checker, proof_stats=test in PROOF_PANELS):
                 with lock:
@@ -252,6 +277,14 @@ def validate(rows, host, test):
                 or builds.setdefault(solver, row["solver"]) != row["solver"]):
             raise ValueError(("wrong job or build", key))
         validate_result(row, True, limit, False, (*METRICS, *SPLIT, *EXTRA), True)
+        if test in ("walk", "walk-transfer") and row["status"] and mode != "kissat":
+            moves, cut = row["Choice moves"], row["Choice stalled"]
+            if (type(moves) is not int or not 0 <= moves <= 2000000 or (mode == "off" and moves)
+                    or type(cut) is not int or cut not in (0, 1)
+                    or (cut and (mode not in ("adaptive", "relations") or moves < 16384))):
+                raise ValueError(("invalid choice walk", key))
+        elif {"Choice moves", "Choice stalled"}.intersection(row):
+            raise ValueError(("unexpected choice walk", key))
         if mode in RELATION_MODES and row["status"]:
             width, steps = row["Guarded width"], row["Order reductions"]
             if (type(width) is not int or not 0 <= width <= 192 or type(steps) is not int
@@ -411,6 +444,19 @@ def report(rows, test):
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
+    if test in ("walk", "walk-transfer"):
+        group = "combined" if test == "walk" else "walk-controls"
+        pack = inputs_for(group)
+        print("subset trials", *times)
+        subsets = {pack[k[1]]["family"] for k in times["default"]}
+        for family in sorted(subsets):
+            keys = [k for k in times["default"] if pack[k[1]]["family"] == family]
+            print(family, len(keys), *(sum(t[k] <= limit for k in keys) for t in times.values()))
+        if test == "walk":
+            keys = [k for k in times["default"] if k[1] in (150, 151, 152)]
+            print("three misses", len(keys), *(sum(t[k] <= limit for k in keys) for t in times.values()))
+        for m in ("adaptive", "relations"):
+            print(m, "cuts on completed runs", sum(r.get("Choice stalled", 0) for r in rows if r["mode"] == m))
     if test in ("families", "family-check", "family-final", "family-repeat", "orders", "color-clock"):
         pack = inputs_for("combined")
         base = times["default"]
@@ -514,7 +560,7 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("family-final", "color-clock", "family-check", "orders", "family-repeat", "families", "fallback",
+    p.add_argument("test", choices=("fixed-profile", "walk-long", "walk", "walk-transfer", "family-final", "color-clock", "family-check", "orders", "family-repeat", "families", "fallback",
                                     "outside", "remaining", "recovery", "neighbors", "misses", "x9",
                                     "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
                                     "selection", "revised", "recheck", "activation", "reflect", "broad",

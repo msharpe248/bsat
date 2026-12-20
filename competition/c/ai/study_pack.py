@@ -189,6 +189,19 @@ def choice_sample(rows, archive, split):
             yield family, gbd, name, archive.read(name)
 
 
+def walk_controls(rows, archive):
+    """Other historical domain constraints and the prior walk controls."""
+    folder = Path(__file__).with_name("results")
+    original = {r["gbd"] for group in ("combined", "transfer", "coloring")
+                for r in json.loads((folder/f"study-{group}.json").read_text())}
+    for r in sorted(rows, key=lambda r: r["gbd"]):
+        if r["split"] != "historical" or r["main_tracks"] or r["gbd"] in original:
+            continue
+        name = r["member"]
+        if name.startswith(("connm-", "noL-11-")):
+            yield name.split("-")[0], r["gbd"], name, archive.read(name)
+
+
 def reserved(rows, root):
     cases = [r for r in rows if r["split"] == "reserved"]
     if len(cases) != 278:
@@ -207,7 +220,7 @@ def reserved(rows, root):
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
     packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
-             "calendar", "gripper-check", "transfer", "coloring", "combined")
+             "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls")
     if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
@@ -215,7 +228,9 @@ def build(root, out, split):
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split in ("transfer", "coloring", "combined"):
+        if split == "walk-controls":
+            stream = walk_controls(rows, archive)
+        elif split in ("transfer", "coloring", "combined"):
             stream = choice_sample(rows, archive, split)
         elif split in ("general", "j30"):
             stream = unseen(rows, archive, split)

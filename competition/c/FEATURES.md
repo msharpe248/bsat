@@ -11,6 +11,16 @@ Use `--list-profiles` to see the [available profiles](ai/README.md#using-the-pil
 order. Use `--show-profile` with a DIMACS input to see the configuration
 selected after parsing. Without an input it prints the requested settings.
 
+For a competition entry, choose the launch flags once. Under the
+[2026 sequential submission instructions](https://satcompetition.github.io/2026/nhr.html)
+the organizers pass the input path and proof directory to `run.sh`.
+[Different command-line configurations count as different entries](https://satcompetition.github.io/2026/rules.html).
+Omitting `--profile` uses the competition defaults. With
+`--profile relations`, BSAT examines the clauses and can select
+pair resolution, a direct walk or the ordinary search path. See
+[the mixed-input test](docs/CONVENTIONAL.md#one-configuration-for-mixed-inputs).
+Use `--stats` to inspect the selected route.
+
 Use `--reason-bump=activity` (default) to raise numeric activity for
 extra variables found through reasons. Use `off` to skip those extra bumps
 or `both` to also move them up the variable queue. The experimental
@@ -28,6 +38,9 @@ Use `--stats` to see how many resolvents passed the propagation check.
 
 For guarded assignments and finite orders, try
 [`--profile relations`](docs/PREPROCESSING.md#relations-profile).
+This includes [`--adaptive-choice-walk`](docs/PREPROCESSING.md#model-searches)
+to stop a stalled search over dense forbidden tuples. Use
+`--no-adaptive-choice-walk` to restore its original budget.
 Add `--fast-input` independently to speed up DIMACS parsing.
 See the [55-family comparison](docs/CONVENTIONAL.md#relations-on-the-other-55-families).
 

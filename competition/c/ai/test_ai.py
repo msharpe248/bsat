@@ -1,6 +1,6 @@
 """Run with python3 -B ai/test_ai.py from competition/c."""
 from hashlib import sha256
-from itertools import combinations
+from itertools import combinations, product
 import json
 import os
 import random
@@ -234,6 +234,24 @@ class Tests(unittest.TestCase):
                             verify_proof(clauses, proof.read_bytes(), binary)
                 text = cli(*args, "--preprocess-budget=0", path, code=10)
                 self.assertRegex(text, r"Order reductions +: 0\b")
+
+    def test_stalled_choice_proof(self):
+        rows = [list(range(i, i+3)) for i in (1, 4, 7)]
+        clauses = rows + [[-a, -b, -c] for a, b, c in product(*rows)] * 40
+        flags = ["--profile", "relations", "--stats", "--support-budget=0",
+                 "--no-inprocess", "--no-probing", "--no-sym"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"dense.cnf", Path(tmp)/"dense.drat"
+            path.write_text(dimacs(9, clauses))
+            for binary in (False, True):
+                args = ["--binary-proof"] if binary else []
+                text = cli(*flags, *args, "--proof", proof, path, code=20)
+                self.assertRegex(text, r"Choice stalled +: 1\b")
+                self.assertRegex(text, r"Conflicts +: [1-9]")
+                verify_proof(clauses, proof.read_bytes(), binary)
+            text = cli("--no-choice-walk", *flags, path, code=20)
+            self.assertRegex(text, r"Choice stalled +: 0\b")
+            self.assertNotIn("Choice moves", text)
 
     def test_isolate_colors(self):
         # Groups of five mutually exclusive variables and two shuffled
