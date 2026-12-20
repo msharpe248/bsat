@@ -19,11 +19,13 @@ from suite_runner import parse_model_from_output
 import jobshop
 from long_eval import KISSAT, digest
 
-BUDGET_PANELS = ("budgets", "budget-repeat")
+STARTUP_PANELS = ("startup", "startup-repeat")
+BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
 SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order")
 SHARED_PROOFS = ("gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
+STARTUP = "8cc6c04008f6e35eb5b0937bf5b2de5d7b156bbdbddc4a166860297a46fddad1"
 BUDGETS = "9f640960e703ba6c565115a35a7c9423d7b3f7c94d7082501b88b8514425f7b6"
 JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
 CALENDAR = "14a72cfed56f7b751320e68a70df6f43c5ee78533f3fa5b0b3f7c1f839132c4b"
@@ -57,6 +59,7 @@ CONTROLS = {
     "short": ["default", "--short-clauses"],
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
+    "deferred": ["default", "--deferred-preprocess"],
     "budget": ["default", "--adaptive-preprocess"],
     "both": ["default", "--adaptive-preprocess", "--adaptive-branch"],
     "periodic": ["default", "--periodic-branch", "--no-alternating"],
@@ -147,6 +150,8 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "startup": tuple(range(9)),
+    "startup-repeat": tuple(range(9)),
     "budgets": tuple(range(9)),
     "budget-repeat": tuple(range(9)),
     "adaptive-check": tuple(range(18)),
@@ -174,6 +179,11 @@ PANELS = {
 
 
 def design(stage):
+    if stage in STARTUP_PANELS:
+        modes = ("default", "no-pre", "budget", "deferred", "kissat")
+        if stage == "startup-repeat":
+            return "jobshop", JOBSHOP, [(20, (1433, 1439), modes)]
+        return stage, STARTUP, [(20, (1423, 1427), modes)]
     if stage in BUDGET_PANELS:
         modes = ("default", "no-pre", "budget", "both", "kissat")
         if stage == "budget-repeat":
@@ -485,7 +495,7 @@ def worker(job):
                     row["samples"] = [[r["par2"], r["status"], r["cpu"], r["rss_kib"]] for r in runs]
                 else:
                     row = trial(cfg, path, key["seed"], key["mode"])
-                    if pack in ("jobshop", "budgets") and row["status"] == 10:
+                    if pack in ("jobshop", "budgets", "startup") and row["status"] == 10:
                         model = parse_model_from_output(path.with_suffix(".out").read_text())
                         jobshop.verify_schedule(*jobshop.project(key["index"], pack), model)
                         row["schedule_checked"] = True
@@ -542,6 +552,7 @@ def worker(job):
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
+                            "c Startup conflicts", "c Periodic passes", "c First pass conflicts",
                             "c Startup budget", "c Startup delay",
                             "c Branch heap holds", "c Branch queue holds",
                             "c Restarts", "c Reused levels", "c Learned literals",

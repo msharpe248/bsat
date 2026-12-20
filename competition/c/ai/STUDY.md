@@ -263,6 +263,17 @@ together, default and Kissat at 15 seconds with seed 1283. Resample
 the 18 formulas across families. Solver counters are available only on
 completed runs. Use all trials for PAR-2.
 
+Generate the [startup pack](results/study-startup.json) with
+`python3 -B ai/jobshop.py "$BSAT_DATA_DIR" startup`. Use 15, 17 and
+19 jobs with deadlines of 115%, 130% and 155%, generation seeds
+53000–53008. Run `study-startup` on both hosts with solver seeds 1423
+and 1427. Run `study-startup-repeat` on the earlier jobshop pack
+with seeds 1433 and 1439. Each setting has 20 seconds. Compare default,
+zero startup budget, adaptive and deferred preprocessing and Kissat.
+Record the conflict threshold and first periodic pass. Report these
+counters on completed searches only, including those with no periodic
+passes. Check each SAT model against the schedule as well as the CNF.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS
+from study import STARTUP_PANELS, BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS
 from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
@@ -172,12 +172,20 @@ def validated(stage, records, root=ROOT):
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
-                    if stage in (*BUDGET_PANELS, "adaptive-check") and mode in ("budget", "both") and run["status"]:
+                    if stage in (*BUDGET_PANELS, "adaptive-check") and mode in ("budget", "both", "deferred") and run["status"]:
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 <= delay <= 32000000 if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
+                        if stage in STARTUP_PANELS:
+                            expected = required | {"Startup conflicts", "Periodic passes", "First pass conflicts"}
+                            gate = counts.get("Startup conflicts", -1)
+                            first = counts.get("First pass conflicts", -1)
+                            if (mode == "deferred" and budget == 250000 or
+                                    not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
+                                    first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
+                                raise ValueError(("invalid first periodic pass", key))
                     if stage == "gripper" and run["status"]:
                         expected = required | {"Learned clauses", "Learned literals", "Restarts", "Reused levels"}
                         if mode == "root-restart" and counts.get("Reused levels") != 0:
@@ -514,10 +522,17 @@ def analyze(stage, records):
                 for m in sorted(set(modes) - {variant, "kissat"}):
                     print(variant, "vs", m, head_to_head(groups, variant, m))
         if stage in (*BUDGET_PANELS, "adaptive-check"):
-            for m in ("budget", "both"):
-                print(m, "completed startup budgets",
-                      dict(Counter(g[m]["counters"]["Startup budget"] for g in groups.values() if g[m]["status"])))
-            print("both vs budget", head_to_head(groups, "both", "budget"))
+            variant = "deferred" if stage in STARTUP_PANELS else "both"
+            for m in ("budget", variant):
+                completed = [g[m]["counters"] for g in groups.values() if g[m]["status"]]
+                print(m, "completed startup budgets", dict(Counter(c["Startup budget"] for c in completed)))
+                if stage in STARTUP_PANELS:
+                    print(m, "completed before first periodic pass", sum(not c["Periodic passes"] for c in completed))
+            print(variant, "vs budget", head_to_head(groups, variant, "budget"))
+            if stage in STARTUP_PANELS:
+                for ref in ("no-pre", "budget"):
+                    print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                          par2_reduction(sample, variant, ref))
         if stage in ("jobshop-cost", *BUDGET_PANELS, "adaptive-check"):
             common = [g for g in groups.values() if all(r["status"] for r in g.values())]
             for m in modes:

@@ -289,6 +289,26 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_startup_panels(self):
+        used = {p for stage in ("jobshop", "budgets") for _, p in schedule(stage)}
+        self.assertTrue(used.isdisjoint(p for _, p in schedule("startup")))
+        self.assertEqual({p for _, p in schedule("startup-repeat")}, {p for _, p in schedule("jobshop")})
+        for stage in ("startup", "startup-repeat"):
+            cases = list(schedule(stage))
+            self.assertEqual(len(cases), 90)
+            self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+            rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={}) for k, _ in cases]
+            row = next(r for r in rows if r["mode"] == "deferred")
+            row.update(status=10, par2=1, schedule_checked=True,
+                       counters={"Conflicts": 123, "Decisions": 123, "Propagations": 345,
+                                 "Reductions": 0, "Deleted clauses": 0, "Eliminated variables": 0,
+                                 "Startup conflicts": 1024, "Periodic passes": 0, "First pass conflicts": 0,
+                                 "Startup budget": 0, "Startup delay": 5000000})
+            self.assertEqual(len(validated(stage, rows)[20][0]), 18)
+            row["counters"]["First pass conflicts"] = 10
+            with self.assertRaisesRegex(ValueError, "invalid first periodic pass"):
+                validated(stage, rows)
+
     def test_budget_panels(self):
         old = {pin for _, pin in schedule("jobshop")}
         self.assertTrue(old.isdisjoint(pin for _, pin in schedule("budgets")))

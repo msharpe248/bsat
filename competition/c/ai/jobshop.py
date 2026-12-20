@@ -13,6 +13,7 @@ from corpus import dimacs
 def project(index, pack="jobshop"):
     sizes, deadlines, seed = {
         "jobshop": ((14, 16, 18), (115, 120, 125), 51000),
+        "startup": ((15, 17, 19), (115, 130, 155), 53000),
         "budgets": ((13, 15, 17), (115, 125, 145), 52000),
     }[pack]
     size = sizes[index // 3]
@@ -100,6 +101,6 @@ def build(directory, pack="jobshop"):
 
 if __name__ == "__main__":
     pack = sys.argv[2] if len(sys.argv) > 2 else "jobshop"
-    if pack not in ("jobshop", "budgets"):
-        raise SystemExit("expected jobshop or budgets")
+    if pack not in ("jobshop", "budgets", "startup"):
+        raise SystemExit("expected jobshop, budgets or startup")
     build(Path(sys.argv[1]) / pack, pack)
