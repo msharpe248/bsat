@@ -176,6 +176,83 @@ Replay with `python3 -B scripts/watch_local.py benchmark_results/cdcl/watch-stor
 To repeat, add `--reference /path/to/previous/bsat` to the collection
 command above and choose an unused output path.
 
+### Propagation throughput
+
+The search loop tests the blocker before distinguishing binary and long
+watches, skips copies until compaction opens a gap, and charges visits by
+the length of the consumed prefix. See [Propagation and reasons](SEARCH.md#propagation-and-reasons)
+for the accounting rules. The optional `--watch-cache` switch prefetches
+the next queued list.
+
+The [ai01](../benchmark_results/cdcl/propagation-ai01.csv.gz) and
+[ai02](../benchmark_results/cdcl/propagation-ai02.csv.gz) runs compare
+GCC 15.2 native builds at 686143b and the same tree with the solver loop
+from dcdf571. Four workers ran on CPUs 1–4. The [arm64 Mac](../benchmark_results/cdcl/propagation-mac.csv.gz)
+used a single worker and the final build at a6342a7 against 686143b.
+Each formula rotated through three orders so each
+configuration ran first, second and last once. Times sum the per-input
+medians of the inclusive propagation CPU timer. Throughput divides the
+same propagation count by those times.
+
+| Panel | Host | Before (s) | Revised (s) | Revised with prefetch (s) | Throughput vs before, off / on |
+|---|---|---:|---:|---:|---:|
+| Nine search cases | ai01 | 5.946 | 5.969 | 5.920 | 1.00× / 1.00× |
+| Nine search cases | ai02 | 10.676 | 10.563 | 10.373 | 1.01× / 1.03× |
+| Nine search cases | Mac | 3.537 | 3.514 | 3.496 | 1.01× / 1.01× |
+| Three job shops | ai01 | 3.637 | 3.264 | 3.078 | 1.11× / 1.18× |
+| Three job shops | ai02 | 3.246 | 2.948 | 2.577 | 1.10× / 1.26× |
+| Three job shops | Mac | 1.964 | 1.785 | 1.697 | 1.10× / 1.16× |
+
+The nine cases above used seed 601 and 20,000 conflicts. Job shops 4,
+6 and 7 used `--work-preprocess`, seed 1561 and 12,000 conflicts. Only
+project 7 finished. The other eleven cases compare unfinished proof
+prefixes. Status, proof and model digests and seven work counters matched
+per input within each host, including literal inspections. Prefetching
+helped all three job shops on all three machines. The other panel was mixed,
+including a slowdown on timetabling on both Linux hosts. Keep prefetching
+optional.
+
+#### Complete scheduling solves
+
+The [ai01](../benchmark_results/cdcl/propagation-full-ai01.csv.gz) and
+[ai02](../benchmark_results/cdcl/propagation-full-ai02.csv.gz) replays used
+GCC 15.2 native builds, projects 4, 6 and 7, and seeds 1561–1566. Each
+seed ran on a separate core with rotating solver order. BSAT used
+`--work-preprocess` throughout. The revised build at a6342a7 includes the
+SCC proof fix. All 144 refutations matched the corresponding
+[verified proof digest](../ai/results/study-shop-ai02.jsonl.gz) for that
+solver. All BSAT search counters recorded in that study matched too.
+
+| Host | Before (s) | Revised (s) | Revised with prefetch (s) | Kissat 4.0.4 (s) |
+|---|---:|---:|---:|---:|
+| ai01 | 13.706 | 13.053 | 11.378 | 10.261 |
+| ai02 | 7.831 | 7.224 | 6.381 | 5.828 |
+
+These are mean wall times including input and proof output, with phase
+timers off and no competition cutoff. The revised build beat the previous
+one on 30/36 runs. With prefetch it won 35/36, reducing mean time by
+17.0% on ai01 and 18.5% on ai02. It beat Kissat on 5/36 runs, four on
+project 6. Kissat remained faster on average on each project and host.
+Use `--work-preprocess --watch-cache` for this encoding. The six seeds
+per project are repeated measures on three inputs.
+
+Replay the tables from `competition/c` with the commands below. For fresh
+measurements, the input directory contains `baseline/` and `jobshop/`
+with the compressed files from their respective study manifests. Supply
+the paths to the old and new executables and the pinned Kissat build.
+The full replay requires Linux CPUs 1–6 and checks existing proof hashes,
+so use the same builds and input packs.
+
+```sh
+python3 -B scripts/propagation.py benchmark_results/cdcl/propagation-mac.csv.gz
+for host in ai01 ai02; do
+    python3 -B scripts/propagation.py "benchmark_results/cdcl/propagation-$host.csv.gz"
+    python3 -B scripts/propagation.py --full "benchmark_results/cdcl/propagation-full-$host.csv.gz"
+done
+python3 -B scripts/propagation.py phases.csv.gz --collect "$INPUTS" "$BEFORE" "$AFTER" --cores 1 2 3 4
+python3 -B scripts/propagation.py solves.csv.gz --full --collect "$INPUTS" "$BEFORE" "$AFTER" --kissat "$KISSAT"
+```
+
 ## Subsumption cost
 
 The subsumption pass uses a variable signature and clause size to reject
