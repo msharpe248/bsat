@@ -26,6 +26,11 @@ The opt-in [`pair-resolution` profile](docs/PREPROCESSING.md#binary-alternatives
 looks for short clauses implied by both sides of a binary clause.
 Use `--stats` to see how many resolvents passed the propagation check.
 
+For guarded assignments and finite orders, try
+[`--profile relations`](docs/PREPROCESSING.md#relations-profile).
+Add `--fast-input` independently to speed up DIMACS parsing.
+See the [55-family comparison](docs/CONVENTIONAL.md#relations-on-the-other-55-families).
+
 For binary-linked choices, `--profile assignment` combines the timed
 selector with both [assignment searches](docs/PREPROCESSING.md#binary-linked-choices).
 Use `--stats` to see the cover nodes, walk moves and outcomes.

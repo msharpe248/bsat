@@ -27,6 +27,8 @@ added 26 solves over default at three seconds. Pigeonhole formulas
 accounted for 24 of those gains. On the [five Kissat wins](#five-kissat-wins)
 from the first run, `row-search` solved 45 of 66 repeated trials and
 `row-mixed` solved 47. Both are opt-in profiles.
+The [relations profile](#relations-on-the-other-55-families) improved
+coverage mainly on pigeonhole formulas and cut solve time on finite orders.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
 Each comparison below uses its own inputs and budget.
@@ -824,6 +826,115 @@ gained six runs and lost five, including both VLSAT 329 runs. Keep
 the competition default for general use. Neither profile improved
 coverage on the 55 other groups.
 
+### Relations on the other 55 families
+
+The [relations profile](PREPROCESSING.md#relations-profile) is worth
+trying for guarded assignments and finite orders. The following tests
+used all 515 formulas outside the five families above from the same
+historical pack. These inputs have been benchmarked before. The
+middle formula from each family and three additional guarded instances
+helped develop the changes. Each formula ran on one Linux host with
+a two-second wall limit per mode. PAR-2 charges four seconds for a timeout.
+
+| Seed | Setting | Solved / 515 | Outside php, fphp and rphp / 438 | Mean PAR-2 (s) |
+|---|---|---:|---:|---:|
+| 2053 | Default | 243 | 213 | 2.172 |
+| 2053 | `--auto-symmetry` | 270 | 216 | 1.974 |
+| 2053 | `relations` | 288 | 218 | 1.834 |
+| 2053 | Kissat 4.0.4 | 191 | 167 | 2.574 |
+| 2065 | Default | 245 | 215 | 2.166 |
+| 2065 | `relations --fast-input` | 288 | 218 | 1.825 |
+| 2065 | Kissat 4.0.4 | 192 | 168 | 2.565 |
+| 2068 | Default | 245 | 215 | 2.165 |
+| 2068 | `relations --fast-input` | 289 | 219 | 1.820 |
+| 2068 | Kissat 4.0.4 | 192 | 168 | 2.573 |
+
+The first run retained every default solve and added 12 php, 12 fphp
+and 16 rphp solves. The other five came from fclqcolor (two),
+cliquecolouring, rbsat and fpga_routing. Compared with automatic
+symmetry alone the profile added 18 solves with no losses. On the
+243 shared solves it took 32.68 seconds against 30.57 for default.
+
+The second run swapped machines and added fast input and recognition
+of padded orders. It repeated 44 of the 45 gains. Default solved sgen 209
+while the profile timed out. The profile took 29.52 seconds on 244 shared solves versus
+35.40 for default. Outside pigeonholes and orders the difference was
+smaller at 28.78 versus 29.86 seconds on 204 shared solves.
+
+The final run restored the original host assignment and used the
+timer adjustment below. It retained all 245 default solves. The same
+44 gains over default appeared in all three comparisons. Of those,
+40 were pigeonholes. The other four were fclqcolor 78 and 79,
+cliquecolouring 88 and rbsat 354. Together the 245 shared solves took
+30.34 seconds for the profile versus 34.90 for default. Excluding
+pigeonholes and orders, the profile was slightly slower on the 205
+shared solves (29.51 versus 29.06 seconds). Keep the profile opt-in.
+
+On the final seed the profile solved 102 formulas that Kissat missed,
+and Kissat solved five the profile missed. Three of those five
+(`connm` 150, 151 and 152) were exclusive to Kissat in all three
+head-to-head comparisons. These are the clearest remaining targets
+on this pack. The short wall limits and reuse of these formulas
+limit what the results say about future competitions.
+
+#### Predecessor clauses and search timing
+
+The first build shortened predecessor clauses on just one of the ten
+`gt-` formulas. Nine reserved unused variable numbers. After allowing
+those gaps, all ten solved with zero conflicts and checked DRAT proofs
+on both hosts. At three seconds per run (seeds 2063 and 2064),
+`relations` took 0.279 seconds total versus 9.104 for default across
+20 runs. Kissat solved 19. Both BSAT settings used the ordinary reader.
+
+One slowdown illustrates why the profile stays optional. On combined
+index 208 (sgen), automatic symmetry found no signed swaps but increased
+startup work from 141,575 to 157,553 at seed 2053. The first mode
+switch counts that work. Conflicts rose from 5,007 to 103,676.
+
+To isolate the effect, run index 208 with `--stats --binary-proof --proof FILE`
+and `--seed=N` for N from 2053 through 2065 on build `d77af5d`. Compare
+`--profile default` and `--profile search-clock`, each with and without
+`--auto-symmetry`. On the Mac all 52 runs produced valid models.
+With default timing the extra pass reduced conflicts on four seeds
+and raised them on nine (533,664 total without it, 883,859 with it).
+Starting the first interval after preprocessing restored identical proof
+streams, models and conflicts within each seed pair, but still cost
+769,777 conflicts. This one formula gives no reason to change the
+default clock.
+
+The current profile uses a narrower adjustment. `--isolate-colors`
+offsets only the unsuccessful color check on the first mode timer.
+In the two-second `color-clock` comparison on all ten sgen inputs,
+ai01 used seeds 2065 and 2066, ai02 used 2053 and 2067. Both versions
+of `relations` used fast input. Without the offset (`coupled`) BSAT
+solved four of 40 runs. With it, BSAT matched all seven default solves
+with identical conflict counts, models and proof streams. This recovered
+index 209 at seeds 2065, 2066 and 2067. Kissat solved five.
+
+#### DIMACS input costs
+
+`--fast-input` is independent of the profile. It decodes short decimal
+literals directly and falls back to the regular tokenizer on long tokens,
+buffer boundaries and unusual separators. For each formula the benchmark
+loads an uncompressed file into fresh solvers in both orders, checks
+the original literal arrays including clause separators, and averages
+the two process CPU times for each reader. It includes clause insertion
+and excludes decompression, solver creation, verification and search.
+
+| Host | Regular (s) | Fast (s) | Reduction |
+|---|---:|---:|---:|
+| Mac | 6.072 | 3.008 | 50.5% |
+| ai01 | 8.877 | 4.921 | 44.6% |
+| ai02 | 11.306 | 6.299 | 44.3% |
+
+All 515 formulas loaded faster on each host. End-to-end savings were
+smaller. On the middle formula from each family on both hosts (three
+seconds, seeds 2061 and 2062), the readers solved the same 53 of 110
+runs with identical proof and model digests and work counters. Their
+shared solves took 12.786 and 12.596 seconds respectively. Adding
+`relations` to the fast reader solved 57, with all four gains in the
+pigeonhole groups. Kissat solved 39.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching
@@ -946,16 +1057,19 @@ finished. Reproduce with the `reflect` panel below.
 The Linux runs used native GCC 15.2 release builds, cores 0–7, rotated
 mode order and binary proof output. Each completed SAT model was checked
 against its original formula. DRAT-trim checked completed UNSAT proofs
-except for matching proofs above 30 colors in the `early` panel, which
-used the [standalone checker](PROOFS.md#experimental-matching-certificate-checker).
+except for matching proofs above 30 colors in `early`, `families`,
+`family-repeat`, `family-check` and `family-final`. Those used the [standalone checker](PROOFS.md#experimental-matching-certificate-checker).
 Checking time was outside the solver's wall limit. The
 [archives](../benchmark_results/cdcl/) retain the executable and output
 digests. Replay the measurements from `competition/c` with
 
 ```sh
 for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle combined early x9 \
-            misses recovery neighbors remaining fallback outside; do
+            misses recovery neighbors remaining fallback outside families family-repeat orders family-check color-clock family-final; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
+done
+for machine in mac ai01 ai02; do
+  python3 -B scripts/input_work.py benchmark_results/cdcl/input-"$machine".jsonl.gz
 done
 python3 -B scripts/matrix_work.py shuffle benchmark_results/cdcl/choice-unordered-ai0[12].jsonl.gz
 python3 -B scripts/matrix_work.py selection benchmark_results/cdcl/choice-selection.jsonl.gz
@@ -984,9 +1098,17 @@ Repeat on the second host with `--host 2` and a separate output path.
 Build the 565-case pack with `python3 -B ai/study_pack.py combined`
 from the pinned mirror directory. Use the current scripts with the
 solver from `29f333d` for `combined` and `c1f74a4` for `early` and `x9`.
-For `early` only, build the standalone checker and append
+For `early`, `families`, `family-repeat`, `family-check` and `family-final`,
+build the standalone checker and append
 `--matching-checker /tmp/check-matching` to the collection command.
 The `x9` seed check uses the same pack and includes Kissat.
+
+Use the current scripts with `4778ab8` for `families`, `c580665` for
+`family-repeat`, `d77af5d` for `orders` and `family-check`, and
+`3fa22b7` for `color-clock` and `family-final`.
+For parser timings, run `make bin/bench_input` at `c580665` and use
+`python3 -B scripts/input_work.py NEW.gz --collect PACK_ROOT bin/bench_input`
+with the current scripts. The Linux parser runs used core 3.
 
 For the five-miss study, use this same pack, include Kissat, and use
 the current scripts with the following BSAT builds. The `misses` panel

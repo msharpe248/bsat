@@ -23,6 +23,7 @@ import search_gaps
 import structure_work
 import schur_work
 import matrix_work
+import input_work
 import color_proofs
 import schur_trace
 import fetch_corpora
@@ -120,6 +121,76 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_other_families(self):
+        root = self.root / "cdcl"
+        pack = matrix_work.inputs_for("combined")
+        skip = {pack[i]["family"] for i in matrix_work.MISSES}
+        expected = {i for i, r in enumerate(pack) if r["family"] not in skip}
+        self.assertEqual(len(expected), 515)
+        self.assertEqual(len({pack[i]["family"] for i in expected}), 55)
+        answers, hosts, builds = {}, {}, {}
+        for test, count in (("families", 2060), ("family-repeat", 440),
+                            ("orders", 60), ("family-check", 1545),
+                            ("color-clock", 160), ("family-final", 1545)):
+            paths = [root / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, test)
+            self.assertEqual(len(rows), count)
+            indices = {r["index"] for r in rows}
+            self.assertTrue(indices <= expected)
+            for r in rows:
+                if test in ("orders", "family-check", "color-clock", "family-final"):
+                    version = "before" if test in ("orders", "family-check") else "after"
+                    key = version, r["host"], r["mode"] == "kissat"
+                    self.assertEqual(builds.setdefault(key, r["solver"]), r["solver"])
+                if r["status"]:
+                    self.assertEqual(answers.setdefault(r["index"], r["status"]), r["status"])
+            if test == "families":
+                self.assertEqual(indices, expected)
+                hosts = {r["index"]: r["host"] for r in rows}
+                batch = [r for r in rows if r["host"] == 1]
+                hit = next(r for r in batch if r.get("Guarded width"))
+                for change in ({"Guarded width": 193}, {"Order reductions": -1}):
+                    with self.assertRaisesRegex(ValueError, "invalid relation counters"):
+                        matrix_work.validate([dict(r, **change) if r is hit else r for r in batch], 1, test)
+            elif test in ("family-check", "family-final"):
+                self.assertEqual(indices, expected)
+                for r in rows:
+                    self.assertEqual(r["host"] == hosts[r["index"]], test == "family-final")
+            elif test == "color-clock":
+                self.assertEqual(indices, {i for i in expected if pack[i]["family"] == "sgen"})
+                compared = {}
+                for r in rows:
+                    if r["mode"] in ("default", "relations"):
+                        key = r["index"], r["seed"]
+                        result = r["status"], r["model"], r["proof"], r.get("Conflicts")
+                        self.assertEqual(compared.setdefault(key, result), result)
+                self.assertEqual(len(compared), 40)
+            elif test == "orders":
+                self.assertEqual(indices, {i for i in expected if pack[i]["family"] == "gt-"})
+                for r in rows:
+                    if r["mode"] == "relations":
+                        self.assertEqual((r["status"], r["Conflicts"]), (20, 0))
+                        self.assertGreater(r["Order reductions"], 0)
+            else:
+                self.assertEqual(len(indices), 55)
+                self.assertEqual(len({pack[i]["family"] for i in indices}), 55)
+                base = {(r["host"], r["index"]): r for r in rows if r["mode"] == "default"}
+                for r in rows:
+                    if r["mode"] != "fast":
+                        continue
+                    ref = base[r["host"], r["index"]]
+                    if ref["status"] and r["status"]:
+                        for key in ("model", "proof", *matrix_work.METRICS, *matrix_work.SPLIT):
+                            self.assertEqual(ref[key], r[key])
+
+        sizes = {}
+        for machine in ("mac", "ai01", "ai02"):
+            rows = input_work.read(root / f"input-{machine}.jsonl.gz")
+            self.assertEqual(len(rows), 2*len(expected))
+            self.assertEqual({r["index"] for r in rows}, expected)
+            for r in rows:
+                self.assertEqual(sizes.setdefault(r["index"], r["size"]), r["size"])
 
     def test_kissat_misses(self):
         def load(test, n):

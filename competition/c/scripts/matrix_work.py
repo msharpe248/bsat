@@ -16,11 +16,50 @@ MODES = {"default": [], "exact": ["--signed-rows"], "choices": ["--signed-choice
 EXTRA = ("Signed swaps", "Signed exclusions")
 REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
                "relaxed": ["--relaxed-mirror"]}
+RELATION_MODES = {"relations", "coupled"}
+ROW_MODES = {"rows", "fallback"} | RELATION_MODES
+COLOR_MODES = {"combined"} | RELATION_MODES
+AUTO_MODES = {"auto"} | COLOR_MODES
+EXCLUSION_MODES = {"choices", "color"} | AUTO_MODES
+SWAP_MODES = {"exact"} | EXCLUSION_MODES
+PROOF_PANELS = ("early", "families", "family-repeat", "family-check", "family-final")
 
 
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test == "color-clock":
+        # Repeat the two original seeds and add an independent seed per host.
+        cases = [("combined", i, seed)
+                 for seed in ((2065 if host == 1 else 2053), 2065+host)
+                 for i, case in enumerate(inputs_for("combined")) if case["family"] == "sgen"]
+        flags = ["--profile", "relations", "--fast-input"]
+        modes = {"default": [], "coupled": [*flags, "--no-isolate-colors"], "relations": flags}
+        return cases, modes, 2
+    if test in ("family-check", "family-final"):
+        # Swap hosts for the second seed, restore them for the third.
+        machine, repeat = (3-host, 2065) if test == "family-check" else (host, 2068)
+        cases, _, limit = panel(machine, "families")
+        modes = {"default": [], "relations": ["--profile", "relations", "--fast-input"]}
+        return [(g, i, repeat) for g, i, _ in cases], modes, limit
+    if test == "orders":
+        cases = [("combined", i, 2062+host) for i, case in enumerate(inputs_for("combined"))
+                 if case["family"] == "gt-"]
+        return cases, {"default": [], "relations": ["--profile", "relations"]}, 3
+    if test == "family-repeat":
+        pack = inputs_for("combined")
+        skip = {pack[i]["family"] for i in MISSES}
+        cases = [(g, i, 2060+host) for g, i, _ in panel(host, "outside")[0]
+                 if pack[i]["family"] not in skip]
+        modes = {"default": [], "fast": ["--fast-input"],
+                 "relations": ["--fast-input", "--profile", "relations"]}
+        return cases, modes, 3
+    if test == "families":
+        pack = inputs_for("combined")
+        skip = {pack[i]["family"] for i in MISSES}
+        cases = [("combined", i, 2053) for i, x in enumerate(pack) if x["family"] not in skip]
+        modes = {"default": [], "combined": ["--auto-symmetry"], "relations": ["--profile", "relations"]}
+        return cases[host-1::2], modes, 2
     if test in ("fallback", "outside"):
         modes = {"default": [], "rows": ["--profile", "row-search"],
                  "fallback": ["--profile", "row-mixed"]}
@@ -131,14 +170,17 @@ def panel(host, test):
 
 
 def annotate(row, output, stats):
-    if row["mode"] in ("rows", "fallback"):
+    if row["mode"] in RELATION_MODES:
+        for key in ("Guarded width", "Order reductions"):
+            row[key] = int(stats[key])
+    if row["mode"] in ROW_MODES:
         row["route"] = re.search(r"^c route (\S+)$", output, re.M)[1]
         row["Support model"] = int(stats["Support model"])
         row["Pair resolvents"] = int(stats.get("Pair resolvents", 0))
         row["walk_model"] = bool(re.search(r"^c Assignment walk +: \d+ moves, solved$", output, re.M))
-    if row["mode"] in ("auto", "combined"):
+    if row["mode"] in AUTO_MODES:
         row["Choices selected"] = int(stats["Choices selected"])
-    if row["mode"] == "combined":
+    if row["mode"] in COLOR_MODES:
         row["Color core width"] = int(stats["Color core width"])
     if row["mode"] in ("partial", "relaxed"):
         for key in ("Mirror limit", "Mirror mismatches", "Partial conflicts", "Relaxed conflicts"):
@@ -174,8 +216,8 @@ def collect(path, root, solver, checker, kissat, host, test, matching_checker=No
     cases, modes, limit = panel(host, test)
     if (kissat is None) != (test in ("revised", "early")):
         raise ValueError("only the two-way timing panels omit Kissat")
-    if (matching_checker is not None) != (test == "early"):
-        raise ValueError("provide the matching checker only for the early panel")
+    if (matching_checker is not None) != (test in PROOF_PANELS):
+        raise ValueError("provide the matching checker for early or family panels")
     lock = Lock()
 
     def permute(data):
@@ -186,7 +228,7 @@ def collect(path, root, solver, checker, kissat, host, test, matching_checker=No
             for row in measure(index, core, seed, root, solver, checker, kissat, group,
                                flags=modes, limit=limit, annotate=annotate, wall_limit=True,
                                transform=permute if test == "shuffle" else None,
-                               matching_checker=matching_checker, proof_stats=test == "early"):
+                               matching_checker=matching_checker, proof_stats=test in PROOF_PANELS):
                 with lock:
                     out.write(json.dumps(dict(row, host=host, group=group))+"\n")
                     out.flush()
@@ -210,7 +252,14 @@ def validate(rows, host, test):
                 or builds.setdefault(solver, row["solver"]) != row["solver"]):
             raise ValueError(("wrong job or build", key))
         validate_result(row, True, limit, False, (*METRICS, *SPLIT, *EXTRA), True)
-        if mode in ("rows", "fallback") and row["status"]:
+        if mode in RELATION_MODES and row["status"]:
+            width, steps = row["Guarded width"], row["Order reductions"]
+            if (type(width) is not int or not 0 <= width <= 192 or type(steps) is not int
+                    or not 0 <= steps <= 96*95 or (width and (row["status"] != 20 or row["Conflicts"]))):
+                raise ValueError(("invalid relation counters", key))
+        elif {"Guarded width", "Order reductions"}.intersection(row):
+            raise ValueError(("unexpected relation counters", key))
+        if mode in ROW_MODES and row["status"]:
             route = row["route"]
             model, walk, pairs = row["Support model"], row["walk_model"], row["Pair resolvents"]
             if (route not in ("default", "pair-resolution", "direct-walk", "paired-modes")
@@ -225,19 +274,19 @@ def validate(rows, host, test):
         elif {"route", "Support model", "walk_model", "Pair resolvents"}.intersection(row):
             raise ValueError(("unexpected row search", key))
         swaps, exclusions = (row.get(k, 0) for k in EXTRA)
-        if mode in ("auto", "combined") and row["status"]:
+        if mode in AUTO_MODES and row["status"]:
             if row["Choices selected"] not in (0, 1) or (swaps and not row["Choices selected"]):
                 raise ValueError(("bad activation", key))
         elif "Choices selected" in row:
             raise ValueError(("unexpected activation", key))
-        if mode == "combined" and row["status"]:
+        if mode in COLOR_MODES and row["status"]:
             width = row["Color core width"]
             if (type(width) is not int or not 0 <= width <= 64
                     or (width and (swaps or row["status"] != 20 or row["Conflicts"]))):
                 raise ValueError(("invalid color witness", key))
         elif "Color core width" in row:
             raise ValueError(("unexpected color witness", key))
-        if test == "early" and row["status"] == 20:
+        if test in PROOF_PANELS and row["status"] == 20:
             kind = "matching" if row.get("Color core width", 0) > 30 else "drat"
             digest = row["checker"]
             if (not re.fullmatch("[a-f0-9]{64}", digest) or builds.setdefault(kind, digest) != digest
@@ -247,8 +296,8 @@ def validate(rows, host, test):
                 raise ValueError(("bad proof check", key))
         elif {"checker", "proof_bytes", "check_seconds"}.intersection(row):
             raise ValueError(("unexpected proof measurement", key))
-        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto", "color", "combined"))
-                or (swaps and mode not in ("exact", "choices", "auto", "color", "combined"))):
+        if (exclusions > swaps or (exclusions and mode not in EXCLUSION_MODES)
+                or (swaps and mode not in SWAP_MODES)):
             raise ValueError(("invalid symmetry counts", key))
         if (mode not in REFLECTIONS or not row["status"]) and any(k.startswith("Mirror ") for k in row):
             raise ValueError(("unexpected trial statistics", key))
@@ -362,6 +411,36 @@ def report(rows, test):
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
+    if test in ("families", "family-check", "family-final", "family-repeat", "orders", "color-clock"):
+        pack = inputs_for("combined")
+        base = times["default"]
+        outside = {k for k in base if pack[k[1]]["family"] not in ("php", "fphp", "rphp")}
+        print("outside php/fphp/rphp", len(outside),
+              {m: sum(t[k] <= limit for k in outside) for m, t in times.items()})
+        for mode in modes:
+            if mode == "default":
+                continue
+            both = [k for k in base if max(base[k], times[mode][k]) <= limit]
+            print("joint solves and seconds", "default", mode, len(both),
+                  *(round(sum(t[k] for k in both), 3) for t in (base, times[mode])))
+            if mode == "relations" and test in ("families", "family-check", "family-final"):
+                rest = [k for k in both if k in outside and pack[k[1]]["family"] != "gt-"]
+                print("joint except pigeonholes and orders", len(rest),
+                      *(round(sum(t[k] for k in rest), 3) for t in (base, times[mode])))
+        if test == "families":
+            auto, relations = times["combined"], times["relations"]
+            print("relations gains/losses vs auto-symmetry",
+                  sum(relations[k] <= limit < auto[k] for k in base),
+                  sum(auto[k] <= limit < relations[k] for k in base))
+        changed = {}
+        for key, seconds in times["relations"].items():
+            delta = int(seconds <= limit) - int(base[key] <= limit)
+            if delta:
+                name = pack[key[1]]["family"]
+                changed[name] = changed.get(name, 0) + delta
+        print("net change in solves by family", dict(sorted(changed.items())))
+        print("runs using order reduction with zero conflicts",
+              sum(bool(r.get("Order reductions")) and not r["Conflicts"] for r in rows))
     if test in ("misses", "recovery", "neighbors", "remaining", "fallback", "outside"):
         pack = inputs_for("combined")
         print("family runs-per-mode", *times)
@@ -435,11 +514,13 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("fallback", "outside", "remaining", "recovery", "neighbors", "misses", "x9", "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
+    p.add_argument("test", choices=("family-final", "color-clock", "family-check", "orders", "family-repeat", "families", "fallback",
+                                    "outside", "remaining", "recovery", "neighbors", "misses", "x9",
+                                    "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
                                     "selection", "revised", "recheck", "activation", "reflect", "broad",
                                     "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
-    p.add_argument("--matching-checker", type=Path, help="addition-only checker for large early proofs")
+    p.add_argument("--matching-checker", type=Path, help="addition-only checker for large matching proofs")
     p.add_argument("--host", type=int, choices=(1, 2))
     p.add_argument("--collect", type=Path, nargs="+", metavar="PATH",
                    help="pack root, solver, checker and (except for activation, selection, revised and early) Kissat")
