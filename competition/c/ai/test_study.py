@@ -329,6 +329,30 @@ class Study(unittest.TestCase):
             self.assertEqual(set(g), {"default", "work", "work-no-sub", "work-no-probe"})
             self.assertEqual(len({r["core"] for r in g.values()}), 1)
 
+    def test_shop_host_repeats(self):
+        from study import SHOP_HOSTS, KISSAT_CONTROLS
+        def blocks(stage):
+            return [(k["index"], k["seed"], k["seconds"], k["mode"], pin)
+                    for k, pin in schedule(stage)]
+        for stage, host in SHOP_HOSTS.items():
+            self.assertEqual(blocks(stage), blocks("shop-gap"))
+            cases = list(schedule(stage))
+            self.assertEqual({k["host"] for k, _ in cases}, {host})
+            self.assertTrue(all(k["core"] == k["seed"] - 1560 for k, _ in cases))
+            rows = [dict(k, status=0, cpu=20, par2=40, rss_kib=64, counters={},
+                         options=KISSAT_CONTROLS.get(k["mode"])) for k, _ in cases]
+            row = next(r for r in rows if r["mode"] == "kissat")
+            row["proof_sha256"] = "0"*64
+            with self.assertRaisesRegex(ValueError, "incomplete search"):
+                validated(stage, rows)
+            row.update(status=20, par2=1, proof_bytes=512, check_seconds=1,
+                       counters={"Conflicts": 100, "Decisions": 150, "Propagations": 200,
+                                 "Factored": 0, "Vivified": 0})
+            self.assertEqual(len(validated(stage, rows)[20][0]), 18)
+            row["proof_sha256"] = "missing"
+            with self.assertRaisesRegex(ValueError, "invalid job-shop refutation"):
+                validated(stage, rows)
+
     def test_shop_gap(self):
         from study import KISSAT_CONTROLS
         cases = list(schedule("shop-gap"))

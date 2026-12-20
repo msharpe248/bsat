@@ -326,6 +326,16 @@ trials, then time and counters on paired completions per project.
 A timer includes writing the proof. The checker runs separately.
 An ablation includes all downstream changes to search.
 
+To check the host effect, run `ai/host ai01 study-shop-ai01` and
+`ai/host ai02 study-shop-ai02` with the jobshop pack. Each host
+repeats every shop-gap cell, with the same randomized order within
+a project and seed. Pin each seed to its own physical core (1–6)
+for all three projects. Both hosts use six workers. BSAT builds use
+the usual native optimization flags. Record binary digests and check
+the SHA-256 of each verified proof across hosts. Only completed
+searches supply final counters and proof digests. The 20 s wall
+limit includes proof output and excludes checking and hashing.
+
 For a separate local CPU breakdown, run
 `python3 -B ai/jobshop_passes.py "$BSAT_DATA_DIR" bin/bsat CHECKER`
 with the jobshop pack and the path to DRAT-trim in place of CHECKER.

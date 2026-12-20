@@ -27,10 +27,12 @@ KISSAT_CONTROLS = {
     "k-focused": ["--stable=0"],
 }
 KISSAT_MODES = ("kissat", *KISSAT_CONTROLS)
-KISSAT_STATS = ("tiles", "reasons", "grid", "shop-gap", *WORK_PANELS)
+SHOP_HOSTS = {"shop-ai01": "ai01", "shop-ai02": "ai02"}
+GAP_PANELS = ("shop-gap", *SHOP_HOSTS)
+KISSAT_STATS = ("tiles", "reasons", "grid", *GAP_PANELS, *WORK_PANELS)
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
-SHOP_PANELS = ("shop-passes", "shop-gap", *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
+SHOP_PANELS = ("shop-passes", *GAP_PANELS, *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 FOCUS_PANELS = ("focus-transfer", "focus-search")
 SHARED_PROOFS = (*FOCUS_PANELS, "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
@@ -170,7 +172,7 @@ PANELS = {
     "focus-search": (17, 29, 44, 67, 68, 126),
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
     "shop-passes": (4, 6, 7),
-    "shop-gap": (4, 6, 7),
+    **{stage: (4, 6, 7) for stage in GAP_PANELS},
     "work-delay": tuple(range(9)),
     "work-repeat": tuple(range(9)),
     "startup": tuple(range(9)),
@@ -213,7 +215,7 @@ def design(stage):
     if stage == "shop-passes":
         modes = ("default", "work", "work-no-sub", "work-no-probe")
         return "jobshop", JOBSHOP, [(20, (1571, 1579, 1583), modes)]
-    if stage == "shop-gap":
+    if stage in GAP_PANELS:
         modes = ("default", "work", *KISSAT_MODES)
         return "jobshop", JOBSHOP, [(20, tuple(range(1561, 1567)), modes)]
     if stage in WORK_PANELS:
@@ -443,7 +445,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage in ("phase-controls", "shop-passes"):
+                if stage in SHOP_HOSTS:
+                    # Repeat the same blocks in the same order on six physical cores per host.
+                    host, core = SHOP_HOSTS[stage], 1 + seeds.index(seed)
+                elif stage in ("phase-controls", "shop-passes"):
                     host, core = "local", seeds.index(seed) % 3
                 elif stage == "proofs":
                     host, core = ("ai01", "ai02")[i % 2], i//2 + 1
@@ -599,6 +604,8 @@ def worker(job):
             if stage in PROOF_METRICS and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
+                if stage in SHOP_HOSTS:
+                    row["proof_sha256"] = digest(path.with_suffix(".drat"))
             if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] not in KISSAT_MODES:
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():

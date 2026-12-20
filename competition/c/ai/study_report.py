@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import (KISSAT_CONTROLS, KISSAT_MODES, FOCUS_PANELS, KISSAT_STATS, WORK_PANELS,
+from study import (SHOP_HOSTS, GAP_PANELS, KISSAT_CONTROLS, KISSAT_MODES, FOCUS_PANELS, KISSAT_STATS, WORK_PANELS,
                    STARTUP_PANELS, BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS)
 from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
@@ -105,6 +105,11 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
+        if stage in SHOP_HOSTS:
+            if status == 10 or (status == 20 and not re.fullmatch("[0-9a-f]{64}", row.get("proof_sha256", ""))):
+                raise ValueError(("invalid job-shop refutation", key))
+            if not status and "proof_sha256" in row:
+                raise ValueError(("digest on incomplete search", key))
         if stage in PROOF_METRICS and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
@@ -165,7 +170,7 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode in KISSAT_MODES else required
-                    if stage == "shop-gap" and mode in KISSAT_MODES and run["status"]:
+                    if stage in GAP_PANELS and mode in KISSAT_MODES and run["status"]:
                         expected |= {"Factored", "Vivified"}
                         if (mode == "k-no-factor" and counts.get("Factored") or
                                 mode == "k-no-vivify" and counts.get("Vivified")):
@@ -200,7 +205,7 @@ def validated(stage, records, root=ROOT):
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
                     work_only = mode in ("work", "work-no-probe", "work-no-sub")
-                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", "shop-gap", "shop-passes")
+                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", *GAP_PANELS, "shop-passes")
                             and (work_only or mode in ("budget", "both", "deferred")) and run["status"]):
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
@@ -208,7 +213,7 @@ def validated(stage, records, root=ROOT):
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 + extra <= delay <= 32000000 + extra if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                        if stage in (*STARTUP_PANELS, *WORK_PANELS, "shop-gap", "shop-passes"):
+                        if stage in (*STARTUP_PANELS, *WORK_PANELS, *GAP_PANELS, "shop-passes"):
                             expected = required | {"Startup conflicts", "Periodic passes", "First pass conflicts"}
                             gate = counts.get("Startup conflicts", -1)
                             first = counts.get("First pass conflicts", -1)
@@ -596,8 +601,8 @@ def analyze(stage, records):
                 for ref in ("no-pre", "budget"):
                     print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                           par2_reduction(sample, variant, ref))
-        if stage in ("shop-gap", "shop-passes"):
-            reference = "kissat" if stage == "shop-gap" else "work"
+        if stage in (*GAP_PANELS, "shop-passes"):
+            reference = "kissat" if stage in GAP_PANELS else "work"
             for i in PANELS[stage]:
                 subset = {k: g for k, g in groups.items() if k[1] == i}
                 report(subset, modes, reference, f"Job shop {i}")
@@ -776,7 +781,7 @@ def analyze(stage, records):
             if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", *SHOP_PANELS,
                          "refute", "refute-repeat", *BRANCH_PANELS):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
-                label = "Solved on all six seeds" if stage in ("refute-repeat", "shop-gap", *BRANCH_PANELS) else "Solved on both seeds"
+                label = "Solved on all six seeds" if stage in ("refute-repeat", *GAP_PANELS, *BRANCH_PANELS) else "Solved on both seeds"
                 print(label, {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
