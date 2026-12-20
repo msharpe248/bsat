@@ -1513,9 +1513,8 @@ Kissat needed several interacting search choices to recover its seed 1
 solve at this budget. Turning off elimination improved both runs. Raising
 BSAT's cap alone left it short even when the pass stopped before the
 cap. At seed 1 propagation counts rose from 63.6 million at the usual
-cap to 74.1 million at the largest cap. The next factoring experiment
-should compare which clause groups the pass selects at equal work.
-Two seeds on one input cannot establish a general policy.
+cap to 74.1 million at the largest cap. The [selection comparison](#which-clauses-to-factor)
+tests which groups to replace at fixed budgets.
 
 Run `python3 -B scripts/logistics_work.py benchmark_results/cdcl/logistics-controls.jsonl.gz`
 to replay. For collection use a new path and append
@@ -1523,6 +1522,60 @@ to replay. For collection use a new path and append
 At `c08bc38` the conflict cap bypasses automatic dispatch and automatic
 factoring. The BSAT runs enable factoring explicitly for each positive
 cap. The output label `auto` uses the usual 1,024 limit.
+
+### Which clauses to factor
+
+We tested two [optional changes](PREPROCESSING.md) to the clause
+groups chosen at the same budget. Degree ordering starts with literals
+having many occurrences. Refinement can trade columns for more rows
+when the net clause saving increases. Neither changes the default.
+
+The macOS comparison used the factoring code in `937c28d`, four
+unpinned workers, seeds 1 and 2126, `competition-auto`, a limit of
+1,024 new variables and 24 wall seconds including proof output.
+It covers six logistics inputs (`transfer97` 78, `confirm` 18–19,
+`refine` 27–29) and three rbsat inputs (`transfer97` 40 and
+`confirm` 22–23). Each formula contributes two attempts per mode.
+Models and UNSAT proofs were checked separately.
+
+| Selection | Solved / 18 | Mean PAR-2 (s) | Net clauses removed on `refine` 29 |
+|---|---:|---:|---:|
+| Current | 8 | 28.404 | 202,989 |
+| Degree | 6 | 32.451 | 174,890 |
+| Refine | 8 | 27.769 | 369,269 |
+| Both | 6 | 32.426 | 376,616 |
+
+On `transfer97` 78, refinement cut the total conflicts across both
+proofs from 1,459,090 to 865,351 and proof output from 135.8 to
+67.9 MB. Both modes with degree ordering lost both solves here.
+All four modes timed out on `refine` 28 and 29 and the rbsat inputs.
+
+The last column comes from separate runs capped at 350,000 conflicts.
+These use explicit `--factor` on the two hard UNSAT inputs since a
+conflict cap bypasses automatic factoring. On `refine` 29 the extra
+compression came at a cost of 75.6 million factoring ticks versus
+51.9 million. Raising the ceiling to 4,096 increased propagations
+with refinement from 63–64 million to 97–100 million. None of these
+settings reached a proof on this formula.
+
+On `transfer97` 78 only refinement at the 4,096 ceiling produced
+proofs within 350,000 conflicts (192,010 and 291,265). We repeated
+the conflict tests after renaming variables and permuting clauses
+and literals with seed plus 10,000. All 32 reordered runs reached
+the cap. Refinement at the higher ceiling removed over 258,000
+net clauses on each reordered copy of 78, slightly more than the
+256,791 removed on the original. Net clause savings alone give
+little guidance for automatic selection here.
+
+Replay the three archives from `competition/c`. To collect, use a
+new output path and append `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/factor_selection.py "$d/selection-timed.jsonl.gz"
+python3 -B scripts/factor_selection.py --fixed "$d/selection-fixed.jsonl.gz"
+python3 -B scripts/factor_selection.py --fixed --shuffled "$d/selection-permuted.jsonl.gz"
+```
 
 ### Color certificate costs
 

@@ -25,6 +25,7 @@ import structure_work
 import schur_work
 import loss_controls
 import logistics_work
+import factor_selection
 import matrix_work
 import entry_work
 import tuning_work
@@ -160,6 +161,30 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 if r["status"]:
                     self.assertLessEqual(r["chrono"], r["Conflicts"])
         self.assertEqual(len(builds), 1)
+
+    def test_factor_selection(self):
+        base = self.root / "cdcl"
+        timed = factor_selection.read(base / "selection-timed.jsonl.gz")
+        fixed = factor_selection.read(base / "selection-fixed.jsonl.gz", fixed=True)
+        shuffled = factor_selection.read(base / "selection-permuted.jsonl.gz", fixed=True, shuffled=True)
+        self.assertEqual((len(timed), len(fixed), len(shuffled)), (72, 32, 32))
+        rows = timed + fixed + shuffled
+        self.assertEqual(len({r["solver"] for r in rows}), 1)
+        answers = {}
+        for r in rows:
+            key = r["group"], r["index"]
+            if r["status"]:
+                self.assertEqual(answers.setdefault(key, r["status"]), r["status"])
+            if r["fixed"] or r["status"]:
+                self.assertGreater(r["Factoring variables"], 0)
+        for seed in factor_selection.SEEDS:
+            net = {r["mode"]: r["Factoring deleted"] - r["Factoring added"] for r in fixed
+                   if r["group"] == "refine" and r["seed"] == seed and r["ceiling"] == 1024}
+            self.assertGreater(net["refine"], net["base"])
+        with self.assertRaises(ValueError):
+            factor_selection.read(base / "selection-fixed.jsonl.gz")
+        with self.assertRaises(ValueError):
+            factor_selection.read(base / "selection-permuted.jsonl.gz", fixed=True)
 
     def test_logistics_controls(self):
         rows = logistics_work.read(self.root / "cdcl/logistics-controls.jsonl.gz")
