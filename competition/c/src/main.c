@@ -275,6 +275,8 @@ static void print_usage(const char* program) {
     printf("  --[no-]decision-guard    Use VSIDS after 32 focused decisions without a conflict (default: off)\n");
     printf("  --[no-]reuse-rank        Favor repeated analysis use during reduction (default: off)\n");
     printf("  --[no-]signed-rows       Verify signed row swaps before symmetry breaking (default: off)\n");
+    printf("  --[no-]row-order         Seed priorities from exact-one choices (default: off)\n");
+    printf("  --[no-]row-phases        Vary saved phases in positive choice rows (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -455,6 +457,10 @@ static struct option long_options[] = {
     {"no-reuse-rank", no_argument, 0, 0},
     {"signed-rows", no_argument, 0, 0},
     {"no-signed-rows", no_argument, 0, 0},
+    {"row-order", no_argument, 0, 0},
+    {"no-row-order", no_argument, 0, 0},
+    {"row-phases", no_argument, 0, 0},
+    {"no-row-phases", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -821,6 +827,8 @@ int main(int argc, char** argv) {
                 }
                 else if (!strcmp(key, "reuse-rank")) opts.reuse_rank = on;
                 else if (!strcmp(key, "signed-rows")) opts.signed_rows = on;
+                else if (!strcmp(key, "row-order")) opts.row_order = on;
+                else if (!strcmp(key, "row-phases")) opts.row_phases = on;
                 else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
                 else if (!strcmp(key, "adaptive-restarts")) {
                     opts.adaptive_restarts = on;

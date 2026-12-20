@@ -1220,6 +1220,10 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.assignment_walk && !s->stats.assignment_cover_found)
         printf("c Assignment walk    : %llu moves, %s\n", (unsigned long long)s->stats.assignment_moves,
                s->stats.assignment_found ? "solved" : "fallback");
+    if (s->opts.row_order)
+        printf("c Row priorities     : %llu\n", (unsigned long long)s->stats.row_priorities);
+    if (s->opts.row_phases)
+        printf("c Row phases         : %llu\n", (unsigned long long)s->stats.row_phases);
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
     if (s->opts.weighted_walk)
@@ -2185,6 +2189,37 @@ void solver_maybe_save_best_phases(Solver* s) {
     }
 }
 
+/* Diversify the two uniform resets on small choice problems. Positive
+ * clauses need not be exact-one: this only changes saved polarities. */
+static void reset_choice_phases(Solver *s) {
+    if (!s->input || s->num_vars > 4096 || s->input_size > 200000) return;
+    uint8_t claimed[4097] = {0};
+    uint32_t rng = s->opts.seed ^ (0x9e3779b9u * (1u + s->rephase.rephase_count));
+    size_t start = 0;
+    for (size_t i = 0; i < s->input_size; ++i) {
+        if (s->input[i]) continue;
+        const Lit *row = s->input + start;
+        size_t n = i - start;
+        start = i + 1;
+        if (n < 4 || n > 8) continue;
+        bool ok = true;
+        for (size_t j = 0; ok && j < n; ++j) {
+            Var v = var(row[j]);
+            if (sign(row[j]) || v > s->num_vars || claimed[v]) ok = false;
+            for (size_t k = 0; k < j; ++k)
+                if (row[k] == row[j]) ok = false;
+        }
+        if (!ok) continue;
+        size_t pick = bsat_random(&rng) % n;
+        for (size_t j = 0; j < n; ++j) {
+            Var v = var(row[j]);
+            claimed[v] = 1;
+            s->vars[v].polarity = j == pick;
+        }
+        ++s->stats.row_phases;
+    }
+}
+
 /**
  * Perform Kissat-style cycling rephasing: B, W, I, B, W, O.
  * Copies the rephased saved polarities directly into Stable-mode target_phase[]
@@ -2236,6 +2271,10 @@ static void solver_rephase(Solver* s, bool one_shot) {
         // O: Original (all negative) phase
         for (Var v = 1; v <= s->num_vars; v++) s->vars[v].polarity = false;
     }
+
+    if (one_shot && s->opts.row_phases && s->opts.phase_saving &&
+        (phase_kind == 2 || phase_kind == 5))
+        reset_choice_phases(s);
 
     /* Crucially sync Stable-mode target_phase[] to the newly rephased saved polarities
      * and reset target_trail_size so Stable mode actually leaves stale basins! */

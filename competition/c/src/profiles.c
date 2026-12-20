@@ -414,6 +414,8 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->decision_guard) printf(" decision-guard=1");
     if (o->reuse_rank) printf(" reuse-rank=1");
     if (o->signed_rows) printf(" signed-rows=1");
+    if (o->row_order) printf(" row-order=1");
+    if (o->row_phases) printf(" row-phases=1");
     if (o->deep_restarts) printf(" deep-restarts=1");
     if (o->stable_saved_phases) printf(" stable-saved-phases=1");
     if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");

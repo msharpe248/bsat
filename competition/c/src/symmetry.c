@@ -14,6 +14,7 @@
  *********************************************************************/
 
 #include "../include/symmetry.h"
+#include "../include/advice.h"
 #include "../include/inprocess.h"
 #include "../include/solver.h"
 #include <stdlib.h>
@@ -897,6 +898,7 @@ static int cmp_row_cand(const void *a, const void *b) {
  * alignment hints. A candidate is never sufficient to add a constraint:
  * recheck the full signed involution on the live clauses after every unit. */
 static bool row_mutex(const SymState *st, Lit a, Lit b) {
+    if (++st->s->work >= st->end_work) return false;
     Lit pair[2] = {neg(a), neg(b)};
     if (pair[0] > pair[1]) { Lit t = pair[0]; pair[0] = pair[1]; pair[1] = t; }
     return sym_clause_exists(st, pair, 2, sym_hash_clause(pair, 2));
@@ -945,12 +947,13 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
     return added;
 }
 
-static uint32_t signed_row_chain(SymState *st) {
+static uint32_t signed_row_chain(SymState *st, uint8_t *marked) {
     Solver *s = st->s;
     enum { MAX_ROWS = 32, MAX_CANDIDATES = 128 };
     const SymClause *cand[MAX_CANDIDATES];
     unsigned count = 0;
     for (uint32_t i = 0; i < st->n_cls && count < MAX_CANDIDATES; ++i) {
+        if (s->work >= st->end_work || solver_budget_exhausted(s)) return 0;
         const SymClause *c = st->cls + i;
         if (c->size < 4 || c->size > SYM_MAX_ROW_LEN) continue;
         bool ok = true;
@@ -961,6 +964,23 @@ static uint32_t signed_row_chain(SymState *st) {
         }
         if (ok) cand[count++] = c;
     }
+    if (s->opts.row_order) {
+        /* Visit wider rows last so they lead the move-to-front queue. */
+        for (unsigned width = 4; width <= SYM_MAX_ROW_LEN; ++width) {
+            for (unsigned i = 0; i < count; ++i) {
+                if (cand[i]->size != width) continue;
+                for (unsigned j = 0; j < width; ++j) {
+                    Var v = var(cand[i]->lits[j]);
+                    if (marked[v]) continue;
+                    marked[v] = 1;
+                    solver_seed_priority(s, v, (float)width);
+                    ++s->stats.row_priorities;
+                }
+            }
+        }
+        memset(marked, 0, (size_t)s->num_vars + 1u);
+    }
+    if (!s->opts.signed_rows) return 0;
     Lit rows[MAX_ROWS][SYM_MAX_ROW_LEN];
     unsigned added = 0;
     for (unsigned a = 0; a < count && !added && !s->error; ++a) {
@@ -968,6 +988,7 @@ static uint32_t signed_row_chain(SymState *st) {
         unsigned nr = 1;
         memcpy(rows[0], cand[a]->lits, width * sizeof(Lit));
         for (unsigned b = a+1; b < count && nr < MAX_ROWS; ++b) {
+            if (s->work >= st->end_work || solver_budget_exhausted(s)) return added;
             if (cand[b]->size != width) continue;
             uint64_t taken = 0;
             unsigned j;
@@ -1183,8 +1204,8 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     }
     free(vcur);
 
-    if (s->opts.signed_rows && !s->trail_size && !s->num_learnts) {
-        clauses_added = signed_row_chain(&st);
+    if ((s->opts.signed_rows || s->opts.row_order) && !s->trail_size && !s->num_learnts) {
+        clauses_added = signed_row_chain(&st, used_var);
         /* The original occurrence index is stale after root propagation. */
         if (clauses_added || s->error || s->interrupted) {
             free(var_sig_acc); free(pos_deg); free(neg_deg); free(used_var); free(lit_pool);

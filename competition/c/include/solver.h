@@ -61,6 +61,8 @@ typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
     bool uip_bonus;           // Extra VSIDS credit for the asserting variable
+    bool row_order;           // Seed branching priorities during symmetry detection
+    bool row_phases;          // Choose one positive phase per disjoint choice row
     bool signed_rows;         // Align exact-one choices across opposite literal signs
     bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
     bool conflict_retention;  // Give recent short conflicts one reduction of protection
@@ -441,6 +443,7 @@ typedef struct Solver {
         unsigned partial_scored, partial_changes;
         unsigned switch_best, switch_walks, switch_updates, switch_keep;
         Continuation chosen;
+        uint64_t row_priorities, row_phases;
         uint64_t choice_moves, assignment_moves;
         unsigned cover_bp_decisions, cover_bp_nodes;
         bool cover_bp_found;

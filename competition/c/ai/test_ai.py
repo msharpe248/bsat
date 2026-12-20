@@ -336,6 +336,8 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "row-phases",
+                     "row-order",
                      "signed-rows",
                      "reuse-rank",
                      "decision-guard",
@@ -485,6 +487,27 @@ class Tests(unittest.TestCase):
                         verify_schedule(jobs, horizon, dict(enumerate(model, 1)))
                     else:
                         verify_proof(rows, proof.read_bytes(), binary=True, allow_rat=True)
+
+    def test_row_search(self):
+        rows = [list(range(7*i+1, 7*i+8)) for i in range(8)]
+        clauses = rows + [[-x, -y] for group in rows + list(zip(*rows))
+                          for x, y in combinations(group, 2)]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"choices.cnf"
+            path.write_text(dimacs(56, clauses))
+            args = ["--stats", "-c", "100", path]
+            ordered = cli("--row-order", "--no-probing", *args, code=20)
+            self.assertRegex(ordered, r"Row priorities +: 56\b")
+            skipped = cli("--row-order", "--no-sym", *args)
+            self.assertRegex(skipped, r"Row priorities +: 0\b")
+            phases = ["--row-phases", "--preprocess-budget=0", "--no-alternating",
+                      "--rephase-interval=1", *args]
+            result = cli(*phases)
+            changes = next(int(line.split()[-1]) for line in result.splitlines()
+                           if line.startswith("c Row phases"))
+            self.assertGreater(changes, 0)
+            self.assertEqual(changes % len(rows), 0)
+            self.assertRegex(cli("--no-rephase", *phases), r"Row phases +: 0\b")
 
     def test_signed_rows(self):
         # Permute and independently negate the choices in an injection.

@@ -132,6 +132,16 @@ For school timetables, `--profile timetable-search` combines
 `--stable-conflicts` with `--reuse-rank`. It uses the standard search
 engine. The separate `timetable` profile attempts a repair before CDCL.
 Explicit negative switches override either setting in any order.
+In [paired timetable tests](CONVENTIONAL.md#signed-symmetry-and-reuse-ranking),
+`--stable-conflicts` alone performed best. Keep the combined profile
+for experiments.
+
+During symmetry detection, `--row-order` gives each variable in the first
+128 detected exact-one rows a single priority bump. The pass visits rows
+of length 4 through 64 in increasing order, so wider rows tend to lead
+the focused queue. VSIDS receives the width as an activity bonus. The
+`Row priorities` statistic counts variables. This flag works independently
+of `--signed-rows` and requires the same preprocessing conditions.
 
 With `--decision-guard`, a focused run of 32 decisions without a
 conflict or restart switches to VSIDS for subsequent decisions until
@@ -271,6 +281,14 @@ walk and negative. Refresh the stable target array when saved polarities
 change during rephasing. Otherwise the next decision can restore a stale
 target. The bounded ProbSAT walk weights choices by `(1 + break)^(-2.3)`.
 A promising partial assignment can guide later decisions.
+
+With `--row-phases`, the two uniform resets choose one positive saved
+polarity per disjoint positive input clause of length 4 through 8. The
+others in each selected clause become negative. This heuristic uses a
+separate seeded random stream and imposes no assignments. It requires
+phase saving, no assumptions or retained queries, at most 4,096 variables
+and at most 200,000 input entries including clause terminators.
+`Row phases` counts selected clauses across resets.
 
 The optional periodic [WalkSAT search](../src/local_search.c) uses its own
 assignment and respects root facts. A Fenwick tree selects an unsatisfied

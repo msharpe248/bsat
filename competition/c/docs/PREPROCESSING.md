@@ -328,7 +328,9 @@ exclusions suggest interchangeable columns. Before adding an ordering
 clause, BSAT checks the signed swap against every affected live clause.
 It then uses the ordering and the exclusion to derive a root unit.
 The next swap must pass a fresh check. DRAT output includes the
-conditional swap proof. `--no-sym` disables the pass.
+conditional swap proof. Both this option and
+[`--row-order`](SEARCH.md#decisions-and-restarts) require an empty root
+trail and no learned clauses. `--no-sym` disables both.
 
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own
