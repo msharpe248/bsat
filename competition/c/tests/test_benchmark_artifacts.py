@@ -23,6 +23,7 @@ import pass_work
 import search_gaps
 import structure_work
 import schur_work
+import loss_controls
 import matrix_work
 import entry_work
 import grid_work
@@ -125,6 +126,15 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_loss_controls(self):
+        rows = loss_controls.read(self.root / "cdcl/loss-controls.jsonl.gz")
+        self.assertEqual(len(rows), 27)
+        for row in rows:
+            if row["mode"] == "default":
+                self.assertIn(row["status"], (10, 20))
+            elif row["mode"] == "stable":
+                self.assertEqual(row["status"], 0)
 
     def test_square_covers(self):
         rows = grid_work.read(self.root / "cdcl/cover-squares.jsonl.gz", cover=True)

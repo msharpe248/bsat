@@ -1155,6 +1155,40 @@ Build the pack and collect as above using `transfer97` in place of
 `entry`. To repeat the boundary case, run the same two configurations
 on index 54 with the same seed and allow 45 seconds each.
 
+### Kissat controls on the three losses
+
+On macOS, Kissat 4.0.4 reproduced the Schur, ATCO and logistics
+solves at seed 2091. We then switched off one option per run and
+allowed slightly more conflicts than each original solve. All runs
+wrote binary proofs. We verified every model and checked every UNSAT
+proof with DRAT-trim. The entries below count conflicts. A dash means
+the run reached the cap without an answer.
+
+| Option set to zero | Schur 42 | ATCO 75 | Logistics 78 |
+|---|---:|---:|---:|
+| Conflict cap | 100,000 | 50,000 | 330,000 |
+| None | 88,562 | 36,835 | 285,147 |
+| randec | — | 38,352 | — |
+| phase | — | 28,709 | 318,216 |
+| chrono | 88,562 | 33,024 | — |
+| stable | — | — | — |
+| eliminate | — | 22,211 | 207,158 |
+| vivify | 36,966 | 38,641 | — |
+| rephase | — | 46,245 | — |
+| factor | — | 19,042 | — |
+
+Turning off stable search lost all three solves at these budgets.
+Random decisions and factoring mattered on the original Schur and
+logistics paths. ATCO still solved with either disabled. Several
+interventions reduced conflicts. These comparisons measure sensitivity
+at a single seed and do not separate the effect of a technique from
+the change in search path it induces.
+
+Replay with `python3 -B scripts/loss_controls.py benchmark_results/cdcl/loss-controls.jsonl.gz`
+and use the counter order in `scripts/schur_work.py`. For collection,
+use a new archive and append `--collect PACK_ROOT KISSAT DRAT_TRIM`
+with the `transfer97` pack under PACK_ROOT.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching
