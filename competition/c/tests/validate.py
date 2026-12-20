@@ -298,6 +298,10 @@ def main():
                 ['--reduce-interval', '1', '--reduce-increment', '2', '--chrono', '--equiv', '--congruence'],
                 ['--reduce-interval', '1', '--reduce-increment', '1', '--vmtf', '--binary-proof', '--dynamic-lbd', '--protect-used'],
                 ['--reduce-increment', '4294967295', '--portfolio', '0.000000000001']]
+    configs += [['--adaptive-branch', '--work-preprocess'],
+                ['--adaptive-branch', '--stable-saved-phases', '--stable-focused-restarts',
+                 '--deferred-preprocess', '--binary-proof'],
+                ['--periodic-branch', '--no-alternating', '--work-preprocess', '--binary-proof']]
     fixed = [
         (5, [[1, 2], [1, -2], [-3, 4], [3, -4], [4, 5]], None),
         (5, [[-4], [-1, 2, 4], [1, -2, 4]] +

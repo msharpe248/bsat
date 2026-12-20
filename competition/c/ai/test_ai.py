@@ -387,13 +387,21 @@ class Tests(unittest.TestCase):
                 rows.extend([[-2049-7*j-h, -2049-7*k-h] for h in range(7)])
         with tempfile.TemporaryDirectory() as tmp:
             path, proof = Path(tmp)/"adaptive.cnf", Path(tmp)/"adaptive.drat"
-            for extra in ([], ["--no-alternating"]):
-                flags = ["--adaptive-branch", "--adaptive-preprocess", "--stats",
-                         "--binary-proof", "--proof", proof, *extra]
+            for options in (["--adaptive-branch", "--adaptive-preprocess"],
+                            ["--adaptive-branch", "--adaptive-preprocess", "--no-alternating"],
+                            ["--adaptive-branch", "--work-preprocess"],
+                            ["--periodic-branch", "--work-preprocess", "--no-alternating"],
+                            ["--adaptive-branch", "--deferred-preprocess", "--stable-saved-phases",
+                             "--stable-focused-restarts"]):
+                flags = [*options, "--stats", "--binary-proof", "--proof", proof]
                 path.write_text(dimacs(4096, rows))
                 text = cli(*flags, path, code=20)
                 self.assertIn("c Startup budget: 0", text)
-                self.assertRegex(text, r"Branch (heap|queue) wins: [1-9]")
+                action = "holds" if "--periodic-branch" in options else "wins"
+                self.assertRegex(text, rf"Branch (heap|queue) {action}: [1-9]")
+                if "--work-preprocess" in options:
+                    self.assertIn("c Startup delay: 37000000", text)
+                    self.assertIn("c Startup conflicts: 0", text)
                 # The pigeonhole principle gives an independent verdict.
                 # For these longer traces check framing locally and use
                 # DRAT-trim for full verification when configured.
