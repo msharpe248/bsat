@@ -181,11 +181,15 @@ In the [15-second general check](../docs/CONVENTIONAL.md#adaptive-options-on-gen
 all settings solved the same eight of 18 inputs. Adaptive branching saved
 0.81% PAR-2 against default with an interval spanning zero.
 
+[Adaptive branching with focused restarts](../docs/CONVENTIONAL.md#adaptive-branching-with-focused-restarts)
+beat Kissat on all six Gripper runs. It solved 12/18 overall, matching
+default. Fixed VSIDS solved 16/18 and Kissat solved 18/18.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 51
-experiments, 31,390 solver calls produced 16,117 checked SAT models, 3,710
-checked UNSAT proofs and 11,563 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 52
+experiments, 31,480 solver calls produced 16,117 checked SAT models, 3,780
+checked UNSAT proofs and 11,583 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

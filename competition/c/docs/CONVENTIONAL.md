@@ -1309,3 +1309,29 @@ Adaptive branching saved 3.91 seconds on FRB and cost 1.37 seconds on
 MRPP. The overall PAR-2 saving against default was 0.81% (95% interval
 −1.34% to 4.55%). These single-seed figures give no basis for changing
 the default. Replay with `python3 -B ai/study_report.py adaptive-check`.
+
+## Adaptive branching with focused restarts
+
+The [focused restart comparison](../ai/results/study-focused-order.jsonl.gz)
+used the same three inputs with six fresh seeds and a 30 s limit.
+Each input column counts verified proofs out of six.
+
+| Setting | Battleship 1 | Clique coloring 2 | Gripper 4 | Total | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 1 | 6 | 5 | 12/18 | 27.07 |
+| Adaptive branching | 0 | 6 | 6 | 12/18 | 26.62 |
+| Adaptive branching without alternation | 0 | 6 | 6 | 12/18 | 24.09 |
+| VSIDS without alternation | 5 | 6 | 5 | 16/18 | 18.45 |
+| Kissat | 6 | 6 | 6 | 18/18 | 6.79 |
+
+On Gripper 4, `--adaptive-branch --no-alternating` was faster than
+Kissat on every seed. Its mean was 9.94 s against 17.28 s for Kissat
+and 17.31 s for adaptive branching with normal phase changes. Removing
+alternation reduced BSAT's total conflicts on those six runs from
+3,594,064 to 1,903,197 and proof size from 371.0 to 157.7 MB.
+
+Neither adaptive variant solved Battleship 1 on any seed. VSIDS with
+alternation off again solved the most runs among the BSAT settings.
+The Gripper result covers one planning formula. Test other planning
+instances before using the combination as a family default. Replay
+with `python3 -B ai/study_report.py focused-order`.

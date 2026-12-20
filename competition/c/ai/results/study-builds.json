@@ -350,6 +350,26 @@
       "source": "a59152ab9a67b9ea90eea3d5c5025600b9ed942b71dee050798a5d8c4901f523"
     }
   ],
+  "focused-order": [
+    {
+      "checker": "d53f6df35e64f49f3d5d0835731fc56dfa2b506c79dbabf3bb1ba0be465fba59",
+      "folder": "20261220T002152Z-study-focused-order",
+      "host": "ai01",
+      "kissat": "3278ec5fc8cbca5250ced7054de3e7db61df7ed383f5ecb56d9f83017af5ae52",
+      "platform": "x86_64",
+      "solver": "c6b291ff5ed93465e68e0472f2e820d11d93973bbede24c4fb22eda2e572b155",
+      "source": "853da1d463bea255ec529686bb0bf4d6b057ae8379bc7dad4a139b6b592f76ff"
+    },
+    {
+      "checker": "1b396000edd213e4d094dcf440119b8a9b35a07279fad0ff51abb2784e507764",
+      "folder": "20261220T002136Z-study-focused-order",
+      "host": "ai02",
+      "kissat": "8d5a470c2cdb23c99de865f6f494863ea9ba6b12357ad91e99a038cf5f63e72e",
+      "platform": "x86_64",
+      "solver": "b319ea4b07527f5bf9a99cd73aaf1ae5b49c4fc56d8b069dbc00f3e8bab69419",
+      "source": "0791589b4d5d4ffe000afe7fd8893205d08def41eda5d6ec472acd099a1f53eb"
+    }
+  ],
   "fresh": [
     {
       "checker": "2ef8917e836516b21677e9b0adc6d3326fd7209f2d0284648591fd8c9c3f959c",
