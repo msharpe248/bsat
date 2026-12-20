@@ -211,19 +211,25 @@ class Tests(unittest.TestCase):
                 edge = {(a, b): names.pop() for a in v for b in v if b != a}
                 rows = [[edge[a, b] for b in v if b != a] for a in v]
                 rows += [[-edge[a, b], -edge[b, a]] for a, b in combinations(v, 2)]
-                trans = [[-edge[a, b], -edge[b, c], edge[a, c]]
-                         for a in v for b in v for c in v if len({a, b, c}) == 3]
-                for sat in (False, True):
-                    clauses = rows + ([] if sat else trans)
+                trans = {(a, b, c): [-edge[a, b], -edge[b, c], edge[a, c]]
+                         for a in v for b in v for c in v if len({a, b, c}) == 3}
+                # One missing implication still forbids a cycle. Omitting
+                # all three along a triangle permits a model even after
+                # some other vertices have been successfully removed.
+                triangle = [(2, 3, 4), (3, 4, 2), (4, 2, 3)]
+                for omitted, sat in (([], False), (triangle[:1], False),
+                                     (triangle, True), (trans, True)):
+                    clauses = rows + [row for t, row in trans.items() if t not in omitted]
                     rng.shuffle(clauses)
                     path.write_text(dimacs(total, clauses))
                     for binary in (False, True):
                         flags = ["--binary-proof"] if binary else []
                         text = cli(*args, *flags, "--proof", proof, path, code=10 if sat else 20)
+                        if len(omitted) < len(trans):
+                            self.assertRegex(text, r"Order reductions +: [1-9]")
                         if sat:
                             self.assertTrue(model_valid(clauses, text))
                         else:
-                            self.assertRegex(text, r"Order reductions +: [1-9]")
                             self.assertRegex(text, r"Conflicts +: 0\b")
                             verify_proof(clauses, proof.read_bytes(), binary)
                 text = cli(*args, "--preprocess-budget=0", path, code=10)
