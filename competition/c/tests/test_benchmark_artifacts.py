@@ -86,6 +86,22 @@ class CompetitionEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
 
+    def test_choice_transfer_sample(self):
+        path = self.root.parent / "ai/results/study-transfer.json"
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                         "9ab0e8df3f822b977c8c1db58fca89cd97aacc000535089f0ac5f1c618df8196")
+        cases = matrix_work.inputs_for("transfer")
+        self.assertEqual(len(cases), 123)
+        self.assertEqual(len({r["family"] for r in cases}), 32)
+        for field in ("gbd", "sha256"):
+            sample = {r[field] for r in cases}
+            self.assertEqual(len(sample), len(cases))
+            for prev in path.parent.glob("study-*.json"):
+                if prev != path:
+                    self.assertTrue(sample.isdisjoint(row.get(field) for row in json.loads(prev.read_text())
+                                                      if isinstance(row, dict)), prev)
+        self.assertEqual(len(matrix_work.original_cases("transfer")), 24)
+
     def test_choice_panels(self):
         answers, gains, forced = {}, set(), []
         for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96),

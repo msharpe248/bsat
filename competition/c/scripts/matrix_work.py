@@ -18,6 +18,10 @@ REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test == "transfer":
+        cases = [("transfer", i, 1981) for i in range(len(inputs_for("transfer")))]
+        modes = {"default": [], "choices": MODES["choices"], "auto": ["--auto-choices"]}
+        return cases[host-1::2], modes, 5
     if test == "reflect":
         cases = [(g, i, 1) for g in ("baseline", "fresh", "wide")
                  for i, row in enumerate(inputs_for(g)) if row["family"] == "Schur"]
@@ -156,11 +160,11 @@ def read(paths, test, host=None):
     return rows
 
 
-def activation_cases():
-    return [case for host in (1, 2) for case in panel(host, "broad")[0]]
+def activation_cases(sample="broad"):
+    return [case for host in (1, 2) for case in panel(host, sample)[0]]
 
 
-def collect_activation(path, root, solver, checker):
+def collect_activation(path, root, solver, checker, sample="broad"):
     # A wall timeout kills the stats printer. Ask BSAT for a short internal
     # CPU limit instead. A zero conflict cap keeps the normal startup path.
     def run(case):
@@ -174,14 +178,14 @@ def collect_activation(path, root, solver, checker):
         return dict(row, group=group, budget=seconds)
 
     with gzip.open(path, "xt") as f, ThreadPoolExecutor(6) as pool:
-        for row in pool.map(run, activation_cases()):
+        for row in pool.map(run, activation_cases(sample)):
             f.write(json.dumps(row)+"\n")
 
 
-def read_activation(path):
+def read_activation(path, sample="broad"):
     with gzip.open(path, "rt") as f:
         rows = list(map(json.loads, f))
-    expected = set(activation_cases())
+    expected = set(activation_cases(sample))
     for r in rows:
         case = r["group"], r["index"], r["seed"]
         if (case not in expected or r["budget"] not in (0.25, 4) or r["mode"] != "auto"
@@ -218,6 +222,13 @@ def audit_choices(rows):
     return matched
 
 
+def original_cases(test):
+    if test == "transfer":
+        return {("transfer", i) for i, r in enumerate(inputs_for("transfer"))
+                if r["family"] in FAMILIES}
+    return {(g, i) for h in (1, 2) for g, i, _ in panel(h, "matrix")[0]}
+
+
 def report(rows, test):
     _, modes, limit = panel(1, test)
     times = {m: {} for m in modes}
@@ -226,14 +237,14 @@ def report(rows, test):
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
-    if test in ("broad", "revised"):
+    if test in ("broad", "revised", "transfer"):
         print("reference auto-solves joint-solves identical-output-and-work")
         for ref, counts in sorted(audit_choices(rows).items()):
             if ref in modes:
                 print(ref, *counts)
             else:
                 print(ref, counts[0], "not compared")
-        original = {(g, i) for h in (1, 2) for g, i, _ in panel(h, "matrix")[0]}
+        original = original_cases(test)
         for label, selected in (("previous families", True), ("other families", False)):
             counts = {m: sum(v <= limit for k, v in t.items() if (k[:2] in original) == selected)
                       for m, t in times.items()}
@@ -260,23 +271,25 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("revised", "recheck", "activation", "reflect", "broad",
+    p.add_argument("test", choices=("transfer", "selection", "revised", "recheck", "activation", "reflect", "broad",
                                     "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
     p.add_argument("--host", type=int, choices=(1, 2))
     p.add_argument("--collect", type=Path, nargs="+", metavar="PATH",
-                   help="pack root, solver, checker and (except for activation and revised) Kissat")
+                   help="pack root, solver, checker and (except for activation, selection and revised) Kissat")
     args = p.parse_args()
-    if args.collect and len(args.collect) != (3 if args.test in ("activation", "revised") else 4):
-        p.error("provide ROOT SOLVER CHECKER and, except for activation and revised, KISSAT")
-    if args.test == "activation":
+    diagnostic = args.test in ("activation", "selection")
+    if args.collect and len(args.collect) != (3 if diagnostic or args.test == "revised" else 4):
+        p.error("provide ROOT SOLVER CHECKER and, except for activation, selection and revised, KISSAT")
+    if diagnostic:
         if args.host or len(args.archives) != 1:
-            p.error("activation takes one local archive, without --host")
+            p.error("a selection diagnostic takes one local archive, without --host")
         path = args.archives[0]
+        sample = "transfer" if args.test == "selection" else "broad"
         if args.collect:
-            collect_activation(path, *args.collect)
-        rows = read_activation(path)
-        original = {(g, i) for h in (1, 2) for g, i, _ in panel(h, "matrix")[0]}
+            collect_activation(path, *args.collect, sample)
+        rows = read_activation(path, sample)
+        original = original_cases(sample)
         print("sample inputs selected with-swaps")
         for label, selected in (("previous", True), ("others", False)):
             group = [r for r in rows if ((r["group"], r["index"]) in original) == selected]

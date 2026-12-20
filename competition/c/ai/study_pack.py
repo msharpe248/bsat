@@ -130,6 +130,34 @@ def named_cases(rows, archive, split):
         yield family, by_name[name]["gbd"], name, archive.read(name)
 
 
+# Freeze the exclusions and sampling rule before measuring the selector.
+CHOICE_PRIOR = """baseline budgets calendar cost final fresh general gripper-check
+j30 jobshop proofs runtime startup walk wide""".split()
+CHOICE_FAMILIES = """php rphp fphp clqcolor fclqcolor cliquecoloring
+color myciel queen school SGI iso qg qwh QuasiGroup SocialGolfers sgp
+sudoku rook mchess Ramsey knight hcp connm gripper mrpp grid timetable
+tseitingrid urquhart EDP sgen""".split()
+
+
+def choice_sample(rows, archive):
+    excluded = PRIOR.copy()
+    for group in CHOICE_PRIOR:
+        path = Path(__file__).with_name("results")/f"study-{group}.json"
+        excluded.update(r["gbd"] for r in json.loads(path.read_text()))
+    for family in CHOICE_FAMILIES:
+        pool = sorted((archive.getinfo(r["member"]).file_size, r["gbd"], r["member"])
+                      for r in rows if r["split"] == "historical" and not r["main_tracks"]
+                      and r["gbd"] not in excluded
+                      and r["member"].lower().startswith(family.lower())
+                      and archive.getinfo(r["member"]).file_size <= 2**21)
+        if not pool:
+            raise ValueError(family)
+        count = min(len(pool), 6 if family in CHOICE_FAMILIES[:6] else 4)
+        for i in range(count):
+            _, gbd, name = pool[(2*i+1)*len(pool)//(2*count)]
+            yield family, gbd, name, archive.read(name)
+
+
 def reserved(rows, root):
     cases = [r for r in rows if r["split"] == "reserved"]
     if len(cases) != 278:
@@ -147,14 +175,16 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar", "gripper-check"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar", "gripper-check", "transfer"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split in ("general", "j30"):
+        if split == "transfer":
+            stream = choice_sample(rows, archive)
+        elif split in ("general", "j30"):
             stream = unseen(rows, archive, split)
         elif split in ("proofs", "calendar", "gripper-check"):
             stream = named_cases(rows, archive, split)
