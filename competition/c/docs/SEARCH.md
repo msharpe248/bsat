@@ -60,6 +60,15 @@ clause using a bounded, binary-aware traversal, block-level shrinking and
 `a ∨ ¬b` imply `a ∨ R`. Keep the asserting literal `a`. If a redundancy
 check exhausts its budget, retain the unproved literal.
 
+Search chooses the second watch and computes the jump level after
+minimization. Other callers of `solver_analyze` can request the earlier
+level by passing an output pointer. With `--accounting --stats`,
+`Analyzed literals` and `Final literals` measure learned clause lengths
+summed before and after all three stages. `Shrink inspections` includes
+reason checks made while trying to collapse a block. Subtract shrink
+and binary counts from minimization totals to isolate the recursive pass
+when binary closure is disabled.
+
 The optional `--binary-closure` pass extends binary resolution for clauses
 of at most 30 literals and LBD at most 6. Given `a ∨ x` and `¬x ∨ ¬b`,
 falsifying `a` forces `b` false. The solver can therefore drop `b` from

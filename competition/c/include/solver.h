@@ -483,6 +483,7 @@ typedef struct Solver {
         uint64_t closure_removed;
         uint64_t minimize_binary_steps;
         uint64_t minimize_cache_hits;
+        uint64_t analyzed_literals, shrink_inspections, shrink_removed, final_literals;
         uint64_t minimize_budget_hits;
         uint64_t equiv_work;
         uint64_t equiv_variables;
@@ -739,6 +740,7 @@ uint32_t solver_minimize_binary(Solver *s, Lit *learnt, uint32_t *size, uint32_t
 uint32_t solver_minimize_clause(Solver* s, Lit* learnt, uint32_t* size);
 
 // Analyze conflict and learn clause
+// Pass NULL for bt_level if the caller minimizes before selecting the second watch.
 void solver_analyze(Solver* s, CRef conflict, Lit* learnt, uint32_t* learnt_size, Level* bt_level);
 
 // Make a decision

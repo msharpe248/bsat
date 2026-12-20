@@ -1235,6 +1235,12 @@ void solver_print_stats(const Solver* s) {
     printf("c Deleted clauses   : %llu\n", (unsigned long long)s->stats.deleted_clauses);
     printf("c Binary minimize checks: %llu\n", (unsigned long long)s->stats.binary_minimize_checks);
     printf("c Binary minimize removed: %llu\n", (unsigned long long)s->stats.binary_minimize_removed);
+    if (s->opts.accounting) {
+        printf("c Analyzed literals   : %llu\n", (unsigned long long)s->stats.analyzed_literals);
+        printf("c Shrink inspections  : %llu\n", (unsigned long long)s->stats.shrink_inspections);
+        printf("c Shrink removed      : %llu\n", (unsigned long long)s->stats.shrink_removed);
+        printf("c Final literals      : %llu\n", (unsigned long long)s->stats.final_literals);
+    }
     printf("c Minimize inspections: %llu\n", (unsigned long long)s->stats.minimize_inspections);
     if (s->opts.binary_closure) {
         printf("c Closure calls: %llu\n", (unsigned long long)s->stats.closure_calls);
@@ -1864,7 +1870,7 @@ static void improve_clause_lbd(Solver *s, CRef cr) {
     }
 }
 
-static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, uint32_t* learnt_size, Level* bt_level) {
+static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, uint32_t* learnt_size) {
     s->vmtf.pending = 0;
     s->otfs_count = 0;
     uint32_t index = s->trail_size - 1;
@@ -1873,7 +1879,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
 
     *learnt_size = 0;
     learnt[(*learnt_size)++] = LIT_UNDEF;  // Leave room for asserting literal
-    *bt_level = 0;
 
     // Process conflict clause
     if (conflict == BINARY_CONFLICT) {
@@ -1891,9 +1896,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
                     pathC++;
                 } else {
                     learnt[(*learnt_size)++] = q;
-                    if (s->vars[v].level > *bt_level) {
-                        *bt_level = s->vars[v].level;
-                    }
                 }
             }
         }
@@ -1931,9 +1933,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
                     pathC++;
                 } else {
                     learnt[(*learnt_size)++] = q;
-                    if (s->vars[v].level > *bt_level) {
-                        *bt_level = s->vars[v].level;
-                    }
                 }
             }
         }
@@ -1973,7 +1972,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
                         pathC++;
                     } else {
                         learnt[(*learnt_size)++] = q;
-                        if (s->vars[qv].level > *bt_level) *bt_level = s->vars[qv].level;
                     }
                 }
             } else if (reason != INVALID_CLAUSE) {
@@ -2012,9 +2010,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
                             pathC++;
                         } else {
                             learnt[(*learnt_size)++] = q;
-                            if (s->vars[qv].level > *bt_level) {
-                                *bt_level = s->vars[qv].level;
-                            }
                         }
                     }
                 }
@@ -2042,9 +2037,6 @@ static void solver_analyze_account_impl(Solver* s, CRef conflict, Lit* learnt, u
                         pathC++;
                     } else {
                         learnt[(*learnt_size)++] = q;
-                        if (s->vars[qv].level > *bt_level) {
-                            *bt_level = s->vars[qv].level;
-                        }
                     }
                 }
             }
@@ -3919,7 +3911,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 s->base_unsat=true;result=FALSE;break;
             }
             uint32_t n; Level backtrack;
-            solver_analyze(s, conflict, learnt, &n, &backtrack);
+            solver_analyze(s, conflict, learnt, &n, NULL);
+            if (s->opts.accounting) s->stats.analyzed_literals += n;
             s->stats.minimized_literals += s->opts.shrink
                 ? solver_shrink_clause(s, learnt, &n)
                 : solver_minimize_clause(s, learnt, &n);
@@ -3927,6 +3920,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             uint32_t binary_removed = solver_minimize_binary(s,learnt,&n,lbd);
             s->stats.minimized_literals += binary_removed;
             if (binary_removed) lbd = calc_lbd(s,learnt,n);
+            if (s->opts.accounting) s->stats.final_literals += n;
             uint64_t lrat_learnt_id = s->lrat ? lrat_emit_learned(s, conflict, learnt, n) : 0;
             if (s->error) break;
             if (s->lrat && n == 1) lrat_set_unit_id(s, var(learnt[0]), lrat_learnt_id);
@@ -4415,7 +4409,15 @@ CRef solver_propagate(Solver* s) {
 
 void solver_analyze(Solver* s, CRef conflict, Lit* learnt, uint32_t* learnt_size, Level* bt_level) {
     double started=solver_account_begin(s);
-    solver_analyze_account_impl(s, conflict, learnt, learnt_size, bt_level);
+    solver_analyze_account_impl(s, conflict, learnt, learnt_size);
+    /* Search determines this level after minimization, when the highest
+     * non-asserting literal may already have been removed. */
+    if (bt_level) {
+        Level highest = 0;
+        for (uint32_t i = 1; i < *learnt_size; ++i)
+            highest = MAX(highest, s->vars[var(learnt[i])].level);
+        *bt_level = highest;
+    }
     solver_account_end(s, ACCOUNT_ANALYZE, started);
 }
 

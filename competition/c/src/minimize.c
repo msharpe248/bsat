@@ -495,6 +495,10 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
 
     /* Pass 2: 3-state recursive minimization reusing REMOVABLE/POISON marks. */
     uint32_t shrunk = out;
+    if (s->opts.accounting) {
+        s->stats.shrink_inspections += s->opts.minimize_budget - remaining;
+        s->stats.shrink_removed += original - shrunk;
+    }
     out = 1;
     for (uint32_t i = 1; i < shrunk; ++i) {
         Lit p = learnt[i];

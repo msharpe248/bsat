@@ -53,6 +53,9 @@ static void learned(bool queue) {
     solver_analyze(s, s->learnts[0], learnt, &n, &backtrack);
     assert(n == 2 && learnt[0] == fromDimacs(-2) && learnt[1] == fromDimacs(-1));
     assert(backtrack == 1);
+    Lit again[4];
+    solver_analyze(s, s->learnts[0], again, &n, NULL);
+    assert(n == 2 && again[0] == learnt[0] && again[1] == learnt[1]);
     solver_backtrack(s, 0);
     solver_delete_clause(s, s->learnts[0]);
     assert(!copies(s, fromDimacs(-1), fromDimacs(-2)));
