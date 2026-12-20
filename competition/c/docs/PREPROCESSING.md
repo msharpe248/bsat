@@ -42,6 +42,23 @@ on [new projects](CONVENTIONAL.md#adaptive-budgets-on-new-job-shops)
 and [harder projects](CONVENTIONAL.md#adaptive-budgets-on-the-harder-job-shops)
 before selecting a fixed or adaptive budget.
 
+### Deferred preprocessing
+
+`--deferred-preprocess` uses the same input size, width and query
+guards as adaptive preprocessing. At 25% fixed or more it skips startup
+simplification and uses the same initial work delay as the zero-budget
+adaptive case. At the first eligible root fixpoint, it also requires
+one conflict per two variables still free after root propagation,
+rounded down and bounded to 1,024–8,192. After an extra 32 million
+work ticks the conflict threshold no longer applies. Subsequent
+periodic passes use the usual schedule.
+
+`--stats` reports the conflict threshold, number of periodic passes
+and conflict count at the first pass. A zero pass count means the
+search never entered periodic simplification. The last adaptive or
+deferred flag enabled wins. Explicit `--preprocess-budget` takes
+precedence. Neither policy is enabled by default.
+
 ### Covering a clause with binary implications
 
 Use `--profile binary-cover` or add `--binary-cover` to a search profile.

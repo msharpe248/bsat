@@ -1,4 +1,5 @@
 #include "../include/solver.h"
+#include "../include/inprocess.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -30,7 +31,48 @@ static void check(unsigned vars, unsigned fixed, uint64_t budget, uint64_t targe
     solver_free(s);
 }
 
+static void deferred(unsigned n, unsigned fixed, uint64_t gate) {
+    SolverOpts o = default_opts();
+    assert(!o.deferred_preprocess);
+    o.deferred_preprocess = true;
+    o.max_decisions = 1;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (Var v = 1; v <= n; ++v) {
+        assert(solver_new_var(s) == v);
+        if (v <= fixed) {
+            Lit lit = mkLit(v, false);
+            assert(solver_add_clause(s, &lit, 1));
+        }
+    }
+    assert(solver_solve(s) != FALSE && !s->error);
+    assert(s->opts.preprocess_budget == o.preprocess_budget);
+    assert(s->stats.startup_budget == (gate ? 0 : o.preprocess_budget));
+    assert(s->stats.startup_conflicts == gate);
+    if (gate) {
+        s->work = s->next_inprocess_ticks - 1;
+        s->stats.conflicts = gate;
+        assert(!solver_inprocess_due(s));
+        ++s->work;
+        assert(solver_inprocess_due(s));
+        --s->stats.conflicts;
+        assert(!solver_inprocess_due(s));
+        s->stats.periodic_passes = 1;
+        assert(solver_inprocess_due(s));
+        s->stats.periodic_passes = 0;
+        s->work += 31999999;
+        assert(!solver_inprocess_due(s));
+        ++s->work;
+        assert(solver_inprocess_due(s));
+    }
+    solver_free(s);
+}
+
 int main(void) {
+    deferred(4096, 1023, 0);
+    deferred(4096, 1024, 1536);
+    deferred(4096, 3500, 1024);
+    deferred(32768, 8192, 8192);
     check(4095, 3000, 1000000, 1000000, true, false);
     check(4096, 1023, 1000000, 1000000, true, false);
     check(4096, 1024, 1000000, 250000, true, false);

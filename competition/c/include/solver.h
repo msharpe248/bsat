@@ -206,6 +206,7 @@ typedef struct SolverOpts {
     bool     ls_save_phases;    // Experimental feedback from improved walks
     double   ls_noise;          // Noise parameter for WalkSAT (0.5)
 
+    bool     deferred_preprocess; // Also wait for search conflicts before the first periodic pass
     bool     adaptive_preprocess; // Choose startup work after root propagation
     uint64_t preprocess_budget; // Literal inspections per preprocessing pass
     uint32_t subsume_budget;    // Candidate clauses per learned clause
@@ -433,7 +434,8 @@ typedef struct Solver {
         bool assignment_found, assignment_cover_found;
         BranchOrder branch_order;
         uint64_t branch_heap, branch_queue;
-        uint64_t startup_budget, startup_delay;
+        uint64_t startup_budget, startup_delay, startup_conflicts;
+        uint64_t periodic_passes, first_pass_conflicts;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
         uint64_t conflicts;

@@ -20,6 +20,9 @@
 
 struct Solver;
 
+/* Scheduling predicate for periodic simplification at a root fixpoint. */
+bool solver_inprocess_due(const struct Solver *s);
+
 /* Run a full tick-budgeted preprocessing or inprocessing round at level 0.
  * Returns false if root UNSAT is derived (sets s->base_unsat / s->result = FALSE). */
 bool solver_inprocess(struct Solver *s, bool preprocessing);

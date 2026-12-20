@@ -347,6 +347,17 @@ class Tests(unittest.TestCase):
         for pair in (flags, flags[::-1]):
             self.assertNotIn("adaptive-preprocess=1", cli(*pair, "--show-profile"))
 
+    def test_deferred_preprocess(self):
+        flag = "--deferred-preprocess"
+        self.assertNotIn("deferred-preprocess=1", cli("--show-profile"))
+        self.assertNotIn("deferred-preprocess=1", cli(flag, "--no-deferred-preprocess", "--show-profile"))
+        for pair in ((flag, "--preprocess-budget=1"), ("--preprocess-budget=1", flag)):
+            self.assertNotIn("deferred-preprocess=1", cli(*pair, "--show-profile"))
+        text = cli("--adaptive-preprocess", flag, "--show-profile")
+        self.assertIn("deferred-preprocess=1", text)
+        self.assertNotIn("adaptive-preprocess=1", text)
+        self.assertNotIn("deferred-preprocess=1", cli(flag, "--adaptive-preprocess", "--show-profile"))
+
     def test_periodic_branch(self):
         flag = "--periodic-branch"
         self.assertIn("periodic-branch=1", cli("--adaptive-branch", flag, "--show-profile"))
