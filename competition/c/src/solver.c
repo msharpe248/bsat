@@ -1231,11 +1231,12 @@ void solver_print_stats(const Solver* s) {
         printf("c Partial conflicts  : %llu\n", (unsigned long long)s->stats.partial_conflicts);
         printf("c Relaxed conflicts  : %llu\n", (unsigned long long)s->stats.relaxed_conflicts);
     }
-    if (s->opts.color_choices)
+    if (s->opts.color_choices || s->opts.auto_symmetry)
         printf("c Color core width   : %u\n", s->stats.color_core);
-    if (s->opts.auto_choices)
+    if (s->opts.auto_choices || s->opts.auto_symmetry)
         printf("c Choices selected   : %u\n", (unsigned)s->stats.choices_selected);
-    if (s->opts.signed_rows || s->opts.signed_choices || s->opts.auto_choices || s->opts.color_choices) {
+    if (s->opts.signed_rows || s->opts.signed_choices || s->opts.auto_choices ||
+        s->opts.color_choices || s->opts.auto_symmetry) {
         printf("c Signed swaps       : %llu\n", (unsigned long long)s->stats.signed_swaps);
         printf("c Signed exclusions  : %llu\n", (unsigned long long)s->stats.signed_exclusions);
     }

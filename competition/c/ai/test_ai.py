@@ -338,7 +338,7 @@ class Tests(unittest.TestCase):
         for name in ("adaptive-branch", "adaptive-preprocess",
                      "partial-mirror",
                      "relaxed-mirror",
-                     "auto-choices", "color-choices",
+                     "auto-choices", "color-choices", "auto-symmetry",
                      "mirror-choices",
                      "signed-choices",
                      "row-phases",
@@ -678,6 +678,45 @@ class Tests(unittest.TestCase):
             self.assertRegex(text, r"Color core width +: 0")
             self.assertTrue(model_valid(clauses, text))
             verify_proof(clauses, proof.read_bytes(), require_empty=False, allow_rat=True)
+
+    def test_restricted_color_lists(self):
+        # Nine vertices have seven choices each from a palette of eight.
+        # Every list omits a color. Extra clauses mention a choice twice
+        # and use an unrelated variable outside the coloring.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"lists.cnf", Path(d)/"proof.drat"
+            for seed in range(6):
+                rng = random.Random(2200 + seed)
+                names = [v*rng.choice((-1, 1)) for v in range(1, 64)]
+                rng.shuffle(names)
+                rows = [{c: names.pop() for c in range(8) if c != i % 8} for i in range(9)]
+                edges = [[-a[c], -b[c]] for a, b in combinations(rows, 2) for c in a if c in b]
+                escape = [-rows[0][7], -rows[1][7]]
+                clauses = [list(r.values()) for r in rows] + edges + [[next(iter(r.values())), 64]
+                                                                      for r in rows]
+                rng.shuffle(clauses)
+                binary = seed % 2
+                for code in (20, 10):
+                    if code == 10:
+                        clauses.remove(escape)
+                    path.write_text(dimacs(64, clauses))
+                    for flag in ("--auto-symmetry", "--color-choices"):
+                        text = cli(flag, "--stats", "--no-probing", "-c", "200000",
+                                   "--proof", proof, *(["--binary-proof"] if binary else []),
+                                   path, code=code)
+                        if code == 10:
+                            self.assertRegex(text, r"Color core width +: 0")
+                            self.assertTrue(model_valid(clauses, text))
+                        else:
+                            self.assertRegex(text, r"Color core width +: 8")
+                            self.assertRegex(text, r"Conflicts +: 0\b")
+                            if os.getenv("BSAT_AI_CHECKER"):
+                                result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                                        capture_output=True, text=True, timeout=30)
+                                self.assertTrue(checker_verified(result), result.stdout + result.stderr)
+                        if seed < 2 and flag == "--auto-symmetry":
+                            verify_proof(clauses, proof.read_bytes(), binary, require_empty=code == 20,
+                                         allow_rat=True)
 
     def test_color_choices(self):
         # Complete graph with four colors, complete 3-uniform hypergraph

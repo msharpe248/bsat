@@ -351,8 +351,24 @@ uses the existing symmetry index. `Choices selected` reports an automatic
 selection. Explicit `--signed-choices` bypasses selection and `--no-sym`
 disables both paths.
 
-`--color-choices` is an independent option for graph and hypergraph
-coloring. It looks for a partition into 4–256 choice rows of equal
+`--auto-symmetry` tries to prove a color shortage before falling back
+to `--auto-choices`. It uses the two matching tests described below.
+It leaves full color-column swaps to the explicit `--color-choices`
+option. Both switches are off by default.
+
+The first test allows unequal lists, missing colors and other constraints
+outside the witness. It takes up to 256 candidate clauses of width 2–64
+whose unfrozen literals occur at most twice in the row polarity and more
+often in the other polarity. Starting at up to four offsets, it groups
+literals into columns using binary exclusions. It can add a literal to
+a column only if it conflicts with every earlier member and belongs to
+a different row. Rows with no links to the current table are skipped.
+The search stops after roughly two million inspections. When the table
+has one more row than columns, the solver checks the original row clauses
+and every required pairwise exclusion before refuting the matching.
+
+The second test aligns graph and hypergraph colors. It looks for a
+partition into 4–256 choice rows of equal
 width 3–16. Every variable must occur once in its choice polarity and
 at least twice in the other. The pass connects colors through negative
 constraints across rows, ignoring binary exclusions within a row.
@@ -373,9 +389,9 @@ Other clauses remain intact. `Color core width` reports the number of
 colors in this refutation or zero. If any check fails, the proposed order
 can still guide independently verified swaps.
 
-This pass precedes the other signed options. A successful pass returns
-after root propagation invalidates the original occurrence index. Long
-columns (over 64 rows) allow 50 million work units and at most 24,576
+Both matching tests precede signed swaps. A successful refutation
+ends the solve. With explicit color swaps, root propagation invalidates
+the original occurrence index and ends the pass. Long columns (over 64 rows) allow 50 million work units and at most 24,576
 touched clauses per swap. The ordinary limits are 15 million and 16,384.
 These are limits on starting further work. Finishing an individual proof
 step can take the counter over budget. Use `--stats` to inspect signed

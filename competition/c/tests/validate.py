@@ -313,6 +313,7 @@ def main():
                 ['--signed-choices'],
                 ['--auto-choices'],
                 ['--color-choices'],
+                ['--auto-symmetry'],
                 ['--signed-rows', '--row-order'],
                 ['--row-phases', '--rephase-interval=1'],
                 ['--adaptive-branch', '--work-preprocess'],

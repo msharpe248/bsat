@@ -1052,11 +1052,9 @@ static void prioritize_clique(SymState *st, Lit rows[][SYM_MAX_SWAP],
  * Check every required clause and every exclusion in the live index
  * before committing to a terminal pigeonhole proof. No clauses outside
  * the witness need to be rewritten, deleted or assumed symmetric. */
-static bool refute_palette(SymState *st, Lit rows[][SYM_MAX_SWAP], unsigned width) {
+static bool refute_palette(SymState *st, const Lit *const *rows, unsigned width) {
     Solver *s = st->s;
-    const Lit *columns[SYM_MAX_ROW_LEN];
     if (!width || width > SYM_MAX_ROW_LEN) return false;
-    for (unsigned j = 0; j < width; ++j) columns[j] = rows[j];
     for (unsigned i = 0; i <= width; ++i) {
         if (s->work >= st->end_work || solver_budget_exhausted(s)) return false;
         Lit clause[SYM_MAX_ROW_LEN];
@@ -1073,11 +1071,76 @@ static bool refute_palette(SymState *st, Lit rows[][SYM_MAX_SWAP], unsigned widt
         if (!sym_clause_exists(st, clause, n, sym_hash_clause(clause, n))) return false;
     }
     if (solver_budget_exhausted_now(s)) return false;
-    if (s->proof_file && !solver_emit_matching_proof(s, width, columns)) return false;
+    if (s->proof_file && !solver_emit_matching_proof(s, width, rows)) return false;
     s->stats.color_core = width;
     s->base_unsat = true;
     s->result = FALSE;
     return true;
+}
+
+/* Build a small matching witness directly from binary exclusions.
+ * A column is available to x only when all its earlier members exclude
+ * x. Missing colors are allowed and rows need not cover the formula.
+ * This is a proposal only. Recheck the full witness before refutation. */
+static bool restricted_palette(SymState *st, const uint32_t *pos, const uint32_t *negated) {
+    enum { LIMIT = 64, CANDIDATES = 256 };
+    const SymClause *cand[CANDIDATES];
+    Solver *s = st->s;
+    unsigned count = 0;
+    uint64_t end = MIN(st->end_work, s->work + 2000000ULL);
+    for (uint32_t i = 0; i < st->n_cls && count < CANDIDATES; ++i) {
+        const SymClause *c = st->cls + i;
+        if (!(i & 1023) && solver_budget_exhausted(s)) return false;
+        if (++s->work >= end) return false;
+        if (c->size < 2 || c->size > LIMIT) continue;
+        unsigned j = 0;
+        for (; j < c->size; ++j) {
+            Lit x = c->lits[j];
+            Var v = var(x);
+            unsigned same = sign(x) ? negated[v] : pos[v];
+            unsigned opposite = sign(x) ? pos[v] : negated[v];
+            if (same > 2 || opposite <= same || solver_is_frozen(s, v)) break;
+        }
+        if (j == c->size) cand[count++] = c;
+    }
+    if (count < 3) return false;
+    Lit cells[LIMIT][LIMIT+1];
+    const Lit *columns[LIMIT];
+    for (unsigned j = 0; j < LIMIT; ++j) columns[j] = cells[j];
+    for (unsigned start = 0; start < MIN(count, 4u); ++start) {
+        unsigned n = 0, width = 0;
+        memset(cells, 0, sizeof cells);
+        for (unsigned i = 0; i < count; ++i) {
+            if (s->work >= end || solver_budget_exhausted(s)) return false;
+            const SymClause *c = cand[(i + start*count/4) % count];
+            if (c->size >= count) continue;
+            Lit row[LIMIT] = {0};
+            unsigned used = width;
+            for (unsigned j = 0; j < c->size; ++j) {
+                if (s->work >= end) return false;
+                Lit x = c->lits[j];
+                unsigned k;
+                for (k = 0; k < width; ++k) {
+                    if (row[k]) continue;
+                    unsigned r = 0;
+                    for (; r < n; ++r)
+                        if (cells[k][r] && !row_mutex(st, cells[k][r], x)) break;
+                    if (r == n) break;
+                }
+                if (k == width) {
+                    if (used == LIMIT) { used = LIMIT+1; break; }
+                    k = used++;
+                }
+                row[k] = x;
+            }
+            /* A disconnected row cannot improve this partial witness. */
+            if (used > LIMIT || (n && used-width == c->size)) continue;
+            width = used;
+            for (unsigned j = 0; j < width; ++j) cells[j][n] = row[j];
+            if (++n > width) return refute_palette(st, columns, width);
+        }
+    }
+    return false;
 }
 
 static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t *negated) {
@@ -1143,8 +1206,11 @@ static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t 
     st->choices = true;
     if (count <= SYM_MAX_ROW_LEN) st->end_work = MIN(end, s->work + 15000000ULL);
     prioritize_clique(st, rows, width, count);
+    const Lit *columns[COLORS];
+    for (unsigned j = 0; j < width; ++j) columns[j] = rows[j];
     unsigned added = 0;
-    if ((count <= width || !refute_palette(st, rows, width)) && !s->error && !s->interrupted)
+    if (count > width) refute_palette(st, columns, width);
+    if (s->opts.color_choices && s->result != FALSE && !s->error && !s->interrupted)
         added = peel_signed(st, rows, width, count);
     st->choices = choices;
     st->end_work = end;
@@ -1469,14 +1535,16 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     free(vcur);
 
     bool clean = !s->trail_size && !s->num_learnts;
-    if (clean && s->opts.auto_choices && !s->opts.signed_choices)
+    if (clean && (s->opts.auto_choices || s->opts.auto_symmetry) && !s->opts.signed_choices)
         st.choices = s->stats.choices_selected = regular_choices(&st, pos_deg, neg_deg);
     else st.choices = s->opts.signed_choices;
     bool signed_pass = s->opts.signed_rows || st.choices || s->opts.row_order;
-    if (clean && (s->opts.color_choices || signed_pass)) {
-        if (s->opts.color_choices) {
+    bool colors = s->opts.color_choices || s->opts.auto_symmetry;
+    if (clean && (colors || signed_pass)) {
+        if (colors) {
             uint64_t ordinary = s->work + MIN(tick_budget, 15000000ULL);
-            clauses_added = color_columns(&st, pos_deg, neg_deg);
+            if (!restricted_palette(&st, pos_deg, neg_deg) && !s->error && !s->interrupted)
+                clauses_added = color_columns(&st, pos_deg, neg_deg);
             st.end_work = ordinary;
         }
         if (signed_pass && !clauses_added && s->result != FALSE && !s->error && !s->interrupted)
