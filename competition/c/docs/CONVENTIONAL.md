@@ -514,9 +514,10 @@ Use `study-block` with the baseline pack on both hosts and replay with
 
 ## Delaying restarts on deep trails
 
-Try [`--deep-restarts`](SEARCH.md#decisions-and-restarts) on school
-timetables. On Grid 47, 433 of 474 stable restarts in a diagnostic
-run (seed 601, 5,000 conflicts) occurred without an intervening conflict.
+The optional [`--deep-restarts`](SEARCH.md#decisions-and-restarts)
+guard targets repeated decisions on long trails. On Grid 47, 433 of 474
+stable restarts in a diagnostic run (seed 601, 5,000 conflicts) occurred
+without an intervening conflict.
 The guard gives a deep trail longer to produce conflicts before restarting.
 It can also keep an unproductive branch alive.
 
@@ -544,6 +545,41 @@ For school timetables alone it fell 28.9% and 27.3%, respectively.
 The one wide MRPP input that triggered the guard used 50.3% more
 search work. Keep the competition default for mixed workloads.
 
+### Deep restarts at 60 seconds
+
+Each entry reports solved runs and mean PAR-2 in seconds, charging
+120 seconds per timeout. The baseline comparison selected three
+families with delayed restarts (Grid, MRPP and school timetables).
+The wide comparison included both inputs per family in that pack, regardless
+of whether the guard activated. These are small, targeted comparisons.
+Each seed ran on one host, so host and seed effects are confounded.
+
+| Pack, host, seed | Inputs | Default | Deep | Stable conflicts | Kissat 4.0.4 |
+|---|---:|---:|---:|---:|---:|
+| Baseline, ai01, 1611 | 11 | 7 / 57.97 | 8 / 48.21 | 6 / 59.58 | 7 / 55.79 |
+| Baseline, ai02, 1612 | 11 | 7 / 55.84 | 9 / 38.78 | 6 / 59.80 | 8 / 41.62 |
+| Wide, Mac, 1623 | 6 | 5 / 28.75 | 4 / 41.87 | 4 / 42.14 | 4 / 41.37 |
+
+Deep solved timetable 114 on both hosts (17.24 and 13.15 seconds)
+and 115 on ai02 (57.51 seconds). Default timed out on all three runs.
+Deep retained all 14 default solves across the two baseline runs.
+On wide timetable 36, only default finished (44.65 seconds). On wide
+MRPP 21, deep took 5.82 seconds against 2.17 for default. Fewer early
+decisions did not consistently improve coverage.
+
+Kissat solved baseline timetable 118 on ai01 where all BSAT modes
+timed out. It finished Grid 47 in under three seconds on both hosts,
+against 11–13 seconds for deep. These results support testing the
+guard as a separate option. They do not establish an overall lead.
+
+Both Linux hosts repeated the full sequence on CPU 3 (47 and 117)
+after the first proof-checking allowance expired on Grid 47. Only
+the repeat counts. Raising the checker allowance to 1,200 seconds
+left the 60-second solver limit unchanged. Other workers had finished
+by the repeat. No work counters are available for timed-out runs.
+
+### Reproducing the restart comparisons
+
 Replay the [archived measurements](../benchmark_results/cdcl/) from
 `competition/c`. Collection uses six workers, pins each input to one
 CPU on Linux (1–6) and rotates mode order by input and seed parity.
@@ -559,8 +595,15 @@ for host in ai01 ai02 mac; do
   python3 -B scripts/restart_work.py "$dir/restart-work-$host.csv.gz"
 done
 python3 -B scripts/restart_work.py --group wide "$dir/restart-work-wide-mac.csv.gz"
+for host in ai01 ai02; do
+  python3 -B scripts/restart_work.py --timed "$dir/restart-timed-$host.csv.gz"
+done
+python3 -B scripts/restart_work.py --timed --group wide "$dir/restart-timed-wide-mac.csv.gz"
+
 # Collect a new archive from the baseline or wide pack in INPUTS.
 python3 -B scripts/restart_work.py new.csv.gz --seed 1601 --collect "$INPUTS" bin/bsat "$CHECKER"
+python3 -B scripts/restart_work.py new-timed.csv.gz --timed --seed 1611 \
+  --collect "$INPUTS" bin/bsat "$CHECKER" --kissat "$KISSAT"
 ```
 
 ## Restart and rounding screen
