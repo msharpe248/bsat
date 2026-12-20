@@ -644,6 +644,24 @@ class Tests(unittest.TestCase):
                     self.assertRegex(text, r"Signed swaps +: 0")
                 self.assertTrue(model_valid(clauses, text))
 
+    def test_color_clique_order(self):
+        # Interleave a cycle with a 6-clique. The first vertex has only
+        # three neighbors, so a greedy search must try another start.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"clique.cnf", Path(d)/"clique.drat"
+            rows = [list(range(i, i+5)) for i in range(1, 61, 5)]
+            clique = range(1, 12, 2)
+            edges = list(combinations(clique, 2))
+            edges.extend((i, (i+2) % 12) for i in range(0, 12, 2))
+            edges.append((0, 1))
+            clauses = rows + [[-col[i], -col[j]] for col in zip(*rows) for i, j in edges]
+            path.write_text(dimacs(60, clauses))
+            text = cli("--color-choices", "--stats", "--no-probing", "-c", "1",
+                       "--binary-proof", "--proof", proof, path, code=20)
+            self.assertRegex(text, r"Conflicts +: 0\b")
+            self.assertRegex(text, r"Signed swaps +: [1-9]")
+            verify_proof(clauses, proof.read_bytes(), True, allow_rat=True)
+
     def test_color_choices(self):
         # Complete graph with four colors, complete 3-uniform hypergraph
         # with three. A single edge of the wrong color breaks alignment.

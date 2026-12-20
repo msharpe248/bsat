@@ -992,6 +992,62 @@ static Var color_root(Var *parent, Var v) {
     return v;
 }
 
+/* Prefer a clique larger than the palette. The first color supplies
+ * cheap adjacency hints. A wrong hint cannot bypass live verification.
+ * Keep the input order unless a complete greedy extension succeeds. */
+static bool extend_clique(SymState *st, const Lit *color, unsigned width,
+                          unsigned count, unsigned *prefix) {
+    unsigned candidates[SYM_MAX_SWAP], n = 0;
+    for (unsigned i = 0; i < count; ++i)
+        if (i != prefix[0]) candidates[n++] = i;
+    for (unsigned k = 1; k <= width; ++k) {
+        Lit last = color[prefix[k-1]];
+        unsigned kept = 0;
+        for (unsigned i = 0; i < n; ++i) {
+            unsigned v = candidates[i];
+            if (row_mutex(st, last, color[v])) candidates[kept++] = v;
+        }
+        if (kept < width+1-k || st->s->work >= st->end_work) return false;
+        n = kept;
+        unsigned best = 0, degree = 0;
+        for (unsigned i = 0; i < n && degree+1 < n; ++i) {
+            if (solver_budget_exhausted(st->s) || st->s->work >= st->end_work) return false;
+            unsigned score = 0;
+            Lit x = color[candidates[i]];
+            for (unsigned j = 0; j < n; ++j)
+                if (j != i && row_mutex(st, x, color[candidates[j]])) ++score;
+            if (score > degree) { best = i; degree = score; }
+        }
+        prefix[k] = candidates[best];
+        candidates[best] = candidates[--n];
+    }
+    return true;
+}
+
+static void prioritize_clique(SymState *st, Lit rows[][SYM_MAX_SWAP],
+                              unsigned width, unsigned count) {
+    if (count <= width) return;
+    /* A low-degree first vertex may hide a clique elsewhere. */
+    unsigned prefix[SYM_MAX_SWAP];
+    for (unsigned start = 0; ; ++start) {
+        if (start == 4 || solver_budget_exhausted(st->s) || st->s->work >= st->end_work) return;
+        prefix[0] = start * count / 4;
+        if (extend_clique(st, rows[0], width, count, prefix)) break;
+    }
+    /* Track displaced columns so all colors use the same permutation. */
+    for (unsigned i = 0; i <= width; ++i) {
+        unsigned v = prefix[i];
+        if (v == i) continue;
+        for (unsigned j = 0; j < width; ++j) {
+            Lit tmp = rows[j][i];
+            rows[j][i] = rows[j][v];
+            rows[j][v] = tmp;
+        }
+        for (unsigned j = i+1; j <= width; ++j)
+            if (prefix[j] == i) prefix[j] = v;
+    }
+}
+
 static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t *negated) {
     enum { COLORS = 16, VERTICES = SYM_MAX_SWAP, LIMIT = COLORS * VERTICES };
     Solver *s = st->s;
@@ -1054,6 +1110,7 @@ static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t 
     bool choices = st->choices;
     st->choices = true;
     if (count <= SYM_MAX_ROW_LEN) st->end_work = MIN(end, s->work + 15000000ULL);
+    prioritize_clique(st, rows, width, count);
     unsigned added = peel_signed(st, rows, width, count);
     st->choices = choices;
     st->end_work = end;

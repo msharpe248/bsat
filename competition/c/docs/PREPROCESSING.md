@@ -360,6 +360,13 @@ It requires exactly one representative of each component in every row.
 The resulting columns propose signed swaps. Each swap must still pass
 the exact live clause check above, including asymmetric constraints.
 
+For a palette of size `k`, the solver first looks for `k+1` mutually
+adjacent vertices using the binary exclusions of one color. It tries
+up to four evenly spaced starting vertices, extending each candidate
+with the vertex that has the most remaining neighbors. A complete
+clique moves to the front of every color column. Otherwise the pass
+preserves row order. The clique only determines which swaps to try.
+
 This pass precedes the other signed options. A successful pass returns
 after root propagation invalidates the original occurrence index. Long
 columns (over 64 rows) allow 50 million work units and at most 24,576
