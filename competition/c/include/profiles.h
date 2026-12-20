@@ -17,7 +17,7 @@ typedef enum {
 typedef struct {
     unsigned general;
     bool saving, decay, rounding, inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
-    bool wide_matching, auto_symmetry, order_reduction;
+    bool wide_matching, auto_symmetry, order_reduction, isolate_colors;
     bool support_model, closure, binary_cover, branching, reuse, reuse_rank, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
 

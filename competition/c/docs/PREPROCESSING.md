@@ -279,8 +279,13 @@ used each profile alone.
 
 `--profile relations` combines `row-search` with `--auto-symmetry`,
 `--wide-matching` and `--order-reduction`. All three accept explicit
-`--no-` overrides in either argument order. The CDCL fallback uses
-competition settings. Run with `--stats` to inspect the selected pass,
+`--no-` overrides in either argument order. The profile
+also sets `--isolate-colors`. When the color pass adds no clauses,
+its work still counts against resource limits and appears in statistics.
+The solver offsets the first focused mode deadline by that work to
+preserve the ordinary search schedule. Use `--no-isolate-colors` to
+charge the first interval too. The `search-clock` and `paired-modes`
+profiles already start their clocks after preprocessing. Run with `--stats` to inspect the selected pass,
 the width of a matching proof and the number of checked reductions.
 
 ### Matching and support

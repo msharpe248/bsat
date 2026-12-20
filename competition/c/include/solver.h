@@ -67,6 +67,7 @@ typedef struct SolverOpts {
     bool relaxed_mirror;      // Allow a bounded number of row exceptions
     bool mirror_choices;      // Private model trial on additive choice sequences
     bool color_choices;       // Align signs across graph and hypergraph color classes
+    bool isolate_colors;      // Exclude unsuccessful color checks from the first mode interval
     bool auto_symmetry;       // Try certified color conflicts before automatic signed choices
     bool auto_choices;        // Detect regular choice rows before signed swaps
     bool signed_choices;      // Also verify rows with single-use choice literals

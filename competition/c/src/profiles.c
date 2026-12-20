@@ -98,6 +98,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             if (!set.binary_cover) o->binary_cover = true;
             break;
         case RELATIONS:
+            if (!set.isolate_colors) o->isolate_colors = true;
             if (!set.auto_symmetry) o->auto_symmetry = true;
             if (!set.wide_matching) o->wide_matching = true;
             if (!set.order_reduction) o->order_reduction = true;
@@ -451,6 +452,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->fast_input) printf(" fast-input=1");
     if (o->wide_matching) printf(" wide-matching=1");
     if (o->support_model) printf(" support-model=1");
+    if (o->isolate_colors) printf(" isolate-colors=1");
     if (o->auto_symmetry) printf(" auto-symmetry=1");
     if (o->auto_choices) printf(" auto-choices=1");
     if (o->relaxed_mirror) printf(" relaxed-mirror=1");

@@ -285,6 +285,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]signed-choices    Include nonexclusive signed choice rows (default: off)\n");
     printf("  --[no-]mirror-choices    Try reflected models on additive choices (default: off)\n");
     printf("  --[no-]color-choices     Verify interchangeable color classes (default: off)\n");
+    printf("  --[no-]isolate-colors    Exclude unsuccessful color checks from the first mode interval\n");
     printf("  --[no-]auto-symmetry     Try color conflicts and regular signed choices (default: off)\n");
     printf("  --[no-]auto-choices      Detect regular signed choices (default: off)\n");
     printf("  --[no-]relaxed-mirror    Allow mismatched reflected rows (default: off)\n");
@@ -482,6 +483,8 @@ static struct option long_options[] = {
     {"no-mirror-choices", no_argument, 0, 0},
     {"color-choices", no_argument, 0, 0},
     {"no-color-choices", no_argument, 0, 0},
+    {"isolate-colors", no_argument, 0, 0},
+    {"no-isolate-colors", no_argument, 0, 0},
     {"auto-symmetry", no_argument, 0, 0},
     {"no-auto-symmetry", no_argument, 0, 0},
     {"auto-choices", no_argument, 0, 0},
@@ -873,6 +876,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "fast-input")) opts.fast_input = on;
                 else if (!strcmp(key, "wide-matching")) { overrides.wide_matching = true; opts.wide_matching = on; }
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
+                else if (!strcmp(key, "isolate-colors")) { overrides.isolate_colors = true; opts.isolate_colors = on; }
                 else if (!strcmp(key, "auto-symmetry")) { overrides.auto_symmetry = true; opts.auto_symmetry = on; }
                 else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;
                 else if (!strcmp(key, "relaxed-mirror")) opts.relaxed_mirror = on;

@@ -1542,10 +1542,18 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     bool colors = s->opts.color_choices || s->opts.auto_symmetry;
     if (clean && (colors || signed_pass)) {
         if (colors) {
-            uint64_t ordinary = s->work + MIN(tick_budget, 15000000ULL);
+            uint64_t start = s->work;
+            uint64_t ordinary = start + MIN(tick_budget, 15000000ULL);
             if (!restricted_palette(&st, pos_deg, neg_deg) && !s->error && !s->interrupted)
                 clauses_added = color_columns(&st, pos_deg, neg_deg);
             st.end_work = ordinary;
+            /* An unsuccessful color check can shift the first switch
+               even when the formula is unchanged. Offset only the mode
+               deadline. Keep charging work and enforcing all budgets. */
+            if (s->opts.isolate_colors && !clauses_added && s->result != FALSE &&
+                !s->error && !s->interrupted && s->opts.alternating &&
+                !s->opts.search_clock && !s->opts.paired_modes && !s->has_solved)
+                s->next_mode_ticks += MIN(s->work - start, UINT64_MAX - s->next_mode_ticks);
         }
         if (signed_pass && !clauses_added && s->result != FALSE && !s->error && !s->interrupted)
             clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);

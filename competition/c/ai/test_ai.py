@@ -4,6 +4,7 @@ from itertools import combinations
 import json
 import os
 import random
+import re
 import sys
 import subprocess
 import tempfile
@@ -192,7 +193,7 @@ class Tests(unittest.TestCase):
 
     def test_relations(self):
         args = ["--profile", "relations", "--stats"]
-        for key in ("auto-symmetry", "order-reduction", "support-model", "wide-matching"):
+        for key in ("auto-symmetry", "isolate-colors", "order-reduction", "support-model", "wide-matching"):
             self.assertIn(key+"=1", cli(*args, "--show-profile"))
             for flags in ([*args, "--no-"+key], ["--no-"+key, *args]):
                 self.assertNotIn(key+"=1", cli(*flags, "--show-profile"))
@@ -227,6 +228,31 @@ class Tests(unittest.TestCase):
                             verify_proof(clauses, proof.read_bytes(), binary)
                 text = cli(*args, "--preprocess-budget=0", path, code=10)
                 self.assertRegex(text, r"Order reductions +: 0\b")
+
+    def test_isolate_colors(self):
+        # Groups of five mutually exclusive variables and two shuffled
+        # partitions into at-least-one clauses. The palette check fails.
+        rng = random.Random(3)
+        rows = [[-a, -b] for i in range(1, 91, 5)
+                for a, b in combinations(range(i, i+5), 2)]
+        for _ in range(2):
+            order = list(range(1, 91))
+            rng.shuffle(order)
+            rows.extend(order[i:i+5] for i in range(0, 90, 5))
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"groups.cnf", Path(tmp)/"proof.drat"
+            path.write_text(dimacs(90, rows))
+
+            def solve(*flags):
+                out = cli(*flags, "--stats", "--proof", proof, path, code=10)
+                self.assertTrue(model_valid(rows, out))
+                counts = dict(re.findall(r"^c (.+?) +: (\d+)$", out, re.M))
+                return int(counts["Startup work"]), counts["Conflicts"], proof.read_bytes()
+
+            baseline = solve()
+            checked = solve("--profile", "relations")
+            self.assertGreater(checked[0], baseline[0])
+            self.assertEqual(checked[1:], baseline[1:])
 
     def test_pair_selection(self):
         # Two sources feed two pairs. Omit one link to allow a model.
