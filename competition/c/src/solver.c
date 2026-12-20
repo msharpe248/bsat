@@ -1233,7 +1233,7 @@ void solver_print_stats(const Solver* s) {
     }
     if (s->opts.auto_choices)
         printf("c Choices selected   : %u\n", (unsigned)s->stats.choices_selected);
-    if (s->opts.signed_rows || s->opts.signed_choices || s->opts.auto_choices) {
+    if (s->opts.signed_rows || s->opts.signed_choices || s->opts.auto_choices || s->opts.color_choices) {
         printf("c Signed swaps       : %llu\n", (unsigned long long)s->stats.signed_swaps);
         printf("c Signed exclusions  : %llu\n", (unsigned long long)s->stats.signed_exclusions);
     }
@@ -3811,7 +3811,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->opts.inprocess && s->opts.preprocess_budget && !s->opts.factor && !s->opts.local_search &&
         s->opts.sym && !solver_budget_exhausted(s)) {
         double started = solver_account_begin(s);
-        bool sym_ok = solver_break_symmetries(s, 15000000ULL);
+        uint64_t budget = s->opts.color_choices ? 50000000ULL : 15000000ULL;
+        bool sym_ok = solver_break_symmetries(s, budget);
         solver_account_end(s, ACCOUNT_PRE_SYMMETRY, started);
         solver_account_end(s, ACCOUNT_PREPROCESS, started);
         if (!sym_ok) {

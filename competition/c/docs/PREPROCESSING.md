@@ -351,6 +351,23 @@ uses the existing symmetry index. `Choices selected` reports an automatic
 selection. Explicit `--signed-choices` bypasses selection and `--no-sym`
 disables both paths.
 
+`--color-choices` is an independent option for graph and hypergraph
+coloring. It looks for a partition into 4–256 choice rows of equal
+width 3–16. Every variable must occur once in its choice polarity and
+at least twice in the other. The pass connects colors through negative
+constraints across rows, ignoring binary exclusions within a row.
+It requires exactly one representative of each component in every row.
+The resulting columns propose signed swaps. Each swap must still pass
+the exact live clause check above, including asymmetric constraints.
+
+This pass precedes the other signed options. A successful pass returns
+after root propagation invalidates the original occurrence index. Long
+columns (over 64 rows) allow 50 million work units and at most 24,576
+touched clauses per swap. The ordinary limits are 15 million and 16,384.
+These are limits on starting further work. Finishing an individual proof
+step can take the counter over budget. Use `--stats` to inspect signed
+swaps and exclusions. `--no-sym` disables this pass too.
+
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own
 work, gain and fresh-variable bounds. See [proof modes](PROOFS.md) for why

@@ -338,7 +338,7 @@ class Tests(unittest.TestCase):
         for name in ("adaptive-branch", "adaptive-preprocess",
                      "partial-mirror",
                      "relaxed-mirror",
-                     "auto-choices",
+                     "auto-choices", "color-choices",
                      "mirror-choices",
                      "signed-choices",
                      "row-phases",
@@ -643,6 +643,52 @@ class Tests(unittest.TestCase):
                     self.assertRegex(text, r"Choices selected +: 0")
                     self.assertRegex(text, r"Signed swaps +: 0")
                 self.assertTrue(model_valid(clauses, text))
+
+    def test_color_choices(self):
+        # Complete graph with four colors, complete 3-uniform hypergraph
+        # with three. A single edge of the wrong color breaks alignment.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"colors.cnf", Path(d)/"colors.drat"
+            for arity, colors, vertices, code in ((2, 4, 6, 20), (3, 3, 6, 10),
+                                                   (3, 3, 7, 20), (2, 3, 65, 20)):
+                rng = random.Random(2010 + vertices)
+                n = vertices * colors
+                xs = [v * rng.choice((-1, 1)) for v in range(1, n+1)]
+                rng.shuffle(xs)
+                rows = [xs[i:i+colors] for i in range(0, n, colors)]
+                graph = list(combinations(range(min(vertices, 7)), arity))
+                if vertices > 7:
+                    graph.extend((i, (i+1) % vertices) for i in range(6, vertices))
+                    graph.extend((0, i) for i in range(7, vertices-1))
+                edges = [[-col[i] for i in edge] for col in zip(*rows) for edge in graph]
+                mutex = [[-a, -b] for row in rows for a, b in combinations(row, 2)]
+                clauses = rows + edges + (mutex if arity == 3 else [])
+                rng.shuffle(clauses)
+                path.write_text(dimacs(n, clauses))
+                binary = vertices % 2
+                args = ["--stats", "--no-probing", "-c", "10000", "--proof", proof]
+                if binary:
+                    args.append("--binary-proof")
+                text = cli("--color-choices", *args, path, code=code)
+                self.assertRegex(text, r"Signed swaps +: [1-9]")
+                if code == 10:
+                    self.assertTrue(model_valid(clauses, text))
+                if vertices <= 7:
+                    verify_proof(clauses, proof.read_bytes(), binary, require_empty=code == 20,
+                                 allow_rat=True)
+                if code == 20 and os.getenv("BSAT_AI_CHECKER"):
+                    result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertTrue(checker_verified(result), result.stdout + result.stderr)
+                if arity == 3:
+                    # Components remain connected, but each color now
+                    # lacks a different edge. No color swap is valid.
+                    broken = [c for c in clauses if c not in
+                              [edges[k*len(graph)+k] for k in range(colors)]]
+                    path.write_text(dimacs(n, broken))
+                    text = cli("--color-choices", *args, path, code=10)
+                    self.assertTrue(model_valid(broken, text))
+                    self.assertRegex(text, r"Signed swaps +: 0\b")
 
     def test_signed_choices(self):
         # No within-row exclusions. A switch enables all edges of K7.

@@ -21,6 +21,7 @@
 #include <string.h>
 
 #define SYM_MAX_ROW_LEN    64u
+#define SYM_MAX_SWAP       256u
 #define SYM_MAX_LEX_COLS   24u
 #define SYM_MAX_AUX_VARS   4096u
 
@@ -542,7 +543,7 @@ static bool sym_sync_root_units_drat(Solver *s, uint32_t prev_trail) {
 static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
                                 uint32_t rlen, uint32_t col,
                                 Var *next_pvar, uint64_t end_work) {
-    if (rlen == 0 || rlen > SYM_MAX_ROW_LEN || col >= rlen) return false;
+    if (rlen == 0 || rlen > SYM_MAX_SWAP || col >= rlen) return false;
     if (s->error || s->work >= end_work) return false;
 
     uint32_t max_v = s->num_vars;
@@ -580,7 +581,7 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
         for (uint32_t j = 0; j < sz; ++j) {
             if (s->values[var(ls[j])] != UNDEF) { clean = false; break; }
         }
-        if (!clean || nw >= 16384u) { clean = false; break; }
+        if (!clean || nw >= (rlen > SYM_MAX_ROW_LEN ? 24576u : 16384u)) { clean = false; break; }
         if (nw == wcap) {
             wcap *= 2u;
             WorkClause *p = realloc(wcls, (size_t)wcap * sizeof *p);
@@ -665,9 +666,9 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
     for (uint32_t m = 0; m < n_sorted; ++m) free(sorted_w[m]);
     free(sorted_w);
     free(ht);
-    free(smap);
 
     if (!inv_ok) {
+        free(smap);
         free(cbuf); free(sbuf);
         for (uint32_t m = 0; m < nw; ++m) free(wcls[m].lits);
         free(wcls);
@@ -676,12 +677,13 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
     }
 
     if (!s->proof_file) {
+        free(smap);
         for (uint32_t m = 0; m < nw; ++m) free(wcls[m].lits);
         free(wcls); free(cbuf); free(sbuf);
         return true;
     }
     /* Emit the single conditional swap DRAT proof for (A, B) on column `col`! */
-    Var Ap[SYM_MAX_ROW_LEN], Bp[SYM_MAX_ROW_LEN];
+    Var Ap[SYM_MAX_SWAP], Bp[SYM_MAX_SWAP];
     Var sv = (*next_pvar)++;
     Lit s_pos = mkLit(sv, false), s_neg = mkLit(sv, true);
     Lit ac = A[col], bc = B[col];
@@ -699,6 +701,10 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
         Lit ap = mkLit(Ap[j], false), an = mkLit(Ap[j], true);
         Lit bp = mkLit(Bp[j], false), bn = mkLit(Bp[j], true);
         Lit aj = A[j], bj = B[j];
+        /* Reuse the verified permutation's support to translate each
+         * touched literal in constant time in both proof passes. */
+        smap[var(aj)] = mkLit(Ap[j], sign(aj));
+        smap[var(bj)] = mkLit(Bp[j], sign(bj));
 
         Lit ia1[3] = {an, s_pos, aj}, ia2[3] = {an, s_neg, bj};
         Lit ia3[3] = {ap, s_pos, neg(aj)}, ia4[3] = {ap, s_neg, neg(bj)};
@@ -716,13 +722,8 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
         uint32_t sz = wcls[m].size;
         const Lit *ls = wcls[m].lits;
         for (uint32_t k = 0; k < sz; ++k) {
-            Var v = var(ls[k]);
-            Lit out = ls[k];
-            for (uint32_t j = 0; j < rlen; ++j) {
-                if (v == var(A[j])) { out = mkLit(Ap[j], sign(ls[k]) ^ sign(A[j])); break; }
-                if (v == var(B[j])) { out = mkLit(Bp[j], sign(ls[k]) ^ sign(B[j])); break; }
-            }
-            cbuf[k] = out;
+            Lit mapped = smap[var(ls[k])];
+            cbuf[k] = mapped ? (mapped ^ sign(ls[k])) : ls[k];
         }
         sym_emit_split_rup(s, cbuf, sz, s_pos, s_neg, sbuf);
         s->work += sz;
@@ -771,18 +772,14 @@ static bool sym_prove_pair_drat(Solver *s, const Lit *A, const Lit *B,
         uint32_t sz = wcls[m].size;
         const Lit *ls = wcls[m].lits;
         for (uint32_t k = 0; k < sz; ++k) {
-            Var v = var(ls[k]);
-            Lit out = ls[k];
-            for (uint32_t j = 0; j < rlen; ++j) {
-                if (v == var(A[j])) { out = mkLit(Ap[j], sign(ls[k]) ^ sign(A[j])); break; }
-                if (v == var(B[j])) { out = mkLit(Bp[j], sign(ls[k]) ^ sign(B[j])); break; }
-            }
-            cbuf[k] = out;
+            Lit mapped = smap[var(ls[k])];
+            cbuf[k] = mapped ? (mapped ^ sign(ls[k])) : ls[k];
         }
         proof_add_clause(s, ls, sz);
         proof_delete_clause(s, cbuf, sz);
     }
 
+    free(smap);
     /* Emit final (~A[col] | B[col]) and delete (~Ap[col] | Bp[col]) + re-bindings. */
     if (!s->error) {
         Lit fin[2] = {neg(ac), bc};
@@ -944,7 +941,7 @@ static bool choice_exclusion(SymState *st, Lit a, Lit b) {
     return found;
 }
 
-static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
+static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_SWAP],
                             unsigned nr, unsigned width) {
     Solver *s = st->s;
     unsigned added = 0;
@@ -981,6 +978,85 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
         }
         nr = peeled;
     }
+    return added;
+}
+
+/* Vertices choose one of several colors. A cross-vertex exclusion
+ * identifies occurrences of the same color, even when variables and
+ * signs have been shuffled. These components only propose swaps. */
+static Var color_root(Var *parent, Var v) {
+    while (parent[v] != v) {
+        parent[v] = parent[parent[v]];
+        v = parent[v];
+    }
+    return v;
+}
+
+static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t *negated) {
+    enum { COLORS = 16, VERTICES = SYM_MAX_SWAP, LIMIT = COLORS * VERTICES };
+    Solver *s = st->s;
+    if (s->num_vars > LIMIT) return 0;
+    Var parent[LIMIT+1];
+    uint16_t vertex[LIMIT+1] = {0};
+    Lit rows[COLORS][VERTICES] = {{0}};
+    unsigned count = 0, width = 0;
+    for (Var v = 1; v <= s->num_vars; ++v) {
+        if (solver_is_frozen(s, v) || !((pos[v] == 1 && negated[v] >= 2) ||
+                                        (negated[v] == 1 && pos[v] >= 2))) return 0;
+        parent[v] = v;
+    }
+    for (uint32_t i = 0; i < st->n_cls; ++i) {
+        const SymClause *c = st->cls + i;
+        if (!(i & 1023) && solver_budget_exhausted(s)) return 0;
+        if (++s->work >= st->end_work) return 0;
+        Lit l = c->lits[0];
+        if ((sign(l) ? negated : pos)[var(l)] != 1) continue;
+        if (!width) width = c->size;
+        if (width != c->size || width < 3 || width > COLORS || count == VERTICES) return 0;
+        ++count;
+        for (unsigned j = 0; j < width; ++j) {
+            Lit choice = c->lits[j];
+            Var v = var(choice);
+            if (vertex[v] || (sign(choice) ? negated : pos)[v] != 1) return 0;
+            vertex[v] = count;
+        }
+    }
+    if (count < 4 || count * width != s->num_vars) return 0;
+    for (uint32_t i = 0; i < st->n_cls; ++i) {
+        if (!(i & 1023) && solver_budget_exhausted(s)) return 0;
+        const SymClause *c = st->cls + i;
+        s->work += c->size;
+        if (s->work >= st->end_work) return 0;
+        Lit l = c->lits[0];
+        Var a = var(l);
+        if ((sign(l) ? negated : pos)[a] == 1) continue;
+        if (c->size == 2 && vertex[a] == vertex[var(c->lits[1])]) continue;
+        Var root = color_root(parent, a);
+        for (unsigned j = 1; j < c->size; ++j)
+            parent[color_root(parent, var(c->lits[j]))] = root;
+    }
+    /* Full coverage plus unique cells requires exactly one occurrence
+     * of every component in every vertex. Reject ambiguous alignments. */
+    uint8_t index[LIMIT+1] = {0};
+    unsigned colors = 0;
+    for (Var v = 1; v <= s->num_vars; ++v) {
+        Var root = color_root(parent, v);
+        if (!index[root]) {
+            if (colors == width) return 0;
+            index[root] = ++colors;
+        }
+        Lit *cell = &rows[index[root]-1][vertex[v]-1];
+        if (*cell) return 0;
+        *cell = mkLit(v, negated[v] == 1);
+    }
+    /* Only a complete alignment gets the extra work for long swaps. */
+    uint64_t end = st->end_work;
+    bool choices = st->choices;
+    st->choices = true;
+    if (count <= SYM_MAX_ROW_LEN) st->end_work = MIN(end, s->work + 15000000ULL);
+    unsigned added = peel_signed(st, rows, width, count);
+    st->choices = choices;
+    st->end_work = end;
     return added;
 }
 
@@ -1078,7 +1154,7 @@ static uint32_t signed_row_chain(SymState *st, uint8_t *marked,
             if (ok && !exact) cand[count++] = c;
         }
     }
-    Lit rows[MAX_ROWS][SYM_MAX_ROW_LEN];
+    Lit rows[MAX_ROWS][SYM_MAX_SWAP];
     unsigned added = 0;
     for (unsigned a = 0; a < count && !added && !s->error; ++a) {
         const unsigned width = cand[a]->size;
@@ -1305,8 +1381,15 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     if (clean && s->opts.auto_choices && !s->opts.signed_choices)
         st.choices = s->stats.choices_selected = regular_choices(&st, pos_deg, neg_deg);
     else st.choices = s->opts.signed_choices;
-    if (clean && (s->opts.signed_rows || st.choices || s->opts.row_order)) {
-        clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);
+    bool signed_pass = s->opts.signed_rows || st.choices || s->opts.row_order;
+    if (clean && (s->opts.color_choices || signed_pass)) {
+        if (s->opts.color_choices) {
+            uint64_t ordinary = s->work + MIN(tick_budget, 15000000ULL);
+            clauses_added = color_columns(&st, pos_deg, neg_deg);
+            st.end_work = ordinary;
+        }
+        if (signed_pass && !clauses_added && !s->error && !s->interrupted)
+            clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);
         /* The original occurrence index is stale after root propagation. */
         if (clauses_added || s->error || s->interrupted) {
             free(var_sig_acc); free(pos_deg); free(neg_deg); free(used_var); free(lit_pool);

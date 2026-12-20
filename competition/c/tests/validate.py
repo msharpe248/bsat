@@ -312,6 +312,7 @@ def main():
                 ['--partial-mirror'],
                 ['--signed-choices'],
                 ['--auto-choices'],
+                ['--color-choices'],
                 ['--signed-rows', '--row-order'],
                 ['--row-phases', '--rephase-interval=1'],
                 ['--adaptive-branch', '--work-preprocess'],
