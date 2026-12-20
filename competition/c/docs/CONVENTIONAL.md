@@ -2223,6 +2223,45 @@ panel. The external process timeout is 600 seconds for these longer
 fixed-conflict jobs. Only the solver's conflict limit counts as a
 valid incomplete run.
 
+### Schur family at four million conflicts
+
+The [six-input panel](../benchmark_results/cdcl/block-schur.jsonl.gz)
+used the same binary and conflict cap as the Schur 13 replay. Seed
+2126 was new to these six inputs in the block experiments. Only
+the selective configuration solved baseline 121
+(`Schur_160_5_d39.cnf.xz`). Neither mode solved baseline 120 or
+122–125. Across those five matched incomplete searches, pooled
+learned width fell from 42.13 to 34.17 literals and partial DRAT
+output fell from 3.10 to 2.46 GB. These traces do not prove UNSAT.
+
+The [three follow-up seeds](../benchmark_results/cdcl/block-confirm121.jsonl.gz)
+test the single gain on 121. Each cell gives conflicts to a verified
+SAT model or the conflict limit for an incomplete search.
+
+| Seed | Plain | Preserve wide singletons |
+|---|---:|---:|
+| 2126 (initial) | 4,000,000 (unknown) | 980,817 |
+| 2127 | 1,391,408 | 3,670,460 |
+| 2128 | 1,403,114 | 666,455 |
+| 2129 | 3,046,816 | 1,095,157 |
+
+Both modes solved all three follow-ups. Preservation took fewer
+conflicts twice but more than twice as many on seed 2127 despite
+shorter clauses. The initial coverage gain did not repeat. The
+streaming checker validated all seven models. Keep the selective
+rule experimental. The archive contains model hashes, and the
+reported DRAT byte counts on SAT rows measure search output only.
+
+Replay from `competition/c` with the following commands. Collection
+uses the earlier blocks build, the baseline pack under ROOT and
+the same four collection arguments as the Schur 13 replay.
+
+```sh
+for p in schur confirm121; do
+    python3 -B scripts/block_diagnostics.py "--$p" "benchmark_results/cdcl/block-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

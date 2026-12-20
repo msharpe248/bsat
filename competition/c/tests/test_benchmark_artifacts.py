@@ -357,6 +357,32 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 self.assertEqual(r["status"], 20)
                 self.assertEqual(r["checker"], original["checker"])
 
+    def test_schur_family_panel(self):
+        base = self.root / "cdcl"
+        previous = block_diagnostics.read(base / "block-replay.jsonl.gz", replay=True)
+        rows = block_diagnostics.read(base / "block-schur.jsonl.gz", schur=True)
+        self.assertEqual({r["solver"] for r in rows}, {previous[0]["solver"]})
+        self.assertEqual({(r["index"], r["mode"]) for r in rows},
+                         {(i, mode) for i in range(120, 126) for mode in ("plain", "preserve")})
+        for r in rows:
+            self.assertEqual((r["seed"], r["conflicts_limit"]), (2126, 4_000_000))
+        self.assertEqual(block_diagnostics.paired_outcomes(rows),
+                         {"both": 0, "plain-only": 0, "preserve-only": 1, "neither": 5})
+        solved = [(r["index"], r["mode"], r["status"]) for r in rows if r["status"]]
+        self.assertEqual(solved, [(121, "preserve", 10)])
+        followup = block_diagnostics.read(base / "block-confirm121.jsonl.gz", confirm121=True)
+        self.assertEqual({r["solver"] for r in followup}, {rows[0]["solver"]})
+        self.assertEqual({(r["index"], r["seed"]) for r in followup},
+                         {(121, seed) for seed in (2127, 2128, 2129)})
+        self.assertEqual(block_diagnostics.paired_outcomes(followup)["both"], 3)
+        for r in followup:
+            self.assertEqual(r["status"], 10)
+            self.assertEqual(r["conflicts_limit"], 4_000_000)
+        with self.assertRaisesRegex(ValueError, "incomplete pair"):
+            block_diagnostics.paired_outcomes(rows[1:])
+        with self.assertRaisesRegex(ValueError, "duplicate mode"):
+            block_diagnostics.paired_outcomes(rows + rows[:1])
+
     def test_clause_quality(self):
         base = self.root / "cdcl"
         traces = {(r["index"], r["seed"]): r["proof"] for r in proof_gap.read(

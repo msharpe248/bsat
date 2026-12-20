@@ -21,7 +21,17 @@ BSAT = ("block_capacity", "lower_blocked", "startup_bve_calls", "periodic_bve_ca
 KISSAT = ("block_capacity", "block_attempts", "block_successes")
 
 
-def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False, replay=False):
+def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False,
+             replay=False, schur=False, confirm121=False):
+    if schur or confirm121:
+        cases = ((121, seed) for seed in range(2127, 2130)) if confirm121 else (
+            (index, 2126) for index in range(120, 126))
+        for order, (index, seed) in enumerate(cases):
+            modes = ("plain", "preserve") if order % 2 == 0 else ("preserve", "plain")
+            for pos, mode in enumerate(modes):
+                yield dict(group="baseline", index=index, mode=mode, position=pos, host=0,
+                           core=None, seed=seed, conflicts_limit=4_000_000)
+        return
     if replay:
         for order, seed in enumerate((2125, 2126, 2127, 2128)):
             modes = ("preserve", "plain") if order % 2 == 0 else ("plain", "preserve")
@@ -107,9 +117,11 @@ def block_counts(row):
             row["Shrink removed"])
 
 
-def read(path, long=False, detail=False, transfer=False, timed=False, decisions=False, replay=False):
+def read(path, long=False, detail=False, transfer=False, timed=False, decisions=False,
+         replay=False, schur=False, confirm121=False):
     with gzip.open(path, "rt") as fp:
         rows = list(map(json.loads, fp))
+    detailed = detail or transfer or decisions or schur or confirm121
     common = []
     for r in rows:
         rec = r.copy()
@@ -117,12 +129,12 @@ def read(path, long=False, detail=False, transfer=False, timed=False, decisions=
                 else BSAT + quality.METRICS)
         if decisions:
             keys += (*DECISIONS, "auxiliary_decisions")
-        if detail or transfer or decisions:
+        if detailed:
             keys += DETAIL
         if any(type(rec.get(k)) is not int or rec[k] < 0 for k in keys):
             raise ValueError("invalid diagnostic counters")
-        if (detail or transfer or decisions) and (sum(r[k] for k in CAUSES) != r["lower_blocked"]
-                       or (r["mode"] != "preserve" and r["bve_skipped"])):
+        if detailed and (sum(r[k] for k in CAUSES) != r["lower_blocked"]
+                         or (r["mode"] != "preserve" and r["bve_skipped"])):
             raise ValueError("inconsistent rejection counters")
         if decisions and (r["auxiliary_decisions"] > r["decisions"] or any(r[k] > r["lower_no_reason"] for k in DECISIONS)
                           or r["lower_binary_edge"] + r["lower_ternary_edge"] > r["lower_no_reason"]):
@@ -142,18 +154,45 @@ def read(path, long=False, detail=False, transfer=False, timed=False, decisions=
         for k in keys:
             del rec[k]
         common.append(rec)
-    gap.validate(common, 3 if timed else 0, jobs=schedule(long, detail, transfer, timed, decisions, replay))
+    jobs = schedule(long=long, detail=detail, transfer=transfer, timed=timed,
+                    decisions=decisions, replay=replay, schur=schur, confirm121=confirm121)
+    gap.validate(common, 3 if timed else 0, jobs=jobs)
     return rows
+
+
+def paired_outcomes(rows):
+    """Count verified verdicts per matched input/seed, keeping double caps separate."""
+    pairs = {}
+    for r in rows:
+        key = r["group"], r["index"], r["seed"]
+        modes = pairs.setdefault(key, {})
+        if r["mode"] in modes:
+            raise ValueError(("duplicate mode", key))
+        modes[r["mode"]] = r["status"]
+    totals = {"both": 0, "plain-only": 0, "preserve-only": 0, "neither": 0}
+    for key, modes in pairs.items():
+        if set(modes) != {"plain", "preserve"}:
+            raise ValueError(("incomplete pair", key))
+        if modes["plain"] and modes["preserve"]:
+            totals["both"] += 1
+        elif modes["plain"]:
+            totals["plain-only"] += 1
+        elif modes["preserve"]:
+            totals["preserve-only"] += 1
+        else:
+            totals["neither"] += 1
+    return totals
 
 
 def report(rows):
     if rows and (rows[0].get("conflicts_limit") == 4_000_000 or rows[0].get("limit") == 120):
-        print("seed mode verdict conflicts seconds proof-bytes check-seconds mean-width")
+        print("pack index seed mode verdict conflicts seconds proof-bytes check-seconds mean-width")
         for r in rows:
             n = r["Analyzed clauses"]
             verdict = {0: "UNKNOWN", 10: "SAT", 20: "UNSAT"}[r["status"]]
-            print(r["seed"], r["mode"], verdict, r["conflicts"], r["seconds"], r["size"],
+            print(r["group"], r["index"], r["seed"], r["mode"], verdict, r["conflicts"], r["seconds"], r["size"],
                   r.get("check_seconds", "-"), round(r["Final literals"] / n, 2) if n else "-")
+        print("paired solves", *(f"{k}={v}" for k, v in paired_outcomes(rows).items()))
         return
     if rows and "lower_decision" in rows[0]:
         print("seed mode decisions auxiliary-decisions blocked no-reason", *DECISIONS)
@@ -190,10 +229,13 @@ if __name__ == "__main__":
     panel.add_argument("--timed", action="store_true", help="Schur 13 at 120 seconds")
     panel.add_argument("--decisions", action="store_true", help="Logistics dependency diagnostics")
     panel.add_argument("--replay", action="store_true", help="Schur 13 at four million conflicts")
+    panel.add_argument("--schur", action="store_true", help="Schur baseline 120–125 at four million conflicts")
+    panel.add_argument("--confirm121", action="store_true", help="Schur 121 on three fresh seeds")
     args = parser.parse_args()
     selection = {key: value for key, value in vars(args).items() if value is True}
     if args.collect:
-        collect_counts = detailed_counters if args.detail or args.transfer else counters
+        detailed = args.detail or args.transfer or args.schur or args.confirm121
+        collect_counts = detailed_counters if detailed else counters
         if args.decisions:
             collect_counts = decision_counters
         gap.collect(args.archive, 3 if args.timed else 0, *(p.resolve() for p in args.collect),
