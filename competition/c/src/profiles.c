@@ -54,6 +54,7 @@ static const char *names[ALL_PROFILES] = {
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
     [COMPETITION_AUTO] = "competition-auto",
+    [COMPETITION_SEARCH] = "competition-search",
     [RELATIONS] = "relations",
     [ROW_MIXED] = "row-mixed",
     [ROW_SEARCH] = "row-search",
@@ -98,6 +99,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
             break;
+        case COMPETITION_SEARCH:
         case COMPETITION_AUTO:
             if (!set.fast_input) o->fast_input = true;
             break;
@@ -327,8 +329,8 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
 /* Select from the original clauses, independently of filenames and labels.
    These tests only set search defaults. Each model finder still validates
    its own encoding and the candidate assignment. */
-Profile profile_specialist(const Solver *s, Profile selector) {
-    bool entry = selector == COMPETITION_AUTO;
+Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
+    bool entry = selector == COMPETITION_AUTO || selector == COMPETITION_SEARCH;
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
     if (entry && (s->opts.max_conflicts || s->opts.max_decisions || s->opts.reuse_learnts))
         return PROFILE_DEFAULT;
@@ -362,6 +364,26 @@ Profile profile_specialist(const Solver *s, Profile selector) {
             width = n;
             ++rows;
         }
+    }
+    if (selector == COMPETITION_SEARCH) {
+        unsigned clauses = s->input_clauses;
+        unsigned ternary = triples[0] + triples[1] + triples[2] + triples[3];
+        unsigned longer = clauses - units - binaries - ternary;
+        /* The private trial checks the additive sequence and its model. */
+        if (!set.mirror && s->num_vars <= 4096 && s->input_size <= 300000 &&
+            rows + triples[0] >= 16 && triples[3] >= 3*(rows + triples[0]))
+            s->opts.mirror_choices = true;
+        /* Keep ordinary jumps on large mixed-width formulas where few
+           binary implications constrain the early decision levels. */
+        if (!set.chronological && !set.chrono && s->num_vars >= 4096 &&
+            4*binaries <= clauses && 4*ternary >= clauses && 4*longer >= clauses)
+            s->opts.chrono = false;
+        /* Only raise the variable ceiling for dense binary inputs.
+           The existing work limit and factoring guards still apply. */
+        if (!set.factor_limit && s->opts.auto_factor && s->opts.inprocess &&
+            clauses > 250000 && clauses <= 1500000 &&
+            clauses >= 32*s->num_vars && 8*binaries >= 7*clauses)
+            s->opts.factor_max_variables = 2048;
     }
     /* Two binary premises can produce four clauses with a common
        two-literal consequence. Restrict this trial to sparse encodings

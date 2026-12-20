@@ -138,6 +138,46 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_competition_search(self):
+        profile = ["--profile", "competition-search"]
+        inspect = ["--stats", "--features", "--show-profile"]
+        self.assertIn("competition-search", cli("--list-profiles").splitlines())
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"anonymous.cnf"
+
+            def settings(*args):
+                text = cli(*inspect, *args, path)
+                return next(line for line in text.splitlines() if line.startswith("c search "))
+
+            choices = [[3*i+j for j in (1, 2, 3)] for i in range(16)]
+            triples = [[-a, -b, -choices[i+j+1][k]]
+                       for i, row in enumerate(choices)
+                       for j in range(i+1, 15-i)
+                       for k, (a, b) in enumerate(zip(row, choices[j]))]
+            path.write_text(dimacs(48, choices + triples))
+            self.assertIn("mirror-choices=1", settings(*profile))
+            for flag in ("--no-mirror-choices", "--conflicts=100", "--preprocess-budget=0"):
+                self.assertIn("mirror-choices=0", settings(*profile, flag))
+                self.assertEqual(settings(*profile, flag), settings(flag, *profile))
+            text = cli(*profile, "--stats", path, code=10)
+            self.assertTrue(model_valid(choices + triples, text))
+
+            mixed = [[1, 2], [1, -3, 4], [2, 3, -4, 5], [1, 3, 4, 5]]
+            path.write_text(dimacs(4096, mixed))
+            self.assertIn("chrono=0", settings(*profile))
+            for flag in ("--chrono", "--chrono-levels=200", "--decisions=100"):
+                self.assertIn("chrono=1", settings(*profile, flag))
+                self.assertEqual(settings(*profile, flag), settings(flag, *profile))
+            path.write_text(dimacs(4096, mixed + [[-1, 2]]))
+            self.assertIn("chrono=1", settings(*profile))
+
+            path.write_text("p cnf 2 250001\n" + "1 -2 0\n"*250001)
+            self.assertIn("factor-max-variables=2048", settings(*profile))
+            self.assertIn("factor-max-variables=1024", settings(*profile, "--no-auto-factor"))
+            option = "--factor-max-variables=12"
+            self.assertIn("factor-max-variables=12", settings(*profile, option))
+            self.assertEqual(settings(*profile, option), settings(option, *profile))
+
     def test_competition_auto(self):
         flags = ["--profile", "competition-auto"]
         inspect = [*flags, "--stats", "--features", "--show-profile"]

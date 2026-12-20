@@ -137,6 +137,7 @@ static int cli_progress(void *state) {
 static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
+    printf("  --profile competition-search  Automatic routing with reflection, jump and factoring rules\n");
     printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
@@ -783,6 +784,8 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "sym")) overrides.sym = true;
                 if (!strcmp(key, "probing")) overrides.probing = true;
                 if (!strcmp(key, "factor")) overrides.factor = true;
+                if (!strcmp(key, "chrono")) overrides.chronological = true;
+                if (!strcmp(key, "mirror-choices")) overrides.mirror = true;
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "inprocess")) overrides.inprocess = true;
                 if (!strcmp(key, "phase-saving")) overrides.saving = true;
@@ -1167,7 +1170,8 @@ int main(int argc, char** argv) {
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
-    bool specialists = selector == SPECIALISTS || selector == MIXED || row_search || selector == COMPETITION_AUTO;
+    bool competition = selector == COMPETITION_AUTO || selector == COMPETITION_SEARCH;
+    bool specialists = selector == SPECIALISTS || selector == MIXED || row_search || competition;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
@@ -1373,11 +1377,11 @@ int main(int argc, char** argv) {
     }
     if (route) {
         float logits[4] = {0};
-        profile = specialists ? profile_specialist(solver, selector) :
+        profile = specialists ? profile_specialist(solver, selector, overrides) :
                   ai_route(solver, selector == PROFILE_ROUTER_RULES, logits);
         /* Keep the row checks when the automatic entry selects a
            direct walk. The route is the extra pass, as in relations. */
-        if (selector == COMPETITION_AUTO && profile == DIRECT_WALK)
+        if (competition && profile == DIRECT_WALK)
             profile_apply(RELATIONS, &solver->opts, overrides);
         if ((selector == MIXED || selector == ROW_MIXED) && profile == PROFILE_DEFAULT &&
             solver->opts.preprocess_budget &&
@@ -1385,11 +1389,11 @@ int main(int argc, char** argv) {
             profile = PAIRED_MODES;
             profile_apply(BINARY_COVER, &solver->opts, overrides);
         }
-        if (selector == COMPETITION_AUTO && profile == GROUP_COVER)
+        if (competition && profile == GROUP_COVER)
             solver->opts.cover_squares = true;
         /* Try both placement orders without changing CDCL when the
            board layout is unhelpful or recognition fails. */
-        if (selector == COMPETITION_AUTO && profile == PACKING_SWEEP) {
+        if (competition && profile == PACKING_SWEEP) {
             solver->opts.packing = true;
             solver->opts.packing_sweep = true;
             solver->opts.packing_grid = true;
@@ -1405,7 +1409,12 @@ int main(int argc, char** argv) {
             fflush(stdout);
         }
     }
-    if (show_profile) profile_show(profile, &solver->opts);
+    if (show_profile) {
+        profile_show(profile, &solver->opts);
+        if (selector == COMPETITION_SEARCH)
+            printf("c search mirror-choices=%d chrono=%d factor-max-variables=%u\n",
+                   solver->opts.mirror_choices, solver->opts.chrono, solver->opts.factor_max_variables);
+    }
     if (features || opts.training_trace) {
         printf("c features");
         for (unsigned i = 0; i < FEATURE_COUNT; ++i) printf(" %.9g", x[i]);

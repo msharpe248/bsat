@@ -314,6 +314,29 @@ terminators. The fast reader remains enabled even on the default
 route. Use `--no-fast-input` to disable it. Explicit switches take
 precedence in either argument order.
 
+### Competition search profile
+
+`--profile competition-search` uses the same parser, routes and dispatch limits as
+`competition-auto`. Three extra rules use the counts from the same
+clause scan. No names, family labels or timings enter the decision.
+Use `--show-profile` with `--stats` and `--features` to inspect the
+base route and the effective settings on the `c search` line.
+
+| Input structure | Change | Explicit override |
+|---|---|---|
+| Up to 4,096 variables and 300,000 input entries, at least 16 positive rows and at least three all-negative triples per positive row | Enable a bounded reflected model trial | `--no-mirror-choices` |
+| At least 4,096 variables, at most one quarter binary clauses, at least one quarter ternary and at least one quarter longer | Disable chronological backtracking and jump to the asserting level | `--chrono` or `--chrono-levels N` |
+| Automatic factoring with inprocessing, 250,001–1,500,000 clauses, at least 32 clauses per variable and at least seven eighths binary | Raise the ceiling from 1,024 to 2,048 new factoring variables | `--factor-max-variables N` or `--no-auto-factor` |
+
+The row count includes positive clauses of length two or more. The
+[reflection trial](../src/mirror.c) still checks the additive structure
+before spending search conflicts. Only a model verified against the
+original clauses can end the search. The factoring rule keeps the
+existing work budget and occurrence checks. The jump rule applies before
+the first decision, so decision levels and reasons use one consistent
+policy for the entire solve. Explicit options take precedence in either
+argument order. A failed structural check leaves that setting alone.
+
 ### Disjoint square covers
 
 If group repair fails, the automatic profile checks for square covers
