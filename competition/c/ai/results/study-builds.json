@@ -637,6 +637,15 @@
       "source": "d49e73fe43a8967a68910715a7bcbf7b80fb6276df36aa9a086223fc31cd29de"
     }
   ],
+  "phase-controls": [
+    {
+      "checker": "75bd31487de30a4ac22061e8779541d6a5f4231344601f8eebd4cdde84b68b01",
+      "host": "local",
+      "kissat": null,
+      "platform": "arm64",
+      "solver": "adc22a88ca5fc90545a56b7743a7ccf4d31d111c52069f27c14e11e2219a85b1"
+    }
+  ],
   "phases": [
     {
       "checker": "34ccf472ee102113d3db933b4caa08f781e65b41d8d4ee998ed690c0d793807d",

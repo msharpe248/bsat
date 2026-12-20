@@ -162,7 +162,8 @@ the configured focused restart trigger during stable phases too,
 instead of the reluctant countdown. It leaves the stable restart
 level at zero. Neither changes the mode clock, phase update schedule
 or variable order. Both default to off and require stable phases to
-have any effect.
+have any effect. See the [Gripper comparison](CONVENTIONAL.md#stable-restart-triggers-and-polarity-on-gripper-10u)
+for the isolated and combined effects.
 
 ### Restart triggers
 

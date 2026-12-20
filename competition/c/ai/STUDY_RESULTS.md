@@ -202,10 +202,15 @@ deferred preprocessing took 43.17 s compared with 46.49 s for adaptive
 and 35.70 s for Kissat. Both BSAT policies chose zero startup work on
 all 16 shared solves. The extra delay helped without changing coverage.
 
+In a [local Gripper test](../docs/CONVENTIONAL.md#stable-restart-triggers-and-polarity-on-gripper-10u)
+using saved signs and focused restart triggers in stable phases
+cut conflicts from 3.51 to 1.82 million across six verified proofs,
+close to focused adaptive at 1.94 million.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 56
-experiments, 31,912 solver calls produced 16,207 checked SAT models, 4,088
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 57
+experiments, 31,948 solver calls produced 16,207 checked SAT models, 4,124
 checked UNSAT proofs and 11,617 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of

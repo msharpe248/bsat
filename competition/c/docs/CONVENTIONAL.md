@@ -1394,6 +1394,35 @@ differ in restart behavior and decision polarity. Those totals alone
 cannot separate the two effects. These intervals describe one input.
 Replay with `python3 -B ai/study_report.py gripper`.
 
+### Stable restart triggers and polarity on Gripper 10u
+
+The [local comparison](../ai/results/study-phase-controls.jsonl.gz)
+kept adaptive branching and phase changes enabled and varied two
+[stable-phase controls](SEARCH.md#separating-stable-phase-behavior).
+All 36 proofs verified. Each row gives the mean solver time and totals
+over six seeds with a 40 s limit. The three local arm64 workers ran
+without CPU affinity. Compare timings only within this table.
+
+| Setting | Mean (s) | Restarts | Conflicts | Proof MB |
+|---|---:|---:|---:|---:|
+| Default reference | 16.85 | 13,329 | 4,078,598 | 414 |
+| Adaptive | 13.32 | 21,599 | 3,511,786 | 356 |
+| Adaptive + use saved signs | 10.01 | 33,139 | 2,803,874 | 276 |
+| Adaptive + focused restart trigger | 10.46 | 228,992 | 2,408,966 | 198 |
+| Adaptive + both changes | 7.87 | 184,250 | 1,821,457 | 155 |
+| Focused adaptive reference | 8.02 | 190,531 | 1,941,947 | 160 |
+
+Using saved signs in stable phases saved about 25% with either
+restart policy. Adding the focused trigger saved about 21% with
+either polarity rule. Its paired 95% interval with normal polarity
+spanned zero (−0.68% to 35.87%). With saved signs it was 7.62% to
+34.03%. Together these controls reproduced the focused result even
+though stable restarts still discarded the trail. Conflicts nearly
+halved and proof bytes fell 57% relative to alternating adaptive.
+This points to both polarity and restart behavior on this input.
+Six seeds give little precision for ranking the two fastest settings.
+Replay with `python3 -B ai/study_report.py phase-controls`.
+
 ## Delaying the first periodic pass
 
 The [startup comparison](../ai/results/study-startup.jsonl.gz) used
