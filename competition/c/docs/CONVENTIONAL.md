@@ -553,6 +553,45 @@ The narrower exact-row pass already handles fresh 9.
 This measures a specific group of encodings. It does not estimate the
 effect of enabling signed choices across a mixed competition workload.
 
+### Automatic selection on 39 families
+
+The initial selector at `92bc2ec` looked for repeated rows with equal
+exclusion counts. It did not require mixed signs. We tested all 331
+distinct inputs across baseline, fresh, wide and final at five seconds
+and seed 1961, alternating hosts. The earlier seven-family panel was
+part of this set. The other 282 inputs covered 32 additional families.
+
+| Initial comparison | Earlier 49 | Other 282 | Total / 331 | Mean PAR2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 24 | 115 | 139 | 6.021 |
+| Forced signed choices | 31 | 114 | 145 | 5.864 |
+| Initial selector | 31 | 114 | 145 | 5.865 |
+| Kissat 4.0.4 | 13 | 80 | 93 | 7.345 |
+
+The selector gained seven solves but lost final 25 (`mexam`). All 145
+completed automatic runs matched the output digests and work counters
+of their corresponding controls, 21 forced and 124 default. This
+comparison alone cannot count activations on wall timeouts.
+
+A separate macOS diagnostic ran the same inputs with a 0.25-second
+CPU limit. It retried 22 early stops at four seconds, retaining the
+last measurement. Five inputs still stopped without a selection or
+recorded search progress. The initial version selected 27 of the
+earlier 49 and eight of the other 282, all with verified swaps.
+The additional activations were six exam schedules and two `mulsol`
+inputs. All eight had uniform choice rows. The revised selector at
+`2474d8d` requires mixed signs. Repeating this diagnostic recorded
+26 selections on the earlier panel and zero on the additional inputs.
+The difference on the earlier panel was a uniform clique instance.
+
+The 12-second `recheck` panel contains only the seven gains and one
+loss. On ai01 at seed 1961 and ai02 at seed 1974 the revised selector
+solved all 16 runs, default solved two and Kissat solved none.
+On final 25 the selector stayed off. The default and automatic runs
+had identical proof digests and conflict counts within each pair.
+On ai01 the timings were 4.70 and 5.08 seconds, close enough to change
+the five-second result without a search change.
+
 ### What mattered in the Kissat Schur solve?
 
 Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
@@ -620,6 +659,34 @@ Kissat. These are the same three distinct inputs as before. Eight
 formulas remain unsolved in both panels. The option depends on
 input clause order and should stay opt-in.
 
+### Imperfect reflection
+
+Prefer [strict reflection](SEARCH.md#reflected-choice-sequences) on this
+panel. Leaving the center free or permitting a bounded number of
+mismatches produced valid models with imperfect symmetry. Neither
+alternative added a solve relative to strict reflection.
+
+Each host tested all 11 Schur formulas at seed 1 and repeated baseline
+120 and 121, fresh 57, and wide 38 and 39 at seed 1971 on ai01 or
+1972 on ai02. The 16-second wall limit includes both the private trial
+and any subsequent ordinary search. Each BSAT configuration enabled
+one trial with at most 350,000 conflicts. Repeated host runs at a
+shared seed are measurements of the same case.
+
+| Setting | Solved / 32 | Distinct inputs / 11 | Mean PAR2 (s) |
+|---|---:|---:|---:|
+| `--mirror-choices` | 10 | 3 | 22.597 |
+| `--partial-mirror` | 9 | 3 | 23.430 |
+| `--relaxed-mirror` | 2 | 1 | 30.298 |
+| Kissat 4.0.4 | 1 | 1 | 31.255 |
+
+Four partial models and one relaxed model differed on one reflected
+row pair. On baseline 120 at seed 1, partial reflection reduced private
+conflicts from 128,597 to 53,740 on both machines. At seed 1971 it
+increased them from 53,713 to 190,741. The extra freedom therefore
+has variable cost. On wide 38 at seed 1972 only strict reflection
+finished. Reproduce with the `reflect` panel below.
+
 ### Replaying the choice comparisons
 
 The Linux runs used native GCC 15.2 release builds, cores 0–7, rotated
@@ -630,12 +697,19 @@ proof. Checking time was outside the solver's wall limit. The
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm; do
+for test in matrix repeat mirror confirm reflect broad recheck; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
+done
+for version in regular activation; do
+  python3 -B scripts/matrix_work.py activation benchmark_results/cdcl/choice-"$version".jsonl.gz
 done
 ```
 
-For collection, replace the two archives with a new path and add
+The `broad` and `regular` archives use the initial selector. Use the
+current harness with the solver from `92bc2ec` for `broad` and
+`806165d` for `regular`. To collect a local activation diagnostic,
+supply one new path and `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
+For timed collection, replace the two archives with a new path and add
 `--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Repeat on
 the second host with `--host 2` and a separate output path.
 

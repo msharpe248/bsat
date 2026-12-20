@@ -41,14 +41,14 @@ def order(index, seed, timed=False, flags=FLAGS):
 
 
 def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
-            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP):
-    timed = kissat is not None
+            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP, wall_limit=False):
+    timed = kissat is not None or wall_limit
     prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"input.cnf"
         path.write_bytes(lzma.decompress(load_case(group, index, inputs)))
         proof = path.with_suffix(".drat")
-        for position, mode in enumerate(order(index, seed, timed, flags)):
+        for position, mode in enumerate(order(index, seed, kissat is not None, flags)):
             proof.unlink(missing_ok=True)
             exe = kissat if mode == "kissat" else solver
             if mode == "kissat":
@@ -134,7 +134,9 @@ def validate_result(row, timed, limit, guarded, metrics, split, cap=CAP):
         raise ValueError(("invalid work", i, mode))
     elif split and sum(int(row[k]) for k in SPLIT) != int(row["Literal inspections"]):
         raise ValueError(("work split does not add up", i, mode))
-    if not timed and (int(row["Conflicts"]) > cap or (not code and int(row["Conflicts"]) != cap)):
+    # A solver-enforced CPU budget also preserves counters on UNKNOWN.
+    if (not timed and cap is not None and
+            (int(row["Conflicts"]) > cap or (not code and int(row["Conflicts"]) != cap))):
         raise ValueError(("invalid conflict cap", i, mode))
 
 

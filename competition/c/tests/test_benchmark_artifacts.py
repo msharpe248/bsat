@@ -88,7 +88,8 @@ class CompetitionEvidenceTests(unittest.TestCase):
 
     def test_choice_panels(self):
         answers, gains = {}, set()
-        for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96)):
+        for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96),
+                            ("broad", 1324), ("reflect", 128), ("recheck", 48)):
             paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
             rows = matrix_work.read(paths, test)
             self.assertEqual(len(rows), count)
@@ -96,19 +97,41 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 if row["status"]:
                     key = row["group"], row["index"]
                     self.assertEqual(answers.setdefault(key, row["status"]), row["status"])
+
+            def solved(mode):
+                return {(r["group"], r["index"]) for r in rows
+                        if r["mode"] == mode and r["status"]}
+
             if test == "matrix":
-                def solved(mode):
-                    return {(r["group"], r["index"]) for r in rows
-                            if r["mode"] == mode and r["status"]}
                 gains = solved("choices") - solved("default")
-            if test == "repeat":
+            if test == "broad":
+                gains = solved("auto") ^ solved("default")
+            if test in ("repeat", "recheck"):
                 for host in (1, 2):
                     self.assertEqual(gains, {(g, i) for g, i, _ in matrix_work.panel(host, test)[0]})
             batch = [r for r in rows if r["host"] == 1]
             for bad in (batch[:-1], batch + batch[:1], [dict(batch[0], position=99)] + batch[1:]):
                 with self.assertRaises(ValueError):
                     matrix_work.validate(bad, 1, test)
-            if test in ("mirror", "confirm"):
+            if test == "recheck":
+                for host in (1, 2):
+                    skipped = [r for r in rows if r["host"] == host and r["group"] == "final"
+                               and r["mode"] in ("default", "auto")]
+                    self.assertEqual(len(skipped), 2)
+                    self.assertEqual(len({(r["proof"], r["Conflicts"]) for r in skipped}), 1)
+                    self.assertEqual(next(r["Choices selected"] for r in skipped if r["mode"] == "auto"), 0)
+            if test == "broad":
+                audit = matrix_work.audit_choices(rows)
+                self.assertEqual(set(audit), {"default", "choices"})
+                for selected, joint, identical in audit.values():
+                    self.assertGreaterEqual(selected, joint)
+                    self.assertEqual(joint, identical)
+                hit = next(r for r in batch if r.get("Choices selected") and r["Signed swaps"])
+                hit["Choices selected"] = 0
+            elif test == "reflect":
+                hit = next(r for r in batch if r.get("Mirror mismatches"))
+                hit["Mirror mismatches"] = hit["Mirror limit"] + 1
+            elif test in ("mirror", "confirm"):
                 hit = next(r for r in batch if r.get("Mirror model"))
                 hit["Mirror pairs"] = 0
             else:
@@ -116,6 +139,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 hit["Signed exclusions"] = hit["Signed swaps"] + 1
             with self.assertRaises(ValueError):
                 matrix_work.validate(batch, 1, test)
+
+    def test_choice_activation(self):
+        rows = matrix_work.read_activation(self.root / "cdcl" / "choice-activation.jsonl.gz")
+        early = matrix_work.read_activation(self.root / "cdcl" / "choice-regular.jsonl.gz")
+
+        def key(row):
+            return row["group"], row["index"]
+
+        self.assertEqual(len(rows), 331)
+        self.assertEqual(list(map(key, rows)), list(map(key, early)))
+        self.assertLess({key(r) for r in rows if r["Choices selected"]},
+                        {key(r) for r in early if r["Choices selected"]})
+        self.assertEqual({r["Choices selected"] for r in rows}, {0, 1})
+        hit = next(r for r in rows if r["Signed swaps"])
+        hit["Choices selected"] = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.jsonl.gz"
+            with gzip.open(path, "wt") as f:
+                for r in rows:
+                    f.write(json.dumps(r) + "\n")
+            with self.assertRaises(ValueError):
+                matrix_work.read_activation(path)
 
     def test_schur_controls(self):
         paths = [self.root / "cdcl" / f"schur-ai0{i}.jsonl.gz" for i in (1, 2)]

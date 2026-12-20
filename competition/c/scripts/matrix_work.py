@@ -11,9 +11,37 @@ from restart_work import METRICS, SPLIT, inputs_for, measure, order, validate_re
 FAMILIES = ("clqcolor", "fclqcolor", "php", "rphp", "clqcl", "clique", "php_sudoku")
 MODES = {"default": [], "exact": ["--signed-rows"], "choices": ["--signed-choices"]}
 EXTRA = ("Signed swaps", "Signed exclusions")
+REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
+               "relaxed": ["--relaxed-mirror"]}
 
 
 def panel(host, test):
+    if host not in (1, 2):
+        raise ValueError("expected host 1 or 2")
+    if test == "reflect":
+        cases = [(g, i, 1) for g in ("baseline", "fresh", "wide")
+                 for i, row in enumerate(inputs_for(g)) if row["family"] == "Schur"]
+        cases += [(g, i, 1970+host) for g, i in (("baseline", 120), ("baseline", 121),
+                  ("fresh", 57), ("wide", 38), ("wide", 39))]
+        return cases, REFLECTIONS, 16
+    if test == "revised":
+        cases, _, limit = panel(host, "broad")
+        # Start long proof checks early on separate cores, preserving host
+        # and seed assignments. Solver limits exclude proof checking.
+        heavy = {("wide", 7), ("final", 25)}
+        cases.sort(key=lambda job: job[:2] not in heavy)
+        return cases, {"default": [], "auto": ["--auto-choices"]}, limit
+    if test == "recheck":
+        # All seven gains and the one loss in the original broad panel.
+        cases = [(g, i, 1961 if host == 1 else 1974) for g, indices in
+                 (("baseline", (14, 80, 81)), ("fresh", (9, 36)), ("wide", (2, 24)),
+                  ("final", (25,))) for i in indices]
+        return cases, {"default": [], "auto": ["--auto-choices"]}, 12
+    if test == "broad":
+        cases = [(group, i, 1961) for group in ("baseline", "fresh", "wide", "final")
+                 for i in range(len(inputs_for(group)))]
+        modes = {"default": [], "choices": MODES["choices"], "auto": ["--auto-choices"]}
+        return cases[host-1::2], modes, 5
     if test == "matrix":
         cases = [(group, i, 1941) for group in ("baseline", "fresh", "wide", "final")
                  for i, row in enumerate(inputs_for(group)) if row["family"] in FAMILIES]
@@ -39,7 +67,12 @@ def panel(host, test):
 
 
 def annotate(row, output, stats):
-    if row["mode"] == "mirror":
+    if row["mode"] == "auto":
+        row["Choices selected"] = int(stats["Choices selected"])
+    if row["mode"] in ("partial", "relaxed"):
+        for key in ("Mirror limit", "Mirror mismatches", "Partial conflicts", "Relaxed conflicts"):
+            row[key] = int(stats[key])
+    if row["mode"] in REFLECTIONS:
         for key in ("Mirror pairs", "Mirror conflicts", "Mirror model"):
             row[key] = int(stats[key])
     for name in EXTRA:
@@ -48,12 +81,14 @@ def annotate(row, output, stats):
 
 def collect(path, root, solver, checker, kissat, host, test):
     cases, modes, limit = panel(host, test)
+    if (kissat is None) != (test == "revised"):
+        raise ValueError("only the revised timing panel omits Kissat")
     lock = Lock()
 
     def worker(core):
         for group, index, seed in cases[core::8]:
             for row in measure(index, core, seed, root, solver, checker, kissat, group,
-                               flags=modes, limit=limit, annotate=annotate):
+                               flags=modes, limit=limit, annotate=annotate, wall_limit=True):
                 with lock:
                     out.write(json.dumps(dict(row, host=host, group=group))+"\n")
                     out.flush()
@@ -67,7 +102,7 @@ def validate(rows, host, test):
     cases, modes, limit = panel(host, test)
     expected, builds = {}, {}
     for slot, (group, index, seed) in enumerate(cases):
-        for pos, mode in enumerate(order(index, seed, True, modes)):
+        for pos, mode in enumerate(order(index, seed, test != "revised", modes)):
             expected[group, index, seed, mode] = slot % 8, pos
     for row in rows:
         mode = row["mode"]
@@ -78,13 +113,24 @@ def validate(rows, host, test):
             raise ValueError(("wrong job or build", key))
         validate_result(row, True, limit, False, (*METRICS, *SPLIT, *EXTRA), True)
         swaps, exclusions = (row.get(k, 0) for k in EXTRA)
-        if (exclusions > swaps or (exclusions and mode != "choices")
-                or (swaps and mode not in ("exact", "choices"))):
+        if mode == "auto" and row["status"]:
+            if row["Choices selected"] not in (0, 1) or (swaps and not row["Choices selected"]):
+                raise ValueError(("bad activation", key))
+        elif "Choices selected" in row:
+            raise ValueError(("unexpected activation", key))
+        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto"))
+                or (swaps and mode not in ("exact", "choices", "auto"))):
             raise ValueError(("invalid symmetry counts", key))
-        if (mode != "mirror" or not row["status"]) and any(k.startswith("Mirror ") for k in row):
+        if (mode not in REFLECTIONS or not row["status"]) and any(k.startswith("Mirror ") for k in row):
             raise ValueError(("unexpected trial statistics", key))
-        if mode == "mirror" and row["status"]:
+        if mode in REFLECTIONS and row["status"]:
             success = row["Mirror model"]
+            if mode != "mirror":
+                if (not 0 <= row["Mirror mismatches"] <= row["Mirror limit"] <= 32
+                        or (row["Mirror mismatches"] and not success)
+                        or row["Partial conflicts"] != (row["Mirror conflicts"] if mode == "partial" else 0)
+                        or row["Relaxed conflicts"] != (row["Mirror conflicts"] if mode == "relaxed" else 0)):
+                    raise ValueError(("invalid relaxation", key))
             if (success not in (0, 1) or not 0 <= row["Mirror conflicts"] <= 350000
                     or row["Mirror pairs"] < 0 or (success and (row["status"] != 10
                     or not row["Mirror pairs"] or row["Conflicts"]))):
@@ -110,15 +156,98 @@ def read(paths, test, host=None):
     return rows
 
 
+def activation_cases():
+    return [case for host in (1, 2) for case in panel(host, "broad")[0]]
+
+
+def collect_activation(path, root, solver, checker):
+    # A wall timeout kills the stats printer. Ask BSAT for a short internal
+    # CPU limit instead. A zero conflict cap keeps the normal startup path.
+    def run(case):
+        group, index, seed = case
+        for seconds in (0.25, 4):
+            flags = {"auto": ["--auto-choices", "-t", str(seconds)]}
+            row, = measure(index, None, seed, root, solver, checker, group=group,
+                           flags=flags, annotate=annotate, cap=0)
+            if row["status"] or row["Choices selected"] or row["Startup work"] or row["Conflicts"]:
+                break
+        return dict(row, group=group, budget=seconds)
+
+    with gzip.open(path, "xt") as f, ThreadPoolExecutor(6) as pool:
+        for row in pool.map(run, activation_cases()):
+            f.write(json.dumps(row)+"\n")
+
+
+def read_activation(path):
+    with gzip.open(path, "rt") as f:
+        rows = list(map(json.loads, f))
+    expected = set(activation_cases())
+    for r in rows:
+        case = r["group"], r["index"], r["seed"]
+        if (case not in expected or r["budget"] not in (0.25, 4) or r["mode"] != "auto"
+                or r["position"] or r["core"] or r["solver"] != rows[0]["solver"]):
+            raise ValueError(("unexpected activation job", case))
+        expected.remove(case)
+        validate_result(r, False, 0, False, (*METRICS, *SPLIT, *EXTRA), True, cap=None)
+        if (r["Choices selected"] not in (0, 1) or r["Signed exclusions"] > r["Signed swaps"]
+                or (r["Signed swaps"] and not r["Choices selected"])):
+            raise ValueError(("invalid activation", case))
+    if expected:
+        raise ValueError(("missing activation jobs", len(expected)))
+    return rows
+
+
+def audit_choices(rows):
+    # Compare deterministic output and work on completed pairs. Timeouts
+    # have no end-of-run counters and cannot establish selection.
+    matched = {}
+    cases = {(row["group"], row["index"], row["mode"]): row for row in rows}
+    for r in rows:
+        if r["mode"] != "auto" or not r["status"]:
+            continue
+        ref = "choices" if r["Choices selected"] else "default"
+        other = cases.get((r["group"], r["index"], ref))
+        checks = matched.setdefault(ref, [0, 0, 0])
+        checks[0] += 1
+        if not other or not other["status"]:
+            continue
+        checks[1] += 1
+        keys = ("model", "proof", *METRICS, *SPLIT, *EXTRA)
+        if all(r[k] == other[k] for k in keys):
+            checks[2] += 1
+    return matched
+
+
 def report(rows, test):
     _, modes, limit = panel(1, test)
-    times = {m: {} for m in [*modes, "kissat"]}
+    times = {m: {} for m in modes}
+    if test != "revised":
+        times["kissat"] = {}
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
+    if test in ("broad", "revised"):
+        print("reference auto-solves joint-solves identical-output-and-work")
+        for ref, counts in sorted(audit_choices(rows).items()):
+            if ref in modes:
+                print(ref, *counts)
+            else:
+                print(ref, counts[0], "not compared")
+        original = {(g, i) for h in (1, 2) for g, i, _ in panel(h, "matrix")[0]}
+        for label, selected in (("previous families", True), ("other families", False)):
+            counts = {m: sum(v <= limit for k, v in t.items() if (k[:2] in original) == selected)
+                      for m, t in times.items()}
+            print(label, counts)
+    if test == "reflect":
+        hits = [r for r in rows if r.get("Mirror model")]
+        for r in sorted(hits, key=lambda r: (r["group"], r["index"], r["host"], r["seed"], r["mode"])):
+            print(r["group"], r["index"], r["host"], r["seed"], r["mode"],
+                  "trial conflicts", r["Mirror conflicts"], "mismatched pairs",
+                  r.get("Mirror mismatches", 0), "of", r.get("Mirror limit", 0))
+    print("gains and losses against", "mirror" if test == "reflect" else "default")
     print("mode solved runs mean-PAR2 gains losses")
     for mode, panel_times in times.items():
-        base = times["default"]
+        base = times["mirror" if test == "reflect" else "default"]
         gains = [k for k, t in panel_times.items() if t <= limit < base[k]]
         losses = [k for k, t in panel_times.items() if base[k] <= limit < t]
         print(mode, sum(t <= limit for t in panel_times.values()), len(panel_times),
@@ -131,15 +260,34 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("matrix", "repeat", "mirror", "confirm"))
+    p.add_argument("test", choices=("revised", "recheck", "activation", "reflect", "broad",
+                                    "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
     p.add_argument("--host", type=int, choices=(1, 2))
-    p.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "SOLVER", "CHECKER", "KISSAT"))
+    p.add_argument("--collect", type=Path, nargs="+", metavar="PATH",
+                   help="pack root, solver, checker and (except for activation and revised) Kissat")
     args = p.parse_args()
+    if args.collect and len(args.collect) != (3 if args.test in ("activation", "revised") else 4):
+        p.error("provide ROOT SOLVER CHECKER and, except for activation and revised, KISSAT")
+    if args.test == "activation":
+        if args.host or len(args.archives) != 1:
+            p.error("activation takes one local archive, without --host")
+        path = args.archives[0]
+        if args.collect:
+            collect_activation(path, *args.collect)
+        rows = read_activation(path)
+        original = {(g, i) for h in (1, 2) for g, i, _ in panel(h, "matrix")[0]}
+        print("sample inputs selected with-swaps")
+        for label, selected in (("previous", True), ("others", False)):
+            group = [r for r in rows if ((r["group"], r["index"]) in original) == selected]
+            print(label, len(group), sum(r["Choices selected"] for r in group),
+                  sum(bool(r["Signed swaps"]) for r in group))
+        return
     if args.collect:
         if not args.host or len(args.archives) != 1:
             p.error("collection needs one output path and --host")
-        collect(args.archives[0], *args.collect, args.host, args.test)
+        collect(args.archives[0], *args.collect[:3],
+                None if args.test == "revised" else args.collect[3], args.host, args.test)
     report(read(args.archives, args.test, args.host), args.test)
 
 
