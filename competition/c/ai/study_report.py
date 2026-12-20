@@ -307,7 +307,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance", "closure", "closure-repeat", "general", "j30", "proofs", "calendar", "refute", "jobshop", "refute-repeat", "jobshop-cost", "branching", "budgets", "adaptive-check", "focused-order", "budget-repeat", "gripper", "startup", "startup-repeat", "phase-controls"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance", "closure", "closure-repeat", "general", "j30", "proofs", "calendar", "refute", "jobshop", "refute-repeat", "jobshop-cost", "branching", "budgets", "adaptive-check", "focused-order", "budget-repeat", "gripper", "startup", "startup-repeat", "gripper-check", "phase-controls"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -528,7 +528,13 @@ def analyze(stage, records):
                       par2_reduction(sample, variant, reference))
         if stage == "gripper-check":
             for i in PANELS[stage]:
-                report({k: g for k, g in groups.items() if k[1] == i}, modes, "default", f"Gripper check {i}")
+                subset = {k: g for k, g in groups.items() if k[1] == i}
+                report(subset, modes, "default", f"Gripper check {i}")
+                shared = [g for g in subset.values() if all(r["status"] for r in g.values())]
+                print(len(shared), "shared solves, conflicts",
+                      {m: sum(g[m]["counters"]["Conflicts"] for g in shared)
+                       for m in modes if m != "kissat"})
+                print("adaptive-focused vs periodic", head_to_head(subset, "adaptive-focused", "periodic"))
         if stage in BRANCH_PANELS:
             for variant in ("adaptive", "adaptive-focused"):
                 if variant not in modes:

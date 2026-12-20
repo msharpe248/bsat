@@ -207,10 +207,15 @@ using saved signs and focused restart triggers in stable phases
 cut conflicts from 3.51 to 1.82 million across six verified proofs,
 close to focused adaptive at 1.94 million.
 
+Across [three related Gripper inputs](../docs/CONVENTIONAL.md#other-gripper-inputs)
+focused adaptive was faster than Kissat on all 18 runs. Both solved
+all 18. Periodic switching won 11 of 18 comparisons with adaptive,
+although adaptive used less total time.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 57
-experiments, 31,948 solver calls produced 16,207 checked SAT models, 4,124
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 58
+experiments, 32,038 solver calls produced 16,267 checked SAT models, 4,154
 checked UNSAT proofs and 11,617 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of

@@ -1423,6 +1423,32 @@ This points to both polarity and restart behavior on this input.
 Six seeds give little precision for ranking the two fastest settings.
 Replay with `python3 -B ai/study_report.py phase-controls`.
 
+### Other Gripper inputs
+
+All five configurations solved each of the [18 additional runs](../ai/results/study-gripper-check.jsonl.gz)
+on Linux within 30 seconds. Entries are mean solver seconds over six
+new seeds per input. The two Gripper 10u versions are related and all
+three inputs appeared in earlier studies.
+
+| Input | Result | Default | Focused adaptive | Focused periodic | Focused adaptive without rephasing | Kissat |
+|---|---|---:|---:|---:|---:|---:|
+| Shuffled Gripper 10u | UNSAT | 21.97 | 10.77 | 12.47 | 13.36 | 16.95 |
+| Gripper 10 | SAT | 3.57 | 2.00 | 2.07 | 1.82 | 5.49 |
+| Gripper 11 | SAT | 9.25 | 4.19 | 4.76 | 3.02 | 6.04 |
+
+Focused adaptive beat Kissat on time on every seed and beat default
+on 15 of 18. Its conflict totals fell from default's 4.07 to 1.96
+million on shuffled 10u, 0.79 to 0.41 million on 10 and 1.77 to
+0.78 million on 11. The gain extends to both satisfiable inputs.
+
+Adaptive used 101.78 s in total against 115.80 s for periodic switching.
+Periodic still won 11 of their 18 individual races. Disabling rephasing
+helped on the two satisfiable inputs and hurt on shuffled 10u. These
+results support mixing orders in focused search. The value of scoring
+the orders remains uncertain, and the small set of related inputs
+does not justify changing defaults. Replay with
+`python3 -B ai/study_report.py gripper-check`.
+
 ## Delaying the first periodic pass
 
 The [startup comparison](../ai/results/study-startup.jsonl.gz) used

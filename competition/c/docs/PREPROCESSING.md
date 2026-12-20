@@ -57,7 +57,10 @@ periodic passes use the usual schedule.
 and conflict count at the first pass. A zero pass count means the
 search never entered periodic simplification. The last adaptive or
 deferred flag enabled wins. Explicit `--preprocess-budget` takes
-precedence. Neither policy is enabled by default.
+precedence. Neither policy is enabled by default. Compare the
+[new job shops](CONVENTIONAL.md#delaying-the-first-periodic-pass)
+and [harder repeat](CONVENTIONAL.md#harder-job-shops-with-deferred-preprocessing)
+for the effect of delaying the first pass.
 
 ### Covering a clause with binary implications
 

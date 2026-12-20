@@ -479,6 +479,26 @@
       "source": "42f8c5495b7e2a118c68ba23daabde37b236c0346e910761dcc1f88a8a7023c7"
     }
   ],
+  "gripper-check": [
+    {
+      "checker": "32bc8e37b7e3608cfd3d5375dbb59931aded8e6e895b48dcef031026031ff941",
+      "folder": "20261220T004825Z-study-gripper-check",
+      "host": "ai01",
+      "kissat": "6384a29626ad1e838801489f9dcaa3dcbd391e6b9b9f8ba0f54002b23ba1c0ed",
+      "platform": "x86_64",
+      "solver": "b46905095b7249262231fcb67e9fefc129f154d7a80f6c76e3116fa1ee0cdac5",
+      "source": "fbd310cd69d5d38ac4b3c02f8fb0f5b709f0737cabaf060b23379a63b5244cf2"
+    },
+    {
+      "checker": "e3d0c8b6a0ea37075f8ffb495003eb123ff0f92896fcb141b1018b0dad0200ad",
+      "folder": "20261220T004909Z-study-gripper-check",
+      "host": "ai02",
+      "kissat": "a78540c9344354a54695e8922d4c05633e24dcda534552bef5478b718c1ff6f4",
+      "platform": "x86_64",
+      "solver": "9a1f5ce06cb0893809022b4e2708af5ba498d7811aebd54dbdf5c26342f60b8b",
+      "source": "34ee4e4771d7efe4b6df4b1221c063d6a2eac244be07c006e4cf5a875e70a7c3"
+    }
+  ],
   "implications": [
     {
       "checker": "0d5aecbbe491c3f0f2c1e05063871a6129bb2eb548d3af004db70e3cdc415872",
