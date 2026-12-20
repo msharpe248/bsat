@@ -8,6 +8,7 @@ import lzma
 from pathlib import Path
 import re
 from statistics import mean
+import subprocess
 import tempfile
 
 from entry_panel import MANIFEST, validate_result
@@ -34,6 +35,38 @@ def digest(path):
 
 def order(i):
     return list(OPTIONS)[::-1 if i % 2 else 1]
+
+
+def audit(root, solver):
+    """Compare named profile output with the controls on every baseline and focus packing input."""
+    def inspect(job):
+        group, case = job
+        name = case["gbd"] + ".cnf.xz" if group == "baseline" else case["name"]
+        src = root / group / name
+        if digest(src) != case["sha256"]:
+            raise ValueError(src)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "input.cnf"
+            path.write_bytes(lzma.decompress(src.read_bytes()))
+
+            def show(profile, *options):
+                cmd = [solver, "--features", "--show-profile", "--profile", profile, *options, path]
+                out = subprocess.check_output(cmd, text=True, timeout=30)
+                return [s for s in out.splitlines() if s.startswith(("c route ", "c profile ", "c features "))]
+
+            control = show("competition-auto")
+            packing = "c route packing-sweep" in control
+            target = show("competition-auto", *OPTIONS["vsids"]) if packing else control
+            if len(target) != 3 or show("competition-packing") != target:
+                raise ValueError(("profile mismatch", src))
+            return packing
+
+    jobs = [("baseline", case) for case in panel("baseline")[0]]
+    cases, indices, _, _ = panel("focus")
+    jobs.extend(("focus", cases[i]) for i in indices)
+    with ThreadPoolExecutor(4) as pool:
+        count = sum(pool.map(inspect, jobs))
+    print("packing", count, "other", len(jobs) - count)
 
 
 def collect(root, solver, checker, seed, permutation, group):
@@ -83,13 +116,21 @@ def validate(data):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path)
+    parser.add_argument("file", type=Path, nargs="?")
+    parser.add_argument("--audit", type=Path, nargs=2, metavar=("PACK_ROOT", "SOLVER"))
     parser.add_argument("--collect", type=Path, nargs=3, metavar=("INPUTS", "SOLVER", "CHECKER"))
     parser.add_argument("--group", choices=("baseline", "focus"), default="baseline")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--permutation", type=int, default=0,
                         help="Shuffle variables, clauses and literals with this seed plus the case index")
     args = parser.parse_args()
+    if args.audit:
+        if args.file or args.collect:
+            parser.error("use --audit on its own")
+        audit(*args.audit)
+        raise SystemExit(0)
+    if not args.file:
+        parser.error("supply an archive path")
     if args.collect:
         data = collect(*(p.resolve() for p in args.collect), args.seed, args.permutation, args.group)
         validate(data)

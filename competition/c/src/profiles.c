@@ -54,6 +54,7 @@ static const char *names[ALL_PROFILES] = {
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
     [COMPETITION_AUTO] = "competition-auto",
+    [COMPETITION_PACKING] = "competition-packing",
     [COMPETITION_SELECTIVE] = "competition-selective",
     [COMPETITION_REFLECT] = "competition-reflect",
     [COMPETITION_SEARCH] = "competition-search",
@@ -104,6 +105,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case COMPETITION_SELECTIVE:
         case COMPETITION_REFLECT:
         case COMPETITION_SEARCH:
+        case COMPETITION_PACKING:
         case COMPETITION_AUTO:
             if (!set.fast_input) o->fast_input = true;
             break;

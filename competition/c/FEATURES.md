@@ -25,6 +25,12 @@ bin/bsat --profile competition-auto --stats --show-profile --features input.cnf
 bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
 ```
 
+Use `--profile competition-packing` to test automatic routing with the
+packing VSIDS fallback. It keeps grid recovery and changes the search
+settings only on the `packing-sweep` route. See the
+[paired packing experiments](docs/CONVENTIONAL.md#automatic-placement-with-two-search-settings).
+The sequential wrapper still selects `competition-auto`.
+
 Use `--profile competition-reflect` to add only the reflected model trial
 to automatic routing. It keeps the usual backtracking and factoring settings.
 See the [53-family comparison](docs/CONVENTIONAL.md#reflection-across-53-families),

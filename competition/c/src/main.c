@@ -141,6 +141,7 @@ static void print_usage(const char* program) {
     printf("  --profile competition-reflect  Automatic routing with a reflected model trial\n");
     printf("  --profile competition-search  Automatic routing with reflection, jump and factoring rules\n");
     printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
+    printf("  --profile competition-packing  Automatic routing with packing VSIDS after grid placement\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
@@ -1443,9 +1444,11 @@ int main(int argc, char** argv) {
         }
         if (competition && profile == GROUP_COVER)
             solver->opts.cover_squares = true;
-        /* Try both placement orders without changing CDCL when the
-           board layout is unhelpful or recognition fails. */
+        /* Grid recovery is common to all competition profiles. Only
+           the packing trial changes the fallback search settings. */
         if (competition && profile == PACKING_SWEEP) {
+            if (selector == COMPETITION_PACKING)
+                profile_apply(PACKING_SWEEP, &solver->opts, overrides);
             solver->opts.packing = true;
             solver->opts.packing_sweep = true;
             solver->opts.packing_grid = true;
@@ -1463,7 +1466,7 @@ int main(int argc, char** argv) {
     }
     if (show_profile) {
         profile_show(profile, &solver->opts);
-        if (competition && selector != COMPETITION_AUTO)
+        if (competition && selector != COMPETITION_AUTO && selector != COMPETITION_PACKING)
             printf("c search mirror-choices=%d chrono=%d factor-max-variables=%u\n",
                    solver->opts.mirror_choices, solver->opts.chrono, solver->opts.factor_max_variables);
     }

@@ -171,6 +171,37 @@ def run_case(solver, n, clauses, options, directory, checker=None, text=None, al
     return None
 
 
+def check_competition_packing(solver, directory, checker):
+    rows = [[1, 2, 3, 4], [5, 6, 7, 8]]
+    clauses = rows + [[-a, -b] for row in rows for a in row for b in row if a < b]
+    clauses += [[-a, a+4] for a in rows[0]]
+    impossible = clauses + [[-a, -a-4] for a in rows[0]]
+    inp = directory / "packing.cnf"
+    trial = ["--profile", "competition-packing"]
+    auto = ["--profile", "competition-auto"]
+
+    def profile(options):
+        result = subprocess.run([solver, *options, "--features", "--show-profile", str(inp)],
+                                capture_output=True, text=True, timeout=10, check=True)
+        return next(line for line in result.stdout.splitlines() if line.startswith("c profile "))
+
+    inp.write_text(cnf_text(8, clauses))
+    vsids = ["--no-inprocess", "--no-alternating", "--no-phase-saving", "--var-decay=.70",
+             "--equiv", "--equiv-budget=20000000"]
+    selected = profile(trial)
+    assert "packing-sweep" in selected and "packing-grid=1" in selected, selected
+    assert selected == profile(auto + vsids) and selected != profile(auto)
+    overrides = ["--inprocess", "--alternating", "--phase-saving", "--var-decay=.95"]
+    assert profile(overrides + trial) == profile(trial + overrides) == profile(auto)
+    assert profile(trial + ["--preprocess-budget=0"]) == profile(auto + ["--preprocess-budget=0"])
+    for formula in (clauses, impossible):
+        for extra in ([], ["--binary-proof"]):
+            failure = run_case(solver, 8, formula, trial + extra, directory, checker)
+            assert failure is None, failure
+    inp.write_text(cnf_text(2, [[1, 2], [-1, 2]]))
+    assert profile(trial) == profile(auto)
+
+
 def check_cli(solver, directory):
     inp = directory/'cli.cnf'
     inp.write_text('p cnf 1 1\n1 0\n')
@@ -287,6 +318,7 @@ def main():
     configs += [['--profile', 'competition-selective'], ['--profile', 'competition-selective', '--binary-proof']]
     configs += [['--profile', 'competition-reflect'], ['--profile', 'competition-reflect', '--binary-proof']]
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
+    configs += [['--profile', 'competition-packing'], ['--profile', 'competition-packing', '--binary-proof']]
     configs += [['--profile', 'competition-auto'], ['--profile', 'competition-auto', '--binary-proof'],
                 ['--profile', 'competition-auto', '--no-fast-input', '--preprocess-budget=0']]
     configs += [['--adaptive-choice-walk'], ['--fast-input'], ['--fast-input', '--binary-proof', '--profile', 'relations'],
@@ -381,6 +413,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='bsat-validation-') as tmp:
         directory = Path(tmp)
         check_cli(solver, directory)
+        check_competition_packing(solver, directory, args.checker)
+        total += 4
         # A partial third row makes 3x4 preferable to 2x5. Each column
         # is a pair of literals. Implications let the last clause force
         # a whole column false without simplifying the pairs to units.

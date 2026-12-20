@@ -140,12 +140,54 @@ before launch and records the executable, archive and wrapper hashes.
 Run `python3 -B /path/to/competition/c/scripts/entry_panel.py new.json.gz --collect ai01 --limit 10`
 on the named host. A failed model or proof check rejects the panel.
 
+## Opt-in packing profile
+
+The follow-up archive has SHA-256
+`9d3f4fe0fef530b7b2fb59c72fd799be444190a4327a3a4ec5b89ca6af6c1ac1`.
+It includes the separate `competition-packing` profile and leaves
+`run.sh` on `competition-auto`. The mixed Linux results above belong
+to the earlier archive. To test the alternative after building,
+run this command from the package root with a fresh proof path.
+
+```sh
+competition/c/bin/competition/bsat --profile competition-packing --quiet --binary-proof --proof proof.out -- puzzle.cnf
+```
+
+On macOS, the new profile matched the route, displayed settings and
+features of the explicit trial configuration on all 19 packing inputs.
+The corresponding outputs matched unmodified `competition-auto` on the
+other 138 baseline cases. Reproduce the comparison from `competition/c`
+with `python3 -B scripts/packing_fallback.py --audit PACK_ROOT bin/competition/bsat`.
+The pack root must contain the `baseline/` and `focus/` input directories.
+This comparison checks configuration, not solve times or certificates.
+
+The second archive passed 6,032 solver checks per machine on macOS
+(seed 2137), ai01 (GCC, seed 2138) and ai02 (Clang, seed 2139). The
+Linux wrapper checks added 204 solves per host. The named profile also
+solved the four selected UNSAT inputs below, with all eight binary
+proofs independently verified. Each input produced the same conflict
+count and proof size on both machines.
+
+| Original input | ai01 (s) | ai02 (s) | Conflicts | Proof bytes |
+|---|---:|---:|---:|---:|
+| baseline 7 | 41.30 | 35.67 | 1,512,498 | 91,402,900 |
+| focus 3 | 12.14 | 10.63 | 629,870 | 30,777,630 |
+| focus 9 | 13.09 | 11.64 | 540,094 | 36,568,042 |
+| focus 12 | 17.00 | 14.79 | 668,931 | 44,185,480 |
+
+These confirmation runs used the original clause order, four workers
+restricted to CPUs 0–3, a 90-second limit, and
+`--profile competition-packing --stats --seed=2135 --binary-proof --proof FILE`.
+The times exclude verification. The four cases were selected after
+seeing the earlier gains.
+
 ## Performance work to follow
 
-1. Check the [packing fallback comparison](CONVENTIONAL.md#automatic-placement-with-two-search-settings)
-   on additional formulas and input orders before changing the automatic
-   profile. Keep the current grid placement and test both fallback paths
-   through the same solver executable.
+1. Compare `competition-packing` against `competition-auto` in matched
+   mixed runs, including formulas outside the
+   [packing trials](CONVENTIONAL.md#automatic-placement-with-two-search-settings).
+   Check any inputs that enter the packing route but fail board recognition.
+   Keep the wrapper unchanged until the comparison supports a switch.
 2. Investigate school timetable index 115 with a control on indices
    114–119. Earlier [restart experiments](CONVENTIONAL.md#battleship-and-school-timetables)
    gained some cases and lost others. The solver's `timetable` profile

@@ -301,10 +301,16 @@ grid. Distances from two corners give coordinates. The search uses them
 only after verifying every adjacency and every missing edge. It shares
 the existing 100 million candidate visits between eight orientations
 and two footprint orders. Other layouts keep the original sweep.
-Both paths keep the caller's CDCL settings if placement fails. The standalone `--profile packing-sweep` also
-changes the fallback to positive VSIDS and enables equivalence
-substitution. Each pass checks its own preconditions, and every model
-search validates the assignment before returning SAT.
+Both paths in `competition-auto` keep the caller's CDCL settings if
+placement fails. The opt-in `competition-packing` profile keeps the
+same routing and grid recovery. For inputs routed to `packing-sweep`,
+it applies the standalone sweep's fallback settings. This disables
+inprocessing, alternation and phase saving, sets variable decay to
+0.70 and enables equivalence substitution with a work budget of
+20 million. Explicit overrides take priority. The settings are
+selected before placement, so they also apply if recognition fails.
+Each pass checks its own preconditions, and every model search
+validates the assignment before returning SAT.
 
 The [selector](../src/profiles.c) skips dispatch on LRAT runs, reused
 learning, explicit conflict or decision limits, disabled preprocessing,
