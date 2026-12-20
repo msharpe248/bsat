@@ -186,7 +186,7 @@ def validated(stage, records, root=ROOT):
                                     not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
                                     first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
                                 raise ValueError(("invalid first periodic pass", key))
-                    if stage == "gripper" and run["status"]:
+                    if stage in ("gripper", "gripper-check") and run["status"]:
                         expected = required | {"Learned clauses", "Learned literals", "Restarts", "Reused levels"}
                         if mode == "root-restart" and counts.get("Reused levels") != 0:
                             raise ValueError(("unexpected restart reuse", key))
@@ -512,6 +512,9 @@ def analyze(stage, records):
                     if arm != "kissat":
                         print(arm, {k: sum(x["counters"][k] for x in r) for k in
                                     ("Conflicts", "Propagations", "Restarts", "Reused levels", "Learned literals")})
+        if stage == "gripper-check":
+            for i in PANELS[stage]:
+                report({k: g for k, g in groups.items() if k[1] == i}, modes, "default", f"Gripper check {i}")
         if stage in BRANCH_PANELS:
             for variant in ("adaptive", "adaptive-focused"):
                 if variant not in modes:

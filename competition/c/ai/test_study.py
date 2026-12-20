@@ -330,6 +330,16 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid startup budget"):
                 validated(stage, rows)
 
+    def test_gripper_check(self):
+        cases = list(schedule("gripper-check"))
+        self.assertEqual(len(cases), 90)
+        self.assertEqual({k["family"] for k, _ in cases}, {"gripper"})
+        self.assertEqual(len({pin for _, pin in cases}), 3)
+        self.assertFalse({pin for _, pin in cases} & {pin for _, pin in schedule("gripper")})
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        self.assertEqual(len(validated("gripper-check", rows)[30][0]), 18)
+
     def test_gripper(self):
         cases = list(schedule("gripper"))
         self.assertEqual(len(cases), 162)

@@ -195,6 +195,15 @@ restarts, reused levels and proof sizes only on shared verified
 refutations. PAR-2 includes all trials. Do not infer family-level
 effects from the variation over seeds.
 
+Use `gripper-check` as the pack name with the pinned mirror builder
+and run `study-gripper-check` on both hosts. These [three other
+inputs](results/study-gripper-check.json) are fresh 22 (shuffled
+Gripper 10u), baseline 48 (Gripper 10) and wide 14 (Gripper 11).
+They have appeared in earlier studies. Run seeds 1451–1456 at 30 s
+and compare default, adaptive focused, periodic focused, adaptive
+focused without rephasing, and Kissat. Keep the per-input results
+separate. The two Gripper 10u encodings are related.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.

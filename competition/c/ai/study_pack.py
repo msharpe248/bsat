@@ -114,9 +114,17 @@ pcmax-scheduling-m43-38782-385402-SAT.sanitized.cnf.xz
 """.split()
 
 
+GRIPPER_CHECK = """
+gripper10u.shuffled-as.sat03-389.cnf.xz
+gripper10.used-as.sat04-419.cnf.xz
+gripper11.used-as.sat04-421.cnf.xz
+""".split()
+
+
 def named_cases(rows, archive, split):
     by_name = {r["member"]: r for r in rows if r["split"] == "historical" and not r["main_tracks"]}
-    for name in CALENDAR_CASES if split == "calendar" else PROOF_CASES:
+    names = {"calendar": CALENDAR_CASES, "proofs": PROOF_CASES, "gripper-check": GRIPPER_CHECK}
+    for name in names[split]:
         family = ("timetable" if "Timetable" in name else
                   next(f for f in FAMILIES + ["course"] if name.startswith(f)))
         yield family, by_name[name]["gbd"], name, archive.read(name)
@@ -139,7 +147,7 @@ def reserved(rows, root):
 
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
-    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar"):
+    if sha256(raw).hexdigest() != PIN or split not in ("baseline", "final", "fresh", "wide", "general", "j30", "proofs", "calendar", "gripper-check"):
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
     out = out/split
@@ -148,7 +156,7 @@ def build(root, out, split):
     with ZipFile(root/"archives/sc02to24.zip") as archive:
         if split in ("general", "j30"):
             stream = unseen(rows, archive, split)
-        elif split in ("proofs", "calendar"):
+        elif split in ("proofs", "calendar", "gripper-check"):
             stream = named_cases(rows, archive, split)
         elif split == "final":
             stream = reserved(rows, root)

@@ -22,9 +22,10 @@ from long_eval import KISSAT, digest
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
 SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
-BRANCH_PANELS = ("branching", "focused-order")
+BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 SHARED_PROOFS = ("gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
+GRIPPER_CHECK = "34c5cad486f50fee3235c9cab3d264e1af02c18389457ac27d69081a79a486a9"
 STARTUP = "8cc6c04008f6e35eb5b0937bf5b2de5d7b156bbdbddc4a166860297a46fddad1"
 BUDGETS = "9f640960e703ba6c565115a35a7c9423d7b3f7c94d7082501b88b8514425f7b6"
 JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
@@ -155,6 +156,7 @@ PANELS = {
     "budgets": tuple(range(9)),
     "budget-repeat": tuple(range(9)),
     "adaptive-check": tuple(range(18)),
+    "gripper-check": (0, 1, 2),
     "gripper": (4,),
     "focused-order": (1, 2, 4),
     "branching": (1, 2, 4),
@@ -191,6 +193,9 @@ def design(stage):
         return stage, BUDGETS, [(20, (1259, 1277), modes)]
     if stage == "adaptive-check":
         return "general", GENERAL, [(15, (1283,), ("default", "adaptive", "budget", "both", "kissat"))]
+    if stage == "gripper-check":
+        modes = ("default", "adaptive-focused", "periodic", "no-rephase", "kissat")
+        return stage, GRIPPER_CHECK, [(30, tuple(range(1451, 1457)), modes)]
     if stage == "gripper":
         modes = ("default", "adaptive", "adaptive-focused", "heap-only", "queue-only",
                  "periodic", "root-restart", "no-rephase", "kissat")
