@@ -283,6 +283,9 @@ def main():
                 ['--portfolio', '0.000000000001', '--binary-proof'],
                 ['--portfolio', '0.000000000001', '--elim', '--bce', '--equiv'],
                 ['--portfolio', '2']]
+    configs += [['--ordered-lbd'], ['--ordered-lbd', '--chrono', '--chrono-levels', '0', '--binary-proof'],
+                ['--ordered-lbd', '--no-shrink'], ['--ordered-lbd', '--no-minimize'],
+                ['--ordered-lbd', '--minimize-budget', '0']]
     configs += [['--adaptive-choice-walk'], ['--fast-input'], ['--fast-input', '--binary-proof', '--profile', 'relations'],
                 ['--profile', 'relations'], ['--profile', 'relations', '--binary-proof'],
                 ['--profile', 'row-mixed', '--binary-proof'],

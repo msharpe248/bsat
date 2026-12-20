@@ -174,6 +174,7 @@ typedef struct SolverOpts {
     bool     binary_closure;  // Follow implications from retained learned literals
     bool     binary_minimize; // Bounded binary-resolution pass on short low-LBD clauses
     bool     iterative_minimize; // Set by --iterative-minimize; not read by the solver (no effect)
+    bool     ordered_lbd;       // Reuse the descending levels after shrinking
     bool     level_minimize;    // Keep the earliest literal of each shrunk level
     bool     shrink;            // Block-level all-UIP learned-clause shrinking
     bool     protect_used;      // Tier-2 retention for recently used LBD <= 6 clauses

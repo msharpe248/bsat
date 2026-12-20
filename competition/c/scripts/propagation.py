@@ -35,7 +35,7 @@ def load_case(group, index, folder):
     return data
 
 
-def measure(group, index, folder, before, after, core, broad=False):
+def measure(group, index, folder, before, after, core, broad=False, ordered_lbd=False):
     data = load_case(group, index, folder)
     options = ["--work-preprocess", "--seed=1561"] if group == "jobshop" else ["--seed=601"]
     modes = BROAD_MODES if broad else MODES
@@ -55,6 +55,8 @@ def measure(group, index, folder, before, after, core, broad=False):
                 solver = before if mode == "before" else after
                 flags = [] if broad or mode == "before" else [
                     "--watch-cache" if mode == "prefetch" else "--no-watch-cache"]
+                if ordered_lbd and mode == "after":
+                    flags.append("--ordered-lbd")
                 cmd = [*prefix, solver, *options, *flags, "--stats",
                        "--binary-proof", "--proof", proof, cnf]
                 start_time = time.monotonic()
@@ -69,6 +71,8 @@ def measure(group, index, folder, before, after, core, broad=False):
                            model=sha256("\n".join(model).encode()).hexdigest())
                 for key in COUNTS:
                     row[key] = int(re.findall("^c "+key+r" *: (\d+)$", run.stdout, re.M)[-1])
+                if ordered_lbd:
+                    row["ordered_lbd"] = int(mode == "after")
                 if broad:
                     row["wall"] = elapsed
                 else:
@@ -78,7 +82,7 @@ def measure(group, index, folder, before, after, core, broad=False):
                 yield row
 
 
-def report(rows, broad=False):
+def report(rows, broad=False, ordered_lbd=False):
     panels = BROAD_PANELS if broad else PANELS
     modes = BROAD_MODES if broad else MODES
     phases = ("wall",) if broad else PHASES
@@ -88,6 +92,11 @@ def report(rows, broad=False):
     for row in rows:
         group, index, mode = row["group"], int(row["index"]), row["mode"]
         expected.remove((group, index, int(row["rep"]), mode))
+        if ordered_lbd:
+            if (int(row["ordered_lbd"]) != int(mode == "after") or row["solver"] != rows[0]["solver"]):
+                raise ValueError("expected ordered-lbd toggle on a single build")
+        elif "ordered_lbd" in row:
+            raise ValueError("use --ordered-lbd for this timing panel")
         before = mode == "before"
         if (any(not re.fullmatch("[0-9a-f]{64}", row[k]) for k in ("solver", "model", "proof"))
                 or builds.setdefault(before, row["solver"]) != row["solver"]):
@@ -200,16 +209,19 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--collect", nargs=3, type=Path, metavar=("INPUTS", "BEFORE", "AFTER"))
     parser.add_argument("--cores", nargs="+", type=int, help="pin one worker per Linux CPU")
+    parser.add_argument("--ordered-lbd", action="store_true", help="toggle ordered LBD on the same --broad binary")
     protocol = parser.add_mutually_exclusive_group()
     protocol.add_argument("--broad", action="store_true", help="time all 144 baseline cases without phase timers")
     protocol.add_argument("--full", action="store_true", help="complete job shops on Linux CPUs 1–6")
     parser.add_argument("--kissat", type=Path, help="pinned solver for --full --collect")
     args = parser.parse_args()
+    if args.ordered_lbd and (not args.broad or (args.collect and args.collect[1] != args.collect[2])):
+        parser.error("--ordered-lbd requires --broad and identical BEFORE and AFTER paths")
     if args.full and args.cores:
         parser.error("--full pins CPUs 1–6")
     if args.full and args.collect and not args.kissat:
         parser.error("--full --collect requires --kissat")
-    summarize = report_race if args.full else partial(report, broad=args.broad)
+    summarize = report_race if args.full else partial(report, broad=args.broad, ordered_lbd=args.ordered_lbd)
     if not args.collect:
         with gzip.open(args.archive, "rt") as fp:
             summarize(list(csv.DictReader(fp)))
@@ -226,7 +238,7 @@ def main():
 
         def worker(slot):
             return [r for g, i in jobs[slot::len(cores)]
-                    for r in measure(g, i, *args.collect, cores[slot], args.broad)]
+                    for r in measure(g, i, *args.collect, cores[slot], args.broad, args.ordered_lbd)]
 
     with ThreadPoolExecutor(len(cores)) as pool:
         slots = cores if args.full else range(len(cores))

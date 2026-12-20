@@ -1868,6 +1868,22 @@ general: ;
     return lbd;
 }
 
+/* Shrinking sorts the tail by decreasing decision level. Replacing a
+ * block by its local UIP and filtering literals both preserve that order.
+ * Count level boundaries directly, omitting root and assumption levels. */
+static uint32_t ordered_lbd(Solver *s, const Lit *lits, uint32_t size) {
+    Level previous = s->vars[var(lits[0])].level;
+    uint32_t count = previous > s->lbd_assumption_levels;
+    for (uint32_t i = 1; i < size; ++i) {
+        Level level = s->vars[var(lits[i])].level;
+        ASSERT(level <= previous);
+        count += (level != previous) & (level > s->lbd_assumption_levels);
+        previous = level;
+    }
+    ASSERT(count == calc_lbd(s, lits, size));
+    return count;
+}
+
 enum { CONFLICT_REPRIEVE = 3 };
 
 static void improve_clause_lbd(Solver *s, CRef cr) {
@@ -4016,7 +4032,9 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             s->stats.minimized_literals += s->opts.shrink
                 ? solver_shrink_clause(s, learnt, &n)
                 : solver_minimize_clause(s, learnt, &n);
-            uint32_t lbd=calc_lbd(s,learnt,n);
+            bool ordered = s->opts.ordered_lbd && s->opts.shrink && s->opts.minimize &&
+                           s->opts.minimize_budget && !s->interrupted;
+            uint32_t lbd = ordered ? ordered_lbd(s, learnt, n) : calc_lbd(s, learnt, n);
             uint32_t binary_removed = solver_minimize_binary(s,learnt,&n,lbd);
             s->stats.minimized_literals += binary_removed;
             if (binary_removed) lbd = calc_lbd(s,learnt,n);
@@ -4048,10 +4066,15 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 ++s->stats.uip_bonuses;
             }
             /* Put the highest remaining decision level in watch position 1. */
-            backtrack=0;
-            for (uint32_t i=1;i<n;++i) if (s->vars[var(learnt[i])].level > backtrack) {
-                backtrack=s->vars[var(learnt[i])].level;
-                Lit tmp=learnt[1];learnt[1]=learnt[i];learnt[i]=tmp;
+            backtrack = 0;
+            if (ordered) {
+                /* Binary minimization compacts surviving literals in place. */
+                if (n > 1) backtrack = s->vars[var(learnt[1])].level;
+            } else {
+                for (uint32_t i=1;i<n;++i) if (s->vars[var(learnt[i])].level > backtrack) {
+                    backtrack=s->vars[var(learnt[i])].level;
+                    Lit tmp=learnt[1];learnt[1]=learnt[i];learnt[i]=tmp;
+                }
             }
             Level assertion_level=backtrack;
             if (s->opts.chrono && s->decision_level-1-backtrack>jump_limit) {
