@@ -329,6 +329,18 @@ class Study(unittest.TestCase):
             self.assertEqual(set(g), {"default", "work", "work-no-sub", "work-no-probe"})
             self.assertEqual(len({r["core"] for r in g.values()}), 1)
 
+    def test_host_completions(self):
+        from study_report import compare_searches
+        a = dict(status=20, proof_sha256="a"*64, counters={"Conflicts": 2}, par2=3)
+        b = dict(a, par2=1)
+        c = dict(a, par2=6, proof_sha256="b"*64)
+        t = dict(status=0, par2=40)
+        self.assertIsNone(compare_searches([(t, t)])["median_ratio"])
+        self.assertEqual(compare_searches([(a, b), (a, c), (a, t), (t, a), (t, t)]),
+                         dict(pairs=5, shared=2, same_proof=1, same_counters=2,
+                              left_only=1, right_only=1, neither=1, left_faster=1,
+                              right_faster=1, left_seconds=6, right_seconds=7, median_ratio=1.75))
+
     def test_shared_target(self):
         from study import TARGET_HOSTS
         for stage, host in TARGET_HOSTS.items():

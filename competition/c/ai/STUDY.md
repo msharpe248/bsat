@@ -347,6 +347,15 @@ project and a longer deadline. Keep its timings separate from the
 full comparison. Check the v3 binary hashes before attributing a
 difference to machines running identical binaries.
 
+Replay the individual host stages with `ai/study_report.py` using
+the action name without the `study-` prefix. Run
+`python3 -B ai/study_report.py shop-hosts` and
+`python3 -B ai/study_report.py shop-targets` to pair the full schedules.
+The reports give per-mode and per-project coverage, proof and counter
+matches, and median paired wall-time ratios on common solves. They
+also show outcomes for the original timeouts. A timeout contributes
+only to the coverage counts in these comparisons.
+
 For a separate local CPU breakdown, run
 `python3 -B ai/jobshop_passes.py "$BSAT_DATA_DIR" bin/bsat CHECKER`
 with the jobshop pack and the path to DRAT-trim in place of CHECKER.

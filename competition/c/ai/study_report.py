@@ -415,6 +415,58 @@ def head_to_head(groups, mode, reference="kissat"):
     return dict(only=only, missed=missed, neither=neither, faster=wins, slower=losses, tied=ties)
 
 
+def compare_searches(pairs):
+    """Summarize matched runs without treating the timeout penalty as elapsed time."""
+    common = [(a, b) for a, b in pairs if a["status"] and b["status"]]
+    return dict(
+        pairs=len(pairs), shared=len(common),
+        left_only=sum(bool(a["status"]) and not b["status"] for a, b in pairs),
+        right_only=sum(bool(b["status"]) and not a["status"] for a, b in pairs),
+        neither=sum(not (a["status"] or b["status"]) for a, b in pairs),
+        same_proof=sum(a["proof_sha256"] == b["proof_sha256"] for a, b in common),
+        same_counters=sum(a["counters"] == b["counters"] for a, b in common),
+        left_faster=sum(a["par2"] < b["par2"] for a, b in common),
+        right_faster=sum(a["par2"] > b["par2"] for a, b in common),
+        left_seconds=round(sum(a["par2"] for a, _ in common), 3),
+        right_seconds=round(sum(b["par2"] for _, b in common), 3),
+        median_ratio=round(median(a["par2"]/b["par2"] for a, b in common), 3) if common else None)
+
+
+def host_comparison(stages, root=ROOT/"ai/results"):
+    """Compare matched native or shared-target runs on the two Linux machines."""
+    groups = {}
+    for stage, host in stages.items():
+        rounds = validated(stage, list(records([root/f"study-{stage}.jsonl.gz"])))
+        (panel, modes), = rounds.values()
+        groups[host] = {(i, seed, mode): row for (_, i, seed), g in panel.items() for mode, row in g.items()}
+    left, right = groups["ai01"], groups["ai02"]
+    if left.keys() != right.keys() or any(
+            (left[k]["core"], left[k]["gbd"], left[k]["seconds"]) !=
+            (right[k]["core"], right[k]["gbd"], right[k]["seconds"]) for k in left):
+        raise ValueError("unmatched host schedules")
+    print("Left ai01, right ai02. Time ratio ai01 / ai02 on joint solves.")
+    print("All", compare_searches([(left[k], right[k]) for k in left]))
+    for mode in modes:
+        pairs = [(left[k], right[k]) for k in left if k[2] == mode]
+        print(mode, compare_searches(pairs))
+    for i in sorted({k[0] for k in left}):
+        pairs = [(left[k], right[k]) for k in left if k[0] == i]
+        print("Project", i, compare_searches(pairs))
+    old, _ = validated("shop-gap", list(records([root/"study-shop-gap.jsonl.gz"])))[20]
+    misses = [(i, seed, m) for (_, i, seed), g in old.items() for m, r in g.items() if not r["status"]]
+    for key in misses:
+        if key in left:
+            print("Original timeout", *key, *[round(row["par2"], 3) if row["status"] else "timeout"
+                                              for row in (left[key], right[key])])
+    if stages == TARGET_HOSTS:
+        builds = json.loads((root/"study-builds.json").read_text())
+        print("Identical v3 binary", len({builds[s][0]["solver_v3"] for s in stages}) == 1)
+        for host, rows in groups.items():
+            for native, v3 in (("default", "v3"), ("work", "v3-work")):
+                pairs = [(r, rows[i, seed, v3]) for (i, seed, m), r in rows.items() if m == native]
+                print(host, native, "vs", v3, compare_searches(pairs))
+
+
 def combined_panel(original, repeat):
     """Validate each schedule before pairing all seeds on the same formulas."""
     rows = []
@@ -819,6 +871,9 @@ if __name__ == "__main__":
     stage = sys.argv[1]
     if stage == "audit":
         audit()
+        sys.exit(0)
+    if stage in ("shop-hosts", "shop-targets"):
+        host_comparison(SHOP_HOSTS if stage == "shop-hosts" else TARGET_HOSTS)
         sys.exit(0)
     if stage == "seeds":
         report_seeds(*combined_panel(*(records([ROOT/f"ai/results/study-{s}.jsonl.gz"])
