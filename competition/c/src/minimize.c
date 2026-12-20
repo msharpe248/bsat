@@ -500,13 +500,21 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
         s->stats.shrink_removed += original - shrunk;
     }
     out = 1;
+    bool keep_first = s->opts.level_minimize && !s->lrat;
     for (uint32_t i = 1; i < shrunk; ++i) {
         Lit p = learnt[i];
         Var v = var(p);
-        if (!remaining || s->interrupted || !has_reason(s, v) ||
-            !source_redundant(s, v, abstract_levels, &remaining, &touched)) {
-            learnt[out++] = p;
+        bool check = remaining && !s->interrupted && has_reason(s, v);
+        /* The block is in reverse trail order. The last literal has no
+         * earlier source at this level to terminate a reason traversal.
+         * Conservatively keep it, including a singleton replacement UIP. */
+        if (check && keep_first &&
+            (i + 1 == shrunk || s->vars[var(learnt[i + 1])].level != s->vars[v].level)) {
+            ++s->stats.level_skips;
+            check = false;
         }
+        if (!check || !source_redundant(s, v, abstract_levels, &remaining, &touched))
+            learnt[out++] = p;
     }
 
     if (!remaining) s->stats.minimize_budget_hits++;

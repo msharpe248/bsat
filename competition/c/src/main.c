@@ -270,6 +270,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]uip-bonus         Boost VSIDS for the UIP of short low-LBD clauses (default: off)\n");
     printf("  --[no-]conflict-retention  Keep short learned conflicts for one reduction (default: off)\n");
     printf("  --[no-]adaptive-passes   Stop stalled startup subsumption and vivification (default: off)\n");
+    printf("  --[no-]level-minimize    Keep the earliest literal per level after shrinking (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -442,6 +443,8 @@ static struct option long_options[] = {
     {"no-conflict-retention", no_argument, 0, 0},
     {"adaptive-passes", no_argument, 0, 0},
     {"no-adaptive-passes", no_argument, 0, 0},
+    {"level-minimize", no_argument, 0, 0},
+    {"no-level-minimize", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -800,6 +803,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "uip-bonus")) opts.uip_bonus = on;
                 else if (!strcmp(key, "conflict-retention")) opts.conflict_retention = on;
                 else if (!strcmp(key, "adaptive-passes")) opts.adaptive_passes = on;
+                else if (!strcmp(key, "level-minimize")) opts.level_minimize = on;
                 else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
                 else if (!strcmp(key, "adaptive-restarts")) {
                     opts.adaptive_restarts = on;

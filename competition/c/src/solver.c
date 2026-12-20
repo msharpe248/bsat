@@ -1241,6 +1241,8 @@ void solver_print_stats(const Solver* s) {
         printf("c Shrink removed      : %llu\n", (unsigned long long)s->stats.shrink_removed);
         printf("c Final literals      : %llu\n", (unsigned long long)s->stats.final_literals);
     }
+    if (s->opts.level_minimize)
+        printf("c Level skips         : %llu\n", (unsigned long long)s->stats.level_skips);
     printf("c Minimize inspections: %llu\n", (unsigned long long)s->stats.minimize_inspections);
     if (s->opts.binary_closure) {
         printf("c Closure calls: %llu\n", (unsigned long long)s->stats.closure_calls);

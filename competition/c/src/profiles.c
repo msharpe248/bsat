@@ -405,6 +405,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->uip_bonus) printf(" uip-bonus=1");
     if (o->conflict_retention) printf(" conflict-retention=1");
     if (o->adaptive_passes) printf(" adaptive-passes=1");
+    if (o->level_minimize) printf(" level-minimize=1");
     if (o->deep_restarts) printf(" deep-restarts=1");
     if (o->stable_saved_phases) printf(" stable-saved-phases=1");
     if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");

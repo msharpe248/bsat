@@ -69,6 +69,15 @@ reason checks made while trying to collapse a block. Subtract shrink
 and binary counts from minimization totals to isolate the recursive pass
 when binary closure is disabled.
 
+With `--level-minimize`, BSAT retains the earliest remaining literal at
+each decision level during recursive minimization after block shrinking.
+Earlier assignments on that level cannot reach another earlier source
+in the clause. Keeping a literal is conservative. It frees part of the
+shared inspection budget for the remaining levels, so the final learned
+clause can change. Binary resolution still runs. `Level skips` counts
+avoided checks on literals with a reason. The switch defaults to off
+and has no effect with `--no-shrink`, `--no-minimize` or LRAT.
+
 The optional `--binary-closure` pass extends binary resolution for clauses
 of at most 30 literals and LBD at most 6. Given `a ∨ x` and `¬x ∨ ¬b`,
 falsifying `a` forces `b` false. The solver can therefore drop `b` from

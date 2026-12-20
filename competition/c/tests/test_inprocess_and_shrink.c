@@ -31,9 +31,11 @@ static bool eval_cnf(unsigned bits, const Lit *clauses, const uint32_t *sizes, u
     return true;
 }
 
-static void test_block_shrinking(bool accounting) {
+static void test_block_shrinking(bool accounting, bool keep_level) {
     SolverOpts o = default_opts();
     o.accounting = accounting;
+    assert(!o.level_minimize);
+    o.level_minimize = keep_level;
     o.probing = false; o.inprocess = false; o.chrono = false; o.alternating = false;
     Solver *s = solver_new_with_opts(&o); assert(s);
     for (unsigned v = 1; v <= 6; ++v) assert(solver_new_var(s) == v);
@@ -65,6 +67,7 @@ static void test_block_shrinking(bool accounting) {
     uint32_t n = 3;
     uint32_t removed = solver_shrink_clause(s, learnt, &n);
     assert(removed == 1 && n == 2);
+    assert(s->stats.level_skips == (unsigned)keep_level);
     assert(s->stats.shrink_removed == (unsigned)accounting);
     assert((s->stats.shrink_inspections > 0) == accounting);
     assert(s->stats.shrink_inspections <= s->stats.minimize_inspections);
@@ -183,8 +186,10 @@ static void test_exhaustive_random_inprocessing(void) {
 }
 
 int main(void) {
-    test_block_shrinking(false);
-    test_block_shrinking(true);
+    test_block_shrinking(false, false);
+    test_block_shrinking(true, false);
+    test_block_shrinking(false, true);
+    test_block_shrinking(true, true);
     test_gate_bve_and_reconstruction();
     test_gauss_xor_elimination();
     test_exhaustive_random_inprocessing();

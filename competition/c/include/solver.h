@@ -158,6 +158,7 @@ typedef struct SolverOpts {
     bool     binary_closure;  // Follow implications from retained learned literals
     bool     binary_minimize; // Bounded binary-resolution pass on short low-LBD clauses
     bool     iterative_minimize; // Set by --iterative-minimize; not read by the solver (no effect)
+    bool     level_minimize;    // Keep the earliest literal of each shrunk level
     bool     shrink;            // Block-level all-UIP learned-clause shrinking
     bool     protect_used;      // Tier-2 retention for recently used LBD <= 6 clauses
     bool     dynamic_lbd;       // Re-evaluate learned-clause quality during analysis
@@ -484,6 +485,7 @@ typedef struct Solver {
         uint64_t minimize_binary_steps;
         uint64_t minimize_cache_hits;
         uint64_t analyzed_literals, shrink_inspections, shrink_removed, final_literals;
+        uint64_t level_skips;
         uint64_t minimize_budget_hits;
         uint64_t equiv_work;
         uint64_t equiv_variables;

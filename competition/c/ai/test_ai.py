@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "level-minimize",
                      "adaptive-passes",
                      "conflict-retention",
                      "uip-bonus",
