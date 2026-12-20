@@ -1423,6 +1423,42 @@ settings on every input. For collection use one new archive and append
 `--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Choose `--host 1` or
 `--host 2` on Linux and keep `--host 0` for the local run.
 
+### Logistics at a fixed conflict budget
+
+On `refine` 29, a formula with 512,715 binary clauses out of 513,601,
+we gave each command 350,000 conflicts on macOS and wrote binary
+proofs. DRAT-trim verified all three completed proofs. A dash means
+the solver exhausted its budget. The last column counts new factoring
+variables on the two runs. The two implementations count their own
+transformations, so the counts describe the scale of each pass.
+
+| Configuration | Conflicts at seed 1 | Conflicts at seed 2113 | Factoring variables |
+|---|---:|---:|---:|
+| Kissat 4.0.4 | 294,985 | — | 8,509 / 8,524 |
+| Disable factoring | — | — | 0 / 0 |
+| Disable elimination | 269,569 | 212,092 | 8,008 / 7,969 |
+| Disable vivification | — | — | 8,580 / 8,560 |
+| Disable stable mode | — | — | 8,540 / 8,526 |
+| BSAT, skip factoring | — | — | 0 / 0 |
+| BSAT, 1,024 limit | — | — | 1,024 / 1,024 |
+| BSAT, 2,048 limit | — | — | 2,048 / 2,048 |
+| BSAT, 4,096 limit | — | — | 3,179 / 3,179 |
+
+Kissat needed several interacting search choices to recover its seed 1
+solve at this budget. Turning off elimination improved both runs. Raising
+BSAT's cap alone left it short even when the pass stopped before the
+cap. At seed 1 propagation counts rose from 63.6 million at the usual
+cap to 74.1 million at the largest cap. The next factoring experiment
+should compare which clause groups the pass selects at equal work.
+Two seeds on one input cannot establish a general policy.
+
+Run `python3 -B scripts/logistics_work.py benchmark_results/cdcl/logistics-controls.jsonl.gz`
+to replay. For collection use a new path and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT` with the `refine` pack.
+At `c08bc38` the conflict cap bypasses automatic dispatch and automatic
+factoring. The BSAT runs enable factoring explicitly for each positive
+cap. The output label `auto` uses the usual 1,024 limit.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

@@ -24,6 +24,7 @@ import search_gaps
 import structure_work
 import schur_work
 import loss_controls
+import logistics_work
 import matrix_work
 import entry_work
 import tuning_work
@@ -128,6 +129,16 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_logistics_controls(self):
+        rows = logistics_work.read(self.root / "cdcl/logistics-controls.jsonl.gz")
+        self.assertEqual(len(rows), 18)
+        self.assertEqual({(r["mode"], r["seed"]) for r in rows if r["status"]},
+                         {("kissat", 1), ("no-eliminate", 1), ("no-eliminate", 2113)})
+        for r in rows:
+            if r["mode"] in logistics_work.BSAT:
+                counts = {"auto": 1024, "skip": 0, "double": 2048, "full": 3179}
+                self.assertEqual(r["factored"], counts[r["mode"]])
 
     def test_loss_controls(self):
         rows = loss_controls.read(self.root / "cdcl/loss-controls.jsonl.gz")
