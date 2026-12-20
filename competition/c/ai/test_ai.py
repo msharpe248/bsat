@@ -336,6 +336,8 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "reuse-rank",
+                     "decision-guard",
                      "level-minimize",
                      "adaptive-passes",
                      "conflict-retention",
@@ -352,9 +354,15 @@ class Tests(unittest.TestCase):
             self.assertIn(second+"=1", text)
             self.assertNotIn(first+"=1", text)
         for fixed in ("--vsids", "--vmtf", "--lrb"):
-            flags = [fixed, "--adaptive-branch"]
-            for pair in (flags, flags[::-1]):
-                self.assertNotIn("adaptive-branch=1", cli(*pair, "--show-profile"))
+            for name in ("adaptive-branch", "decision-guard"):
+                flags = [fixed, "--"+name]
+                for pair in (flags, flags[::-1]):
+                    self.assertNotIn(name+"=1", cli(*pair, "--show-profile"))
+        for other in ("adaptive-branch", "periodic-branch"):
+            for a, b in ((other, "decision-guard"), ("decision-guard", other)):
+                text = cli("--"+a, "--"+b, "--show-profile")
+                self.assertIn(b+"=1", text)
+                self.assertNotIn(a+"=1", text)
         for name in ("adaptive-passes", "lean-startup", "adaptive-preprocess"):
             flags = ["--preprocess-budget=20000", "--"+name]
             for pair in (flags, flags[::-1]):

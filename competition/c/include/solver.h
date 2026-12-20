@@ -61,6 +61,7 @@ typedef struct SolverOpts {
     Continuation continuation;
     unsigned excluded_actions;
     bool uip_bonus;           // Extra VSIDS credit for the asserting variable
+    bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
     bool conflict_retention;  // Give recent short conflicts one reduction of protection
     bool short_clauses;       // Break equal LBD ties by clause length before activity
     bool mode_tiers;          // Learn retention cutoffs per search mode
@@ -96,6 +97,7 @@ typedef struct SolverOpts {
 
     // Branching heuristic
     bool     periodic_branch;    // Same probes, hold the first order regardless of score
+    bool     decision_guard;     // Switch long focused decision runs to the heap
     bool     adaptive_branch;    // Compare VSIDS and VMTF during search
     bool     vmtf;              // Experimental move-to-front variable queue
     bool     lrb;                // Use LRB/CHB instead of VSIDS (false)
@@ -459,6 +461,7 @@ typedef struct Solver {
         bool packing_found;
         bool assignment_found, assignment_cover_found;
         BranchOrder branch_order;
+        uint64_t guarded_decisions, reuse_promotions;
         uint64_t branch_heap, branch_queue;
         uint64_t startup_budget, startup_delay, startup_conflicts;
         uint64_t periodic_passes, first_pass_conflicts;

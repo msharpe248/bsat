@@ -271,6 +271,8 @@ static void print_usage(const char* program) {
     printf("  --[no-]conflict-retention  Keep short learned conflicts for one reduction (default: off)\n");
     printf("  --[no-]adaptive-passes   Stop stalled startup subsumption and vivification (default: off)\n");
     printf("  --[no-]level-minimize    Keep the earliest literal per level after shrinking (default: off)\n");
+    printf("  --[no-]decision-guard    Use VSIDS after 32 focused decisions without a conflict (default: off)\n");
+    printf("  --[no-]reuse-rank        Favor repeated analysis use during reduction (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -445,6 +447,10 @@ static struct option long_options[] = {
     {"no-adaptive-passes", no_argument, 0, 0},
     {"level-minimize", no_argument, 0, 0},
     {"no-level-minimize", no_argument, 0, 0},
+    {"decision-guard", no_argument, 0, 0},
+    {"no-decision-guard", no_argument, 0, 0},
+    {"reuse-rank", no_argument, 0, 0},
+    {"no-reuse-rank", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -747,11 +753,11 @@ int main(int argc, char** argv) {
                 }
                 else if (!strcmp(key, "adaptive-branch")) {
                     opts.adaptive_branch = on;
-                    if (on) opts.periodic_branch = false;
+                    if (on) opts.decision_guard = opts.periodic_branch = false;
                 }
                 else if (!strcmp(key, "periodic-branch")) {
                     opts.periodic_branch = on;
-                    if (on) opts.adaptive_branch = false;
+                    if (on) opts.decision_guard = opts.adaptive_branch = false;
                 }
                 else if (!strcmp(key, "short-clauses")) opts.short_clauses = on;
                 else if (!strcmp(key, "heap-after")) {
@@ -804,6 +810,11 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "conflict-retention")) opts.conflict_retention = on;
                 else if (!strcmp(key, "adaptive-passes")) opts.adaptive_passes = on;
                 else if (!strcmp(key, "level-minimize")) opts.level_minimize = on;
+                else if (!strcmp(key, "decision-guard")) {
+                    opts.decision_guard = on;
+                    if (on) opts.adaptive_branch = opts.periodic_branch = false;
+                }
+                else if (!strcmp(key, "reuse-rank")) opts.reuse_rank = on;
                 else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
                 else if (!strcmp(key, "adaptive-restarts")) {
                     opts.adaptive_restarts = on;
@@ -1079,7 +1090,7 @@ int main(int argc, char** argv) {
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
     if (fixed_preprocess) opts.adaptive_passes = opts.lean_startup = opts.adaptive_preprocess = opts.deferred_preprocess = opts.work_preprocess = false;
-    if (overrides.branching) opts.adaptive_branch = opts.periodic_branch = false;
+    if (overrides.branching) opts.decision_guard = opts.adaptive_branch = opts.periodic_branch = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;

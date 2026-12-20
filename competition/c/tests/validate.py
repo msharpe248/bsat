@@ -298,6 +298,9 @@ def main():
                 ['--reduce-interval', '1', '--reduce-increment', '2', '--chrono', '--equiv', '--congruence'],
                 ['--reduce-interval', '1', '--reduce-increment', '1', '--vmtf', '--binary-proof', '--dynamic-lbd', '--protect-used'],
                 ['--reduce-increment', '4294967295', '--portfolio', '0.000000000001']]
+    configs += [['--decision-guard', '--reuse-rank', '--reduce-interval', '1',
+                 '--reduce-increment', '0', '--short-clauses', '--binary-proof'],
+                ['--reuse-rank', '--no-probing', '--reduce-interval', '1']]
     configs += [['--adaptive-passes'], ['--level-minimize', '--no-probing'],
                 ['--level-minimize', '--adaptive-passes', '--binary-proof'],
                 ['--level-minimize', '--chrono', '--chrono-levels', '0', '--no-probing', '--binary-proof']]

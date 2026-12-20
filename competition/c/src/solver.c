@@ -1143,6 +1143,10 @@ void solver_print_stats(const Solver* s) {
         printf("c Startup budget: %llu\n", (unsigned long long)s->stats.startup_budget);
         printf("c Startup delay: %llu\n", (unsigned long long)s->stats.startup_delay);
     }
+    if (s->opts.decision_guard)
+        printf("c Guarded decisions   : %llu\n", (unsigned long long)s->stats.guarded_decisions);
+    if (s->opts.reuse_rank)
+        printf("c Reuse promotions    : %llu\n", (unsigned long long)s->stats.reuse_promotions);
     if (s->opts.periodic_branch) {
         printf("c Branch heap holds: %llu\n", (unsigned long long)s->stats.branch_heap);
         printf("c Branch queue holds: %llu\n", (unsigned long long)s->stats.branch_queue);
@@ -2801,8 +2805,15 @@ static void solver_reduce_db_account_impl(Solver* s) {
            of the sort key for excess literals at equal LBD, preserving
            the activity tie-break and the existing candidate footprint. */
         uint32_t key = h->lbd;
+        /* The current bump is an upper bound on one past use. Discount
+         * the sort key only, never the stored LBD or the hard cutoff. */
+        if (s->opts.reuse_rank && key > 2 && key <= s->opts.max_lbd &&
+            h->activity > (float)s->clause_inc) {
+            key -= 2;
+            ++s->stats.reuse_promotions;
+        }
         if (s->opts.short_clauses) {
-            uint32_t excess = h->size > key ? h->size - key : 0;
+            uint32_t excess = h->size > h->lbd ? h->size - h->lbd : 0;
             key = (key << 4) | MIN(excess, 15u);
         }
         scores[n++] = (ClauseScore){cr, key, rank};
@@ -2831,7 +2842,8 @@ static void solver_reduce_db_account_impl(Solver* s) {
     uint32_t dropped = 0;
     for (uint32_t i = 0; i < n; ++i) {
         CRef cr = scores[i].cref;
-        uint32_t lbd = s->opts.short_clauses ? scores[i].lbd >> 4 : scores[i].lbd;
+        uint32_t lbd = s->opts.reuse_rank ? clause_lbd(s->arena, cr) :
+                       s->opts.short_clauses ? scores[i].lbd >> 4 : scores[i].lbd;
         bool drop = (i >= keep || lbd > s->opts.max_lbd);
 #if defined(BSAT_TRAIN_REUSE) && defined(BSAT_SEARCH_DIAGNOSTICS)
         /* Keep one sixteenth of eligible candidates for observation, including
@@ -3841,9 +3853,12 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
     /* Both data structures must stay live. Leave explicit orders, retained
        queries and other branching controllers in charge when configured. */
-    const bool adapt = (s->opts.adaptive_branch || s->opts.periodic_branch) &&
+    const bool free_order =
         !s->opts.vmtf && !s->opts.lrb && !s->opts.horizon && !s->opts.continuation &&
         !s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts;
+    const bool adapt = free_order && (s->opts.adaptive_branch || s->opts.periodic_branch);
+    const bool guard = free_order && !adapt && s->opts.alternating && s->opts.decision_guard;
+    uint64_t run_start_decisions = s->stats.decisions;
     BranchWindow branch = branch_begin(s->work);
     branch.periodic = s->opts.periodic_branch;
     s->stats.branch_order = adapt ? branch.order : BRANCH_NORMAL;
@@ -3890,6 +3905,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         if (s->result == FALSE) { s->base_unsat = true; result = FALSE; break; }
         if (conflict != INVALID_CLAUSE) {
             s->stats.conflicts++; s->restart.conflicts_since++;
+            if (guard) {
+                run_start_decisions = s->stats.decisions;
+                s->stats.branch_order = BRANCH_NORMAL;
+            }
             if (diversify && s->trail_size > best_trail) {
                 best_trail = s->trail_size;
                 last_progress = s->stats.conflicts;
@@ -4124,6 +4143,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             bool was_stable = s->stable_mode;
 #endif
             if (solver_should_restart(s)) {
+                if (guard) {
+                    run_start_decisions = s->stats.decisions;
+                    s->stats.branch_order = BRANCH_NORMAL;
+                }
 #ifdef BSAT_SEARCH_DIAGNOSTICS
                 if (SEARCH_DIAGNOSTICS(s) && was_stable) ++s->accounting.stable_restarts;
 #endif
@@ -4263,11 +4286,17 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 }
                 if (s->error || s->interrupted) break;
             }
+            /* Both priority structures remain live. A conflict ends the
+             * override before restarting or considering another decision. */
+            if (guard && !s->stable_mode && s->stats.decisions - run_start_decisions >= 32)
+                s->stats.branch_order = BRANCH_HEAP;
             if (!assumption && !decide_with(s, preferred, flip)) {
                 /* An interrupted queue scan is not an exhausted decision set. */
                 if (!s->error && !s->interrupted) result=TRUE;
                 break;
             }
+            if (guard && s->stats.branch_order == BRANCH_HEAP)
+                ++s->stats.guarded_decisions;
             if (dynamic && !(s->stats.decisions % 100))
                 jump_limit = dynamic_jump(s, &jump);
             solver_maybe_save_best_phases(s);
@@ -4276,6 +4305,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             (s->opts.max_decisions && s->stats.decisions>=s->opts.max_decisions)) break;
     }
 done:
+    if (guard) s->stats.branch_order = BRANCH_NORMAL;
     s->stats.search_work = s->work - loop_start - s->stats.periodic_work;
     s->lit_values_live = false;
     free(learnt);

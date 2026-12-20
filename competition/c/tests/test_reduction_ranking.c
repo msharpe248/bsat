@@ -10,10 +10,12 @@ static const unsigned ranked[] = {3, 2, 4, 5, 6, 7};
 static const uint32_t cutoffs[] = {0, 2, 3, 4, 30, 31, 32, UINT32_MAX};
 static unsigned cases;
 
-static void check(const unsigned *order, unsigned fraction, uint32_t cutoff, bool prefer_short) {
+static void check(const unsigned *order, unsigned fraction, uint32_t cutoff, bool prefer_short, bool reuse) {
     SolverOpts o = default_opts();o.reduce_fraction = fraction / 8.0;
     assert(!o.short_clauses);
     o.short_clauses = prefer_short;
+    assert(!o.reuse_rank);
+    o.reuse_rank = reuse;
     o.max_lbd = cutoff;o.clause_decay = 0.5;
     Solver *s = solver_new_with_opts(&o);assert(s);
     for (Var v = 1; v <= 47; ++v) {
@@ -43,9 +45,14 @@ static void check(const unsigned *order, unsigned fraction, uint32_t cutoff, boo
     unsigned expected = 3, keep = 6 * fraction / 8, count = 2;
     for (unsigned rank = 0; rank < keep; ++rank) {
         unsigned id = prefer_short && rank < 2 ? rank + 2 : ranked[rank];
+        /* IDs 3 and 4 exceed the current activity increment of one.
+           They pass ID 2 even with the shorter-clause tie breaker. */
+        if (reuse && rank < 3) id = (unsigned[]){3, 4, 2}[rank];
         if (lbds[id] <= cutoff) { expected |= 1u << id; ++count; }
     }
     solver_reduce_db(s);
+    if (reuse) assert(s->stats.reuse_promotions == 2);
+    else assert(!s->stats.reuse_promotions);
     assert(s->garbage_collections == 1 && s->num_learnts == count);
     assert(s->stats.deleted_clauses == 8 - count && s->stats.reduces == 1);
     unsigned actual = 0;
@@ -71,7 +78,7 @@ static void permute(unsigned *order, unsigned at) {
         for (unsigned f = 0; f <= 8; ++f)
             for (unsigned c = 0; c < sizeof cutoffs / sizeof *cutoffs; ++c)
                 for (unsigned mode = 0; mode < 2; ++mode)
-                    check(order, f, cutoffs[c], mode);
+                    check(order, f, cutoffs[c], mode, false);
         return;
     }
     for (unsigned i = at; i < 6; ++i) {
@@ -146,6 +153,9 @@ int main(void) {
     mode_tiers();
     unsigned order[] = {2, 3, 4, 5, 6, 7};permute(order, 0);
     assert(cases == 103680);
+    for (unsigned f = 0; f <= 8; ++f)
+        for (unsigned mode = 0; mode < 2; ++mode)
+            check(order, f, 30, mode, true);
     tied_boundary(false, true);
     tied_boundary(true, false);
     tied_boundary(true, true);

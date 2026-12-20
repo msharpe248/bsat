@@ -97,7 +97,35 @@ static void stable_controls(bool saved, bool triggers) {
     solver_free(s);
 }
 
+static void decision_guard(unsigned limit, unsigned mode) {
+    SolverOpts o = default_opts();
+    assert(!o.decision_guard);
+    o.decision_guard = mode != 0;
+    o.vmtf = mode == 2;
+    o.alternating = mode != 3;
+    o.preprocess_budget = 0;
+    o.inprocess = false;
+    o.max_decisions = limit;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (unsigned v = 1; v <= 65; ++v) assert(solver_new_var(s) == v);
+    Lit clause[] = {mkLit(1, false), mkLit(2, false), mkLit(3, false)};
+    assert(solver_add_clause(s, clause, 3));
+    Lit a = mkLit(65, false);
+    lbool result = mode == 4 ? solver_solve_with_assumptions(s, &a, 1) : solver_solve(s);
+    assert(result == UNDEF && !s->error && s->stats.decisions == limit);
+    assert(!s->stats.conflicts && !s->stats.restarts);
+    assert(s->stats.guarded_decisions == (mode == 1 && limit > 32 ? limit - 32 : 0));
+    assert(s->stats.branch_order == BRANCH_NORMAL);
+    solver_free(s);
+}
+
 int main(void) {
+    for (unsigned mode = 0; mode < 5; ++mode) {
+        decision_guard(32, mode);
+        decision_guard(33, mode);
+        decision_guard(60, mode);
+    }
     for (int mask = 0; mask < 4; ++mask)
         stable_controls(mask & 1, mask & 2);
     compare();

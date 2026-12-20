@@ -128,6 +128,15 @@ distance (LBD) counts distinct non-root levels represented in a clause.
 | Focused | [Variable move-to-front](../src/vmtf.c) queue | Saved polarity, fast and slow LBD averages, priority-based trail reuse |
 | Stable | VSIDS activity on an indexed 4-ary heap | Target polarity and reluctant doubling restarts |
 
+With `--decision-guard`, a focused run of 32 decisions without a
+conflict or restart switches to VSIDS for subsequent decisions until
+either event. The phase and restart rules stay unchanged. The counter
+`Guarded decisions` measures actual heap decisions under the override.
+The guard is off by default. It requires alternating search and skips
+assumptions, retained queries and other decision controllers. Explicit
+branching choices disable it. The last enabled option wins among this
+guard, `--adaptive-branch` and `--periodic-branch`.
+
 With `--uip-bonus`, VSIDS awards one extra activity increment to
 the asserting variable of a minimized learned clause with at most 16
 literals and LBD at most four. This keeps the queue order intact and
@@ -293,6 +302,14 @@ and consumes the credit even for a locked clause. `Conflict retentions`
 counts extra exemptions from ranking. The credit uses the reserved value
 three in the existing two-bit use field. See the [comparison with
 the UIP bonus](CONVENTIONAL.md#search-policies-on-141-separate-inputs).
+
+With `--reuse-rank`, a candidate whose activity exceeds the current
+clause bump gets a two-point LBD discount in the sorting key. Repeated
+use during conflict analysis can cross this threshold. The stored LBD,
+maximum LBD cutoff, protection checks and retention fraction stay
+unchanged. The short-clause tie breaker still uses the original excess
+length. `Reuse promotions` counts discounted candidates across reductions,
+including those that still get deleted. This option defaults to off.
 
 The optional `--short-clauses` tie-breaker favors shorter learned clauses
 at equal LBD. It ranks by LBD first, then by the number of literals
