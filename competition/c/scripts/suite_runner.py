@@ -13,6 +13,7 @@ across hundreds or thousands of CNF instances (.cnf, .cnf.gz, .cnf.xz, .cnf.bz2,
     and JSON/CSV report export.
 
 Examples:
+  python3 competition/c/scripts/suite_runner.py --dir examples --solver "entry=./run.sh {input} {proof_dir}" --checker drat-trim
   python3 competition/c/scripts/suite_runner.py --corpus synthetic-hard --timeout 10
   python3 competition/c/scripts/suite_runner.py --corpus satlib-core --timeout 10 --workers 4
   python3 competition/c/scripts/suite_runner.py --corpus satcomp-2024 --timeout 30 --workers 2 \
@@ -86,13 +87,15 @@ def parse_model_from_output(output: str):
         if line.startswith("v ") or line == "v":
             saw_v = True
             for tok in line[1:].split():
+                if terminated:
+                    return None
                 try:
                     val = int(tok)
                 except ValueError:
                     return None
                 if val == 0:
                     terminated = True
-                    break
+                    continue
                 v = abs(val)
                 pol = val > 0
                 if v in assign and assign[v] != pol:
@@ -225,16 +228,22 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
                 "diagnostic": f"decompress failed: {exc}",
             }
 
-        proof_path = tmp / "proof.drat"
+        directory_proof = any("{proof_dir}" in tok for tok in cmd_template)
+        if directory_proof:
+            (tmp / "certificate").mkdir()
+            proof_path = tmp / "certificate" / "proof.out"
+        else:
+            proof_path = tmp / "proof.drat"
         cmd = []
         has_input = False
-        has_proof = False
+        has_proof = directory_proof
         for tok in cmd_template:
             if "{input}" in tok:
                 has_input = True
             if "{proof}" in tok:
                 has_proof = True
-            cmd.append(tok.replace("{input}", str(cnf_path)).replace("{proof}", str(proof_path)))
+            cmd.append(tok.replace("{input}", str(cnf_path)).replace("{proof}", str(proof_path))
+                       .replace("{proof_dir}", str(proof_path.parent)))
         if use_proof and not has_proof:
             cmd.extend(["--proof", str(proof_path)])
             if binary_proof:
@@ -288,10 +297,10 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
         # Check stdout 's ' line consistency
         s_lines = [ln.strip() for ln in stdout.splitlines() if ln.startswith("s ")]
         diagnostic = ""
-        if status == "SAT" and "s SATISFIABLE" not in s_lines:
+        if status == "SAT" and s_lines != ["s SATISFIABLE"]:
             status = "ERROR"
             diagnostic = f"exit 10 without 's SATISFIABLE' (got {s_lines})"
-        elif status == "UNSAT" and "s UNSATISFIABLE" not in s_lines:
+        elif status == "UNSAT" and s_lines != ["s UNSATISFIABLE"]:
             status = "ERROR"
             diagnostic = f"exit 20 without 's UNSATISFIABLE' (got {s_lines})"
         elif status == "ERROR":
@@ -359,6 +368,8 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
             "status": status,
             "verified": verified,
             "proof_checked": proof_checked,
+            "proof_bytes": proof_path.stat().st_size if proof_path.is_file() else None,
+            "timed_out": timed_out,
             "seconds": round(elapsed, 4),
             "par2": round(elapsed if is_solved else 2.0 * timeout, 4),
             **{k: stats[k] for k in ("phases", "gauss_skips", "support_nodes", "cover_walk_flips", "weighted_walk_flips",
@@ -756,7 +767,8 @@ def main():
     if args.csv:
         args.csv.parent.mkdir(parents=True, exist_ok=True)
         fields = ["solver", "family", "path", "expected", "status", "verified",
-                  "proof_checked", "seconds", "par2", "conflicts", "decisions", "props_per_sec", "diagnostic"]
+                  "proof_checked", "proof_bytes", "timed_out", "seconds", "par2",
+                  "conflicts", "decisions", "props_per_sec", "diagnostic"]
         with args.csv.open("w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=fields)
             w.writeheader()

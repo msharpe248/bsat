@@ -16,6 +16,7 @@ in these guides run from `competition/c` unless indicated otherwise.
 | Investigate the remaining Kissat gaps | [Conventional search profiles and results](CONVENTIONAL.md) |
 | Compare GCC, Clang, LTO and PGO | [Linux compiler results](COMPILERS.md) |
 | Compare solvers or interpret timing and memory | [Benchmarking](BENCHMARKING.md) |
+| Build and verify the sequential competition package | [Competition entry](ENTRY.md) |
 | Evaluate a build for deployment | [Release gates](../PRODUCTION_READINESS.md) |
 
 ## Reading the code

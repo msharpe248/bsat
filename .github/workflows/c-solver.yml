@@ -1,9 +1,9 @@
 name: C solver correctness
 on:
   push:
-    paths: ['competition/c/**', 'competition/tests/**', '.github/workflows/c-solver.yml']
+    paths: ['build.sh', 'run.sh', 'competition/c/**', 'competition/tests/**', '.github/workflows/c-solver.yml']
   pull_request:
-    paths: ['competition/c/**', 'competition/tests/**', '.github/workflows/c-solver.yml']
+    paths: ['build.sh', 'run.sh', 'competition/c/**', 'competition/tests/**', '.github/workflows/c-solver.yml']
 permissions:
   contents: read
 env:
@@ -36,6 +36,17 @@ jobs:
         run: |
           curl -Lf https://raw.githubusercontent.com/marijnheule/drat-trim/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/drat-trim.c -o "$RUNNER_TEMP/drat-trim.c"
           cc -O2 "$RUNNER_TEMP/drat-trim.c" -o "$RUNNER_TEMP/drat-trim"
+      - name: Build and check standalone competition source
+        if: matrix.mode == 'release'
+        run: |
+          python3 competition/c/scripts/competition_package.py "$RUNNER_TEMP/entry.tar.gz"
+          python3 competition/c/scripts/competition_package.py "$RUNNER_TEMP/repeat.tar.gz"
+          cmp "$RUNNER_TEMP/entry.tar.gz" "$RUNNER_TEMP/repeat.tar.gz"
+          entry="$RUNNER_TEMP/BSAT entry"
+          mkdir "$entry"
+          tar -xzf "$RUNNER_TEMP/entry.tar.gz" -C "$entry"
+          CC=${{ matrix.compiler }} "$entry/build.sh"
+          python3 "$entry/competition/c/tests/competition_entry.py" --checker "$RUNNER_TEMP/drat-trim"
       - name: Build pinned verified LRAT checker
         run: python3 competition/c/tests/build_verified_checker.py --directory "$RUNNER_TEMP/cake-lpr"
       - name: Benchmark input regressions

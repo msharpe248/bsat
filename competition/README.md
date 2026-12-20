@@ -22,6 +22,12 @@ matrix, verification evidence, and release gates.
 
 ---
 
+## Sequential competition entry
+
+The repository root contains [build.sh](../build.sh) and [run.sh](../run.sh).
+See [the candidate guide](c/docs/ENTRY.md) for the standalone source
+package, validation commands, measured results and remaining checks.
+
 ## Quick Start
 
 ```bash

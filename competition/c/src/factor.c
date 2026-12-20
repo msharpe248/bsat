@@ -69,7 +69,8 @@ static bool graph(Factor *f) {
             while(keys[at]) {
                 Residue old=f->residues[keys[at]-1];
                 if(old.first==res.first && old.second==res.second)break;
-                if(!tick(f))goto fail;at=(at+1)&(cap-1);
+                if(!tick(f))goto fail;
+                at=(at+1)&(cap-1);
             }
             if(!keys[at]){f->residues[f->residue_count]=res;keys[at]=++f->residue_count;}
             f->pairs[used++]=(Pair){v[row],keys[at]-1,r};++f->offset[v[row]+1];

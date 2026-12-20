@@ -29,6 +29,7 @@ import factor_selection
 import proof_gap
 import clause_quality
 import block_diagnostics
+import entry_panel
 import unsat_search
 import matrix_work
 import entry_work
@@ -51,6 +52,33 @@ class CompetitionEvidenceTests(unittest.TestCase):
 
     def sha(self, name):
         return hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+
+    def test_packaged_entry_comparisons(self):
+        verdicts = {}
+        wrappers = set()
+        builds = {}
+        runs = [(host, limit) for host in ("ai01", "ai02") for limit in (10, 60)]
+        for host, limit in runs:
+            prefix = "package-60" if limit == 60 else "package"
+            with gzip.open(self.root / "cdcl" / f"{prefix}-{host}.json.gz", "rt") as fp:
+                panel = json.load(fp)
+            self.assertEqual((panel["host"], panel["limit"]), (host, limit))
+            self.assertEqual(builds.setdefault(host, panel["hashes"]), panel["hashes"])
+            self.assertEqual(panel["hashes"]["archive"],
+                             "cf542df6cfcab428cd0a4c28df3007680241e4368bc4c35b2cb4be216a3f7ef1")
+            wrappers.add(panel["hashes"]["wrapper"])
+            for index, status in entry_panel.validate(panel).items():
+                self.assertEqual(verdicts.setdefault(index, status), status)
+            if limit == 60:
+                bad = dict(panel["rows"][0], proof_bytes=-1)
+                with self.assertRaisesRegex(ValueError, "invalid proof"):
+                    entry_panel.validate(dict(panel, rows=[bad] + panel["rows"][1:]))
+            with self.assertRaisesRegex(ValueError, "missing runs"):
+                entry_panel.validate(dict(panel, rows=panel["rows"][:-1]))
+            next(r for r in panel["rows"] if r["status"] == "UNSAT")["proof_checked"] = False
+            with self.assertRaisesRegex(ValueError, "invalid run"):
+                entry_panel.validate(panel)
+        self.assertEqual(len(wrappers), 1)
 
     def test_disjoint_and_balanced(self):
         seen = set()
@@ -1498,6 +1526,20 @@ class ArtifactTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
                 fetch_corpora.fetch_frozen_competition()
 
+    def test_wide_runner_rejects_conflicting_answers_and_trailing_model_data(self):
+        self.input.write_text("p cnf 1 1\n1 0\n")
+        case = dict(abs_path=str(self.input), rel_path=self.input.name, family="trivial")
+        for output, status in (
+            ("s SATISFIABLE\ns UNSATISFIABLE\nv 1 0", "ERROR"),
+            ("s SATISFIABLE\nv 1 0 -1", "INVALID_MODEL"),
+            ("s SATISFIABLE\nv 1 0\nv 1 0", "INVALID_MODEL"),
+            ("s SATISFIABLE\nv 1\nv 0", "SAT"),
+        ):
+            command = [sys.executable, "-c", f"print({output!r}); raise SystemExit(10)"]
+            row = run_one("test", command, case, 5)
+            self.assertEqual(row["status"], status)
+            self.assertEqual(row["verified"], status == "SAT")
+
     def test_wide_runner_requires_requested_proof_check(self):
         checker = self.root / 'checker'
         checker.write_text(f'#!{sys.executable}\nimport time\ntime.sleep(5)\n')
@@ -1519,6 +1561,25 @@ class ArtifactTests(unittest.TestCase):
         row = run_one('test', [sys.executable, '-c', 'print("s UNSATISFIABLE"); raise SystemExit(20)'],
                       case, 5, use_proof=True)
         self.assertEqual(row['status'], 'PROOF_FAIL')
+
+    def test_wide_runner_competition_output_directory(self):
+        checker = self.root / "checker"
+        checker.write_text(f"#!{sys.executable}\nfrom pathlib import Path\nimport sys\n"
+                           "p = Path(sys.argv[2])\n"
+                           "if p.name == 'proof.out' and p.read_bytes() == b'0\\n': print('s VERIFIED')\n")
+        checker.chmod(0o755)
+        case = dict(abs_path=str(self.input), rel_path=self.input.name,
+                    family="trivial", expected="UNSAT")
+        solver = ("from pathlib import Path\nimport sys\n"
+                  "if len(sys.argv) != 3: raise SystemExit(2)\n"
+                  "(Path(sys.argv[2]) / 'proof.out').write_bytes(b'0\\n')\n"
+                  "print('s UNSATISFIABLE')\nraise SystemExit(20)")
+        row = run_one("entry", [sys.executable, "-c", solver, "{input}", "{proof_dir}"],
+                      case, 5, checker=str(checker), use_proof=True, binary_proof=True)
+        self.assertEqual(row["status"], "UNSAT")
+        self.assertTrue(row["proof_checked"] and row["verified"])
+        self.assertEqual(row["proof_bytes"], 2)
+        self.assertFalse(row["timed_out"])
 
     def test_timeout_keeps_exact_evidence_and_penalty(self):
         checker = self.root/'checker'
