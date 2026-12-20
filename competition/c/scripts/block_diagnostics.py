@@ -15,11 +15,27 @@ OPTIONS["startup-skip"] = [*OPTIONS["skip"], "--preprocess-budget=0"]
 OPTIONS["preserve"] = ["--accounting", "--preserve-wide-singletons"]
 CAUSES = ("lower_cached", "lower_no_reason", "lower_level_absent", "lower_traversal")
 DETAIL = (*CAUSES, "bve_skipped")
+DECISIONS = ("lower_decision", "lower_auxiliary", "lower_represented",
+             "lower_binary_edge", "lower_ternary_edge")
 BSAT = ("block_capacity", "lower_blocked", "startup_bve_calls", "periodic_bve_calls")
 KISSAT = ("block_capacity", "block_attempts", "block_successes")
 
 
-def schedule(long=False, detail=False, transfer=False):
+def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False):
+    if decisions:
+        modes = ("plain", "forced", "repeat")
+        for order, seed in enumerate((1, 2125, 2, 3, 4, 5)):
+            for pos, mode in enumerate(modes if order % 2 == 0 else modes[::-1]):
+                yield dict(group="refine", index=29, mode=mode, position=pos, host=0,
+                           core=None, seed=seed, conflicts_limit=200000)
+        return
+    if timed:
+        for seed in (1, 2125):
+            modes = ("plain", "preserve") if seed == 1 else ("preserve", "plain")
+            for pos, mode in enumerate(modes):
+                yield dict(group="confirm", index=13, mode=mode, position=pos, host=3,
+                           core=None, seed=seed, limit=120)
+        return
     if transfer:
         # First input in each non-Schur family solved by both earlier timed controls.
         for order, index in enumerate((0, 12, 18, 24, 30, 42, 60, 66, 78, 90, 96, 108, 126, 132)):
@@ -70,6 +86,12 @@ def detailed_counters(row, stats):
         row[key] = int(stats[key])
 
 
+def decision_counters(row, stats):
+    detailed_counters(row, stats)
+    for key in (*DECISIONS, "auxiliary_decisions"):
+        row[key] = int(stats[key])
+
+
 def block_counts(row):
     if row["mode"] == "kissat":
         return (row["clauses_learned"], row["block_attempts"], row["block_successes"],
@@ -78,7 +100,7 @@ def block_counts(row):
             row["Shrink removed"])
 
 
-def read(path, long=False, detail=False, transfer=False):
+def read(path, long=False, detail=False, transfer=False, timed=False, decisions=False):
     with gzip.open(path, "rt") as fp:
         rows = list(map(json.loads, fp))
     common = []
@@ -86,13 +108,18 @@ def read(path, long=False, detail=False, transfer=False):
         rec = r.copy()
         keys = (KISSAT + quality.REFERENCE + quality.STAGES if r["mode"] == "kissat"
                 else BSAT + quality.METRICS)
-        if detail or transfer:
+        if decisions:
+            keys += (*DECISIONS, "auxiliary_decisions")
+        if detail or transfer or decisions:
             keys += DETAIL
         if any(type(rec.get(k)) is not int or rec[k] < 0 for k in keys):
             raise ValueError("invalid diagnostic counters")
-        if (detail or transfer) and (sum(r[k] for k in CAUSES) != r["lower_blocked"]
+        if (detail or transfer or decisions) and (sum(r[k] for k in CAUSES) != r["lower_blocked"]
                        or (r["mode"] != "preserve" and r["bve_skipped"])):
             raise ValueError("inconsistent rejection counters")
+        if decisions and (r["auxiliary_decisions"] > r["decisions"] or any(r[k] > r["lower_no_reason"] for k in DECISIONS)
+                          or r["lower_binary_edge"] + r["lower_ternary_edge"] > r["lower_no_reason"]):
+            raise ValueError("invalid decision counters")
         if r["mode"] == "kissat":
             if not 0 <= quality.removals(r)[3] <= r["clauses_learned"]:
                 raise ValueError("invalid reference residual")
@@ -108,11 +135,17 @@ def read(path, long=False, detail=False, transfer=False):
         for k in keys:
             del rec[k]
         common.append(rec)
-    gap.validate(common, 0, jobs=schedule(long, detail, transfer))
+    gap.validate(common, 3 if timed else 0, jobs=schedule(long, detail, transfer, timed, decisions))
     return rows
 
 
 def report(rows):
+    if rows and "lower_decision" in rows[0]:
+        print("seed mode decisions auxiliary-decisions blocked no-reason", *DECISIONS)
+        for r in rows:
+            print(r["seed"], r["mode"], r["decisions"], r["auxiliary_decisions"], r["lower_blocked"], r["lower_no_reason"],
+                  *(r[k] for k in DECISIONS))
+        return
     if rows and "lower_cached" in rows[0]:
         print("pack index seed mode status eliminated skipped width", *CAUSES)
         for r in rows:
@@ -139,9 +172,15 @@ if __name__ == "__main__":
     panel.add_argument("--detail", action="store_true", help="Lower antecedents and selective BVE")
     panel.add_argument("--long", action="store_true", help="Schur without BVE at 700,000 conflicts")
     panel.add_argument("--transfer", action="store_true", help="Previously solved competition controls")
+    panel.add_argument("--timed", action="store_true", help="Schur 13 at 120 seconds")
+    panel.add_argument("--decisions", action="store_true", help="Logistics dependency diagnostics")
     args = parser.parse_args()
+    selection = {key: value for key, value in vars(args).items() if value is True}
     if args.collect:
-        gap.collect(args.archive, 0, *(p.resolve() for p in args.collect), jobs=schedule(args.long, args.detail, args.transfer),
-                    options=OPTIONS, force_factor=False,
-                    counters=detailed_counters if args.detail or args.transfer else counters, reference_counters=counters)
-    report(read(args.archive, args.long, args.detail, args.transfer))
+        collect_counts = detailed_counters if args.detail or args.transfer else counters
+        if args.decisions:
+            collect_counts = decision_counters
+        gap.collect(args.archive, 3 if args.timed else 0, *(p.resolve() for p in args.collect),
+                    jobs=schedule(**selection), options=OPTIONS, force_factor=False,
+                    counters=collect_counts, reference_counters=counters)
+    report(read(args.archive, **selection))

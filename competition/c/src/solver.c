@@ -1284,6 +1284,12 @@ void solver_print_stats(const Solver* s) {
         printf("c Analyzed clauses : %llu\n", (unsigned long long)s->stats.analyzed_clauses);
 #ifdef BSAT_BLOCK_DIAGNOSTICS
         printf("c lower_cached : %llu\n", (unsigned long long)s->accounting.lower_cached);
+        printf("c auxiliary_decisions : %llu\n", (unsigned long long)s->accounting.auxiliary_decisions);
+        printf("c lower_decision : %llu\n", (unsigned long long)s->accounting.lower_decision);
+        printf("c lower_auxiliary : %llu\n", (unsigned long long)s->accounting.lower_auxiliary);
+        printf("c lower_represented : %llu\n", (unsigned long long)s->accounting.lower_represented);
+        printf("c lower_binary_edge : %llu\n", (unsigned long long)s->accounting.lower_binary_edge);
+        printf("c lower_ternary_edge : %llu\n", (unsigned long long)s->accounting.lower_ternary_edge);
         printf("c lower_no_reason : %llu\n", (unsigned long long)s->accounting.lower_no_reason);
         printf("c lower_level_absent : %llu\n", (unsigned long long)s->accounting.lower_level_absent);
         printf("c lower_traversal : %llu\n", (unsigned long long)s->accounting.lower_traversal);
@@ -2189,6 +2195,10 @@ static bool decide_with(Solver *s, Var preferred, bool flip) {
                next, (unsigned)!sign(dec), (unsigned)s->decision_level);
 
     s->stats.decisions++;
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    if (s->opts.accounting && s->factor_original_vars && next > s->factor_original_vars)
+        ++s->accounting.auxiliary_decisions;
+#endif
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     if (SEARCH_DIAGNOSTICS(s) && s->stable_mode) ++s->accounting.stable_decisions;
 #endif

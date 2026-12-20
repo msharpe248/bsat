@@ -243,6 +243,9 @@ static void revisit_shrunk_block(void) {
     /* OUTSIDE is a decision. Failing its check prevents the 3-to-1 collapse. */
     assert(s->accounting.lower_blocked == 2);
     assert(s->accounting.lower_no_reason == 2);
+    assert(s->accounting.lower_decision == 2);
+    assert(s->accounting.lower_ternary_edge == 2);
+    assert(!s->accounting.lower_represented);
 #endif
     assert(n == 4 && source[0] == mkLit(ASSERTING, false));
     assert(source[1] == mkLit(Z, true) && source[2] == mkLit(DECISION, true));

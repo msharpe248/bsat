@@ -302,6 +302,41 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rejection counters"):
                 block_diagnostics.read(path, detail=True)
 
+    def test_changed_benchmark_binary(self):
+        job = next(block_diagnostics.schedule(timed=True))
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "solver"
+            exe.write_bytes(b"original")
+
+            def replace_build(cmd, **kwargs):
+                exe.write_bytes(b"rebuild")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            data = proof_gap.lzma.compress(b"p cnf 1 1\n1 0\n")
+            with patch.object(proof_gap, "load_case", return_value=data), \
+                    patch.object(subprocess, "run", side_effect=replace_build):
+                with self.assertRaisesRegex(ValueError, "solver changed"):
+                    proof_gap.measure(job, Path(tmp), exe, None, None, options=block_diagnostics.OPTIONS)
+
+    def test_block_decisions_and_deadline(self):
+        base = self.root / "cdcl"
+        detail = block_diagnostics.read(base / "block-detail.jsonl.gz", detail=True)
+        timed = block_diagnostics.read(base / "block-timed.jsonl.gz", timed=True)
+        previous = {r["seed"]: r for r in detail if r["group"] == "refine"}
+        rows = block_diagnostics.read(base / "block-decisions.jsonl.gz", decisions=True)
+        self.assertEqual(len(timed), 4)
+        solved = [(r["mode"], r["seed"], r["status"]) for r in timed if r["status"]]
+        self.assertEqual(solved, [("preserve", 2125, 20)])
+        for r in rows:
+            if r["mode"] == "repeat":
+                for key in ("proof", *block_diagnostics.CAUSES):
+                    self.assertEqual(r[key], previous[r["seed"]][key])
+            self.assertGreater(r["lower_no_reason"], 0)
+            self.assertEqual(r["lower_decision"], r["lower_no_reason"])
+            if r["mode"] == "plain":
+                self.assertEqual(r["lower_auxiliary"], 0)
+                self.assertEqual(r["auxiliary_decisions"], 0)
+
     def test_clause_quality(self):
         base = self.root / "cdcl"
         traces = {(r["index"], r["seed"]): r["proof"] for r in proof_gap.read(

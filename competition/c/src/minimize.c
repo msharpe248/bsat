@@ -362,7 +362,10 @@ static void sort_by_level_desc(const Solver *s, Lit *lits, uint32_t count) {
  * On success, writes the single replacement literal to *out_uip and returns true. */
 static bool shrink_block(Solver *s, const Lit *block, uint32_t k, Level L,
                          uint64_t abstract_levels, uint32_t *remaining,
-                         uint32_t *touched, Lit *out_uip) {
+                         uint32_t *touched, Lit *out_uip, const Lit *end) {
+#ifndef BSAT_BLOCK_DIAGNOSTICS
+    (void)end;
+#endif
     if (k < 2 || k > SHRINK_MAX_BLOCK_TOUCHED) return false;
 
     Var heap[SHRINK_MAX_BLOCK_TOUCHED];
@@ -429,7 +432,25 @@ static bool shrink_block(Solver *s, const Lit *block, uint32_t k, Level L,
                          * weighted by the attempted block's capacity. */
                         s->accounting.lower_blocked += k - 1;
                         if (st == MIN_POISON) s->accounting.lower_cached += k - 1;
-                        else if (!has_reason(s, u)) s->accounting.lower_no_reason += k - 1;
+                        else if (!has_reason(s, u)) {
+                            s->accounting.lower_no_reason += k - 1;
+                            if (s->vars[u].trail_pos == s->trail_lims[ul])
+                                s->accounting.lower_decision += k - 1;
+                            if (s->factor_original_vars && u > s->factor_original_vars)
+                                s->accounting.lower_auxiliary += k - 1;
+                            if (implicit || rsize == 2) s->accounting.lower_binary_edge += k - 1;
+                            if (!implicit && rsize == 3) s->accounting.lower_ternary_edge += k - 1;
+                            /* Lower blocks still contain their original literals.
+                             * Compare exact levels, avoiding 64-bit mask aliases. */
+                            for (const Lit *p = block + k; p < end; ++p) {
+                                Level other = s->vars[var(*p)].level;
+                                if (other < ul) break;
+                                if (other == ul) {
+                                    s->accounting.lower_represented += k - 1;
+                                    break;
+                                }
+                            }
+                        }
                         else if (!(abstract_levels & level_bit(ul)))
                             s->accounting.lower_level_absent += k - 1;
                         else s->accounting.lower_traversal += k - 1;
@@ -510,7 +531,7 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
 #endif
         }
         if (attempt &&
-            shrink_block(s, learnt + i, k, L, abstract_levels, &remaining, &touched, &uip)) {
+            shrink_block(s, learnt + i, k, L, abstract_levels, &remaining, &touched, &uip, learnt + original)) {
             if (s->opts.accounting) ++s->stats.shrink_successes;
             learnt[out++] = uip;
         } else {

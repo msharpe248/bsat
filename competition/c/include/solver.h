@@ -352,6 +352,8 @@ typedef struct SolverAccounting {
     uint64_t learned_reason_uses, learned_reason_lbd_sum;
     uint64_t reduced_candidates, deleted_without_analysis_use;
 #ifdef BSAT_BLOCK_DIAGNOSTICS
+    uint64_t auxiliary_decisions;
+    uint64_t lower_decision, lower_auxiliary, lower_represented, lower_binary_edge, lower_ternary_edge;
     uint64_t lower_cached, lower_no_reason, lower_level_absent, lower_traversal, bve_skipped;
     uint64_t block_capacity, lower_blocked, periodic_bve_calls, startup_bve_calls;
 #endif

@@ -2135,6 +2135,65 @@ for p in detail transfer; do
 done
 ```
 
+### Decisions behind rejected blocks on logistics 29
+
+The [decision panel](../benchmark_results/cdcl/block-decisions.jsonl.gz)
+used 200,000 conflicts and seeds 1, 2125 and 2–5. All 18 searches
+reached the cap. Repeated factoring reproduced all six earlier trace
+hashes and rejection counts. For every immediate lower antecedent
+without a reason, its trail position matched the start of its decision
+level. This confirms these were decisions in this single-query panel.
+
+| Configuration | No reason / blocked | Auxiliary | Level present | Ternary edge |
+|---|---:|---:|---:|---:|
+| Plain | 74.61% | 0% | 12.27% | 0.01% |
+| Explicit factoring | 65.54% | 24.02% | 13.08% | 1.62% |
+| Repeated factoring | 61.98% | 47.93% | 17.31% | 1.03% |
+
+All percentages pool block capacity across seeds. The first column
+uses all lower-level rejections as its denominator. The other three
+describe overlapping properties of the no-reason subset. Auxiliary
+variables are above the recorded pre-factoring variable bound.
+Level presence checks the original lower blocks directly, avoiding
+aliases in the 64-bit level mask. Edge size refers to the reason
+being resolved when the decision was encountered. No such edge was
+binary. With repeated factoring, 82.69% of this weight came from a
+decision level absent from the original lower blocks. There is no
+implication reason to follow through that decision. Auxiliary variables account for 19.64% of all decisions with
+explicit factoring and 46.09% with repeated factoring. The latter
+is close to their 47.93% share of rejection weight. This compares
+decision counts with capacity-weighted failures. A single decision
+can persist across many conflicts, so the comparison does not
+estimate a per-decision failure probability.
+
+### Schur 13 at 120 seconds
+
+In the [timed comparison](../benchmark_results/cdcl/block-timed.jsonl.gz),
+preserving wide singletons on seed 2125 proved UNSAT in 113.28 seconds
+after 3,990,571 conflicts. DRAT-trim verified the 469,612,945-byte proof
+in another 71.11 seconds. The archive stores the digest and check
+metadata. Plain BSAT reached the limit on both seeds, as did preservation
+on seed 1. The successful run eliminated six variables after the short
+panel had shown none. Four concurrent jobs shared the machine.
+
+The first timed batch was discarded because a rebuild replaced the
+executable during collection. The collector now checks the solver
+digest before and after each run. The accepted timed batch used a
+separate binary. The decision panel adds a total auxiliary decision
+counter and reproduced all 18 of its earlier traces. A single solve
+near the deadline needs replication across seeds before any default
+change. Prioritize a fixed-conflict replay of seed 2125, fresh seeds
+and independent proof verification.
+
+Replay both panels using the blocks build and the collection arguments
+above. The timed panel uses confirm and the decisions panel uses refine.
+
+```sh
+for p in decisions timed; do
+    python3 -B scripts/block_diagnostics.py "--$p" "benchmark_results/cdcl/block-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

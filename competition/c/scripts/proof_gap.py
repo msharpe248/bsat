@@ -136,6 +136,7 @@ def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=Non
                 ["--profile", "competition-auto", *options[mode], *factor, "--stats", budget,
                  "--binary-proof", "--proof", proof, cnf])
         cmd = [*prefix, exe, f"--seed={job['seed']}", *args]
+        build = sha256(exe.read_bytes()).hexdigest()
         start = time.monotonic()
         p = subprocess.run(cmd, text=True, capture_output=True, timeout=180 if fixed else limit*3+30)
         elapsed = time.monotonic()-start
@@ -144,7 +145,9 @@ def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=Non
         stats = dict(re.findall(r"^c ([^:\n]+?) *: +(\d+)\b", p.stdout, re.M))
         keys = COUNTS if other else ("Conflicts", "Decisions", "Propagations",
                                      "Factoring variables", "Eliminated variables")
-        row = dict(job, solver=sha256(exe.read_bytes()).hexdigest(), status=p.returncode,
+        if sha256(exe.read_bytes()).hexdigest() != build:
+            raise ValueError(("solver changed during measurement", job))
+        row = dict(job, solver=build, status=p.returncode,
                    seconds=round(elapsed, 6), **trace(proof))
         for k, label in zip(COUNTS, keys):
             # A pass which was skipped need not have a statistics line.
