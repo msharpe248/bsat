@@ -614,8 +614,34 @@ paired default and 17 against the archived forced runs.
 Keep automatic selection opt-in. Even within those two families, some
 inputs took longer. Wide 25 rose from 0.06 to 0.66 seconds and baseline
 83 from 0.13 to 0.91 seconds. We used this set to refine the selector,
-so an independent panel with new encodings is still needed before
-changing the default.
+so we checked transfer separately.
+
+### Signed choices on disjoint inputs
+
+The `transfer` comparison used 123 additional historical formulas in
+32 filename groups, selected by size before timing. Their competition
+IDs and file digests are disjoint from the earlier study packs. This
+is a targeted sample of combinatorial encodings. It includes new
+instances of known families. We ran seed 1981 at five seconds, with
+all four modes on the same pinned core per formula.
+
+| Setting | Solved / 123 | Gains over default | Losses | Mean PAR2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 47 | 0 | 0 | 6.447 |
+| Forced signed choices | 51 | 4 | 0 | 6.136 |
+| `--auto-choices` | 51 | 4 | 0 | 6.137 |
+| Kissat 4.0.4 | 29 | 1 | 19 | 7.912 |
+
+The selector gained one pigeonhole (1), two functional pigeonholes
+(13 and 14) and one clique coloring (18). All four were checked
+refutations. Automatic and forced signed choices solved the same
+inputs. All completed automatic runs matched the output digests and
+work counters of the corresponding control, 12 forced and 39 default.
+
+A separate CPU-limited diagnostic recorded 23 activations and 17
+instances with verified swaps. The four `color` and two `connm` activations
+produced no swaps. The additional wins still come from pigeonholes and
+clique coloring. Keep automatic selection opt-in for mixed workloads.
 
 ### What mattered in the Kissat Schur solve?
 
@@ -722,14 +748,18 @@ proof. Checking time was outside the solver's wall limit. The
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm reflect broad recheck revised; do
+for test in matrix repeat mirror confirm reflect broad recheck revised transfer; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
+python3 -B scripts/matrix_work.py selection benchmark_results/cdcl/choice-selection.jsonl.gz
 for version in regular activation; do
   python3 -B scripts/matrix_work.py activation benchmark_results/cdcl/choice-"$version".jsonl.gz
 done
 ```
 
+Build the transfer pack with `python3 -B ai/study_pack.py transfer` from
+the directory containing the pinned `keep/competition` mirror. The
+`transfer` and `selection` archives used the solver from `e185284`.
 The `broad` and `regular` archives use the initial selector. Use the
 current harness with the solver from `92bc2ec` for `broad` and
 `806165d` for `regular`. To collect a local activation diagnostic,

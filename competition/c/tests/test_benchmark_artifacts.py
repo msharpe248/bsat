@@ -106,7 +106,7 @@ class CompetitionEvidenceTests(unittest.TestCase):
         answers, gains, forced = {}, set(), []
         for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96),
                             ("broad", 1324), ("reflect", 128), ("recheck", 48),
-                            ("revised", 662)):
+                            ("revised", 662), ("transfer", 492)):
             paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
             rows = matrix_work.read(paths, test)
             self.assertEqual(len(rows), count)
@@ -138,7 +138,7 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     self.assertEqual(len(skipped), 2)
                     self.assertEqual(len({(r["proof"], r["Conflicts"]) for r in skipped}), 1)
                     self.assertEqual(next(r["Choices selected"] for r in skipped if r["mode"] == "auto"), 0)
-            if test in ("broad", "revised"):
+            if test in ("broad", "revised", "transfer"):
                 controls = []
                 if test == "revised":
                     # Reuse forced runs from the four-way comparison.
@@ -164,6 +164,14 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 hit["Signed exclusions"] = hit["Signed swaps"] + 1
             with self.assertRaises(ValueError):
                 matrix_work.validate(batch, 1, test)
+
+    def test_transfer_activation(self):
+        rows = matrix_work.read_activation(self.root / "cdcl" / "choice-selection.jsonl.gz",
+                                           "transfer")
+        self.assertEqual(sum(r["Choices selected"] for r in rows), 23)
+        self.assertEqual(sum(bool(r["Signed swaps"]) for r in rows), 17)
+        self.assertTrue(all(r["status"] or r["Choices selected"] or r["Startup work"]
+                            or r["Conflicts"] for r in rows))
 
     def test_choice_activation(self):
         rows = matrix_work.read_activation(self.root / "cdcl" / "choice-activation.jsonl.gz")
