@@ -27,7 +27,8 @@ bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
 
 The opt-in [`competition-search` profile](docs/PREPROCESSING.md#competition-search-profile)
 adds rules for reflection, chronological backtracking and factoring.
-Inspect them with
+See the [paired comparisons](docs/CONVENTIONAL.md#longer-runs-and-competition-search)
+for results by sample. Inspect the settings with
 `bin/bsat --profile competition-search --show-profile --features --stats input.cnf`.
 
 The `c route` line names the selected configuration. See the

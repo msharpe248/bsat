@@ -1189,6 +1189,82 @@ and use the counter order in `scripts/schur_work.py`. For collection,
 use a new archive and append `--collect PACK_ROOT KISSAT DRAT_TRIM`
 with the `transfer97` pack under PACK_ROOT.
 
+### Longer runs and competition search
+
+We ran the same four commands used on the [97 inputs](#97-additional-inputs)
+for 40 seconds on both Linux machines. We included all 27 inputs that
+at least one command solved at seed 2091 and for which at least one
+command took over 0.5 seconds, counting timeouts. At seeds 2101 and
+2102, the automatic and fast relations profiles each solved 52 of 54
+attempts. Default solved 51 and Kissat 4.0.4 solved 41. The mean
+PAR-2 scores in seconds were 8.084, 8.195, 10.910 and 25.357 respectively.
+Kissat was faster on both ATCO 75 and logistics 78 on both machines.
+Only Kissat solved Schur 42, on the second machine.
+
+We then compared the [new rules](PREPROCESSING.md#competition-search-profile)
+in `bcefbe1` with `competition-auto` and Kissat. The first panel includes
+all ten inputs from the 97 where the search settings changed. It includes
+the three inputs used to tune the rules. The other panels reuse the
+same [24 additional inputs](../ai/results/study-confirm.json).
+Each cell reports solved attempts and mean PAR-2 in seconds. A timeout
+costs twice the limit. The Linux rows count two attempts per input.
+
+| Panel | Seeds | Limit | Attempts per command | Automatic | Search | Kissat |
+|---|---|---:|---:|---:|---:|---:|
+| Ten changed inputs, Linux | 2103, 2104 | 40 s | 20 | 6 / 61.416 | 8 / 50.633 | 6 / 59.013 |
+| Additional inputs, Linux | 2105, 2106 | 20 s | 48 | 11 / 31.930 | 15 / 28.941 | 7 / 34.799 |
+| Additional inputs, macOS | 2105 | 20 s | 24 | 6 / 31.246 | 7 / 29.179 | 4 / 34.104 |
+| Additional inputs, macOS | 1 | 20 s | 24 | 5 / 32.512 | 7 / 29.381 | 6 / 31.976 |
+
+On the original three losses, search solved Schur 42 in 0.20 and 1.16
+seconds, ATCO 75 in 7.95 and 7.24, and logistics 78 in 8.62 and 7.36.
+It beat automatic on all six runs. Kissat was still faster on ATCO.
+The two extra solves came from Schur 43 and ATCO 74 at seed 2104.
+
+On the additional inputs, search retained all 22 automatic solves and
+added seven across three Schur instances (indices 9, 12 and 14).
+Counting each input once if solved in any of the four attempts,
+search solved eight distinct inputs, automatic and Kissat seven each.
+Only search solved index 12. On the 12 common ATCO solves, elapsed time summed to 94.6 seconds for
+search and 71.2 for automatic. The eight logistics solves took 12.7
+and 11.0 seconds respectively. Both profiles timed out on HCP and
+rbsat. Keep the new profile opt-in. Prioritize the reflection rule
+alone for broader testing. To isolate it, run
+`--profile competition-search --chrono --factor-max-variables=1024`.
+
+We selected the additional inputs before timing. From the historical
+archive outside the main tracks, we excluded previously studied IDs
+and names, then sorted by compressed size up to 2 MiB and ID within
+each of six filename prefixes. We took the midpoints of up to ten
+equal-sized groups per prefix. Of 47 candidates, all 24 that activated
+a rule entered the panel. These were ten Schur, eight ATCO, two
+logistics, two HCP, two rbsat and no MRPP. The samples favor the
+structures under study. Repeated attempts on one input are correlated.
+
+Linux used eight pinned workers per host and GCC 15.2. macOS used six
+unpinned workers. Linux host 1 used the first seed in each pair.
+Proof writing counted against wall time. Original model checks and
+DRAT-trim verification ran after timing. Each completed answer passed.
+
+Replay from `competition/c` with the following commands.
+
+```sh
+d=benchmark_results/cdcl
+for panel in extended changed confirm-linux; do
+    python3 -B scripts/entry_work.py "$panel" "$d"/"$panel"-ai0[12].jsonl.gz
+done
+for panel in confirm confirm-default; do
+    python3 -B scripts/entry_work.py "$panel" "$d"/"$panel"-mac.jsonl.gz
+done
+```
+
+Build `transfer97` and `confirm` as [above](#automatic-competition-profile).
+For a fresh run, give one unused output path and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT` with `--host 1` or
+`--host 2` on Linux. Use `3f5d16f` for the extended BSAT executable.
+For the search comparisons append `--audit PACK_ROOT bin/bsat` to replay
+the routing and check which inputs activate a rule without solving.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

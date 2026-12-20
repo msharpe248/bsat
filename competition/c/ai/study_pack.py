@@ -239,7 +239,8 @@ def reserved(rows, root):
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
     packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
-             "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls", "entry", "transfer97")
+             "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls",
+             "entry", "transfer97", "confirm")
     if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
@@ -247,7 +248,7 @@ def build(root, out, split):
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split in ("entry", "transfer97"):
+        if split in ("entry", "transfer97", "confirm"):
             stream = entry_sample(rows, archive, root, split)
         elif split == "walk-controls":
             stream = walk_controls(rows, archive)

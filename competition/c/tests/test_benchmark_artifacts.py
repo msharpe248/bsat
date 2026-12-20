@@ -187,6 +187,42 @@ class CompetitionEvidenceTests(unittest.TestCase):
         for key in ("solver", "proof", *entry_work.METRICS, *entry_work.SPLIT):
             self.assertEqual(a[key], b[key], key)
 
+    def test_competition_search(self):
+        self.check_entry_manifest("confirm", 24, 5,
+                                  "a6414e7688e833b4c5c0ae0405d552b61bf88ec261fa3c2c661697a82cdef596")
+        base = self.root / "cdcl"
+        answers, routes, builds = {}, {}, {}
+        for group, size in (("transfer97", 388), ("extended", 216), ("changed", 60),
+                            ("confirm", 72), ("confirm-default", 72), ("confirm-linux", 144)):
+            hosts = ["mac"] if group in entry_work.LOCAL else ["ai01", "ai02"]
+            rows = entry_work.read(group, [base / f"{group}-{h}.jsonl.gz" for h in hosts])
+            self.assertEqual(len(rows), size)
+            if group == "transfer97":
+                solved = {r["index"] for r in rows if r["status"]}
+                slow = {r["index"] for r in rows if r["seconds"] > 0.5}
+                self.assertEqual(set(entry_work.EXTENDED), solved & slow)
+            if group == "changed":
+                summary = {family: counts[:4] for family, *counts
+                           in entry_work.paired_families(group, rows)}
+                # Number of pairs, search gains, search losses and common solves.
+                self.assertEqual(summary["Schur"], [6, 1, 0, 2])
+                self.assertEqual(summary["atco"], [6, 1, 0, 2])
+                self.assertEqual(summary["logistics"], [2, 0, 0, 2])
+            for r in rows:
+                case = entry_work.source_pack(group), r["index"]
+                self.assertEqual(routes.setdefault(case, r["selected"]), r["selected"], case)
+                if r["status"]:
+                    self.assertEqual(answers.setdefault(case, r["status"]), r["status"], case)
+                if r["mode"] == "kissat":
+                    version = "prior-kissat" if group == "transfer97" else "kissat"
+                else:
+                    version = "old" if group in ("transfer97", "extended") else "new"
+                key = version, r["host"]
+                self.assertEqual(builds.setdefault(key, r["solver"]), r["solver"], key)
+        for r in loss_controls.read(base / "loss-controls.jsonl.gz"):
+            if r["status"]:
+                self.assertEqual(answers["transfer97", r["index"]], r["status"])
+
     def test_competition_auto(self):
         self.check_entry_manifest("entry", 28, 28,
                                   "860461191a6d07e5ad1ed163dc5733e79a9007bc4d7b0cdc2b2a24354bdc9cd4")
