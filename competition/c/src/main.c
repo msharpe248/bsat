@@ -1390,6 +1390,7 @@ int main(int argc, char** argv) {
         if (selector == COMPETITION_AUTO && profile == PACKING_SWEEP) {
             solver->opts.packing = true;
             solver->opts.packing_sweep = true;
+            solver->opts.packing_grid = true;
         } else profile_apply(profile, &solver->opts, overrides);
         /* The constructor copied the decay before DIMACS classification. */
         if (specialists) solver->order.var_decay = solver->opts.var_decay;

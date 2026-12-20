@@ -172,10 +172,12 @@ class Tests(unittest.TestCase):
                 self.assertEqual("adaptive-choice-walk=1" in out, expected in ("relations", "direct-walk"))
                 if expected == "packing-sweep":
                     self.assertIn("alternating=1", out)
+                    self.assertIn("packing-grid=1", out)
                     self.assertIn("phase-saving=1 var-decay=0.95 packing=1 inprocess=1", out)
                     custom = cli(*inspect, "--no-inprocess", "--var-decay=.93", path)
                     self.assertIn("var-decay=0.93 packing=1 inprocess=0", custom)
                     standalone = cli("--profile", expected, "--show-profile", "--features", path)
+                    self.assertNotIn("packing-grid", standalone)
                     self.assertIn("phase-saving=0 var-decay=0.7 packing=1 inprocess=0", standalone)
                 # A misleading filename and reversed clause order cannot change the dispatch.
                 other = Path(tmp)/"packing-sweep.cnf"

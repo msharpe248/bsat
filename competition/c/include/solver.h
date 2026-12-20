@@ -216,6 +216,7 @@ typedef struct SolverOpts {
     bool pair_resolution; // Derive short clauses from binary alternatives
     bool group_cover;  // Repair grouped positive covers before CDCL
     bool timetable;  // Repair room and teacher conflicts before CDCL
+    bool packing_grid;          // Recover rectangular cell order for packing
     bool packing_sweep;         // Try both footprint orders within the packing budget
     bool packing;               // Search disjoint placements before CDCL
     bool direct_walk;           // Also allow pure binary exclusions in the assignment walk

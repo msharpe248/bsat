@@ -458,6 +458,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (p == PACKING_VSIDS || p == PACKING_SWEEP)
         printf(" phase-saving=%d var-decay=%.6g", o->phase_saving, o->var_decay);
     if (o->packing) printf(" packing=1 inprocess=%d", o->inprocess);
+    if (o->packing_grid) printf(" packing-grid=1");
     if (o->compact_watches) printf(" compact-watches=1");
     if (p == EAGER_PREP) printf(" early-elim=%d factor-max-variables=%u", o->early_elim,
                                 o->factor_max_variables);

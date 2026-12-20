@@ -1977,6 +1977,24 @@ timed out on wide 23 and baseline 72–77. Those cases give no evidence
 for a general scheduling speedup. Use `--profile factored` or `--factor`.
 Explicit `--no-factor` takes precedence.
 
+## Recovering packing layouts
+
+On 13 development puzzles, the automatic profile with grid recovery
+solved the same five in the original order and in each of three
+permutations. The previous build (`f0185a2`) solved four, zero, one
+and one respectively. That is 20 versus 6 runs at two seconds. All
+20 new solves came from placement, including one puzzle that previously
+timed out in every order. These are repeated measurements on 13 puzzles.
+The [layout check](PREPROCESSING.md#automatic-competition-profile)
+leaves the standalone sweep unchanged.
+
+Replay with `python3 -B scripts/grid_work.py benchmark_results/cdcl/packing-grid.jsonl.gz`.
+To collect, use a new archive path and append
+`--collect ROOT BEFORE GRID DRAT_TRIM` with the focus pack under ROOT.
+The macOS run used four workers, solver seed 2084 and permutation
+seeds 7080, 8080 and 9080 plus each input index. We alternated which
+build ran first and checked models against the exact input order.
+
 ## Second placement order
 
 `--profile packing-sweep` tries larger pieces first. Among equally large

@@ -21,7 +21,7 @@ typedef struct {
 typedef struct {
     struct { Mask todo, used; } failed[CACHE];
     Solver *solver;
-    unsigned rows, visits, limit;
+    unsigned rows, visits, limit, stride;
     unsigned width[SIDE], row[OPTIONS+1], column[OPTIONS+1];
     Var parts[OPTIONS+1], resources[OPTIONS+1];
     Placement placement[OPTIONS+1];
@@ -41,6 +41,68 @@ static void merge(Var *parent, Var a, Var b) {
     a = find_root(parent, a);
     b = find_root(parent, b);
     if (a != b) parent[MAX(a, b)] = MIN(a, b);
+}
+
+/* Implications joining two parts often link neighboring cells. Recover
+   the short axis from distances between corners. This affects only the
+   placement order, never the clauses or the validity of a model. */
+static void distances(const Mask *edge, unsigned n,
+                      unsigned start, unsigned *d) {
+    unsigned queue[SIDE], tail = 0;
+    for (unsigned i = 0; i < n; ++i) d[i] = n;
+    d[start] = 0;
+    queue[tail++] = start;
+    for (unsigned head = 0; head < tail; ++head) {
+        unsigned a = queue[head];
+        for (unsigned b = 0; b < n; ++b)
+            if ((edge[a] >> b & 1) && d[b] == n) {
+                d[b] = d[a]+1;
+                queue[tail++] = b;
+            }
+    }
+}
+
+static void order_cells(Packing *p, const Mask *edge) {
+    unsigned corner[4], count = 0, n = p->rows;
+    for (unsigned a = 0; a < n; ++a) {
+        unsigned degree = 0;
+        for (unsigned b = 0; b < n; ++b) degree += (edge[a] >> b) & 1;
+        if (degree < 2 || degree > 4 || (edge[a] >> a & 1)) return;
+        if (degree == 2) {
+            if (count == 4) return;
+            corner[count++] = a;
+        }
+    }
+    if (count != 4) return;
+    unsigned d[SIDE], e[SIDE], rank[SIDE];
+    distances(edge, n, corner[0], d);
+    unsigned near = corner[1];
+    for (unsigned i = 2; i < 4; ++i)
+        if (d[corner[i]] < d[near]) near = corner[i];
+    unsigned width = d[near]+1;
+    if (width > n || n % width) return;
+    distances(edge, n, near, e);
+    bool taken[SIDE] = {false};
+    for (unsigned a = 0; a < n; ++a) {
+        if (d[a] == n || e[a] == n) return;
+        /* d = x+y, e = width-1-x+y. */
+        unsigned twice = d[a] + width-1 - e[a];
+        if ((twice & 1) || twice/2 >= width || twice/2 > d[a]) return;
+        unsigned x = twice/2, y = d[a]-x;
+        rank[a] = x+width*y;
+        if (rank[a] >= n || taken[rank[a]]) return;
+        taken[rank[a]] = true;
+    }
+    for (unsigned a = 0; a < n; ++a)
+        for (unsigned b = 0; b < n; ++b) {
+            unsigned x = rank[a], y = rank[b];
+            bool adjacent = (x/width == y/width && (x+1 == y || y+1 == x)) ||
+                            x+width == y || y+width == x;
+            if ((edge[a] >> b & 1) != adjacent) return;
+        }
+    p->stride = width;
+    for (Var v = 1; v <= p->solver->num_vars; ++v)
+        p->row[v] = rank[p->row[v]-1]+1;
 }
 
 static bool recognize(Packing *p) {
@@ -76,6 +138,7 @@ static bool recognize(Packing *p) {
     if (!joins || !p->rows) return false;
     for (Var v = 1; v <= s->num_vars; ++v)
         if (!p->row[v]) return false;
+    Mask edge[SIDE] = {0};
     check = 0;
     for (size_t i = 0; i < s->input_size;) {
         if (i >= check) {
@@ -85,8 +148,14 @@ static bool recognize(Packing *p) {
         Lit a = s->input[i++], b = s->input[i];
         if (sign(a) && b && sign(b) && p->row[var(a)] != p->row[var(b)])
             merge(p->resources, var(a), var(b));
+        if (s->opts.packing_grid && b && sign(a) != sign(b) && !s->input[i+1]) {
+            unsigned r = p->row[var(a)]-1, c = p->row[var(b)]-1;
+            edge[r] |= (Mask)1 << c;
+            edge[c] |= (Mask)1 << r;
+        }
         while (s->input[i++]) {}
     }
+    if (s->opts.packing_grid) order_cells(p, edge);
     unsigned columns = 0;
     for (Var v = 1; v <= s->num_vars; ++v) {
         Var root = find_root(p->parts, v), key = find_root(p->resources, v);
@@ -102,10 +171,34 @@ static bool recognize(Packing *p) {
         t->resources |= col;
         ++t->size;
     }
+    return true;
+}
+
+/* Rebuild the masks in the new coordinate system. Resource identities
+   and the invalid placement checks do not depend on cell order. */
+static void choices(Packing *p, unsigned axis) {
+    Solver *s = p->solver;
+    unsigned rank[SIDE];
+    for (unsigned i = 0; i < p->rows; ++i) {
+        rank[i] = i;
+        if (!axis) continue;
+        unsigned w = p->stride, h = p->rows/w;
+        unsigned x = i%w, y = i/w;
+        if (axis & 1) x = w-1-x;
+        if (axis & 2) y = h-1-y;
+        rank[i] = axis & 4 ? y+h*x : x+w*y;
+    }
+    if (axis) {
+        memset(p->failed, 0, sizeof p->failed);
+        memset(p->width, 0, sizeof p->width);
+        for (Var v = 1; v <= s->num_vars; ++v) p->placement[v].cells = 0;
+        for (Var v = 1; v <= s->num_vars; ++v)
+            p->placement[find_root(p->parts, v)].cells |= (Mask)1 << rank[p->row[v]-1];
+    }
     for (Var v = 1; v <= s->num_vars; ++v) {
         Var x = find_root(p->parts, v);
         if (p->placement[x].invalid) continue;
-        unsigned row = p->row[v]-1;
+        unsigned row = rank[p->row[v]-1];
         /* The first uncovered cell can only start a new placement. */
         if (p->placement[x].cells & (((Mask)1 << row)-1)) continue;
         unsigned j = p->width[row]++;
@@ -119,7 +212,6 @@ static bool recognize(Packing *p) {
         }
         p->choices[row][j] = x;
     }
-    return true;
 }
 
 static bool place(Packing *p, Mask todo, Mask used) {
@@ -173,12 +265,30 @@ static void reverse_footprints(Packing *p) {
 /* Restart with a different traversal. Only cache completely explored
    subtrees, so a cutoff cannot block a later visit. */
 static bool search(Packing *p) {
+    Mask all = ~(Mask)0 >> (SIDE-p->rows);
+    if (p->stride) {
+        /* Split the usual visit budget across all eight orientations.
+           The two footprint orders share a cache within one orientation. */
+        for (unsigned axis = 0; axis < 8; ++axis) {
+            if (solver_budget_exhausted_now(p->solver)) return false;
+            choices(p, axis);
+            p->limit += VISITS/16;
+            if (place(p, all, 0)) return true;
+            if (p->visits < p->limit) return false;
+            reverse_footprints(p);
+            p->limit += VISITS/16;
+            if (place(p, all, 0)) return true;
+            if (p->visits < p->limit) return false;
+        }
+        return false;
+    }
+    choices(p, 0);
     uint32_t seed = p->solver->random_state;
     for (unsigned pass = 0; p->limit < VISITS; ++pass) {
         bool reverse = p->solver->opts.packing_sweep && pass == 1;
         p->limit += (!pass || reverse ? 2u : 1u) * (VISITS/5);
         if (reverse) reverse_footprints(p);
-        if (place(p, ~(Mask)0 >> (SIDE-p->rows), 0)) return true;
+        if (place(p, all, 0)) return true;
         if (p->visits < p->limit || solver_budget_exhausted_now(p->solver)) break;
         if (p->limit == VISITS) break;
         if (!pass && p->solver->opts.packing_sweep) continue;

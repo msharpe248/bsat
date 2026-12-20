@@ -25,6 +25,7 @@ import structure_work
 import schur_work
 import matrix_work
 import entry_work
+import grid_work
 import propagation
 import input_work
 import color_proofs
@@ -124,6 +125,14 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_grid_search(self):
+        rows = grid_work.read(self.root / "cdcl/packing-grid.jsonl.gz")
+        self.assertEqual(len(rows), 104)
+        for seed in grid_work.ORDERS:
+            placed = {r["index"] for r in rows if r["permutation"] == seed and
+                      r["mode"] == "grid" and r.get("placed")}
+            self.assertEqual(placed, {4, 7, 8, 10, 11})
 
     def test_competition_auto(self):
         manifest = self.root.parent / "ai/results/study-entry.json"
