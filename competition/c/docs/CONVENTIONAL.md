@@ -1926,6 +1926,53 @@ for p in trial factoring suite expanded gripper; do
 done
 ```
 
+### Where the learned width gap appears
+
+The [width panel](../benchmark_results/cdcl/quality-width.jsonl.gz)
+uses the solvers' own counts before and after minimization. BSAT divides
+analyzed and final literals by analyzed clauses. Kissat 4.0.4 with
+METRICS divides literals_deduced and literals_learned by clauses_learned.
+These are aggregate ratios. The solvers can learn different numbers of
+clauses per conflict. At the 200,000-conflict cap Kissat exceeded the
+limit by one on two runs. Pairs follow seed order 1 / 2125.
+
+| Input and mode | Before | After | Literals removed |
+|---|---:|---:|---:|
+| Schur 13, BSAT | 49.51 / 45.49 | 36.36 / 32.57 | 26.6% / 28.4% |
+| Schur 13, no inprocessing | 36.86 / 35.92 | 24.85 / 24.13 | 32.6% / 32.8% |
+| Schur 13, Kissat | 34.50 / 32.98 | 22.09 / 21.39 | 36.0% / 35.1% |
+| Logistics 29, BSAT | 40.21 / 39.48 | 22.11 / 21.42 | 45.0% / 45.7% |
+| Logistics 29, explicit factoring | 31.30 / 33.25 | 18.53 / 20.18 | 40.8% / 39.3% |
+| Logistics 29, repeated factoring | 33.00 / 33.52 | 18.80 / 19.32 | 43.0% / 42.4% |
+| Logistics 29, Kissat | 32.03 / 34.83 | 14.96 / 15.50 | 53.3% / 55.5% |
+
+Here plain BSAT uses competition-auto without forcing factoring on
+logistics. The conflict limit suppresses automatic factoring. Schur's
+gap is already present before minimization. Disabling inprocessing
+narrows it substantially. The [individual controls](../benchmark_results/cdcl/quality-passes.jsonl.gz)
+for startup budget, congruence, probing and subsumption did not reproduce
+that change consistently. On logistics, repeated factoring brings the
+initial width close to Kissat's, but BSAT removes a smaller fraction.
+Different search paths prevent attributing this to the minimizer alone.
+
+On logistics, disabling probing gave mean final width 17.79 on both
+seeds at 200,000 conflicts, with identical trace hashes. At
+[700,000 conflicts](../benchmark_results/cdcl/quality-probe.jsonl.gz)
+the traces diverged. Width reached 20.11 / 20.13 versus 22.42 / 22.33
+with probing. Combining repeated factoring and disabled probing yielded
+20.21 / 20.73. All 38 runs stopped without a verdict. Keep defaults
+unchanged.
+
+Replay from `competition/c` with the following commands. Collection
+uses the same arguments as the previous comparison and requires a
+metrics-enabled Kissat for the width panel.
+
+```sh
+for p in width passes probe; do
+    python3 -B scripts/clause_quality.py --panel "$p" "benchmark_results/cdcl/quality-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

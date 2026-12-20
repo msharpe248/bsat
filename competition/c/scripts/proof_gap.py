@@ -117,7 +117,8 @@ def added_literals(path):
     return count
 
 
-def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=None):
+def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=None, reference_counters=None,
+            force_factor=True):
     group, index = job["group"], job["index"]
     mode, limit = job["mode"], job.get("limit")
     fixed = job["host"] == 0
@@ -127,10 +128,10 @@ def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=Non
     with tempfile.TemporaryDirectory() as folder:
         cnf, proof = Path(folder)/"case.cnf", Path(folder)/"case.drat"
         cnf.write_bytes(lzma.decompress(load_case(group, index, root)))
-        budget = f"--conflicts={CAP}" if fixed else f"--time={limit}"
+        budget = f"--conflicts={job['conflicts_limit']}" if fixed else f"--time={limit}"
         # Explicit factoring selects the restricted periodic path. Keep
         # these controls separate from the automatic, timed runs.
-        factor = ["--factor"] if fixed and group == "refine" else []
+        factor = ["--factor"] if force_factor and fixed and group == "refine" else []
         args = (["--statistics", budget, *CONTROLS.get(mode, []), cnf, proof] if other else
                 ["--profile", "competition-auto", *options[mode], *factor, "--stats", budget,
                  "--binary-proof", "--proof", proof, cnf])
@@ -155,6 +156,8 @@ def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=Non
             row["learned_literals"] = int(stats["Learned literals"])
             if counters:
                 counters(row, stats)
+        elif reference_counters:
+            reference_counters(row, stats)
         if p.returncode == 20:
             start = time.monotonic()
             checked = subprocess.run([*prefix, checker, cnf, proof], capture_output=True,
@@ -204,7 +207,8 @@ def validate(rows, host, *, jobs=None, extra_counts=()):
             raise ValueError(("conflicting answers", case))
         if not host:
             # Kissat may finish a batch slightly over the conflict limit.
-            if (not code and r["conflicts"] < CAP) or (not other and r["conflicts"] > CAP):
+            cap = job["conflicts_limit"]
+            if (not code and r["conflicts"] < cap) or (not other and r["conflicts"] > cap):
                 raise ValueError(("invalid conflict count", key))
         elif not code and r["seconds"] < r["limit"] - 1:
             raise ValueError(("early stop", key))

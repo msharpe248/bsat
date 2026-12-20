@@ -14,10 +14,23 @@ OPTIONS = {"base": ["--accounting"], "closure": ["--accounting", "--binary-closu
 OPTIONS["repeat"] = ["--accounting", "--factor", *gap.OPTIONS["repeat"]]
 OPTIONS["combined"] = [*OPTIONS["repeat"], "--binary-closure"]
 OPTIONS["expanded"] = ["--factor", *gap.OPTIONS["repeat"]]
+OPTIONS.update({"plain": ["--accounting"], "disabled": ["--accounting", "--no-inprocess"],
+                "forced": ["--accounting", "--factor"]})
+PASSES = {"startup-off": "--preprocess-budget=0", "gates-off": "--no-congruence",
+          "probing-off": "--no-probing", "subsumption-off": "--no-subsumption"}
+OPTIONS.update({name: ["--accounting", flag] for name, flag in PASSES.items()})
+OPTIONS["repeat-no-probing"] = [*OPTIONS["repeat"], "--no-probing"]
+REFERENCE = ("clauses_learned", "literals_deduced", "literals_learned")
 TIMED = ("suite", "expanded")
-PANELS = {"expanded": ("expanded",), "factoring": ("repeat", "combined"),
+PANELS = {"probe": ("plain", "probing-off", "repeat-no-probing"),
+          "passes": tuple(PASSES), "width": ("plain", "disabled", "kissat"),
+          "expanded": ("expanded",), "factoring": ("repeat", "combined"),
           "comparison": ("base", "kissat"), "trial": ("closure",),
           "suite": ("default", "chains"), "gripper": ("default", "chains")}
+
+
+def reference(row, stats):
+    row.update({key: int(stats[key]) for key in REFERENCE})
 
 
 def counters(row, stats):
@@ -27,6 +40,14 @@ def counters(row, stats):
 
 def schedule(panel):
     modes = PANELS[panel]
+    if panel in ("width", "passes"):
+        for group, index in gap.CASES[:2]:
+            controls = (*modes, "forced", "repeat") if panel == "width" and group == "refine" else modes
+            for seed in gap.SEEDS.values():
+                for pos, mode in enumerate(controls if seed == 1 else controls[::-1]):
+                    yield dict(group=group, index=index, mode=mode, position=pos,
+                               host=0, core=None, seed=seed, conflicts_limit=200000)
+        return
     if panel == "gripper":
         for seed in range(211, 217):
             for pos, mode in enumerate(modes if seed % 2 else modes[::-1]):
@@ -39,7 +60,11 @@ def schedule(panel):
                 yield dict(group="baseline", index=6*family, mode=mode, position=pos,
                            host=3, core=None, seed=211, limit=2)
         return
-    cases = gap.CASES[1:3] if panel == "factoring" else gap.CASES[:3]
+    cases = gap.CASES[:3]
+    if panel == "factoring":
+        cases = cases[1:]
+    elif panel == "probe":
+        cases = cases[1:2]
     for group, index in cases:
         for seed in gap.SEEDS.values():
             for pos, mode in enumerate(modes if seed == 1 else modes[::-1]):
@@ -69,6 +94,12 @@ def validate(rows, panel):
                 raise ValueError("inconsistent clause accounting")
             for k in METRICS:
                 del record[k]
+        if panel == "width" and r["mode"] == "kissat":
+            if (any(type(record.get(k)) is not int or record[k] <= 0 for k in REFERENCE)
+                    or not record["clauses_learned"] <= record["literals_learned"] <= record["literals_deduced"]):
+                raise ValueError("invalid reference counters")
+            for k in REFERENCE:
+                del record[k]
         common.append(record)
     gap.validate(common, 3 if panel in TIMED else 0, jobs=schedule(panel))
 
@@ -78,6 +109,14 @@ def report(rows):
         return round(value / count, 4) if count else "-"
 
     gap.report(rows)
+    if any("clauses_learned" in r for r in rows):
+        print("pack index seed mode clauses mean-before mean-after fraction-removed")
+        for r in rows:
+            n = r.get("clauses_learned", r.get("Analyzed clauses"))
+            before = r.get("literals_deduced", r.get("Analyzed literals"))
+            after = r.get("literals_learned", r.get("Final literals"))
+            print(r["group"], r["index"], r["seed"], r["mode"], n,
+                  ratio(before, n), ratio(after, n), ratio(before - after, before))
     if not any("Analyzed clauses" in r for r in rows):
         return
     print("pack index seed mode mean-width mean-LBD LBD<=2 UIP-success UIP-removed recursive-removed binary-removed")
@@ -99,5 +138,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.collect:
         gap.collect(args.archive, 3 if args.panel in TIMED else 0, *(p.resolve() for p in args.collect),
-                    jobs=schedule(args.panel), options=OPTIONS, counters=counters)
+                    jobs=schedule(args.panel), options=OPTIONS, counters=counters,
+                    force_factor=args.panel not in ("width", "passes", "probe"),
+                    reference_counters=reference if args.panel == "width" else None)
     report(read(args.archive, args.panel))

@@ -259,6 +259,12 @@ class CompetitionEvidenceTests(unittest.TestCase):
         for panel in clause_quality.PANELS:
             name = "mac" if panel == "comparison" else panel
             rows = clause_quality.read(base / f"quality-{name}.jsonl.gz", panel)
+            if panel == "width":
+                ref = next(r for r in rows if r["mode"] == "kissat")
+                for changes in ({"literals_learned": 0}, {"literals_deduced": 1},
+                                {"conflicts": 199999}):
+                    with self.assertRaises(ValueError):
+                        clause_quality.validate([dict(r, **changes) if r is ref else r for r in rows], panel)
             if panel == "comparison":
                 for change in ({"Recursive removed": 0}, {"Shrink successes": 10**9}):
                     with self.assertRaises(ValueError):
