@@ -1416,3 +1416,32 @@ periodic pass. The earlier policy also applied a startup budget of
 250,000 on six runs where the deferred policy used zero, so the
 aggregate result mixes two changes. Replay with
 `python3 -B ai/study_report.py startup`.
+
+The six runs that changed from 250,000 to zero finished in 1.21 s
+combined, down from 2.74 s. On the other ten, both policies chose zero
+and the later first pass cut total time from 11.76 to 10.59 s.
+
+## Harder job shops with deferred preprocessing
+
+On the [harder repeat](../ai/results/study-startup-repeat.jsonl.gz),
+all settings again solved the same 16 of 18 runs at 20 seconds, with
+four checked schedules and twelve verified refutations per setting.
+Both adaptive policies chose zero startup work on all 16. This isolates
+the effect of changing the timing of the first periodic pass.
+
+| Setting | Shared solver time (s) | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 53.36 | 7.41 |
+| Adaptive preprocessing | 46.49 | 7.03 |
+| Deferred preprocessing | 43.17 | 6.84 |
+| Zero startup budget | 50.27 | 7.24 |
+| Kissat | 35.70 | 6.43 |
+
+Ten deferred runs finished before the first pass, up from six.
+The other six reached the extra work limit before reaching the
+conflict threshold. That also happened on all six completed runs
+with a periodic pass in the new set. The delay helped here, but
+these runs give no evidence that the conflict threshold improved
+on a simple work limit. A fixed zero startup budget won the new set
+and lost this repeat. Keep the policy opt-in. Replay with
+`python3 -B ai/study_report.py startup-repeat`.

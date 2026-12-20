@@ -197,11 +197,16 @@ On [nine new job shops](../docs/CONVENTIONAL.md#delaying-the-first-periodic-pass
 deferred preprocessing cut the time on shared solves to 11.80 s from
 14.50 s with the earlier adaptive budget. A fixed zero budget took 10.23 s.
 
+On the [harder repeat](../docs/CONVENTIONAL.md#harder-job-shops-with-deferred-preprocessing)
+deferred preprocessing took 43.17 s compared with 46.49 s for adaptive
+and 35.70 s for Kissat. Both BSAT policies chose zero startup work on
+all 16 shared solves. The extra delay helped without changing coverage.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 55
-experiments, 31,822 solver calls produced 16,187 checked SAT models, 4,028
-checked UNSAT proofs and 11,607 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 56
+experiments, 31,912 solver calls produced 16,207 checked SAT models, 4,088
+checked UNSAT proofs and 11,617 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

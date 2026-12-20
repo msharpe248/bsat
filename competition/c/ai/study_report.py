@@ -44,6 +44,15 @@ def check_decisions(key, rows):
                 raise ValueError(("missing decision", key, name))
 
 
+def startup_groups(groups):
+    """Separate changes to startup work from delaying only the periodic pass."""
+    by_budget = defaultdict(list)
+    for group in groups.values():
+        if all(group[m]["status"] for m in ("budget", "deferred", "no-pre")):
+            by_budget[group["budget"]["counters"]["Startup budget"]].append(group)
+    return by_budget
+
+
 def project_sample(groups):
     # J30 has multiple CNF encodings and bounds per project. Resample the
     # three underlying project IDs, keeping all encodings and seeds together.
@@ -298,7 +307,7 @@ def audit(root=ROOT/"ai/results"):
     builds = json.loads((root/"study-builds.json").read_text())
     stages = {"baseline", "native", "special", "large", "graphs", "target",
               "repeat", "transfer", "neural", "final", "focus", "route", "walk", "cost", "runtime",
-              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance", "closure", "closure-repeat", "general", "j30", "proofs", "calendar", "refute", "jobshop", "refute-repeat", "jobshop-cost", "branching", "budgets", "adaptive-check", "focused-order", "budget-repeat", "gripper", "startup"}
+              "classic", "phases", "extended", "cdcl", "fresh", "repair", "block", "school", "switch", "tiles", "wide", "recheck", "picks", "reasons", "averages", "grid", "modes", "implications", "crosscheck", "scheduling", "mixed", "breadth", "endurance", "closure", "closure-repeat", "general", "j30", "proofs", "calendar", "refute", "jobshop", "refute-repeat", "jobshop-cost", "branching", "budgets", "adaptive-check", "focused-order", "budget-repeat", "gripper", "startup", "startup-repeat"}
     if set(builds) != stages:
         raise ValueError("unexpected study inventory")
     fit = json.loads((root/"runtime.json").read_text())
@@ -436,7 +445,7 @@ def analyze(stage, records):
                                                             for r in completed), "of", len(completed))
             union = sum(any(r["status"] for m, r in g.items() if m != "kissat") for g in groups.values())
             print("BSAT union (oracle upper bound)", union)
-        if stage in ("wide", "recheck", "reasons", "grid", *PANELS):
+        if "kissat" in modes and stage in ("wide", "recheck", "reasons", "grid", *PANELS):
             for mode in modes:
                 if mode != "kissat":
                     print(mode, "vs kissat", head_to_head(groups, mode))
@@ -512,6 +521,11 @@ def analyze(stage, records):
                     if arm != "kissat":
                         print(arm, {k: sum(x["counters"][k] for x in r) for k in
                                     ("Conflicts", "Propagations", "Restarts", "Reused levels", "Learned literals")})
+        if stage == "phase-controls":
+            for reference, variant in (("adaptive", "triggers"), ("saved", "saved-triggers"),
+                                       ("adaptive", "saved"), ("triggers", "saved-triggers")):
+                print(variant, "vs", reference, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                      par2_reduction(sample, variant, reference))
         if stage == "gripper-check":
             for i in PANELS[stage]:
                 report({k: g for k, g in groups.items() if k[1] == i}, modes, "default", f"Gripper check {i}")
@@ -533,6 +547,14 @@ def analyze(stage, records):
                     print(m, "completed before first periodic pass", sum(not c["Periodic passes"] for c in completed))
             print(variant, "vs budget", head_to_head(groups, variant, "budget"))
             if stage in STARTUP_PANELS:
+                for original, subset in sorted(startup_groups(groups).items()):
+                    print("Original budget", original, len(subset), "matched solves, seconds",
+                          {m: round(sum(g[m]["par2"] for g in subset), 4)
+                           for m in ("budget", "deferred", "no-pre")})
+                    counters = [g["deferred"]["counters"] for g in subset]
+                    print("First pass before conflict threshold",
+                          sum(1 for c in counters if c["Periodic passes"] and
+                              c["First pass conflicts"] < c["Startup conflicts"]))
                 for ref in ("no-pre", "budget"):
                     print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                           par2_reduction(sample, variant, ref))

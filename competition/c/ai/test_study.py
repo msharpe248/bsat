@@ -289,6 +289,15 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_matched_startup_groups(self):
+        from study_report import startup_groups
+        groups = {}
+        for i, budget in enumerate((0, 250000, 0)):
+            groups[i] = {m: dict(status=20, counters={"Startup budget": budget})
+                         for m in ("budget", "deferred", "no-pre")}
+        groups[2]["no-pre"]["status"] = 0
+        self.assertEqual(startup_groups(groups), {0: [groups[0]], 250000: [groups[1]]})
+
     def test_startup_panels(self):
         used = {p for stage in ("jobshop", "budgets") for _, p in schedule(stage)}
         self.assertTrue(used.isdisjoint(p for _, p in schedule("startup")))

@@ -915,6 +915,26 @@
       "source": "259e2b4423f28b1f76b8d68f5a6c1d7b18bfa7c1d8af2f4723f0ee01e9e8374d"
     }
   ],
+  "startup-repeat": [
+    {
+      "checker": "4cf09d06bde834837136db225b7fef4564f312ced001bd7d922dc698edf12196",
+      "folder": "20261220T004618Z-study-startup-repeat",
+      "host": "ai01",
+      "kissat": "ae03c68de6c3901aea17b58d4afc2bc2da632ca0e6a2d49e11937e8639ce9872",
+      "platform": "x86_64",
+      "solver": "bd55611423d72af04b9922954bd6e5c57d18ce1e6e6f5c0637bc712b0af3c651",
+      "source": "664b9db798156ab24fda566929ccbccb2cf5cd8d4ac435dce2d705c13f88b084"
+    },
+    {
+      "checker": "34ab9fe8e85d8031d766b92213f10f1f927884358e7c80f8e9432f74789012e0",
+      "folder": "20261220T004650Z-study-startup-repeat",
+      "host": "ai02",
+      "kissat": "a1b8477ef2e22529911c68e2a8b85743746dc6f47230b24e1e19aab729bccf3c",
+      "platform": "x86_64",
+      "solver": "9a1f5ce06cb0893809022b4e2708af5ba498d7811aebd54dbdf5c26342f60b8b",
+      "source": "1e51ff3607414fe97ce44a2f029975391c5f085a2d3b9fb6b8057b26c79140a8"
+    }
+  ],
   "switch": [
     {
       "checker": "fb9facb450d1b728b3647c1fc399e3285fa7ee6a4874fabe7ee7dc763076c55d",
