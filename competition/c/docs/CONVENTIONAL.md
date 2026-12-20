@@ -1265,6 +1265,45 @@ For a fresh run, give one unused output path and append
 For the search comparisons append `--audit PACK_ROOT bin/bsat` to replay
 the routing and check which inputs activate a rule without solving.
 
+### Backtracking and factoring controls
+
+On macOS at `9be3cb8`, we compared one change at a time with
+`competition-auto`. Six workers ran seeds 2111 and 2112 with 24 seconds
+per attempt, including binary proof writing. We checked every answer.
+The table gives mean PAR-2 in seconds. Both seeds finished unless marked.
+
+| Input | Usual settings | 300-level threshold | Nonchronological only |
+|---|---:|---:|---:|
+| ATCO transfer97 75 | 9.387 | 11.099 | 4.033 |
+| ATCO confirm 4 | 9.644 | 9.277 | 9.939 |
+| ATCO confirm 5 | 4.306 | 3.693 | 5.146 |
+| ATCO confirm 6 | 3.192 | 4.858 | 6.118 |
+
+At each seed, startup work stayed constant within each row. Ordinary jumps cut
+conflicts from 204,320 to 41,500 over both runs on 75, while raising
+them from 50,132 to 73,170 on 6. The intermediate threshold lost on
+both. Cases 5 and 6 have fewer mixed-sign implications than same-sign
+binary clauses. Cases 75 and 4 have more. This suggests testing a
+majority of mixed signs as a condition for ordinary jumps.
+
+| Logistics input | 1,024 factoring variables | 512 | 2,048 |
+|---|---:|---:|---:|
+| transfer97 78 | 11.937 | 48.000 (two timeouts) | 5.420 |
+| confirm 18 | 0.668 | 0.562 | 0.780 |
+| confirm 19 | 1.189 | 1.174 | 1.601 |
+
+On 78, doubling the cap increased startup inspections by 13%, but cut
+search inspections by 61% and total proof size from 144 to 68 MB. On
+18 and 19 startup already outweighed search. They have over 64 binary
+clauses per variable, versus about 60 on 78. Testing an upper bound
+on density can limit the cost of scanning shared neighbors. These
+differences motivated the bounds and cannot validate them.
+
+Replay with `python3 -B scripts/tuning_work.py benchmark_results/cdcl/tuning-mac.jsonl.gz`.
+Use a new output path with `--collect PACK_ROOT bin/bsat DRAT_TRIM` to
+repeat. The runner needs the `transfer97` and `confirm` packs.
+Counter totals cover completed attempts only.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

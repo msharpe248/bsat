@@ -26,6 +26,7 @@ import schur_work
 import loss_controls
 import matrix_work
 import entry_work
+import tuning_work
 import grid_work
 import propagation
 import input_work
@@ -186,6 +187,19 @@ class CompetitionEvidenceTests(unittest.TestCase):
         self.assertEqual(linux["proof"], a["proof"])
         for key in ("solver", "proof", *entry_work.METRICS, *entry_work.SPLIT):
             self.assertEqual(a[key], b[key], key)
+
+    def test_tuning_controls(self):
+        rows = tuning_work.read(self.root / "cdcl/tuning-mac.jsonl.gz")
+        self.assertEqual(len(rows), 42)
+        for case in tuning_work.MIXED:
+            trial = [r for r in rows if (r["group"], r["index"]) == case]
+            self.assertEqual({r["status"] for r in trial}, {10})
+            for seed in tuning_work.SEEDS:
+                self.assertEqual(len({r["Startup work"] for r in trial if r["seed"] == seed}), 1)
+        for r in rows:
+            if r["status"] == 20:
+                self.assertEqual((r["group"], r["index"]), ("transfer97", 78))
+                self.assertGreater(r["Factoring deleted"], r["Factoring added"])
 
     def test_competition_search(self):
         self.check_entry_manifest("confirm", 24, 5,
