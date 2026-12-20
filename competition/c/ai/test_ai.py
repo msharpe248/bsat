@@ -347,6 +347,13 @@ class Tests(unittest.TestCase):
         for pair in (flags, flags[::-1]):
             self.assertNotIn("adaptive-preprocess=1", cli(*pair, "--show-profile"))
 
+    def test_periodic_branch(self):
+        flag = "--periodic-branch"
+        self.assertIn("periodic-branch=1", cli("--adaptive-branch", flag, "--show-profile"))
+        self.assertNotIn("periodic-branch=1", cli(flag, "--adaptive-branch", "--show-profile"))
+        self.assertNotIn("periodic-branch=1", cli("--vsids", flag, "--show-profile"))
+        self.assertNotIn("periodic-branch=1", cli(flag, "--no-periodic-branch", "--show-profile"))
+
     def test_adaptive_search_certificates(self):
         # A disjoint implication chain triggers the zero startup budget.
         # The remaining pigeonhole problem exercises both branching samples.

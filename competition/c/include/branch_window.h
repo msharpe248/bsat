@@ -2,6 +2,7 @@
 #define BSAT_BRANCH_WINDOW_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /* Compare two adjacent samples with equal numbers of learned clauses.
    Use integer solver work, never elapsed time, so scheduling noise cannot
@@ -14,6 +15,7 @@ typedef struct {
     double first_cost;
     unsigned left, stage;
     BranchOrder order, first;
+    bool periodic;
 } BranchWindow;
 
 static inline BranchWindow branch_begin(uint64_t work) {
@@ -25,7 +27,7 @@ static inline BranchOrder branch_other(BranchOrder order) {
     return order == BRANCH_HEAP ? BRANCH_QUEUE : BRANCH_HEAP;
 }
 
-/* Return the winner once per pair of samples. The current order, including
+/* Return the selected order once per pair of samples. The current order, including
    probes, is always in w->order. A tie goes to the VSIDS heap. */
 static inline BranchOrder branch_observe(BranchWindow *w, uint64_t work, uint32_t lbd) {
     if (w->stage < 2) w->lbd += lbd;
@@ -41,7 +43,9 @@ static inline BranchOrder branch_observe(BranchWindow *w, uint64_t work, uint32_
             w->first_cost = cost;
             w->order = branch_other(w->first);
         } else {
-            if (cost > w->first_cost) w->order = w->first;
+            /* A score-blind control with identical probes and hold duration.
+               Rotating the first order gives each order half the learns. */
+            if (w->periodic || cost > w->first_cost) w->order = w->first;
             else if (cost == w->first_cost) w->order = BRANCH_HEAP;
             winner = w->order;
         }

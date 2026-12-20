@@ -398,6 +398,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (p == EAGER_PREP) printf(" early-elim=%d factor-max-variables=%u", o->early_elim,
                                 o->factor_max_variables);
     if (o->adaptive_preprocess) printf(" adaptive-preprocess=1");
+    if (o->periodic_branch) printf(" periodic-branch=1");
     if (o->adaptive_branch) printf(" adaptive-branch=1");
     if (o->short_clauses) printf(" short-clauses=1");
     if (o->mode_tiers) printf(" mode-tiers=1");

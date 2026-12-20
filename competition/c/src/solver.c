@@ -1128,7 +1128,10 @@ void solver_print_stats(const Solver* s) {
         printf("c Startup budget: %llu\n", (unsigned long long)s->stats.startup_budget);
         printf("c Startup delay: %llu\n", (unsigned long long)s->stats.startup_delay);
     }
-    if (s->opts.adaptive_branch) {
+    if (s->opts.periodic_branch) {
+        printf("c Branch heap holds: %llu\n", (unsigned long long)s->stats.branch_heap);
+        printf("c Branch queue holds: %llu\n", (unsigned long long)s->stats.branch_queue);
+    } else if (s->opts.adaptive_branch) {
         printf("c Branch heap wins: %llu\n", (unsigned long long)s->stats.branch_heap);
         printf("c Branch queue wins: %llu\n", (unsigned long long)s->stats.branch_queue);
     }
@@ -3769,10 +3772,11 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->opts.restart_first != UINT32_MAX ? 32 : UINT64_MAX;
     /* Both data structures must stay live. Leave explicit orders, retained
        queries and other branching controllers in charge when configured. */
-    const bool adapt = s->opts.adaptive_branch &&
+    const bool adapt = (s->opts.adaptive_branch || s->opts.periodic_branch) &&
         !s->opts.vmtf && !s->opts.lrb && !s->opts.horizon && !s->opts.continuation &&
         !s->opts.decision_policy && !n_assumps && !s->opts.reuse_learnts;
     BranchWindow branch = branch_begin(s->work);
+    branch.periodic = s->opts.periodic_branch;
     s->stats.branch_order = adapt ? branch.order : BRANCH_NORMAL;
     DynamicJump jump = {0};
     uint32_t jump_limit = s->opts.chrono_levels;

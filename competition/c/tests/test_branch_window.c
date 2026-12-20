@@ -26,6 +26,19 @@ static void compare(void) {
     assert(block(&b, 3, 4) == BRANCH_HEAP && b.order == BRANCH_HEAP);
 }
 
+static void periodic(void) {
+    BranchWindow b = branch_begin(0);
+    b.periodic = true;
+    for (unsigned cycle = 0; cycle < 4; ++cycle) {
+        BranchOrder first = cycle % 2 ? BRANCH_QUEUE : BRANCH_HEAP;
+        assert(b.order == first);
+        assert(block(&b, 10, 10) == BRANCH_NORMAL && b.order == branch_other(first));
+        // The second order would win every score comparison.
+        assert(block(&b, 1, 1) == first && b.order == first);
+        assert(block(&b, 1, 1) == BRANCH_NORMAL);
+    }
+}
+
 static void search(bool alternating, bool assume, bool fixed_queue) {
     SolverOpts opts = default_opts();
     assert(!opts.adaptive_branch);
@@ -61,6 +74,7 @@ static void search(bool alternating, bool assume, bool fixed_queue) {
 
 int main(void) {
     compare();
+    periodic();
     search(true, false, false);
     search(false, false, false);
     search(true, false, true);

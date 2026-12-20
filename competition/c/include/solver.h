@@ -91,6 +91,7 @@ typedef struct SolverOpts {
     uint32_t factor_min_gain;    // Minimum net clauses removed per rectangle
 
     // Branching heuristic
+    bool     periodic_branch;    // Same probes, hold the first order regardless of score
     bool     adaptive_branch;    // Compare VSIDS and VMTF during search
     bool     vmtf;              // Experimental move-to-front variable queue
     bool     lrb;                // Use LRB/CHB instead of VSIDS (false)

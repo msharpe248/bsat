@@ -254,6 +254,7 @@ static void print_usage(const char* program) {
     printf("  --glucose-window-size <n> Window size for short-term average (default: 50)\n");
     printf("\n");
     printf("Branching heuristic:\n");
+    printf("  --[no-]periodic-branch    Paired probes with alternating fixed holds (default: off)\n");
     printf("  --[no-]adaptive-branch    Compare VSIDS and VMTF in paired samples (default: off)\n");
     printf("  --vmtf                    Use move-to-front variable queue in all modes\n");
     printf("  --lrb                     Use LRB/CHB instead of VSIDS\n");
@@ -466,6 +467,8 @@ static struct option long_options[] = {
     {"rephase-interval", required_argument, 0, 0},
     {"max-lbd",         required_argument, 0, 0},
     {"glue-lbd",        required_argument, 0, 0},
+    {"periodic-branch", no_argument, 0, 0},
+    {"no-periodic-branch", no_argument, 0, 0},
     {"adaptive-branch", no_argument, 0, 0},
     {"no-adaptive-branch", no_argument, 0, 0},
     {"short-clauses", no_argument, 0, 0},
@@ -703,7 +706,14 @@ int main(int argc, char** argv) {
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }
                 else if (!strcmp(key, "adaptive-preprocess")) opts.adaptive_preprocess = on;
-                else if (!strcmp(key, "adaptive-branch")) opts.adaptive_branch = on;
+                else if (!strcmp(key, "adaptive-branch")) {
+                    opts.adaptive_branch = on;
+                    if (on) opts.periodic_branch = false;
+                }
+                else if (!strcmp(key, "periodic-branch")) {
+                    opts.periodic_branch = on;
+                    if (on) opts.adaptive_branch = false;
+                }
                 else if (!strcmp(key, "short-clauses")) opts.short_clauses = on;
                 else if (!strcmp(key, "heap-after")) {
                     opts.heap_after = (uint32_t)strtoul(optarg, NULL, 10);
@@ -1015,7 +1025,7 @@ int main(int argc, char** argv) {
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
     if (fixed_preprocess) opts.adaptive_preprocess = false;
-    if (overrides.branching) opts.adaptive_branch = false;
+    if (overrides.branching) opts.adaptive_branch = opts.periodic_branch = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;

@@ -146,6 +146,13 @@ Use `--no-adaptive-branch` to turn it off. The default stays off.
 The [focused restart comparison](CONVENTIONAL.md#adaptive-branching-with-focused-restarts)
 shows how much the effect varies across inputs.
 
+For a control, use `--periodic-branch`. It runs the same paired
+probes but always holds the first order, which alternates between
+pairs. Over two complete cycles each order therefore receives 4,096
+learned clauses. The counts in `--stats` report holds. If both adaptive
+and periodic flags are supplied the last enabled controller wins.
+Explicit branching choices take precedence over either controller.
+
 ### Restart triggers
 
 Focused search restarts when the fast LBD average rises above the slow
