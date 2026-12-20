@@ -259,6 +259,20 @@ class CompetitionEvidenceTests(unittest.TestCase):
         for panel in clause_quality.PANELS:
             name = "mac" if panel == "comparison" else panel
             rows = clause_quality.read(base / f"quality-{name}.jsonl.gz", panel)
+            if panel == "stages":
+                earlier = clause_quality.read(base / "quality-width.jsonl.gz", "width")
+                traces_by_mode = {(r["mode"], r["seed"]): r["proof"] for r in earlier
+                                  if r["group"] == "refine"}
+                for r in rows:
+                    if r["mode"] in ("kissat", "repeat"):
+                        self.assertEqual(r["proof"], traces_by_mode[r["mode"], r["seed"]])
+                ref = next(r for r in rows if r["mode"] == "kissat")
+                block, recursive, _, units = clause_quality.removals(ref)
+                self.assertEqual(block + recursive, ref["literals_shrunken"] + ref["literals_minimized"])
+                self.assertEqual(units, 0)
+                bad = dict(ref, literals_minshrunken=ref["literals_shrunken"] + 1)
+                with self.assertRaises(ValueError):
+                    clause_quality.validate([bad if r is ref else r for r in rows], panel)
             if panel == "width":
                 ref = next(r for r in rows if r["mode"] == "kissat")
                 for changes in ({"literals_learned": 0}, {"literals_deduced": 1},
@@ -270,7 +284,7 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         clause_quality.validate([{**rows[0], **change}, *rows[1:]], panel)
             for row in rows:
-                if row["mode"] != "kissat":
+                if row["mode"] != "kissat" and row["mode"] not in proof_gap.CONTROLS:
                     builds.add(row["solver"])
                 if row["mode"] == "base":
                     self.assertEqual(row["proof"], traces[row["index"], row["seed"]])

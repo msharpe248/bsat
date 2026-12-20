@@ -1973,6 +1973,58 @@ for p in width passes probe; do
 done
 ```
 
+### Separating UIP and recursive removals on logistics 29
+
+The [stage comparison](../benchmark_results/cdcl/quality-stages.jsonl.gz)
+reproduced all four overlapping trace hashes from the width panel.
+At the 200,000-conflict cap, the means below count literals per learned
+clause on seeds 1 / 2125. BSAT uses explicit repeated factoring.
+
+| Solver | Before | UIP removals | Recursive removals | After |
+|---|---:|---:|---:|---:|
+| BSAT | 33.00 / 33.52 | 11.48 / 11.57 | 2.71 / 2.63 | 18.80 / 19.32 |
+| Kissat | 32.03 / 34.83 | 15.55 / 17.04 | 1.51 / 2.29 | 14.96 / 15.50 |
+
+Kissat includes recursive fallback in `literals_shrunken`. Subtract
+`literals_minshrunken` to count block removals. Add that fallback
+to `literals_minimized` for the recursive column. Learned units can
+bypass the deduction counter in Kissat's failed-literal path. The
+report shows the residual separately (seven literals for Kissat on
+2125 and one with minimization disabled on seed 1). BSAT's separate
+binary pass removed under 0.002 literals per clause.
+
+The difference is concentrated in block removals. Aggregate counts
+cannot distinguish more opportunities from more successful collapses
+on comparable blocks. Turning off shrinking increased final width to
+70.46 / 67.18 for BSAT and 60.17 / 64.70 for Kissat. The incoming
+widths changed too, so these controls measure different search paths.
+
+### Schur 13 pass combinations
+
+The [11 combinations](../benchmark_results/cdcl/quality-interactions.jsonl.gz)
+complete the four-switch experiment with the earlier plain and single
+controls. Disabling startup preprocessing, congruence, probing and
+subsumption together gave final widths 30.56 / 31.20. Disabling
+inprocessing entirely gave 24.85 / 24.13. The four switches leave
+other periodic work enabled, including variable elimination.
+
+Disabling startup preprocessing and subsumption together gave
+30.20 / 30.60 on the original seeds. The [holdout](../benchmark_results/cdcl/quality-holdout.jsonl.gz)
+used seeds 2–5 at the same conflict cap. Mean final widths were
+33.17 for plain, 32.21 without startup preprocessing, 33.32 without
+subsumption, 31.93 without both and 24.45 without inprocessing.
+The pair improved on plain on three seeds and beat both individual
+controls on none. These runs do not identify a single responsible pass.
+
+All 54 new runs reached the cap without a verdict. Replay with the
+same packs and metrics-enabled reference as the width panel.
+
+```sh
+for p in stages interactions holdout; do
+    python3 -B scripts/clause_quality.py --panel "$p" "benchmark_results/cdcl/quality-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching
