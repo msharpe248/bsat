@@ -99,6 +99,26 @@
       "source": "260c4c35b02914b3abc666396c88477555b6deffb79398a667271ec2829293db"
     }
   ],
+  "budgets": [
+    {
+      "checker": "976f9bcceef6aae211f60d2abc425f4caf91008131e31edcfa9f6fa2498f785f",
+      "folder": "20261220T001958Z-study-budgets",
+      "host": "ai01",
+      "kissat": "c119fd8c2cfd9665bee143a0e912788701bb6804bd7cadf842dfa640fece158f",
+      "platform": "x86_64",
+      "solver": "b2350c7fc239c57a3b499605356f10b91c671ecfae6941533be3bb408361e800",
+      "source": "38729e8d2abc99cb6c5d5748eb013d394cef974202f5201b8f3070fcbbcd521c"
+    },
+    {
+      "checker": "a2c51bd3b81e7e2a61dbf90313d29012fab3700fd18b80f794e426dd7ecfd4da",
+      "folder": "20261220T001942Z-study-budgets",
+      "host": "ai02",
+      "kissat": "3fed7188a639bf9069f247cafe964b1ffe7491a1a52fb3386158462ca097f5ee",
+      "platform": "x86_64",
+      "solver": "f394f7dbd53a1563d043c9516c829671d6ff89137bd1dd543047423a0bc4cef6",
+      "source": "b1ccfc6a285b57cb8231bbcd9a14636cf0cd0fd554638f1fb3cc7007cfe763d7"
+    }
+  ],
   "calendar": [
     {
       "checker": "48fed4890b406419afd319c78cbd94ff9147973fa0f43f99acdde4c4941e00e9",

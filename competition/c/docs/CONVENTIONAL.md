@@ -1266,3 +1266,25 @@ Disabling phase changes while keeping VSIDS added six solves over
 VSIDS with normal phase changes. Those changes also affect restarts
 and phase selection, so branching order alone cannot explain the
 earlier gains. Replay with `python3 -B ai/study_report.py branching`.
+
+## Adaptive budgets on new job shops
+
+The [budget trials](../ai/results/study-budgets.jsonl.gz) used nine new
+[order-encoded projects](../ai/results/study-budgets.json) with 13, 15
+and 17 jobs. At 20 seconds, each setting finished all 18 runs on two
+seeds. Each produced ten verified schedules and eight checked proofs.
+
+| Setting | Total solver time (s) | Propagations (millions) |
+|---|---:|---:|
+| Default | 19.40 | 264.7 |
+| Adaptive preprocessing | 7.89 | 57.1 |
+| Both adaptive flags | 6.72 | 47.2 |
+| Zero startup budget | 6.59 | 55.3 |
+| Kissat | 4.39 | — |
+
+The [adaptive policy](PREPROCESSING.md#adaptive-startup-budget) chose
+zero for 16 runs and 250,000 for two. It saved 59.32% against default
+(95% interval 39.63% to 80.17%). Simply using `--preprocess-budget=0`
+was faster overall on these projects. This comparison measures speed
+on short runs and provides no evidence of extra solves at the cutoff.
+Replay with `python3 -B ai/study_report.py budgets`.

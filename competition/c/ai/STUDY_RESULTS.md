@@ -173,10 +173,14 @@ On the [branching comparison](../docs/CONVENTIONAL.md#adaptive-branching-with-no
 adaptive order solved 11/18, default 12/18 and Kissat 18/18. VSIDS
 solved 15/18 with alternation off and 9/18 with phase changes enabled.
 
+On [nine new job shops](../docs/CONVENTIONAL.md#adaptive-budgets-on-new-job-shops)
+all settings finished every run. Adaptive preprocessing took 7.89 s
+in total, default 19.40 s, a fixed zero budget 6.59 s and Kissat 4.39 s.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 49
-experiments, 31,210 solver calls produced 16,027 checked SAT models, 3,670
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 50
+experiments, 31,300 solver calls produced 16,077 checked SAT models, 3,710
 checked UNSAT proofs and 11,513 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
