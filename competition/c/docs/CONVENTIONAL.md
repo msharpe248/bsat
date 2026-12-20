@@ -1393,3 +1393,26 @@ to 88.7 million and proof size from 1,071 to 418 MB. The two settings
 differ in restart behavior and decision polarity. Those totals alone
 cannot separate the two effects. These intervals describe one input.
 Replay with `python3 -B ai/study_report.py gripper`.
+
+## Delaying the first periodic pass
+
+The [startup comparison](../ai/results/study-startup.jsonl.gz) used
+[nine new job shops](../ai/results/study-startup.json) at 20 seconds
+on two seeds. Each setting solved the same 16 runs out of 18. Ten
+produced checked schedules and six produced verified proofs per setting.
+
+| Setting | Shared solver time (s) | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 24.55 | 5.81 |
+| Adaptive preprocessing | 14.50 | 5.25 |
+| Deferred preprocessing | 11.80 | 5.10 |
+| Zero startup budget | 10.23 | 5.01 |
+| Kissat | 14.00 | 5.22 |
+
+Deferred preprocessing reduced PAR-2 by 12.19% against default and
+2.85% against the earlier adaptive policy. A fixed zero budget was
+faster overall. Both adaptive policies completed ten runs before any
+periodic pass. The earlier policy also applied a startup budget of
+250,000 on six runs where the deferred policy used zero, so the
+aggregate result mixes two changes. Replay with
+`python3 -B ai/study_report.py startup`.

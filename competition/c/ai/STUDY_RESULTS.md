@@ -193,11 +193,15 @@ On [18 additional Gripper seeds](../docs/CONVENTIONAL.md#what-helped-on-gripper-
 focused adaptive beat Kissat 18 times. Periodic switching matched the
 mean time within 1% and won nine of the 18 pairings.
 
+On [nine new job shops](../docs/CONVENTIONAL.md#delaying-the-first-periodic-pass)
+deferred preprocessing cut the time on shared solves to 11.80 s from
+14.50 s with the earlier adaptive budget. A fixed zero budget took 10.23 s.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 54
-experiments, 31,732 solver calls produced 16,137 checked SAT models, 3,998
-checked UNSAT proofs and 11,597 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 55
+experiments, 31,822 solver calls produced 16,187 checked SAT models, 4,028
+checked UNSAT proofs and 11,607 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
