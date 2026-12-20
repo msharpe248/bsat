@@ -289,6 +289,26 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_budget_panels(self):
+        old = {pin for _, pin in schedule("jobshop")}
+        self.assertTrue(old.isdisjoint(pin for _, pin in schedule("budgets")))
+        for stage, limit, n in (("budgets", 20, 9), ("adaptive-check", 15, 18)):
+            cases = list(schedule(stage))
+            self.assertEqual(len(cases), 90)
+            self.assertEqual(len({pin for _, pin in cases}), n)
+            self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+            rows = [dict(k, cpu=limit, par2=limit*2, status=0, rss_kib=32, counters={}) for k, _ in cases]
+            row = next(r for r in rows if r["mode"] == "both")
+            row.update(status=10, par2=1, schedule_checked=True,
+                       counters={"Conflicts": 5, "Decisions": 123, "Propagations": 345,
+                                 "Reductions": 0, "Deleted clauses": 0, "Eliminated variables": 0,
+                                 "Learned clauses": 5, "Branch heap wins": 0, "Branch queue wins": 0,
+                                 "Startup budget": 0, "Startup delay": 5000000})
+            self.assertEqual(len(validated(stage, rows)[limit][0]), 18)
+            row["counters"]["Startup budget"] = 250000
+            with self.assertRaisesRegex(ValueError, "invalid startup budget"):
+                validated(stage, rows)
+
     def test_branching(self):
         cases = list(schedule("branching"))
         self.assertEqual(len(cases), 90)

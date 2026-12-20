@@ -220,6 +220,20 @@ can still run. Compare total time and propagation counts only over
 cases solved by all settings. Include every run in PAR-2. These are
 repeat measurements on the same nine generated projects.
 
+Build the [budgets pack](results/study-budgets.json) with
+`python3 -B ai/jobshop.py "$BSAT_DATA_DIR" budgets`. The generator uses
+13, 15 and 17 jobs, deadlines of 115%, 125% and 145%, and generation
+seeds 52000–52008. Run `study-budgets` on both hosts at 20 seconds
+with seeds 1259 and 1277. Compare default, no startup preprocessing,
+`--adaptive-preprocess`, both adaptive flags and Kissat. Decode and
+check every SAT schedule. Keep the same instances together in resampling.
+
+For a wider regression check run `study-adaptive-check` against the
+previous general pack. Compare each adaptive flag separately and
+together, default and Kissat at 15 seconds with seed 1283. Resample
+the 18 formulas across families. Solver counters are available only on
+completed runs. Use all trials for PAR-2.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

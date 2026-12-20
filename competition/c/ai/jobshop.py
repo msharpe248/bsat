@@ -10,10 +10,14 @@ import sys
 from corpus import dimacs
 
 
-def project(index):
-    size = (14, 16, 18)[index // 3]
-    percent = (115, 120, 125)[index % 3]
-    rng = Random(51000 + index)
+def project(index, pack="jobshop"):
+    sizes, deadlines, seed = {
+        "jobshop": ((14, 16, 18), (115, 120, 125), 51000),
+        "budgets": ((13, 15, 17), (115, 125, 145), 52000),
+    }[pack]
+    size = sizes[index // 3]
+    percent = deadlines[index % 3]
+    rng = Random(seed + index)
     machines = range(size - 1)
     jobs = [[(m, rng.randint(1, 10)) for m in rng.sample(machines, len(machines))]
             for _ in range(size)]
@@ -77,16 +81,16 @@ def verify_schedule(jobs, horizon, assignment):
             raise ValueError("machine overlap")
 
 
-def build(directory):
+def build(directory, pack="jobshop"):
     directory.mkdir(parents=True, exist_ok=True)
     cases = []
     for i in range(9):
-        jobs, horizon = project(i)
+        jobs, horizon = project(i, pack)
         data = dimacs(*encode(jobs, horizon)).encode()
         archive = lzma.compress(data, preset=1)
-        name = f"jobshop-{i}.cnf.xz"
+        name = f"{pack}-{i}.cnf.xz"
         (directory / name).write_bytes(archive)
-        cases.append(dict(family="jobshop", gbd=f"jobshop-{i}", name=name,
+        cases.append(dict(family="jobshop", gbd=f"{pack}-{i}", name=name,
                           sha256=sha256(archive).hexdigest(), cnf_sha256=sha256(data).hexdigest(),
                           jobs=len(jobs), horizon=horizon))
     manifest = (json.dumps(cases, sort_keys=True) + "\n").encode()
@@ -95,4 +99,7 @@ def build(directory):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]) / "jobshop")
+    pack = sys.argv[2] if len(sys.argv) > 2 else "jobshop"
+    if pack not in ("jobshop", "budgets"):
+        raise SystemExit("expected jobshop or budgets")
+    build(Path(sys.argv[1]) / pack, pack)
