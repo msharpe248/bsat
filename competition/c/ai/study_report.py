@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import (TARGET_HOSTS, SHOP_HOSTS, GAP_PANELS, KISSAT_CONTROLS, KISSAT_MODES, FOCUS_PANELS, KISSAT_STATS, WORK_PANELS,
+from study import (TARGET_HOSTS, TARGET_RUNS, SHOP_HOSTS, GAP_PANELS, KISSAT_CONTROLS, KISSAT_MODES, FOCUS_PANELS, KISSAT_STATS, WORK_PANELS,
                    STARTUP_PANELS, BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS)
 from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
@@ -205,7 +205,7 @@ def validated(stage, records, root=ROOT):
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
                     work_only = mode in ("work", "v3-work", "work-no-probe", "work-no-sub")
-                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", *GAP_PANELS, *TARGET_HOSTS, "shop-passes")
+                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", *GAP_PANELS, *TARGET_RUNS, "shop-passes")
                             and (work_only or mode in ("budget", "both", "deferred")) and run["status"]):
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
@@ -213,7 +213,7 @@ def validated(stage, records, root=ROOT):
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 + extra <= delay <= 32000000 + extra if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                        if stage in (*STARTUP_PANELS, *WORK_PANELS, *GAP_PANELS, *TARGET_HOSTS, "shop-passes"):
+                        if stage in (*STARTUP_PANELS, *WORK_PANELS, *GAP_PANELS, *TARGET_RUNS, "shop-passes"):
                             expected = required | {"Startup conflicts", "Periodic passes", "First pass conflicts"}
                             gate = counts.get("Startup conflicts", -1)
                             first = counts.get("First pass conflicts", -1)
@@ -348,7 +348,7 @@ def audit(root=ROOT/"ai/results"):
             raise ValueError(("wrong hosts", stage))
         for m in machines:
             hashes = ["solver", "checker"] + (["source", "kissat"] if m["host"] != "local" else [])
-            if stage in TARGET_HOSTS:
+            if stage in TARGET_RUNS:
                 hashes.append("solver_v3")
             if any(not re.fullmatch("[0-9a-f]{64}", m.get(h, "")) for h in hashes):
                 raise ValueError(("missing digest", stage))
@@ -434,11 +434,12 @@ def compare_searches(pairs):
 
 def host_comparison(stages, root=ROOT/"ai/results"):
     """Compare matched native or shared-target runs on the two Linux machines."""
-    groups = {}
-    for stage, host in stages.items():
+    def load_panel(stage):
         rounds = validated(stage, list(records([root/f"study-{stage}.jsonl.gz"])))
-        (panel, modes), = rounds.values()
-        groups[host] = {(i, seed, mode): row for (_, i, seed), g in panel.items() for mode, row in g.items()}
+        (panel, _), = rounds.values()
+        return {(i, seed, mode): row for (_, i, seed), g in panel.items() for mode, row in g.items()}
+
+    groups = {host: load_panel(stage) for stage, host in stages.items()}
     left, right = groups["ai01"], groups["ai02"]
     if left.keys() != right.keys() or any(
             (left[k]["core"], left[k]["gbd"], left[k]["seconds"]) !=
@@ -446,7 +447,7 @@ def host_comparison(stages, root=ROOT/"ai/results"):
         raise ValueError("unmatched host schedules")
     print("Left ai01, right ai02. Time ratio ai01 / ai02 on joint solves.")
     print("All", compare_searches([(left[k], right[k]) for k in left]))
-    for mode in modes:
+    for mode in sorted({k[2] for k in left}):
         pairs = [(left[k], right[k]) for k in left if k[2] == mode]
         print(mode, compare_searches(pairs))
     for i in sorted({k[0] for k in left}):
@@ -461,10 +462,16 @@ def host_comparison(stages, root=ROOT/"ai/results"):
     if stages == TARGET_HOSTS:
         builds = json.loads((root/"study-builds.json").read_text())
         print("Identical v3 binary", len({builds[s][0]["solver_v3"] for s in stages}) == 1)
-        for host, rows in groups.items():
-            for native, v3 in (("default", "v3"), ("work", "v3-work")):
-                pairs = [(r, rows[i, seed, v3]) for (i, seed, m), r in rows.items() if m == native]
-                print(host, native, "vs", v3, compare_searches(pairs))
+        for label, modes in (("native", ("default", "work")), ("v3", ("v3", "v3-work"))):
+            print(label, "across hosts", compare_searches([(left[k], right[k]) for k in left if k[2] in modes]))
+        if "target-reverse" in builds:
+            groups["ai02 reversed"] = load_panel("target-reverse")
+            print("Same ai02 binaries on repeat", all(
+                builds["target-ai02"][0][k] == builds["target-reverse"][0][k] for k in ("solver", "solver_v3")))
+        for label, rows in groups.items():
+            pairs = [(r, rows[i, seed, v3]) for native, v3 in (("default", "v3"), ("work", "v3-work"))
+                     for (i, seed, m), r in rows.items() if m == native]
+            print(label, "native vs v3", compare_searches(pairs))
 
 
 def combined_panel(original, repeat):
@@ -655,7 +662,7 @@ def analyze(stage, records):
                 for ref in ("no-pre", "budget"):
                     print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                           par2_reduction(sample, variant, ref))
-        if stage in (*GAP_PANELS, *TARGET_HOSTS, "shop-passes"):
+        if stage in (*GAP_PANELS, *TARGET_RUNS, "shop-passes"):
             reference = "kissat" if stage in GAP_PANELS else "work"
             for i in PANELS[stage]:
                 subset = {k: g for k, g in groups.items() if k[1] == i}

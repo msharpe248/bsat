@@ -125,7 +125,7 @@ if [[ $action == h-fit ]]; then
     exit
 fi
 make -s -C "$source_dir" -j6 all
-if [[ $action == study-target-ai01 || $action == study-target-ai02 ]]; then
+if [[ $action == study-target-ai01 || $action == study-target-ai02 || $action == study-target-reverse ]]; then
     # Use the same optimization level and LTO as release on a shared x86 target.
     make -s -C "$source_dir" -j6 all OBJDIR=build/v3 TARGET=bin/bsat_v3 \
         OPTFLAGS="-O3 -march=x86-64-v3 -flto -DNDEBUG"

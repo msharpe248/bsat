@@ -347,6 +347,12 @@ project and a longer deadline. Keep its timings separate from the
 full comparison. Check the v3 binary hashes before attributing a
 difference to machines running identical binaries.
 
+On ai02 repeat with `study-target-reverse` to check for order
+effects. Reverse the four modes within each project and seed block,
+leaving all other settings and core assignments unchanged. Check
+that native and v3 solver digests match their first-run counterparts.
+Treat the repeat as a check on the same six cases.
+
 Replay the individual host stages with `ai/study_report.py` using
 the action name without the `study-` prefix. Run
 `python3 -B ai/study_report.py shop-hosts` and

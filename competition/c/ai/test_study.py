@@ -341,6 +341,13 @@ class Study(unittest.TestCase):
                               left_only=1, right_only=1, neither=1, left_faster=1,
                               right_faster=1, left_seconds=6, right_seconds=7, median_ratio=1.75))
 
+    def test_target_order_control(self):
+        first = list(schedule("target-ai02"))
+        repeat = list(schedule("target-reverse"))
+        self.assertEqual(len(repeat), len(first))
+        for start in range(0, len(first), 4):
+            self.assertEqual(first[start:start+4], repeat[start:start+4][::-1])
+
     def test_shared_target(self):
         from study import TARGET_HOSTS
         for stage, host in TARGET_HOSTS.items():
