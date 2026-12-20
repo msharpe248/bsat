@@ -1,3 +1,4 @@
+import csv
 import gzip
 import json
 import os
@@ -23,6 +24,7 @@ import search_gaps
 import structure_work
 import schur_work
 import matrix_work
+import propagation
 import input_work
 import color_proofs
 import schur_trace
@@ -121,6 +123,22 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_ordered_lbd(self):
+        signatures = {}
+        for host in (1, 2):
+            path = self.root / "cdcl" / f"ordered-lbd-ai0{host}.csv.gz"
+            with gzip.open(path, "rt") as f:
+                rows = list(csv.DictReader(f))
+            with patch("builtins.print"):
+                propagation.report(rows, broad=True, ordered_lbd=True)
+            for row in rows:
+                sig = [row[k] for k in ("status", "model", "proof", *propagation.COUNTS)]
+                self.assertEqual(signatures.setdefault(row["index"], sig), sig)
+            rows[0]["ordered_lbd"] = str(1 - int(rows[0]["ordered_lbd"]))
+            with self.assertRaises(ValueError):
+                propagation.report(rows, broad=True, ordered_lbd=True)
+        self.assertEqual(len(signatures), 144)
 
     def test_other_families(self):
         root = self.root / "cdcl"

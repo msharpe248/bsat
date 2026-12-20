@@ -276,7 +276,6 @@ static void print_usage(const char* program) {
     printf("  --[no-]uip-bonus         Boost VSIDS for the UIP of short low-LBD clauses (default: off)\n");
     printf("  --[no-]conflict-retention  Keep short learned conflicts for one reduction (default: off)\n");
     printf("  --[no-]adaptive-passes   Stop stalled startup subsumption and vivification (default: off)\n");
-    printf("  --[no-]ordered-lbd       Score shrunk clauses by consecutive decision levels\n");
     printf("  --[no-]level-minimize    Keep the earliest literal per level after shrinking (default: off)\n");
     printf("  --[no-]decision-guard    Use VSIDS after 32 focused decisions without a conflict (default: off)\n");
     printf("  --[no-]reuse-rank        Favor repeated analysis use during reduction (default: off)\n");
@@ -467,8 +466,6 @@ static struct option long_options[] = {
     {"no-conflict-retention", no_argument, 0, 0},
     {"adaptive-passes", no_argument, 0, 0},
     {"no-adaptive-passes", no_argument, 0, 0},
-    {"ordered-lbd", no_argument, 0, 0},
-    {"no-ordered-lbd", no_argument, 0, 0},
     {"level-minimize", no_argument, 0, 0},
     {"no-level-minimize", no_argument, 0, 0},
     {"decision-guard", no_argument, 0, 0},
@@ -866,7 +863,6 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "uip-bonus")) opts.uip_bonus = on;
                 else if (!strcmp(key, "conflict-retention")) opts.conflict_retention = on;
                 else if (!strcmp(key, "adaptive-passes")) opts.adaptive_passes = on;
-                else if (!strcmp(key, "ordered-lbd")) opts.ordered_lbd = on;
                 else if (!strcmp(key, "level-minimize")) opts.level_minimize = on;
                 else if (!strcmp(key, "decision-guard")) {
                     opts.decision_guard = on;

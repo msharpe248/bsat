@@ -306,6 +306,23 @@ done
 python3 -B scripts/propagation.py broad.csv.gz --broad --collect "$INPUTS" "$BEFORE" "$AFTER" --cores 1 2 3 4 5 6
 ```
 
+#### Reusing sorted decision levels
+
+Block shrinking already orders nonasserting literals by decreasing
+decision level. Counting adjacent levels and taking the second literal
+as the backtrack target saved a scan but added no consistent speedup.
+Keep ordinary LBD scoring. Both Linux hosts ran the same 144-case
+protocol above on cores 0–7, toggling the experiment within one build
+(`c27e75a`). All model and proof digests and seven work counters
+matched. Total wall time rose from 110.77 to 112.19 seconds on ai01
+and 90.17 to 91.00 seconds on ai02. The experimental switch was removed.
+
+Replay with `python3 -B scripts/propagation.py --broad --ordered-lbd
+benchmark_results/cdcl/ordered-lbd-ai01.csv.gz` and likewise for ai02.
+For a new timing run use the experiment build and append
+`--collect INPUTS bin/bsat bin/bsat --cores 0 1 2 3 4 5 6 7` with a
+new archive path.
+
 ## Subsumption cost
 
 The subsumption pass uses a variable signature and clause size to reject
