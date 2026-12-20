@@ -139,14 +139,27 @@ sudoku rook mchess Ramsey knight hcp connm gripper mrpp grid timetable
 tseitingrid urquhart EDP sgen""".split()
 
 
-def choice_sample(rows, archive, coloring=False):
+# Disjoint evaluation of automatic signed and color matching. Keep all
+# remaining pigeonhole cases and take up to ten size quantiles elsewhere.
+COMBINED_FAMILIES = """php rphp fphp clqcolor fclqcolor cliquecolouring
+myciel SGI iso qg qwh rook mchess hcp connm gripper mrpp grid timetable
+tseitingrid urquhart EDP sgen ferry driverlog sokoban rovers satellite
+battleship blockpuzzle frb rubikcube VanDerWaerden Schur SCPC vlsat
+partial fdmus rbsat gensys hgen modgen gto gt- satsgi gss complete-
+randomG hanoi hid- fpga_routing edges- x9- depots Steiner strips
+LABS urqh pbl puzzle""".split()
+
+
+def choice_sample(rows, archive, split):
     excluded = PRIOR.copy()
     for group in CHOICE_PRIOR:
         path = Path(__file__).with_name("results")/f"study-{group}.json"
         excluded.update(r["gbd"] for r in json.loads(path.read_text()))
-    if coloring:
-        path = Path(__file__).with_name("results")/"study-transfer.json"
+    for previous in {"transfer": (), "coloring": ("transfer",),
+                     "combined": ("transfer", "coloring")}[split]:
+        path = Path(__file__).with_name("results")/f"study-{previous}.json"
         excluded.update(r["gbd"] for r in json.loads(path.read_text()))
+    if split == "coloring":
         for r in sorted(rows, key=lambda row: row["gbd"]):
             if r["split"] != "historical" or r["main_tracks"] or r["gbd"] in excluded:
                 continue
@@ -154,7 +167,12 @@ def choice_sample(rows, archive, coloring=False):
             if ".col." in name.lower() and archive.getinfo(name).file_size <= 2**21:
                 yield name.split(".")[0].split("_")[0], r["gbd"], name, archive.read(name)
         return
-    for family in CHOICE_FAMILIES:
+    if split == "combined":
+        # The focus pack stores member names and digests without IDs.
+        path = Path(__file__).with_name("results")/"study-focus.json"
+        names = {r["name"] for r in json.loads(path.read_text())}
+        excluded.update(r["gbd"] for r in rows if r.get("member") in names)
+    for family in (COMBINED_FAMILIES if split == "combined" else CHOICE_FAMILIES):
         pool = sorted((archive.getinfo(r["member"]).file_size, r["gbd"], r["member"])
                       for r in rows if r["split"] == "historical" and not r["main_tracks"]
                       and r["gbd"] not in excluded
@@ -162,7 +180,10 @@ def choice_sample(rows, archive, coloring=False):
                       and archive.getinfo(r["member"]).file_size <= 2**21)
         if not pool:
             raise ValueError(family)
-        count = min(len(pool), 6 if family in CHOICE_FAMILIES[:6] else 4)
+        if split == "combined":
+            count = len(pool) if family in ("php", "rphp", "fphp") else min(10, len(pool))
+        else:
+            count = min(len(pool), 6 if family in CHOICE_FAMILIES[:6] else 4)
         for i in range(count):
             _, gbd, name = pool[(2*i+1)*len(pool)//(2*count)]
             yield family, gbd, name, archive.read(name)
@@ -186,7 +207,7 @@ def reserved(rows, root):
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
     packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
-             "calendar", "gripper-check", "transfer", "coloring")
+             "calendar", "gripper-check", "transfer", "coloring", "combined")
     if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
@@ -194,8 +215,8 @@ def build(root, out, split):
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split in ("transfer", "coloring"):
-            stream = choice_sample(rows, archive, split == "coloring")
+        if split in ("transfer", "coloring", "combined"):
+            stream = choice_sample(rows, archive, split)
         elif split in ("general", "j30"):
             stream = unseen(rows, archive, split)
         elif split in ("proofs", "calendar", "gripper-check"):

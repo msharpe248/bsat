@@ -86,6 +86,22 @@ class CompetitionEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
 
+    def test_combined_sample(self):
+        path = self.root.parent / "ai/results/study-combined.json"
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                         "37f487ca9ff7c2b14abd4edaaff3fcf3645de4264b248b312480ae559a7a835c")
+        cases = matrix_work.inputs_for("combined")
+        self.assertEqual(len(cases), 565)
+        self.assertEqual(len({r["family"] for r in cases}), 60)
+        for field in ("gbd", "sha256", "name"):
+            values = {r[field] for r in cases}
+            self.assertEqual(len(values), len(cases))
+            for p in path.parent.glob("study-*.json"):
+                if p != path:
+                    previous = json.loads(p.read_text())
+                    self.assertTrue(values.isdisjoint(r.get(field) for r in previous
+                                                      if isinstance(r, dict)), p)
+
     def test_choice_transfer_sample(self):
         path = self.root.parent / "ai/results/study-transfer.json"
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
