@@ -33,6 +33,9 @@ The [relations profile](#relations-on-the-other-55-families) improved
 coverage mainly on pigeonhole formulas and cut solve time on finite orders.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
+The [automatic competition profile](#automatic-competition-profile)
+uses one launch command across families. It matched `relations` on
+the new sample and added solves on previously studied packing puzzles.
 Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
@@ -1014,6 +1017,95 @@ walk and four used pair resolution. The ordinary route still includes
 the profile's optional checks. The profile and parser were tested
 together here. This is a short comparison on previously used inputs,
 so the competition default remains unchanged.
+
+### Automatic competition profile
+
+Use one invocation for every formula, including inputs from unknown
+families. The [selector](PREPROCESSING.md#automatic-competition-profile)
+uses clause structure. Add `--show-profile --features` to inspect its
+choice without solving.
+
+```sh
+bin/bsat --profile competition-auto --stats input.cnf
+```
+
+We compared the automatic profile against the BSAT default,
+`--profile relations --fast-input` and Kissat 4.0.4. Each cell
+shows **solved runs (mean PAR-2 in seconds)**. The timer covers process
+startup, reading, search and binary proof output. A timeout costs twice
+the wall limit. We checked every completed SAT model against the input
+and every UNSAT proof with DRAT-trim outside the timer.
+
+| Inputs and wall limit | Default | Relations | Auto | Packing sweep | Kissat |
+|---|---:|---:|---:|---:|---:|
+| 28 new, 30 s | 14 (30.443) | 15 (28.244) | 15 (28.238) | — | 13 (33.716) |
+| 46 historical × 2, 4 s | 37 (4.877) | 47 (4.010) | 47 (4.009) | — | 30 (5.479) |
+| 13 packing, 8 s | 0 (16.000) | 0 (16.000) | 4 (11.121) | 4 (11.120) | 8 (8.138) |
+| Same 13 reordered, 8 s | 2 (14.294) | 2 (14.266) | 2 (14.330) | 0 (16.000) | 9 (8.103) |
+
+The [new sample](../ai/results/study-entry.json) contains one input per
+selected name prefix. We excluded previously recorded inputs by identifier
+and name. For 20 historical prefixes outside the main tracks we took
+the middle eligible input by compressed size up to 2 MiB. For eight
+reserved prefixes we took the first eligible GBD identifier up to 4 MiB,
+250,000 variables and one million clauses. This small sample tests new
+instances of familiar encodings. It does not estimate competition scores.
+
+On the new inputs the automatic profile and `relations` solved the same
+15 formulas. Both added `rbsat` over default, taking about 1.9 seconds
+against 23.6 for Kissat. Both solved two UNSAT cases that timed out in
+Kissat, `tseitingrid` and `chnl`. The default solved those two as well.
+The selector chose the default route for half of the 28 inputs.
+
+We alternated the new inputs between the two Linux hosts at seed 2081.
+Both hosts ran all 46 historical inputs from 23 families at seeds 2082
+and 2083 respectively. Each host used eight pinned workers. The packing
+test reused 13 development puzzles on macOS with four workers, seed 2084.
+We repeated those puzzles with permuted variables, literals and clauses
+while preserving polarity and the solver seed. We included
+`--profile packing-sweep --fast-input` as a fifth configuration on both
+versions. Each input used a rotating order. Other local work ran during
+the macOS comparison.
+
+On the historical inputs, auto and `relations` each solved 24 distinct
+formulas, 23 of them on both hosts. They gained the same five over
+default on each host. These were one clique coloring, one Grid, one php
+and two rphp inputs. Both missed the UNSAT Battleship case that Kissat
+solved on both hosts.
+
+**Packing is sensitive to input order.** The standalone sweep and the
+automatic route both found four models on the original puzzles. After
+reordering, standalone sweep solved none. Keeping the ordinary CDCL
+settings after a failed sweep recovered both default solves. Kissat
+still solved more puzzles in each order, particularly UNSAT cases.
+Keep the automatic profile opt-in. The extra packing solves come from
+development cases, and we saw no additional solves over `relations` on
+either mixed sample.
+
+The Linux runs used `ad7da64`. The packing runs used `ec068f1`,
+which changes only the automatic packing fallback. We compared routes
+and effective profile settings on both builds. They matched on all
+74 mixed inputs. Renaming variables and permuting clauses and literals
+without sign flips preserved route choice on all 87 inputs.
+
+Replay the archived results from `competition/c` with these commands.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/entry_work.py entry "$d"/entry-fresh-ai0[12].jsonl.gz
+python3 -B scripts/entry_work.py wide "$d"/entry-wide-ai0[12].jsonl.gz
+python3 -B scripts/entry_work.py focus "$d"/entry-focus-mac.jsonl.gz
+python3 -B scripts/entry_work.py reordered "$d"/entry-reordered-mac.jsonl.gz
+```
+
+To collect again, run `python3 -B ai/study_pack.py entry` and
+`python3 -B ai/study_pack.py wide` from the pinned mirror root with
+the scripts and [manifest](../ai/results/study-entry.json) in place.
+Use the [focus pack](../ai/FOCUS.md) for packing. Replace the archive
+arguments above with one new output path and append
+`--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Use host 2
+for the other Linux run and omit `--host` on macOS. PACK_ROOT contains
+the input subdirectories `entry`, `wide` or `focus`.
 
 ### Color certificate costs
 

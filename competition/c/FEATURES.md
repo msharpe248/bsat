@@ -25,7 +25,9 @@ bin/bsat --profile competition-auto --stats --show-profile --features input.cnf
 bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
 ```
 
-The `c route` line names the selected configuration. The existing
+The `c route` line names the selected configuration. See the
+[automatic profile results](docs/CONVENTIONAL.md#automatic-competition-profile)
+for the new inputs and packing checks. The existing
 `relations` profile enables its checks on every input and can additionally
 select pair resolution or a direct walk. See [the mixed-input test](docs/CONVENTIONAL.md#one-configuration-for-mixed-inputs).
 

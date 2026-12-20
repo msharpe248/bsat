@@ -28,7 +28,7 @@ BROAD_CAP = 5000
 
 def load_case(group, index, folder):
     case = json.loads((RESULTS/f"study-{group}.json").read_text())[index]
-    src = folder/group/(case["gbd"]+".cnf.xz")
+    src = folder/group/(case["name"] if group == "focus" else case["gbd"]+".cnf.xz")
     data = src.read_bytes()
     if sha256(data).hexdigest() != case["sha256"]:
         raise ValueError(src)

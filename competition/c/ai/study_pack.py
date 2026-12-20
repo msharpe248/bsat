@@ -202,6 +202,25 @@ def walk_controls(rows, archive):
             yield name.split("-")[0], r["gbd"], name, archive.read(name)
 
 
+def entry_sample(rows, archive, root):
+    """Recreate the frozen competition-auto sample without resampling."""
+    path = Path(__file__).with_name("results")/"study-entry.json"
+    by_id = {r["gbd"]: r for r in rows}
+    for case in json.loads(path.read_text()):
+        r = by_id[case["gbd"]]
+        if r["split"] == "historical" and not r["main_tracks"]:
+            name = r["member"]
+            data = archive.read(name)
+        elif r["split"] == "reserved":
+            name = r["name"][33:]
+            data = (root/r["path"]).read_bytes()
+        else:
+            raise ValueError(("unexpected entry sample split", r["gbd"]))
+        if name != case["name"] or sha256(data).hexdigest() != case["sha256"]:
+            raise ValueError(("entry sample input changed", name))
+        yield case["family"], r["gbd"], name, data
+
+
 def reserved(rows, root):
     cases = [r for r in rows if r["split"] == "reserved"]
     if len(cases) != 278:
@@ -220,7 +239,7 @@ def reserved(rows, root):
 def build(root, out, split):
     raw = (root/"manifest.jsonl").read_bytes()
     packs = ("baseline", "final", "fresh", "wide", "general", "j30", "proofs",
-             "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls")
+             "calendar", "gripper-check", "transfer", "coloring", "combined", "walk-controls", "entry")
     if sha256(raw).hexdigest() != PIN or split not in packs:
         raise ValueError("wrong archive or pack")
     rows = list(map(json.loads, raw.splitlines()))
@@ -228,7 +247,9 @@ def build(root, out, split):
     out.mkdir(parents=True, exist_ok=True)
     cases = []
     with ZipFile(root/"archives/sc02to24.zip") as archive:
-        if split == "walk-controls":
+        if split == "entry":
+            stream = entry_sample(rows, archive, root)
+        elif split == "walk-controls":
             stream = walk_controls(rows, archive)
         elif split in ("transfer", "coloring", "combined"):
             stream = choice_sample(rows, archive, split)

@@ -24,6 +24,7 @@ import search_gaps
 import structure_work
 import schur_work
 import matrix_work
+import entry_work
 import propagation
 import input_work
 import color_proofs
@@ -123,6 +124,54 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
+
+    def test_competition_auto(self):
+        manifest = self.root.parent / "ai/results/study-entry.json"
+        self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                         "860461191a6d07e5ad1ed163dc5733e79a9007bc4d7b0cdc2b2a24354bdc9cd4")
+        cases = entry_work.inputs_for("entry")
+        self.assertEqual(len(cases), 28)
+        self.assertEqual(len({r["family"] for r in cases}), 28)
+        for key in ("gbd", "name", "sha256"):
+            values = {r[key] for r in cases}
+            self.assertEqual(len(values), 28)
+            for path in manifest.parent.glob("study-*.json"):
+                if path != manifest:
+                    data = json.loads(path.read_text())
+                    if isinstance(data, list):
+                        self.assertTrue(values.isdisjoint(r.get(key) for r in data
+                                                         if isinstance(r, dict)), (path, key))
+
+        base = self.root / "cdcl"
+        builds, routes, packing = {}, set(), {}
+        for group, label, count in (("entry", "fresh", 112), ("wide", "wide", 368),
+                                    ("focus", "focus", 65), ("reordered", "reordered", 65)):
+            hosts = ("mac",) if group in entry_work.PACKING else ("ai01", "ai02")
+            paths = [base / f"entry-{label}-{host}.jsonl.gz" for host in hosts]
+            rows = entry_work.read(group, paths)
+            self.assertEqual(len(rows), count)
+            for r in rows:
+                key = r["host"], r["mode"] == "kissat"
+                self.assertEqual(builds.setdefault(key, r["solver"]), r["solver"])
+                routes.add(r["selected"])
+                if group in entry_work.PACKING:
+                    self.assertEqual(r["selected"], "packing-sweep")
+                    if r["status"]:
+                        self.assertEqual(packing.setdefault(r["index"], r["status"]), r["status"])
+        self.assertEqual(routes, entry_work.ROUTES)
+
+    def test_entry_archive_rejects_changes(self):
+        source = self.root / "cdcl/entry-reordered-mac.jsonl.gz"
+        rows = entry_work.read("reordered", [source])
+        with tempfile.TemporaryDirectory() as folder:
+            bad = Path(folder) / "changed.gz"
+            for change in (dict(selected="default"), dict(status="0"), dict(seed=0), rows[1]):
+                with gzip.open(bad, "wt") as fp:
+                    fp.write(json.dumps(dict(rows[0], **change)) + "\n")
+                    for r in rows[1:]:
+                        fp.write(json.dumps(r) + "\n")
+                with self.assertRaisesRegex(ValueError, "invalid job"):
+                    entry_work.read("reordered", [bad])
 
     def test_adaptive_choice_walk(self):
         manifest = self.root.parent / "ai/results/study-walk-controls.json"
