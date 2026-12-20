@@ -74,6 +74,15 @@ def schedule(host):
                        core=slot % 8, position=pos, mode=mode, limit=limit)
 
 
+def shrink_jobs():
+    for group, index in CASES[:3]:
+        for seed in SEEDS.values():
+            modes = ("base", "level") if seed == 1 else ("level", "base")
+            for pos, mode in enumerate(modes):
+                yield dict(group=group, index=index, seed=seed, mode=mode, core=None,
+                           host=0, position=pos, conflicts_limit=CAP)
+
+
 def trace(path):
     # A zero byte terminates each DRAT record. An encoded literal
     # cannot contain zero. Count record tags across read boundaries.
@@ -227,10 +236,10 @@ def validate(rows, host, *, jobs=None, extra_counts=()):
         raise ValueError("missing runs or inconsistent builds")
 
 
-def read(path, host):
+def read(path, host, *, jobs=None):
     with gzip.open(path, "rt") as fp:
         rows = list(map(json.loads, fp))
-    validate(rows, host)
+    validate(rows, host, jobs=jobs)
     return rows
 
 
@@ -248,11 +257,14 @@ def report(rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--panel", required=True, choices=PANELS,
+    parser.add_argument("--panel", required=True, choices=(*PANELS, "shrink"),
                         help="mac for fixed conflicts, schur for local timing, extra for more ai02 seeds")
     parser.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))
     args = parser.parse_args()
-    host = PANELS[args.panel]
+    shrink = args.panel == "shrink"
+    host = 0 if shrink else PANELS[args.panel]
+    jobs = list(shrink_jobs()) if shrink else None
+    options = {"base": [], "level": ["--level-minimize"]} if shrink else OPTIONS
     if args.collect:
-        collect(args.archive, host, *(p.resolve() for p in args.collect))
-    report(read(args.archive, host))
+        collect(args.archive, host, *(p.resolve() for p in args.collect), jobs=jobs, options=options)
+    report(read(args.archive, host, jobs=jobs))

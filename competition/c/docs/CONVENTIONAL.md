@@ -1841,6 +1841,24 @@ for p in ai01 ai02; do
 done
 ```
 
+### Clause shrinking after the cleanup fix
+
+The [macOS replay](../benchmark_results/cdcl/shrink-replay-mac.jsonl.gz)
+used build `b869845`, seeds 1 and 2125 and a 700,000-conflict cap on
+Schur 13 and logistics 29 and 78. As in the earlier macOS matrix,
+logistics 29 explicitly enabled factoring. All four overlapping baseline
+runs reproduced the earlier search counters and binary DRAT hashes.
+On all six input/seed pairs, adding `--level-minimize` preserved every
+recorded counter and the trace hash. All twelve runs reached the cap
+without a verdict. The hashes compare partial traces only. With four
+concurrent workers, the small timing differences do not justify a
+default change.
+
+Replay with `python3 -B scripts/proof_gap.py --panel shrink benchmark_results/cdcl/shrink-replay-mac.jsonl.gz`.
+To collect again use a fresh archive path and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. The shared interface
+accepts a Kissat path but this panel runs BSAT only.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

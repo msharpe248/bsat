@@ -249,6 +249,23 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     proof_gap.validate([dict(r, check_seconds=0) if r is proof else r for r in rows], host)
 
+    def test_shrink_replay(self):
+        base = self.root / "cdcl"
+        rows = proof_gap.read(base / "shrink-replay-mac.jsonl.gz", 0, jobs=proof_gap.shrink_jobs())
+        old = unsat_search.read(base / "unsat-matrix-mac.jsonl.gz", 0)
+        baseline = {(r["group"], r["seed"]): r for r in rows if r["mode"] == "base"}
+        self.assertEqual(len(baseline), 6)
+        for r in rows:
+            ref = baseline[r["group"], r["seed"]]
+            self.assertEqual(r["status"], 0)
+            for key in r.keys() - {"mode", "position", "seconds"}:
+                self.assertEqual(r[key], ref[key], key)
+        for r in old:
+            if r["mode"] == "base":
+                ref = baseline[r["group"], r["seed"]]
+                for key in ref.keys() - {"solver", "position", "seconds"}:
+                    self.assertEqual(r[key], ref[key], key)
+
     def test_unsat_search(self):
         base = self.root / "cdcl"
         for host, name in enumerate(("mac", "ai01", "ai02")):
