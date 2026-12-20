@@ -19,9 +19,11 @@ from suite_runner import parse_model_from_output
 import jobshop
 from long_eval import KISSAT, digest
 
+WORK_PANELS = ("work-delay", "work-repeat")
+KISSAT_STATS = ("tiles", "reasons", "grid", *WORK_PANELS)
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
-SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
+SHOP_PANELS = (*WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 SHARED_PROOFS = ("focus-transfer", "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
@@ -60,6 +62,7 @@ CONTROLS = {
     "short": ["default", "--short-clauses"],
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
+    "work": ["default", "--work-preprocess"],
     "deferred": ["default", "--deferred-preprocess"],
     "budget": ["default", "--adaptive-preprocess"],
     "both": ["default", "--adaptive-preprocess", "--adaptive-branch"],
@@ -155,6 +158,8 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
+    "work-delay": tuple(range(9)),
+    "work-repeat": tuple(range(9)),
     "startup": tuple(range(9)),
     "startup-repeat": tuple(range(9)),
     "budgets": tuple(range(9)),
@@ -190,6 +195,11 @@ def design(stage):
         modes = ("default", "heap-only", "adaptive", "saved", "triggers", "saved-triggers",
                  "adaptive-focused", "periodic", "kissat")
         return "general", GENERAL, [(15, (1481, 1483), modes)]
+    if stage in WORK_PANELS:
+        modes = ("default", "no-pre", "deferred", "work", "kissat")
+        if stage == "work-repeat":
+            return "jobshop", JOBSHOP, [(20, (1493, 1499), modes)]
+        return "startup", STARTUP, [(20, (1511, 1523), modes)]
     if stage in STARTUP_PANELS:
         modes = ("default", "no-pre", "budget", "deferred", "kissat")
         if stage == "startup-repeat":
@@ -478,7 +488,7 @@ def worker(job):
     if tasks[0][0]["host"] != "local":
         os.sched_setaffinity(0, {core})
     cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
-                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in ("tiles", "reasons", "grid"))
+                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in KISSAT_STATS)
     errors = 0
     known = {}
     with (run/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:

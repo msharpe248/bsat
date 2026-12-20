@@ -9,7 +9,7 @@ import re
 import sys
 
 from paired import pair, report, par2_reduction
-from study import STARTUP_PANELS, BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS
+from study import KISSAT_STATS, WORK_PANELS, STARTUP_PANELS, BRANCH_PANELS, BUDGET_PANELS, SHOP_PANELS, SHARED_PROOFS, PROOF_METRICS
 from study import J30, archive_cases, PANELS, ROOT, FINAL, NATIVE, SPECIALIST, COST_MODES, MISSES, REPAIR_OPTIONS, digest, schedule
 
 
@@ -42,6 +42,16 @@ def check_decisions(key, rows):
         for name, run in rows.items():
             if (name in fixed or name == "decision-net") and run["status"] and "point" not in run:
                 raise ValueError(("missing decision", key, name))
+
+
+def work_comparison(groups):
+    """Compare deterministic search counters wherever both delays finished."""
+    shared = [g for g in groups.values() if g["work"]["status"] and g["deferred"]["status"]]
+    ignored = {"Startup conflicts", "Startup delay"}
+    def signature(row):
+        return {k: v for k, v in row["counters"].items() if k not in ignored}
+    same = sum(signature(g["work"]) == signature(g["deferred"]) for g in shared)
+    return len(shared), same
 
 
 def startup_groups(groups):
@@ -148,7 +158,7 @@ def validated(stage, records, root=ROOT):
                 required = {"Conflicts", "Decisions", "Propagations", "Reductions",
                             "Deleted clauses", "Eliminated variables"}
                 for mode, run in rows.items():
-                    if mode == "kissat" and stage not in ("tiles", "reasons", "grid"):
+                    if mode == "kissat" and stage not in KISSAT_STATS:
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
@@ -181,17 +191,19 @@ def validated(stage, records, root=ROOT):
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
-                    if stage in (*BUDGET_PANELS, "adaptive-check") and mode in ("budget", "both", "deferred") and run["status"]:
+                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check")
+                            and mode in ("budget", "both", "deferred", "work") and run["status"]):
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
+                        extra = 32000000 if mode == "work" else 0
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
-                                not (5000000 <= delay <= 32000000 if budget == 0 else delay == 0)):
+                                not (5000000 + extra <= delay <= 32000000 + extra if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                        if stage in STARTUP_PANELS:
+                        if stage in (*STARTUP_PANELS, *WORK_PANELS):
                             expected = required | {"Startup conflicts", "Periodic passes", "First pass conflicts"}
                             gate = counts.get("Startup conflicts", -1)
                             first = counts.get("First pass conflicts", -1)
-                            if (mode == "deferred" and budget == 250000 or
+                            if (mode in ("deferred", "work") and budget == 250000 or
                                     not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
                                     first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
                                 raise ValueError(("invalid first periodic pass", key))
@@ -569,12 +581,21 @@ def analyze(stage, records):
                 for ref in ("no-pre", "budget"):
                     print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                           par2_reduction(sample, variant, ref))
-        if stage in ("jobshop-cost", *BUDGET_PANELS, "adaptive-check"):
+        if stage in WORK_PANELS:
+            paired, same = work_comparison(groups)
+            print("Matching work and deferred counters", same, "of", paired, "joint solves")
+            print("work vs deferred", head_to_head(groups, "work", "deferred"))
+            print("work vs deferred PAR-2 reduction %.2f%% [%.2f, %.2f]" %
+                  par2_reduction(sample, "work", "deferred"))
+        if stage in ("jobshop-cost", *BUDGET_PANELS, *WORK_PANELS, "adaptive-check"):
             common = [g for g in groups.values() if all(r["status"] for r in g.values())]
             for m in modes:
                 print(m, len(common), "shared solves, seconds", round(sum(g[m]["par2"] for g in common), 3))
-                if m != "kissat":
-                    for metric in ("Conflicts", "Propagations", "Eliminated variables"):
+                if m != "kissat" or stage in KISSAT_STATS:
+                    elim = "Eliminated" if m == "kissat" else "Eliminated variables"
+                    for metric in ("Conflicts", "Decisions", "Propagations", elim):
+                        if not all(metric in g[m]["counters"] for g in common):
+                            continue
                         print(m, metric, sum(g[m]["counters"][metric] for g in common))
         if stage in ("calendar", "jobshop"):
             for ref, variant in (("cover-paired", "cover-selective"),

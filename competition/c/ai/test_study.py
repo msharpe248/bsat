@@ -318,6 +318,31 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid first periodic pass"):
                 validated(stage, rows)
 
+    def test_work_panels(self):
+        from study_report import work_comparison
+        for stage, original in (("work-delay", "startup"), ("work-repeat", "jobshop")):
+            cases = list(schedule(stage))
+            self.assertEqual(len(cases), 90)
+            self.assertEqual({p for _, p in cases}, {p for _, p in schedule(original)})
+            rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={}) for k, _ in cases]
+            work = next(r for r in rows if r["mode"] == "work")
+            counters = {"Conflicts": 5, "Decisions": 123, "Propagations": 345, "Reductions": 0,
+                        "Deleted clauses": 0, "Eliminated variables": 0, "Startup budget": 0,
+                        "Startup conflicts": 0, "Periodic passes": 1, "First pass conflicts": 3,
+                        "Startup delay": 37000000}
+            work.update(status=10, par2=1, schedule_checked=True, counters=counters)
+            deferred = next(r for r in rows if r["mode"] == "deferred" and
+                            (r["index"], r["seed"]) == (work["index"], work["seed"]))
+            deferred.update(status=10, par2=1, schedule_checked=True,
+                            counters={**counters, "Startup conflicts": 1024, "Startup delay": 5000000})
+            groups, _ = validated(stage, rows)[20]
+            self.assertEqual(work_comparison(groups), (1, 1))
+            counters["Decisions"] += 1
+            self.assertEqual(work_comparison(groups), (1, 0))
+            counters["Startup delay"] -= 1
+            with self.assertRaisesRegex(ValueError, "invalid startup budget"):
+                validated(stage, rows)
+
     def test_budget_panels(self):
         old = {pin for _, pin in schedule("jobshop")}
         self.assertTrue(old.isdisjoint(pin for _, pin in schedule("budgets")))

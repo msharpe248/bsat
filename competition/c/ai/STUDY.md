@@ -301,6 +301,14 @@ Record the conflict threshold and first periodic pass. Report these
 counters on completed searches only, including those with no periodic
 passes. Check each SAT model against the schedule as well as the CNF.
 
+Run `study-work-delay` on startup (seeds 1511, 1523) and
+`study-work-repeat` on jobshop (1493, 1499) on both hosts. Keep the
+20 s limit. Compare the work-only and deferred policies against
+default, zero startup budget and Kissat with statistics. For each
+joint solve compare every collected BSAT counter except the two
+policy parameters. Report timeouts separately. Identical counters
+alone cannot establish identical proof contents.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append
