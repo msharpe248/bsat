@@ -1,4 +1,24 @@
 {
+  "adaptive-check": [
+    {
+      "checker": "1bfc9e983b344c35af5d012de26950b24b031f594a42511ba02ee37e8c066821",
+      "folder": "20261220T002023Z-study-adaptive-check",
+      "host": "ai01",
+      "kissat": "35965a525465400541d5d7fa653fd290255a1b7b48abad7e2e98223b4a9924ea",
+      "platform": "x86_64",
+      "solver": "b2350c7fc239c57a3b499605356f10b91c671ecfae6941533be3bb408361e800",
+      "source": "c91c110a00d95799c2f1327c7a166c1fae2314af6efc79d234c2be4e52c0b3fa"
+    },
+    {
+      "checker": "dbdd32d58964a13a1c7d8cfcbeea88d73bc27607be4650a4de73a13381e98a7d",
+      "folder": "20261220T002007Z-study-adaptive-check",
+      "host": "ai02",
+      "kissat": "5816d6d1fc69c9fc244e7ec9eaa96e27d2490c3289bc93bce3dc465f53a0bd93",
+      "platform": "x86_64",
+      "solver": "f394f7dbd53a1563d043c9516c829671d6ff89137bd1dd543047423a0bc4cef6",
+      "source": "f9c9e3127b73ee3877bc3776da4bdce9f8c48b75751622a64044d4816d6c202c"
+    }
+  ],
   "averages": [
     {
       "checker": "a23fbef05ead7308fb0b65066cc8540fb8858228e487eb695e79df1fed6e38b9",

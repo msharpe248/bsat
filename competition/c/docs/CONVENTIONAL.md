@@ -1288,3 +1288,24 @@ zero for 16 runs and 250,000 for two. It saved 59.32% against default
 was faster overall on these projects. This comparison measures speed
 on short runs and provides no evidence of extra solves at the cutoff.
 Replay with `python3 -B ai/study_report.py budgets`.
+
+## Adaptive options on general inputs
+
+The [15-second check](../ai/results/study-adaptive-check.jsonl.gz)
+reused the 18 general inputs with seed 1283. All five settings solved
+the same eight formulas, all SAT. Ten timeouts per setting dominate
+PAR-2. The budget policy kept the configured one million on all eight
+completed searches. Timeouts did not provide counters.
+
+| Setting | Total time on shared solves (s) | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 6.54 | 17.03 |
+| Adaptive preprocessing | 6.52 | 17.03 |
+| Adaptive branching | 4.06 | 16.89 |
+| Both adaptive flags | 4.06 | 16.89 |
+| Kissat | 7.50 | 17.08 |
+
+Adaptive branching saved 3.91 seconds on FRB and cost 1.37 seconds on
+MRPP. The overall PAR-2 saving against default was 0.81% (95% interval
+−1.34% to 4.55%). These single-seed figures give no basis for changing
+the default. Replay with `python3 -B ai/study_report.py adaptive-check`.

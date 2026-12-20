@@ -177,11 +177,15 @@ On [nine new job shops](../docs/CONVENTIONAL.md#adaptive-budgets-on-new-job-shop
 all settings finished every run. Adaptive preprocessing took 7.89 s
 in total, default 19.40 s, a fixed zero budget 6.59 s and Kissat 4.39 s.
 
+In the [15-second general check](../docs/CONVENTIONAL.md#adaptive-options-on-general-inputs)
+all settings solved the same eight of 18 inputs. Adaptive branching saved
+0.81% PAR-2 against default with an interval spanning zero.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 50
-experiments, 31,300 solver calls produced 16,077 checked SAT models, 3,710
-checked UNSAT proofs and 11,513 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 51
+experiments, 31,390 solver calls produced 16,117 checked SAT models, 3,710
+checked UNSAT proofs and 11,563 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
