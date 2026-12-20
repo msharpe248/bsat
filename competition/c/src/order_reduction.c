@@ -8,7 +8,7 @@
 
 enum { LIMIT = 96 };
 typedef struct {
-    unsigned owner[LIMIT * LIMIT];
+    unsigned owner[LIMIT * LIMIT + 1];
     Lit incoming[LIMIT][LIMIT];
     bool removed[LIMIT];
 } OrderRows;
@@ -49,9 +49,11 @@ static bool index_rows(Solver *s, unsigned n, OrderRows *p) {
 }
 
 void solver_reduce_order(Solver *s) {
+    /* Some encodings reserve a variable for each unused diagonal.
+       The header only bounds the candidate size. Check the actual rows. */
     unsigned n = 5;
-    while (n <= LIMIT && n*(n-1) < s->num_vars) ++n;
-    if (n > LIMIT || n*(n-1) != s->num_vars || s->num_clauses > 1000000 ||
+    while (n <= LIMIT && n*n < s->num_vars) ++n;
+    if (n > LIMIT || n*(n-1) > s->num_vars || s->num_clauses > 1000000 ||
         s->has_solved || s->trail_size) return;
     OrderRows *p = calloc(1, sizeof *p);
     if (!p) return;

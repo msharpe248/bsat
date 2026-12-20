@@ -139,6 +139,8 @@ No filename or benchmark identifier is used.
 `--order-reduction` tries to shorten a system of predecessor clauses
 for 5–96 vertices. The pass looks for one disjoint clause per vertex
 and a binary exclusion for each pair of opposite orientations.
+For n vertices the header may declare between n(n−1) and n² variables.
+This allows unused diagonal entries anywhere in the numbering.
 To remove a vertex it tries to delete the corresponding option from
 every other remaining row. In a strict order, a predecessor of the
 removed vertex also precedes its successors.

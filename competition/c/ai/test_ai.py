@@ -202,9 +202,10 @@ class Tests(unittest.TestCase):
         rng = random.Random(2053)
         with tempfile.TemporaryDirectory() as tmp:
             path, proof = Path(tmp)/"order.cnf", Path(tmp)/"order.drat"
-            for n in (5, 7, 12):
+            for n, padding in ((5, 0), (7, 0), (12, 0), (7, 7), (12, 12)):
                 v = range(n)
-                names = [i*rng.choice((-1, 1)) for i in range(1, n*(n-1)+1)]
+                total = n*(n-1) + padding
+                names = [i*rng.choice((-1, 1)) for i in range(1, total+1)]
                 rng.shuffle(names)
                 edge = {(a, b): names.pop() for a in v for b in v if b != a}
                 rows = [[edge[a, b] for b in v if b != a] for a in v]
@@ -214,7 +215,7 @@ class Tests(unittest.TestCase):
                 for sat in (False, True):
                     clauses = rows + ([] if sat else trans)
                     rng.shuffle(clauses)
-                    path.write_text(dimacs(n*(n-1), clauses))
+                    path.write_text(dimacs(total, clauses))
                     for binary in (False, True):
                         flags = ["--binary-proof"] if binary else []
                         text = cli(*args, *flags, "--proof", proof, path, code=10 if sat else 20)
