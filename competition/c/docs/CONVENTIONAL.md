@@ -1767,6 +1767,80 @@ for p in mac schur ai01 ai02 extra; do
 done
 ```
 
+### Retention, branching and restarts on the three UNSAT inputs
+
+The solver at `c6f9814` keeps `competition-auto` unchanged. We tested
+every combination of three overrides. `age` lets unused nonbinary glue
+clauses compete for retention (`--age-glue`). `queue` uses VMTF in both
+modes (`--vmtf`). `restart` applies the focused restart trigger during
+stable search (`--stable-focused-restarts`).
+
+**Fixed work.** On macOS the same 700,000-conflict controls as above
+reproduced the four baseline trace hashes on Schur 13 and logistics 29.
+All 52 runs reached the cap. The table shows Schur at seeds 1 / 2125.
+Width here counts literals per learned clause, excluding simplification
+steps. Work is BSAT's internal search counter in millions.
+
+| Setting | Mean learned width | Restarts | Work |
+|---|---:|---:|---:|
+| Automatic | 36.2 / 33.7 | 796 / 1,217 | 1,799 / 1,792 |
+| Age | 34.8 / 36.2 | 1,272 / 888 | 1,596 / 1,642 |
+| Queue | 31.3 / 30.6 | 2,304 / 2,982 | 1,915 / 1,932 |
+| Restart | 28.5 / 28.4 | 59,155 / 59,465 | 2,249 / 2,212 |
+| All three | 26.2 / 25.8 | 62,009 / 59,997 | 2,148 / 2,160 |
+| Age and retain 20% | 35.8 / 31.4 | 882 / 1,101 | 1,434 / 1,329 |
+
+Shorter learned clauses came with more restarts and higher work for
+the queue and restart overrides. At the usual 50% retention fraction,
+Age alone ranked low-LBD clauses 442,149 / 411,114 times and deleted
+none. Ranking them still changes how many other clauses survive.
+At 20%, Age deleted 8,578 / 9,367 low-LBD clauses. The fixed panel
+also includes 20% alone, variable decay 0.99 and 0.80, and stable
+restart intervals counted in conflicts.
+
+**Timed runs.** Each Linux host used eight concurrent workers on cores
+0–7 with GCC 15.2. We rotated core assignments between inputs and
+reversed them between hosts. Each worker wrote binary DRAT and checked
+completed proofs with DRAT-trim on its own core. Checks overlapped
+and took 65–119 seconds, excluded from solve times. The table shows
+wall seconds on logistics 78 for ai01 (seed 1) and ai02 (seed 2125).
+A dash means the 30 CPU second limit expired.
+
+| Setting | ai01 | ai02 |
+|---|---:|---:|
+| Automatic | 22.92 | 13.23 |
+| Age | 16.03 | 15.24 |
+| Queue | — | 18.02 |
+| Age + queue | 29.39 | 19.75 |
+| Restart | — | 18.65 |
+| Age + restart | 28.61 | 19.19 |
+| Queue + restart | — | — |
+| All three | — | 22.96 |
+
+All eight commands timed out on Schur 13 at 90 seconds and logistics
+29 at 30 seconds on both hosts. A follow-up crossed Age on/off with
+50% and 20% retention using seeds 1 and 2 on ai01 and 2125 and 2126
+on ai02. On logistics 29 all four commands included the larger
+repeated factoring pass described above. All 32 runs timed out.
+Relative to 50% without Age, 20% with Age processed 31–35% more
+conflicts on Schur and 8–17% more on logistics 29. The latter had
+zero glue deletions. Faster conflict processing has yet to close
+either proof gap. Keep the overrides experimental.
+
+Replay from `competition/c` or append `--collect PACK_ROOT bin/bsat DRAT_TRIM`
+with a new output path to collect a panel. Use the `confirm`, `refine`
+and `transfer97` packs from the previous comparison.
+
+```sh
+d=benchmark_results/cdcl
+for p in mac ai01 ai02; do
+    python3 -B scripts/unsat_search.py --panel "$p" "$d/unsat-matrix-$p.jsonl.gz"
+done
+for p in ai01 ai02; do
+    python3 -B scripts/unsat_search.py --panel "$p" --tight "$d/unsat-tight-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

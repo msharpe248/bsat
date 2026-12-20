@@ -27,6 +27,7 @@ import loss_controls
 import logistics_work
 import factor_selection
 import proof_gap
+import unsat_search
 import matrix_work
 import entry_work
 import tuning_work
@@ -247,6 +248,41 @@ class CompetitionEvidenceTests(unittest.TestCase):
             if proof:
                 with self.assertRaises(ValueError):
                     proof_gap.validate([dict(r, check_seconds=0) if r is proof else r for r in rows], host)
+
+    def test_unsat_search(self):
+        base = self.root / "cdcl"
+        for host, name in enumerate(("mac", "ai01", "ai02")):
+            old = {(r["group"], r["seed"]): r
+                   for r in proof_gap.read(base / f"proof-gap-{name}.jsonl.gz", host)
+                   if r["mode"] == "auto"}
+            builds = set()
+            for tight in (False, True) if host else (False,):
+                panel = "tight" if tight else "matrix"
+                rows = unsat_search.read(base / f"unsat-{panel}-{name}.jsonl.gz", host, tight)
+                self.assertEqual(len(rows), 16 if tight else 24 if host else 52)
+                for r in rows:
+                    builds.add(r["solver"])
+                    if r["mode"] != "base" or tight:
+                        continue
+                    control = old[r["group"], r["seed"]]
+                    self.assertEqual(control["status"], r["status"])
+                    # A timeout can leave a different trace on each timed run.
+                    if not host or r["status"] == 20:
+                        for field in ("proof", "conflicts", "propagations", "decisions"):
+                            self.assertEqual(control[field], r[field])
+                with self.assertRaises(ValueError):
+                    unsat_search.validate(rows[1:], host, tight)
+                with self.assertRaises(ValueError):
+                    unsat_search.validate(rows + rows[:1], host, tight)
+                for changes in ({"Glue deleted": rows[0]["Glue candidates"] + 1},
+                                {"Restarts": -1}, {"Search work": 3.5}):
+                    with self.assertRaises(ValueError):
+                        unsat_search.validate([{**rows[0], **changes}, *rows[1:]], host, tight)
+                control = next(r for r in rows if r["mode"] == "base")
+                with self.assertRaises(ValueError):
+                    unsat_search.validate([{**r, "Glue candidates": 1} if r is control else r
+                                           for r in rows], host, tight)
+            self.assertEqual(len(builds), 1)
 
     def test_drat_trace_counts(self):
         with tempfile.TemporaryDirectory() as tmp:

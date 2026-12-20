@@ -108,7 +108,7 @@ def added_literals(path):
     return count
 
 
-def measure(job, root, solver, checker, kissat):
+def measure(job, root, solver, checker, kissat, *, options=OPTIONS, counters=None):
     group, index = job["group"], job["index"]
     mode, limit = job["mode"], job.get("limit")
     fixed = job["host"] == 0
@@ -123,7 +123,7 @@ def measure(job, root, solver, checker, kissat):
         # these controls separate from the automatic, timed runs.
         factor = ["--factor"] if fixed and group == "refine" else []
         args = (["--statistics", budget, *CONTROLS.get(mode, []), cnf, proof] if other else
-                ["--profile", "competition-auto", *OPTIONS[mode], *factor, "--stats", budget,
+                ["--profile", "competition-auto", *options[mode], *factor, "--stats", budget,
                  "--binary-proof", "--proof", proof, cnf])
         cmd = [*prefix, exe, f"--seed={job['seed']}", *args]
         start = time.monotonic()
@@ -144,6 +144,8 @@ def measure(job, root, solver, checker, kissat):
         if not other:
             row["periodic"] = int(stats["Periodic work"])
             row["learned_literals"] = int(stats["Learned literals"])
+            if counters:
+                counters(row, stats)
         if p.returncode == 20:
             start = time.monotonic()
             checked = subprocess.run([*prefix, checker, cnf, proof], capture_output=True,
@@ -160,11 +162,11 @@ def measure(job, root, solver, checker, kissat):
         return row
 
 
-def collect(path, host, *args):
+def collect(path, host, *args, jobs=None, **kwargs):
     def run(batch):
-        return [measure(job, *args) for job in batch]
+        return [measure(job, *args, **kwargs) for job in batch]
 
-    jobs = list(schedule(host))
+    jobs = list(schedule(host) if jobs is None else jobs)
     batches = ([[j] for j in jobs] if jobs[0]["core"] is None else
                [[j for j in jobs if j["core"] == core] for core in range(8)])
     with gzip.open(path, "xt") as out, ThreadPoolExecutor(8) as pool:
@@ -173,8 +175,9 @@ def collect(path, host, *args):
                 out.write(json.dumps(row)+"\n")
 
 
-def validate(rows, host):
-    expected = {(r["group"], r["index"], r["mode"], r["seed"]): r for r in schedule(host)}
+def validate(rows, host, *, jobs=None, extra_counts=()):
+    jobs = schedule(host) if jobs is None else jobs
+    expected = {(r["group"], r["index"], r["mode"], r["seed"]): r for r in jobs}
     builds, answers = {}, {}
     for r in rows:
         case = r["group"], r["index"]
@@ -196,12 +199,12 @@ def validate(rows, host):
                 raise ValueError(("invalid conflict count", key))
         elif not code and r["seconds"] < r["limit"] - 1:
             raise ValueError(("early stop", key))
-        metrics = [*COUNTS, "size", "additions", "deletions"]
+        metrics = [*COUNTS, *extra_counts, "size", "additions", "deletions"]
         if not host:
             metrics.append("added_literals")
         if not other:
             metrics.extend(("periodic", "learned_literals"))
-        if (any(type(r[k]) is not int or r[k] < 0 for k in metrics)
+        if (any(type(r.get(k)) is not int or r[k] < 0 for k in metrics)
                 or 2*(r["additions"]+r["deletions"]) + r.get("added_literals", 0) > r["size"]
                 or (code == 20 and not r["additions"])
                 or (mode == "no-factor" and r["factored"])
