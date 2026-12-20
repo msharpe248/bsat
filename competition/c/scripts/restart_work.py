@@ -41,7 +41,8 @@ def order(index, seed, timed=False, flags=FLAGS):
 
 
 def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
-            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP, wall_limit=False, transform=None):
+            *, flags=FLAGS, limit=LIMIT, counters=(), annotate=None, cap=CAP, wall_limit=False,
+            transform=None, proof_stats=False, matching_checker=None):
     timed = kissat is not None or wall_limit
     prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
@@ -78,8 +79,19 @@ def measure(index, core, seed, inputs, solver, checker, kissat=None, group="base
                 if not ok:
                     raise ValueError((index, mode, why))
             elif code == 20:
-                checked = subprocess.run([*prefix, checker, path, proof],
+                if proof_stats:
+                    row["proof_bytes"] = proof.stat().st_size
+                    started = time.monotonic()
+                verify = checker
+                if matching_checker:
+                    core_width = re.search(r"^c Color core width +: +(\d+)$", run.stdout, re.M)
+                    if core_width and int(core_width[1]) > 30:
+                        verify = matching_checker
+                    row["checker"] = sha256(verify.read_bytes()).hexdigest()
+                checked = subprocess.run([*prefix, verify, path, proof],
                                          capture_output=True, text=True, timeout=1200)
+                if proof_stats:
+                    row["check_seconds"] = round(time.monotonic() - started, 6)
                 if not checker_verified(checked.stdout, checked.stderr, checked.returncode):
                     raise ValueError((index, mode, checked.stdout[-300:], checked.stderr[-300:]))
             model = re.findall("^v .*", run.stdout, re.M)

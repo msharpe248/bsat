@@ -23,6 +23,7 @@ import search_gaps
 import structure_work
 import schur_work
 import matrix_work
+import color_proofs
 import schur_trace
 import fetch_corpora
 import suite_runner
@@ -85,6 +86,40 @@ class CompetitionEvidenceTests(unittest.TestCase):
         work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
+
+    def test_color_certificates(self):
+        rows = color_proofs.read(self.root / "cdcl" / "choice-proofs.jsonl.gz")
+        self.assertEqual(len(rows), 45)
+        proofs = {}
+        for r in rows:
+            self.assertEqual(r["status"], 20)
+            key = r["group"], r["index"], r["permutation"]
+            proofs.setdefault(key, {})[r["mode"]] = r
+        for cases in proofs.values():
+            self.assertEqual(cases["compact"]["proof"], cases["combined"]["proof"])
+            self.assertLess(cases["compact"]["proof_bytes"], cases["before"]["proof_bytes"])
+
+    def test_combined_panels(self):
+        answers = {}
+        for test, count in (("combined", 2260), ("early", 1130), ("x9", 64)):
+            paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, test)
+            self.assertEqual(len(rows), count)
+            for row in rows:
+                if row["status"]:
+                    self.assertEqual(answers.setdefault(row["index"], row["status"]), row["status"])
+            if test != "early":
+                continue
+            batch = [r for r in rows if r["host"] == 1]
+            match = next(r for r in batch if r.get("Color core width", 0) > 30)
+            self.assertEqual(match["Conflicts"], 0)
+            for change in ({"Color core width": 65}, {"checker": "z"*64},
+                           {"proof_bytes": 0}, {"check_seconds": -1}):
+                with self.assertRaises(ValueError):
+                    matrix_work.validate([dict(r, **change) if r is match else r for r in batch], 1, test)
+            with self.assertRaises(ValueError):
+                matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
+                                      for r in batch], 1, test)
 
     def test_combined_sample(self):
         path = self.root.parent / "ai/results/study-combined.json"

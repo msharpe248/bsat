@@ -22,6 +22,9 @@ across pigeonholes and clique coloring. We also tested
 and confirmed four gains on [disjoint inputs](#signed-choices-on-disjoint-inputs).
 [Color alignment](#color-alignment-and-row-order) added three queen
 coloring solves across two seeds.
+[Automatic symmetry on 565 formulas](#automatic-symmetry-on-565-formulas)
+added 26 solves over default at three seconds. Pigeonhole formulas
+accounted for 24 of those gains.
 Strict reflection found checked models on three Schur inputs.
 [Allowing mismatches](#imperfect-reflection) added no further solves.
 Each comparison below uses its own inputs and budget.
@@ -692,6 +695,76 @@ finished with zero search conflicts in 0.116–0.958 seconds of solver
 time. The ordering heuristic uses exclusion edges as hints. The solver
 checks each proposed swap against the live formula before using it.
 
+### Automatic symmetry on 565 formulas
+
+Use `--auto-symmetry` to try [signed choices and matching proofs](PREPROCESSING.md)
+together. Keep it optional for mixed workloads. The improvement here
+comes mostly from one class of problems.
+
+We froze [565 historical inputs](../ai/results/study-combined.json)
+across 60 filename groups before comparing solvers. The inputs are
+disjoint from prior study packs by ID, filename and digest. We sampled
+by compressed size up to 2 MiB, taking up to ten per group and all
+remaining eligible `php`, `fphp` and `rphp` inputs. This deliberately
+favors pigeonhole problems. Both Linux runs used seed 2021 and three
+wall seconds per solver. Even indices ran on ai01 and odd ones on ai02.
+Timeouts cost six seconds in mean PAR-2.
+
+| Run | Setting | Solved | Mean PAR-2 (s) | Gains / losses vs same-run default |
+|---|---|---:|---:|---:|
+| Four-way (`29f333d`) | Default | 266 | 3.296 | — |
+| | `--auto-choices` | 279 | 3.201 | 13 / 0 |
+| | `--auto-symmetry` | 281 | 3.188 | 15 / 0 |
+| | Kissat 4.0.4 | 203 | 3.935 | 5 / 68 |
+| Early matching (`c1f74a4`) | Default | 266 | 3.293 | — |
+| | `--auto-symmetry` | 292 | 3.024 | 26 / 0 |
+
+In the four-way run, automatic symmetry retained all signed-choice
+solves. Kissat alone solved five cases against automatic symmetry
+(Grid, FRB, Van der Waerden, VLSAT and STRIPS). The second run repeated
+only the default and automatic symmetry. It checked the compatibility
+masks before support enumeration and recovered 11 more pigeonholes.
+All 11 used 32–59 columns and took under 0.1 seconds each to solve
+with binary proof output. The solver produced 26 matching proofs
+without a search conflict, including two cases default already solved.
+
+Of the 26 gains over default, 12 were ordinary pigeonholes, 12 were
+functional pigeonholes and one used signed swaps on clique coloring.
+The remaining SAT gain was X9 index 492, with no swaps or matching
+witness. We repeated the four modes at seeds 2021–2028 on both hosts
+using the early build. Only automatic symmetry at 2021 solved it on
+either host, at 83,919 conflicts. Treat this as a seed-sensitive gain.
+
+The early run produced 229 UNSAT proofs across both modes. DRAT-trim
+verified 218. The [experimental checker](PROOFS.md#experimental-matching-certificate-checker)
+verified the 11 large matching proofs, taking 0.47–13.35 seconds each.
+We regenerated cases 17, 15 and 67 locally, matched the archived proof
+digests and checked all three with DRAT-trim. Proof checking is outside
+the solver budget. On a separate local 48-column proof for case 22,
+DRAT-trim took 523 seconds and the restricted checker took 2.64 seconds.
+
+### Color certificate costs
+
+The compact proof checks a shortage of colors and reuses the matching
+refutation. It avoids rewriting the full graph for each color swap.
+These measurements used binary DRAT on macOS, seed 1991, and the five
+queen formulas above in their original order and with both shuffles.
+Each row sums 15 sequential solves and their DRAT-trim checks. Solver
+time includes proof output. Other local work ran during this comparison.
+
+| Build and option | Total bytes | Solver seconds | Checker seconds |
+|---|---:|---:|---:|
+| `3e578bd` color swaps | 1,108,342,501 | 7.56 | 73.81 |
+| `29f333d` compact color proof | 1,127,307 | 0.32 | 19.30 |
+| `29f333d` automatic symmetry | 1,127,307 | 0.32 | 19.59 |
+
+The two compact modes produced identical proof digests case by case.
+The largest original case fell from 140,875,616 bytes to 117,871.
+Proof checking still cost more than solving. Replay the archive with
+`python3 -B scripts/color_proofs.py benchmark_results/cdcl/choice-proofs.jsonl.gz`.
+To collect again, use a new path and add
+`--collect PACK_ROOT BEFORE AFTER DRAT_TRIM` with the builds shown above.
+
 ### What mattered in the Kissat Schur solve?
 
 Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
@@ -791,13 +864,15 @@ finished. Reproduce with the `reflect` panel below.
 
 The Linux runs used native GCC 15.2 release builds, cores 0–7, rotated
 mode order and binary proof output. Each completed SAT model was checked
-against its original formula. DRAT-trim checked every completed UNSAT
-proof. Checking time was outside the solver's wall limit. The
+against its original formula. DRAT-trim checked completed UNSAT proofs
+except for matching proofs above 30 colors in the `early` panel, which
+used the [standalone checker](PROOFS.md#experimental-matching-certificate-checker).
+Checking time was outside the solver's wall limit. The
 [archives](../benchmark_results/cdcl/) retain the executable and output
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle; do
+for test in matrix repeat mirror confirm reflect broad recheck revised transfer replicate colors ordered shuffle combined early x9; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
 python3 -B scripts/matrix_work.py shuffle benchmark_results/cdcl/choice-unordered-ai0[12].jsonl.gz
@@ -821,8 +896,15 @@ current harness with the solver from `92bc2ec` for `broad` and
 supply one new path and `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
 For timed collection, replace the two archives with a new path and add
 `--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Omit the
-final `KISSAT` argument for the two-way `revised` panel. Repeat on the
-second host with `--host 2` and a separate output path.
+final `KISSAT` argument for the two-way `revised` and `early` panels.
+Repeat on the second host with `--host 2` and a separate output path.
+
+Build the 565-case pack with `python3 -B ai/study_pack.py combined`
+from the pinned mirror directory. Use the current scripts with the
+solver from `29f333d` for `combined` and `c1f74a4` for `early` and `x9`.
+For `early` only, build the standalone checker and append
+`--matching-checker /tmp/check-matching` to the collection command.
+The `x9` seed check uses the same pack and includes Kissat.
 
 ## Signed symmetry and reuse ranking
 

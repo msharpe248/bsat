@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import gzip
 import json
 import random
+import re
 from pathlib import Path
 from threading import Lock
 
@@ -19,6 +20,16 @@ REFLECTIONS = {"mirror": ["--mirror-choices"], "partial": ["--partial-mirror"],
 def panel(host, test):
     if host not in (1, 2):
         raise ValueError("expected host 1 or 2")
+    if test == "x9":
+        _, modes, limit = panel(host, "combined")
+        return [("combined", 492, seed) for seed in range(2021, 2029)], modes, limit
+    if test == "early":
+        cases, _, limit = panel(host, "combined")
+        return cases, {"default": [], "combined": ["--auto-symmetry"]}, limit
+    if test == "combined":
+        cases = [("combined", i, 2021) for i in range(len(inputs_for("combined")))]
+        modes = {"default": [], "auto": ["--auto-choices"], "combined": ["--auto-symmetry"]}
+        return cases[host-1::2], modes, 3
     if test == "replicate":
         cases = [("transfer", i, 1982+host) for i in (1, 13, 14, 18)]
         return cases, {"default": [], "auto": ["--auto-choices"]}, 12
@@ -83,8 +94,10 @@ def panel(host, test):
 
 
 def annotate(row, output, stats):
-    if row["mode"] == "auto":
+    if row["mode"] in ("auto", "combined"):
         row["Choices selected"] = int(stats["Choices selected"])
+    if row["mode"] == "combined":
+        row["Color core width"] = int(stats["Color core width"])
     if row["mode"] in ("partial", "relaxed"):
         for key in ("Mirror limit", "Mirror mismatches", "Partial conflicts", "Relaxed conflicts"):
             row[key] = int(stats[key])
@@ -115,10 +128,12 @@ def shuffle_colors(data, seed):
     return ("\n".join(result)+"\n").encode("ascii")
 
 
-def collect(path, root, solver, checker, kissat, host, test):
+def collect(path, root, solver, checker, kissat, host, test, matching_checker=None):
     cases, modes, limit = panel(host, test)
-    if (kissat is None) != (test == "revised"):
-        raise ValueError("only the revised timing panel omits Kissat")
+    if (kissat is None) != (test in ("revised", "early")):
+        raise ValueError("only the two-way timing panels omit Kissat")
+    if (matching_checker is not None) != (test == "early"):
+        raise ValueError("provide the matching checker only for the early panel")
     lock = Lock()
 
     def permute(data):
@@ -128,7 +143,8 @@ def collect(path, root, solver, checker, kissat, host, test):
         for group, index, seed in cases[core::8]:
             for row in measure(index, core, seed, root, solver, checker, kissat, group,
                                flags=modes, limit=limit, annotate=annotate, wall_limit=True,
-                               transform=permute if test == "shuffle" else None):
+                               transform=permute if test == "shuffle" else None,
+                               matching_checker=matching_checker, proof_stats=test == "early"):
                 with lock:
                     out.write(json.dumps(dict(row, host=host, group=group))+"\n")
                     out.flush()
@@ -142,7 +158,7 @@ def validate(rows, host, test):
     cases, modes, limit = panel(host, test)
     expected, builds = {}, {}
     for slot, (group, index, seed) in enumerate(cases):
-        for pos, mode in enumerate(order(index, seed, test != "revised", modes)):
+        for pos, mode in enumerate(order(index, seed, test not in ("revised", "early"), modes)):
             expected[group, index, seed, mode] = slot % 8, pos
     for row in rows:
         mode = row["mode"]
@@ -153,13 +169,30 @@ def validate(rows, host, test):
             raise ValueError(("wrong job or build", key))
         validate_result(row, True, limit, False, (*METRICS, *SPLIT, *EXTRA), True)
         swaps, exclusions = (row.get(k, 0) for k in EXTRA)
-        if mode == "auto" and row["status"]:
+        if mode in ("auto", "combined") and row["status"]:
             if row["Choices selected"] not in (0, 1) or (swaps and not row["Choices selected"]):
                 raise ValueError(("bad activation", key))
         elif "Choices selected" in row:
             raise ValueError(("unexpected activation", key))
-        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto", "color"))
-                or (swaps and mode not in ("exact", "choices", "auto", "color"))):
+        if mode == "combined" and row["status"]:
+            width = row["Color core width"]
+            if (type(width) is not int or not 0 <= width <= 64
+                    or (width and (swaps or row["status"] != 20 or row["Conflicts"]))):
+                raise ValueError(("invalid color witness", key))
+        elif "Color core width" in row:
+            raise ValueError(("unexpected color witness", key))
+        if test == "early" and row["status"] == 20:
+            kind = "matching" if row.get("Color core width", 0) > 30 else "drat"
+            digest = row["checker"]
+            if (not re.fullmatch("[a-f0-9]{64}", digest) or builds.setdefault(kind, digest) != digest
+                    or builds.get("drat") == builds.get("matching")
+                    or type(row["proof_bytes"]) is not int or row["proof_bytes"] <= 0
+                    or not 0 < row["check_seconds"] <= 1201):
+                raise ValueError(("bad proof check", key))
+        elif {"checker", "proof_bytes", "check_seconds"}.intersection(row):
+            raise ValueError(("unexpected proof measurement", key))
+        if (exclusions > swaps or (exclusions and mode not in ("choices", "auto", "color", "combined"))
+                or (swaps and mode not in ("exact", "choices", "auto", "color", "combined"))):
             raise ValueError(("invalid symmetry counts", key))
         if (mode not in REFLECTIONS or not row["status"]) and any(k.startswith("Mirror ") for k in row):
             raise ValueError(("unexpected trial statistics", key))
@@ -268,11 +301,19 @@ def original_cases(test):
 def report(rows, test):
     _, modes, limit = panel(1, test)
     times = {m: {} for m in modes}
-    if test != "revised":
+    if test not in ("revised", "early"):
         times["kissat"] = {}
     for row in rows:
         key = row["group"], row["index"], row["host"], row["seed"]
         times[row["mode"]][key] = row["seconds"] if row["status"] else 2*limit
+    if test in ("combined", "early"):
+        print("verified matching proofs", sum(bool(r.get("Color core width")) for r in rows))
+    if test == "early":
+        print("large matching proofs", sum(r.get("Color core width", 0) > 30 for r in rows))
+    if test == "combined":
+        print("combined gains/losses vs automatic signed choices",
+              sum(t <= limit < times["auto"][k] for k, t in times["combined"].items()),
+              sum(t <= limit < times["combined"][k] for k, t in times["auto"].items()))
     if test in ("broad", "revised", "transfer"):
         print("reference auto-solves joint-solves identical-output-and-work")
         for ref, counts in sorted(audit_choices(rows).items()):
@@ -311,17 +352,18 @@ def report(rows, test):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("test", choices=("colors", "ordered", "shuffle", "replicate", "transfer",
+    p.add_argument("test", choices=("x9", "early", "combined", "colors", "ordered", "shuffle", "replicate", "transfer",
                                     "selection", "revised", "recheck", "activation", "reflect", "broad",
                                     "matrix", "repeat", "mirror", "confirm"))
     p.add_argument("archives", type=Path, nargs="+")
+    p.add_argument("--matching-checker", type=Path, help="addition-only checker for large early proofs")
     p.add_argument("--host", type=int, choices=(1, 2))
     p.add_argument("--collect", type=Path, nargs="+", metavar="PATH",
-                   help="pack root, solver, checker and (except for activation, selection and revised) Kissat")
+                   help="pack root, solver, checker and (except for activation, selection, revised and early) Kissat")
     args = p.parse_args()
     diagnostic = args.test in ("activation", "selection")
-    if args.collect and len(args.collect) != (3 if diagnostic or args.test == "revised" else 4):
-        p.error("provide ROOT SOLVER CHECKER and, except for activation, selection and revised, KISSAT")
+    if args.collect and len(args.collect) != (3 if diagnostic or args.test in ("revised", "early") else 4):
+        p.error("provide ROOT SOLVER CHECKER and, except for activation, selection, revised and early, KISSAT")
     if diagnostic:
         if args.host or len(args.archives) != 1:
             p.error("a selection diagnostic takes one local archive, without --host")
@@ -341,7 +383,8 @@ def main():
         if not args.host or len(args.archives) != 1:
             p.error("collection needs one output path and --host")
         collect(args.archives[0], *args.collect[:3],
-                None if args.test == "revised" else args.collect[3], args.host, args.test)
+                None if args.test in ("revised", "early") else args.collect[3],
+                args.host, args.test, args.matching_checker)
     report(read(args.archives, args.test, args.host), args.test)
 
 
