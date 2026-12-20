@@ -352,6 +352,37 @@ class Tests(unittest.TestCase):
                 self.assertIsNone(run_case(SOLVER, 9, rows, flags, Path(tmp),
                                             checker=os.getenv("BSAT_AI_CHECKER")), i)
 
+    def test_jobshop_optima(self):
+        from itertools import product
+        from jobshop import encode, verify_schedule
+
+        def placements(job, bound):
+            # Enumerate occupied machine/time slots, independently of the CNF.
+            (m, a), (n, b) = job
+            for start in range(bound - a - b + 1):
+                for second in range(start + a, bound - b + 1):
+                    slots = {(m, t) for t in range(start, start + a)}
+                    slots.update((n, t) for t in range(second, second + b))
+                    yield slots, second + b
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"shop.cnf", Path(tmp)/"shop.drat"
+            for m, (a, b, c, d) in product((0, 1), product((1, 2), repeat=4)):
+                jobs = [[(0, a), (1, b)], [(m, c), (1-m, d)]]
+                left, right = [list(placements(job, a+b+c+d)) for job in jobs]
+                optimum = min(max(x, y) for l, x in left for r, y in right if l.isdisjoint(r))
+                for horizon, code in ((optimum-1, 20), (optimum, 10)):
+                    n, rows = encode(jobs, horizon)
+                    path.write_text(dimacs(n, rows))
+                    proof.unlink(missing_ok=True)
+                    output = cli("--profile", "project-scheduling", "--binary-proof",
+                                 "--proof", proof, path, code=code)
+                    if code == 10:
+                        model = check_model(n, rows, output)
+                        verify_schedule(jobs, horizon, dict(enumerate(model, 1)))
+                    else:
+                        verify_proof(rows, proof.read_bytes(), binary=True, allow_rat=True)
+
     def test_project_scheduling(self):
         name = "project-scheduling"
         self.assertIn(name, cli("--list-profiles").split())
