@@ -73,6 +73,8 @@ def validated(stage, records, root=ROOT):
                 raise ValueError(("invalid neural telemetry", key))
         if stage in ("special", "large", "target", "repeat") and status == 20:
             raise ValueError(("generated SAT problem refuted", key))
+        if stage == "jobshop" and status == 10 and row.get("schedule_checked") is not True:
+            raise ValueError(("unchecked schedule", key))
         if stage == "repair" and row["mode"] == "family-policy":
             if row.get("options") != REPAIR_OPTIONS[row["family"]]:
                 raise ValueError(("wrong family options", key))
@@ -80,7 +82,7 @@ def validated(stage, records, root=ROOT):
                     type(row.get("direct")) is not bool or (row["direct"] and status != 10) or
                     type(row.get("moves")) is not int or not 0 <= row["moves"] <= 8192):
                 raise ValueError(("invalid cover telemetry", key))
-        if stage in ("block", "tiles", "grid", "proofs", "refute") and status == 20:
+        if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop") and status == 20:
             if (type(row.get("proof_bytes")) is not int or row["proof_bytes"] <= 0 or
                     not 0 < row.get("check_seconds", 0) < math.inf):
                 raise ValueError(("missing proof measurements", key))
@@ -140,7 +142,7 @@ def validated(stage, records, root=ROOT):
                         continue
                     counts = run.get("counters", {})
                     expected = {"Conflicts", "Decisions", "Propagations"} if mode == "kissat" else required
-                    if stage in ("j30", "calendar") and run["status"]:
+                    if stage in ("j30", "calendar", "jobshop") and run["status"]:
                         if mode != "default" and "Binary covers" not in counts:
                             raise ValueError(("missing binary covers", key))
                         active = mode in ("cover-full", "cover-selective", "project-scheduling")
@@ -420,7 +422,7 @@ def analyze(stage, records):
                 print(mode, len(common), "shared refutations, total proof bytes",
                       sum(g[mode]["proof_bytes"] for g in common), "checker seconds",
                       round(sum(g[mode]["check_seconds"] for g in common), 2))
-        if stage in ("block", "tiles", "grid", "proofs", "refute"):
+        if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop"):
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
                 if stage == "tiles":
@@ -444,7 +446,7 @@ def analyze(stage, records):
             for title, flag in (("historical misses", True), ("other families", False)):
                 subset = {k: g for k, g in groups.items() if (k[1] in MISSES) == flag}
                 report(subset, modes, "default", title)
-        if stage in ("averages", *PANELS) and stage not in ("breadth", "proofs", "calendar"):
+        if stage in ("averages", *PANELS) and stage not in ("breadth", "proofs", "calendar", "jobshop"):
             # Several families contribute just one formula. Resample whole
             # formulas across families and keep seeds together.
             sample = {("all", i, seed): g for (_, i, seed), g in groups.items()}
@@ -456,7 +458,7 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
-        if stage == "calendar":
+        if stage in ("calendar", "jobshop"):
             for ref, variant in (("cover-paired", "cover-selective"),
                                  ("cover-selective", "project-scheduling"),
                                  ("kissat", "project-scheduling")):
@@ -602,7 +604,7 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "refute"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "refute"):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
                 print("Solved on both seeds", {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:

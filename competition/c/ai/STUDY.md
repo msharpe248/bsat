@@ -181,6 +181,21 @@ remaining PCMAX inputs. The pack builder lists the exact names. Use
 default, cover-paired, cover-selective, project-scheduling and Kissat.
 Resample whole formulas within families, keeping both seeds together.
 
+For a separate synthetic scheduling check, run
+`python3 -B ai/jobshop.py "$BSAT_DATA_DIR"` and compare the resulting
+`jobshop/manifest.json` with the [pinned hashes](results/study-jobshop.json).
+Use `study-jobshop` on both hosts with the same five settings as calendar.
+At each of 14, 16 and 18 jobs, generate three independent projects
+(seeds 51000 through 51008 in order). Each job visits every machine once
+in random order with integer durations from 1 through 10. There is one
+fewer machine than jobs. For each size, set deadlines at 115%, 120%
+and 125% of the larger of longest job and busiest machine, rounding up.
+These deadlines apply to different instances. They do not form a sweep
+over a single project. Use 20 seconds and solver seeds 1093 and 1097.
+Check each model against both the CNF and the original schedule and
+verify every refutation with DRAT-trim. Resample whole instances.
+Report these generated cases separately from competition results.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

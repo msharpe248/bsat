@@ -15,8 +15,11 @@ from backbone_data import FAMILIES, generate
 from corpus import dimacs
 from competition import ROOT
 from general_eval import trial
+from suite_runner import parse_model_from_output
+import jobshop
 from long_eval import KISSAT, digest
 
+JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
 CALENDAR = "14a72cfed56f7b751320e68a70df6f43c5ee78533f3fa5b0b3f7c1f839132c4b"
 PROOFS = "fbb9c453b51516caaf725213da9314a564f8d3843a1d3468d1fac14b80ecd926"
 GENERAL = "58c3125f50b4db3618efb7849e0f1e8bb8347ca6b5e944ad0d901a12176dfeb2"
@@ -127,6 +130,7 @@ CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 1
 PANELS = {
     "refute": (0, 1, 2, 3, 4, 5, 7, 10, 11),
     "calendar": tuple(range(9)),
+    "jobshop": tuple(range(9)),
     "proofs": tuple(range(12)),
     "general": tuple(range(18)),
     "j30": tuple(range(7)),
@@ -146,9 +150,11 @@ def design(stage):
     if stage == "refute":
         return "proofs", PROOFS, [(30, (1087, 1091), ("default", "short", "thin", "thin-short",
                                                        "heap-only", "kissat"))]
-    if stage == "calendar":
-        return "calendar", CALENDAR, [(60, (1051, 1061), ("default", "cover-paired",
-                                       "cover-selective", "project-scheduling", "kissat"))]
+    if stage in ("calendar", "jobshop"):
+        modes = ("default", "cover-paired", "cover-selective", "project-scheduling", "kissat")
+        if stage == "jobshop":
+            return stage, JOBSHOP, [(20, (1093, 1097), modes)]
+        return stage, CALENDAR, [(60, (1051, 1061), modes)]
     if stage == "proofs":
         return "proofs", PROOFS, [(90, (1049,), ("default", "kissat"))]
     if stage == "j30":
@@ -430,6 +436,10 @@ def worker(job):
                     row["samples"] = [[r["par2"], r["status"], r["cpu"], r["rss_kib"]] for r in runs]
                 else:
                     row = trial(cfg, path, key["seed"], key["mode"])
+                    if stage == "jobshop" and row["status"] == 10:
+                        model = parse_model_from_output(path.with_suffix(".out").read_text())
+                        jobshop.verify_schedule(*jobshop.project(key["index"]), model)
+                        row["schedule_checked"] = True
             except Exception as err:
                 print("failed", key, repr(err), flush=True)
                 errors += 1
@@ -474,7 +484,7 @@ def worker(job):
                                          "c eliminated", "c substituted", "c vivified"):
                         counters[label[2:].capitalize()] = int(value.split()[0])
                 row["counters"] = counters
-            if stage in ("block", "tiles", "grid", "proofs", "refute") and row["status"] == 20:
+            if stage in ("block", "tiles", "grid", "proofs", "refute", "jobshop") and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
             if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] != "kissat":

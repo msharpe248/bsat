@@ -4,6 +4,8 @@ import unittest
 from hashlib import sha256
 
 from study import J30, ROOT, SPECIALIST, archive_cases, schedule, special_input
+import jobshop
+from validate import truth
 from study_report import combined_panel, head_to_head, project_sample, selections, validated
 
 
@@ -300,6 +302,38 @@ class Study(unittest.TestCase):
         rows[0].update(status=20, par2=1)
         with self.assertRaisesRegex(ValueError, "missing proof measurements"):
             validated("refute", rows)
+
+    def test_jobshop_encoding(self):
+        parallel = [[(0, 1)], [(1, 1)]]
+        shared = [[(0, 1)], [(0, 1)]]
+        serial = [[(0, 1), (1, 1)]]
+        self.assertTrue(truth(*jobshop.encode(parallel, 1)))
+        for jobs in (shared, serial):
+            self.assertFalse(truth(*jobshop.encode(jobs, 1)))
+            self.assertTrue(truth(*jobshop.encode(jobs, 2)))
+            jobshop.verify_schedule(jobs, 2, {1: True, 5: True})
+            with self.assertRaises(ValueError):
+                jobshop.verify_schedule(jobs, 2, {1: True, 4: True})
+            with self.assertRaises(ValueError):
+                jobshop.verify_schedule(jobs, 2, {1: True, 6: True})
+        self.assertFalse(truth(*jobshop.encode([[(0, 3)]], 2)))
+        jobshop.verify_schedule(shared, 2, {2: True, 4: True})
+        with self.assertRaises(ValueError):
+            jobshop.verify_schedule(serial, 2, {2: True, 4: True})
+
+    def test_jobshop_panel(self):
+        cases = list(schedule("jobshop"))
+        self.assertEqual(len(cases), 90)
+        self.assertEqual(len({pin for _, pin in cases}), 9)
+        rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("jobshop", rows)[20]
+        self.assertEqual(len(groups), 18)
+        row = next(r for r in rows if r["mode"] == "kissat")
+        row.update(status=10, par2=1)
+        with self.assertRaisesRegex(ValueError, "unchecked schedule"):
+            validated("jobshop", rows)
+        row.update(schedule_checked=True)
+        validated("jobshop", rows)
 
     def test_calendar(self):
         cases = list(schedule("calendar"))
