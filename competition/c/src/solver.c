@@ -1250,6 +1250,8 @@ void solver_print_stats(const Solver* s) {
         printf("c Row priorities     : %llu\n", (unsigned long long)s->stats.row_priorities);
     if (s->opts.row_phases)
         printf("c Row phases         : %llu\n", (unsigned long long)s->stats.row_phases);
+    if (s->opts.adaptive_choice_walk)
+        printf("c Choice stalled     : %u\n", (unsigned)s->stats.choice_stalled);
     if (s->opts.choice_walk)
         printf("c Choice moves       : %llu\n", (unsigned long long)s->stats.choice_moves);
     if (s->opts.weighted_walk)

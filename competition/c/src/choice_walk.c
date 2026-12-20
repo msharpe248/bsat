@@ -28,7 +28,7 @@ typedef struct {
     Tuple *tuples;
     Option *options;
     unsigned *incident, *bad;
-    unsigned count, violations;
+    unsigned count, violations, row_count;
     uint32_t random;
     uint64_t work;
 } Walk;
@@ -89,6 +89,7 @@ static bool extract(Solver *s, Walk *w) {
         }
     }
     if (!rows || !w->count) return false;
+    w->row_count = rows;
 
     /* A tuple must touch distinct rows. Thus the two incidence lists in
      * a move are disjoint, and their cost changes can be applied once. */
@@ -236,6 +237,11 @@ bool solver_choice_walk(Solver *s) {
         goto done;
     }
     if (!extract(s, &w)) goto done;
+    /* On dense inputs a move touches many tuples. Count improvements
+       in the unweighted objective so reweighting cannot reset patience.
+       Keep the full budget when just one violation remains. */
+    bool adaptive = s->opts.adaptive_choice_walk && w.count >= 32u * w.row_count;
+    unsigned best = w.violations, improved = 0;
     uint64_t next_poll = 0;
     for (unsigned step = 1; w.violations && step <= MAX_MOVES && w.work < MAX_WORK; ++step) {
         if (w.work >= next_poll) {
@@ -246,6 +252,15 @@ bool solver_choice_walk(Solver *s) {
         if (!x) break;
         move(&w, x, step);
         s->stats.choice_moves = step;
+        if (adaptive) {
+            if (w.violations < best) {
+                best = w.violations;
+                improved = step;
+            } else if (best > 1 && step - improved >= 16384) {
+                s->stats.choice_stalled = true;
+                break;
+            }
+        }
     }
     if (w.violations || solver_budget_exhausted_now(s)) goto done;
     for (Var x = 1; x <= s->num_vars; ++x)

@@ -372,6 +372,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]label-tables       Probe and search all-different label relations\n");
     printf("  --[no-]assignment-cover   Try exact cover on binary-linked choices\n");
     printf("  --[no-]assignment-walk    Try min-conflicts on binary-linked choices\n");
+    printf("  --[no-]adaptive-choice-walk  End stalled dense choice walks early\n");
     printf("  --no-choice-walk          Skip the disjoint choice model search\n");
     printf("  --weighted-walk <n>       Sparse 3/4-CNF flips (default: 3000000 at 1024+ clauses)\n");
     printf("  --no-exact-cover         Skip the regular cover model trial\n");
@@ -618,6 +619,8 @@ static struct option long_options[] = {
     {"inprocess",       no_argument,       0, 0},
     {"no-inprocess",    no_argument,       0, 0},
     {"inprocess-interval", required_argument, 0, 0},
+    {"adaptive-choice-walk", no_argument, 0, 0},
+    {"no-adaptive-choice-walk", no_argument, 0, 0},
     {"no-choice-walk", no_argument, 0, 0},
     {"weighted-walk", required_argument, 0, 0},
     {"no-exact-cover", no_argument, 0, 0},
@@ -876,6 +879,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "fast-input")) opts.fast_input = on;
                 else if (!strcmp(key, "wide-matching")) { overrides.wide_matching = true; opts.wide_matching = on; }
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
+                else if (!strcmp(key, "adaptive-choice-walk")) { overrides.adaptive_choice_walk = true; opts.adaptive_choice_walk = on; }
                 else if (!strcmp(key, "isolate-colors")) { overrides.isolate_colors = true; opts.isolate_colors = on; }
                 else if (!strcmp(key, "auto-symmetry")) { overrides.auto_symmetry = true; opts.auto_symmetry = on; }
                 else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;

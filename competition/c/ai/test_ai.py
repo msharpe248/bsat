@@ -193,7 +193,7 @@ class Tests(unittest.TestCase):
 
     def test_relations(self):
         args = ["--profile", "relations", "--stats"]
-        for key in ("auto-symmetry", "isolate-colors", "order-reduction", "support-model", "wide-matching"):
+        for key in ("auto-symmetry", "adaptive-choice-walk", "isolate-colors", "order-reduction", "support-model", "wide-matching"):
             self.assertIn(key+"=1", cli(*args, "--show-profile"))
             for flags in ([*args, "--no-"+key], ["--no-"+key, *args]):
                 self.assertNotIn(key+"=1", cli(*flags, "--show-profile"))

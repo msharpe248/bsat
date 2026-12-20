@@ -355,6 +355,15 @@ stops both solvers. Only worker zero tries this in parallel mode.
 | [Disjoint choices](../src/choice_walk.c) | Positive rows and negative forbidden tuples of width 3–8, plus optional units. At least 1,024 clauses. | Up to 2 million moves and 400 million work units. Disable with `--no-choice-walk`. |
 | [Weighted](../src/weighted_walk.c) | Only clauses of width three or four, no root assignments, at least 1,024 clauses and at most three clauses per variable. | 3 million flips with a 200 million work threshold. Positive `--weighted-walk N` also allows smaller clause counts. |
 
+The `relations` profile enables `--adaptive-choice-walk`, also available
+on its own. For at least 32 forbidden tuples per row on average, stop
+after 16,384 consecutive moves without a new low in the number of
+violations. Keep the full budget once only one violation remains.
+Changing tuple weights does not count as progress. A cutoff records
+`Choice stalled` and leaves CDCL responsible for the answer.
+`--no-adaptive-choice-walk` restores the full walk budget and
+`--no-choice-walk` skips this search entirely.
+
 The disjoint choice walk selects one option from each positive row. Each
 negative tuple must involve distinct rows. A move changes one row and
 updates only tuples involving the old or new option. The walk respects

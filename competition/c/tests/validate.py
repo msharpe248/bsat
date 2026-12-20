@@ -283,7 +283,7 @@ def main():
                 ['--portfolio', '0.000000000001', '--binary-proof'],
                 ['--portfolio', '0.000000000001', '--elim', '--bce', '--equiv'],
                 ['--portfolio', '2']]
-    configs += [['--fast-input'], ['--fast-input', '--binary-proof', '--profile', 'relations'],
+    configs += [['--adaptive-choice-walk'], ['--fast-input'], ['--fast-input', '--binary-proof', '--profile', 'relations'],
                 ['--profile', 'relations'], ['--profile', 'relations', '--binary-proof'],
                 ['--profile', 'row-mixed', '--binary-proof'],
                 ['--profile', 'row-search'], ['--profile', 'direct-walk', '--binary-proof'],

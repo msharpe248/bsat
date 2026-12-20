@@ -63,7 +63,24 @@ static void wide_rows(void) {
     }
 }
 
+/* Every assignment violates the same number of tuples. The cutoff
+ * is a scheduling decision only. CDCL still has to derive UNSAT. */
+static void stalled_walk(void) {
+    Solver *s = fixture();
+    s->opts.adaptive_choice_walk = true;
+    for (unsigned repeat = 0; repeat < 40; ++repeat)
+        for (unsigned j = 0; j < 27; ++j) forbid(s, j);
+    assert(!solver_choice_walk(s));
+    assert(s->stats.choice_stalled && s->stats.choice_moves == 16384);
+    assert(!s->trail_size && !s->base_unsat && !s->interrupted);
+    for (Var x = 1; x <= 10; ++x) assert(s->values[x] == UNDEF);
+    s->opts.preprocess_budget = 0;
+    assert(solver_solve(s) == FALSE && s->stats.conflicts);
+    solver_free(s);
+}
+
 int main(void) {
+    stalled_walk();
     wide_rows();
     /* Leave exactly one color tuple available. The tenth variable appears
      * only as a unit. Pin one option and remove another at the root. */

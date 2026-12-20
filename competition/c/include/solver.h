@@ -220,6 +220,7 @@ typedef struct SolverOpts {
     bool packing;               // Search disjoint placements before CDCL
     bool direct_walk;           // Also allow pure binary exclusions in the assignment walk
     bool assignment_walk;       // Min-conflicts over binary implication closures
+    bool adaptive_choice_walk;  // Yield stalled dense tuple walks to CDCL
     bool choice_walk;           // Search disjoint choices with forbidden tuples
     uint32_t weighted_walk;     // Initial weighted walk flip limit (0 disables)
     uint32_t exact_cover;       // Conflict limit for the private exact-cover trial
@@ -463,6 +464,7 @@ typedef struct Solver {
         bool choices_selected;
         uint64_t row_priorities, row_phases, signed_swaps, signed_exclusions;
         uint64_t choice_moves, assignment_moves;
+        bool choice_stalled;
         unsigned cover_bp_decisions, cover_bp_nodes;
         bool cover_bp_found;
         uint64_t label_nodes;
