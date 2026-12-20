@@ -13,13 +13,22 @@ DENSE = (("transfer97", 78), ("confirm", 18), ("confirm", 19))
 SEEDS = (2111, 2112)
 # All ATCO inputs where a three-fifths sign threshold would change the action.
 SIGNS = (("confirm", 5), ("confirm", 6), ("refine", 14), ("refine", 15), ("refine", 18))
-PANELS = {"controls": ((*DENSE, *MIXED), SEEDS, 6), "reordered": (MIXED, SEEDS, 4),
+ATCO = (*MIXED, ("refine", 14), ("refine", 15), ("refine", 18), ("refine", 23))
+PHASES = {"phase": 1, "phase-shuffled": 1, "repeat": 2122, "repeat-shuffled": 2122}
+SHUFFLED = ("reordered", "signs-shuffled", "phase-shuffled", "repeat-shuffled")
+PANELS = {**{p: (ATCO, (seed,), 8) for p, seed in PHASES.items()},
+          "controls": ((*DENSE, *MIXED), SEEDS, 6), "reordered": (MIXED, SEEDS, 4),
           "signs": (SIGNS, (2115, 2116), 5), "signs-shuffled": (SIGNS, (2115, 2116), 5)}
 LIMIT = 24
 FACTOR = ("Factoring variables", "Factoring work", "Factoring added", "Factoring deleted")
 
 
 def options(case, panel):
+    if panel in PHASES:
+        auto = FLAGS["entry"]
+        return {"auto": auto, "jump": [*auto, "--no-chrono"],
+                "focused": [*auto, "--chrono-mode=focused"],
+                "stable": [*auto, "--chrono-mode=stable"]}
     if panel in ("signs", "signs-shuffled"):
         return {"auto": FLAGS["entry"], "jump": ["--profile", "competition-search"]}
     if panel == "reordered":
@@ -35,13 +44,18 @@ def options(case, panel):
 
 def collect(path, root, solver, checker, panel):
     cases, seeds, workers = PANELS[panel]
-    reordered = panel in ("reordered", "signs-shuffled")
+    reordered = panel in SHUFFLED
 
     def worker(job):
         case, seed = job
         group, i = case
 
         def counters(row, text, stats):
+            if panel in PHASES:
+                mode = row["mode"]
+                if mode in ("focused", "stable") and f"c Chronological mode: {mode}" not in text.splitlines():
+                    raise ValueError(("unexpected mode", mode))
+                row["chrono"] = int(stats["Chronological backtracks"]) if mode != "jump" else 0
             if case in DENSE:
                 for key in FACTOR:
                     row[key] = int(stats[key])
@@ -67,7 +81,7 @@ def collect(path, root, solver, checker, panel):
 
 def read(path, panel="controls"):
     cases, seeds, _ = PANELS[panel]
-    reordered = panel in ("reordered", "signs-shuffled")
+    reordered = panel in SHUFFLED
     expected = {(group, i, seed, mode): position
                 for group, i in cases for seed in seeds
                 for position, mode in enumerate(order(i, seed, False, options((group, i), panel)))}
@@ -81,6 +95,10 @@ def read(path, panel="controls"):
                     or row.get("permutation", 0) != permutation):
                 raise ValueError(("invalid job", key))
             metrics = (*METRICS, *SPLIT, *(FACTOR if case in DENSE else ()))
+            if panel in PHASES:
+                metrics += ("chrono",)
+                if row["mode"] == "jump" and row.get("chrono", 0):
+                    raise ValueError(("unexpected chronological jump", key))
             validate_result(row, True, LIMIT, False, metrics, True)
             if row["status"]:
                 if answers.setdefault(case, row["status"]) != row["status"]:
@@ -99,6 +117,14 @@ def read(path, panel="controls"):
 
 
 def report(rows, panel):
+    if panel in PHASES:
+        print("mode solved total mean-PAR2 chronological-backtracks-on-completed-runs")
+        for mode in options(ATCO[0], panel):
+            batch = [r for r in rows if r["mode"] == mode]
+            times = [r["seconds"] if r["status"] else 2*LIMIT for r in batch]
+            print(mode, sum(bool(r["status"]) for r in batch), len(batch),
+                  round(sum(times)/len(times), 3), sum(r.get("chrono", 0) for r in batch))
+        return
     print("pack index mode solved mean-PAR2 followed by sums over completed jobs")
     print("conflicts startup-work search-work factor-work variables net-clauses-removed proof-bytes")
     cases, _, _ = PANELS[panel]

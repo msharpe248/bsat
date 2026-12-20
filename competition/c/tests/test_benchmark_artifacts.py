@@ -130,6 +130,37 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
 
+    def test_long_reflection(self):
+        base = self.root / "cdcl"
+        old = reflect_work.read([base / f"reflect-ai0{h}.jsonl.gz" for h in (1, 2)])
+        old.extend(reflect_work.read([base / "reflect-mac.jsonl.gz"], [0]))
+        selected = {(r["group"], r["index"]): r["selected"] for r in old if r["enabled"]}
+        self.assertEqual(len(selected), 30)
+        paths = [base / f"long-ai0{h}.jsonl.gz" for h in (1, 2)]
+        rows = reflect_work.read(paths, long=True)
+        self.assertEqual(len(rows), 90)
+        self.assertEqual({(r["group"], r["index"]): r["selected"] for r in rows}, selected)
+        answers = {}
+        for r in old + rows:
+            if r["status"]:
+                key = (r["group"], r["index"])
+                self.assertEqual(answers.setdefault(key, r["status"]), r["status"], key)
+        with self.assertRaises(ValueError):
+            reflect_work.read(paths)
+
+    def test_phase_backtracks(self):
+        base = self.root / "cdcl"
+        builds = set()
+        for panel in tuning_work.PHASES:
+            rows = tuning_work.read(base / f"{panel}-mac.jsonl.gz", panel)
+            self.assertEqual(len(rows), 32)
+            self.assertEqual({r["status"] for r in rows if r["status"]}, {10})
+            for r in rows:
+                builds.add(r["solver"])
+                if r["status"]:
+                    self.assertLessEqual(r["chrono"], r["Conflicts"])
+        self.assertEqual(len(builds), 1)
+
     def test_logistics_controls(self):
         rows = logistics_work.read(self.root / "cdcl/logistics-controls.jsonl.gz")
         self.assertEqual(len(rows), 18)

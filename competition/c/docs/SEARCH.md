@@ -118,7 +118,8 @@ only the next backtrack decision. The solver keeps the same rules for
 reason levels and watch repair throughout the solve. With alternation
 off, the initial mode is focused. An explicit mode prevents the
 competition search profiles from disabling chronological backtracking.
-`--no-chrono` still disables it in both modes.
+`--no-chrono` still disables it in both modes. See the
+[ATCO order comparison](CONVENTIONAL.md#chronological-backtracking-by-search-mode).
 
 This makes a simple trail truncation unsafe. During backtracking, filter the
 suffix by logical level, preserve order, repair trail positions and repropagate

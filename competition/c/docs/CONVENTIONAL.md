@@ -1423,6 +1423,71 @@ settings on every input. For collection use one new archive and append
 `--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Choose `--host 1` or
 `--host 2` on Linux and keep `--host 0` for the local run.
 
+### Reflection at 90 seconds
+
+We reran every input on which the 12-second checks enabled reflection.
+This subset spans 29 Schur instances and one scheduling instance
+(`wide` 22). The Linux hosts split the 30 inputs, with eight pinned
+workers each, seed 1 and BSAT `6ac3576`. Wall time included input and
+binary proof writing. We verified completed models and proofs separately.
+
+| Command | SAT | UNSAT | Solved / 30 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| `competition-auto` | 2 | 1 | 3 | 165.711 |
+| `competition-reflect` | 6 | 1 | 7 | 139.836 |
+| Kissat 4.0.4 | 3 | 1 | 4 | 158.502 |
+
+Reflection retained every solve from the other two commands. It added
+`confirm` 9 and 14 and `refine` 3 and 4 over automatic. All six of its
+SAT models came from the private trial. On the scheduling input the
+structural check rejected the trial and ordinary search proved UNSAT.
+The 23 remaining inputs timed out under all three commands.
+
+The inputs that solved changed across machines. For instance,
+`refine` 2 finished with reflection in the earlier macOS run and
+timed out here, while `refine` 3 went the other way. Use this as a
+longer test of the enabled subset. It covers one seed and gives no
+estimate of a full-length competition score.
+
+Replay with `python3 -B scripts/reflect_work.py --long benchmark_results/cdcl/long-ai0[12].jsonl.gz`.
+To recollect, follow the [53-family instructions](#reflection-across-53-families)
+with `--long` and include the `refine` pack.
+
+### Chronological backtracking by search mode
+
+We compared `competition-auto` with three explicit overrides on eight
+ATCO inputs. The sample contains `transfer97` 75, `confirm` 4–6 and
+`refine` 14, 15, 18 and 23. BSAT `c08bc38` ran on macOS using eight
+unpinned workers, a 24-second wall limit and seeds 1 and 2122.
+Each seed ran the original CNF and a copy with variables renamed and
+literals and clauses permuted, preserving signs. The permutation seed
+was the solve seed plus 10,000. Every completed model passed a check
+against the formula supplied to that run. The first original-order
+panel overlapped separate proof checks. Treat small timing differences
+with caution.
+
+| Chronological backtracking | Original solves / 16 | Reordered solves / 16 | Solves / 32 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Both modes, default | 16 | 11 | 27 | 15.260 |
+| Disabled | 16 | 14 | 30 | 14.179 |
+| Focused only | 16 | 14 | 30 | 13.822 |
+| Stable only | 16 | 12 | 28 | 15.095 |
+
+Focused-only retained all automatic solves. Its three gains came from
+reordered inputs. Ordinary jumps throughout also gained three. The
+usual policy was fastest on the original order, averaging 7.966 seconds
+against 9.995 for focused-only. The two orders are related samples.
+Keep the [mode option](SEARCH.md#learning-and-backtracking) experimental.
+
+To replay from `competition/c`, use the commands below. For collection
+use one new path per panel and append `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
+
+```sh
+for panel in phase phase-shuffled repeat repeat-shuffled; do
+    python3 -B scripts/tuning_work.py "benchmark_results/cdcl/$panel-mac.jsonl.gz" --panel "$panel"
+done
+```
+
 ### Logistics at a fixed conflict budget
 
 On `refine` 29, a formula with 512,715 binary clauses out of 513,601,
