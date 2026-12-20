@@ -298,6 +298,7 @@ static void print_usage(const char* program) {
     printf("  --portfolio <sec>        Focused CPU slice, then fresh alternating search (experimental)\n");
     printf("  --no-circular            Disable circular replacement watch search\n");
     printf("  --seed <n>               Deterministic per-solver random seed\n");
+    printf("  --[no-]adaptive-preprocess  Scale startup work with root assignments (default: off)\n");
     printf("  --preprocess-budget <n>  Literal-work budget (0 disables preprocessing)\n");
     printf("  --subsume-budget <n>     Subsumption candidate budget per conflict\n");
     printf("  --no-bce                  Disable blocked clause elimination\n");
@@ -493,6 +494,8 @@ static struct option long_options[] = {
     {"portfolio", required_argument, 0, 0},
     {"no-circular", no_argument, 0, 0},
     {"seed", required_argument, 0, 0},
+    {"adaptive-preprocess", no_argument, 0, 0},
+    {"no-adaptive-preprocess", no_argument, 0, 0},
     {"preprocess-budget", required_argument, 0, 0},
     {"subsume-budget", required_argument, 0, 0},
     {"no-bce",          no_argument,       0, 0},
@@ -587,6 +590,7 @@ int main(int argc, char** argv) {
     int option_index = 0;
     int profile = PROFILE_DEFAULT;
     Overrides overrides = {0};
+    bool fixed_preprocess = false;
     bool show_profile = false, features = false, heap_after_set = false;
 
     while ((c = getopt_long(argc, argv, "hvqsc:d:t:j:", long_options, &option_index)) != -1) {
@@ -698,6 +702,7 @@ int main(int argc, char** argv) {
                     opts.binary_closure = on;
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }
+                else if (!strcmp(key, "adaptive-preprocess")) opts.adaptive_preprocess = on;
                 else if (!strcmp(key, "adaptive-branch")) opts.adaptive_branch = on;
                 else if (!strcmp(key, "short-clauses")) opts.short_clauses = on;
                 else if (!strcmp(key, "heap-after")) {
@@ -776,6 +781,7 @@ int main(int argc, char** argv) {
                 } else if (strcmp(long_options[option_index].name, "seed") == 0) {
                     opts.seed = (uint32_t)atol(optarg);
                 } else if (strcmp(long_options[option_index].name, "preprocess-budget") == 0) {
+                    fixed_preprocess = true;
                     opts.preprocess_budget = strtoull(optarg,NULL,10);
                 } else if (strcmp(long_options[option_index].name, "subsume-budget") == 0) {
                     opts.subsume_budget = (uint32_t)atol(optarg);
@@ -1008,6 +1014,7 @@ int main(int argc, char** argv) {
 #ifdef BSAT_TRAIN_HORIZON
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
+    if (fixed_preprocess) opts.adaptive_preprocess = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;

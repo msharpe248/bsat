@@ -334,6 +334,15 @@ class Tests(unittest.TestCase):
                                    checker=os.getenv("BSAT_AI_CHECKER"))
                 self.assertIsNone(failure, (i, failure))
 
+    def test_adaptive_flags(self):
+        for name in ("adaptive-branch", "adaptive-preprocess"):
+            self.assertNotIn(name+"=1", cli("--show-profile"))
+            self.assertIn(name+"=1", cli("--"+name, "--show-profile"))
+            self.assertNotIn(name+"=1", cli("--"+name, "--no-"+name, "--show-profile"))
+        flags = ["--preprocess-budget=20000", "--adaptive-preprocess"]
+        for pair in (flags, flags[::-1]):
+            self.assertNotIn("adaptive-preprocess=1", cli(*pair, "--show-profile"))
+
     def test_short_clauses(self):
         flag = "--short-clauses"
         self.assertIn("short-clauses=1", cli(flag, "--show-profile"))

@@ -1123,6 +1123,10 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.adaptive_preprocess) {
+        printf("c Startup budget: %llu\n", (unsigned long long)s->stats.startup_budget);
+        printf("c Startup delay: %llu\n", (unsigned long long)s->stats.startup_delay);
+    }
     if (s->opts.adaptive_branch) {
         printf("c Branch heap wins: %llu\n", (unsigned long long)s->stats.branch_heap);
         printf("c Branch queue wins: %llu\n", (unsigned long long)s->stats.branch_queue);
@@ -3423,6 +3427,29 @@ static uint32_t dynamic_jump(Solver *s, DynamicJump *j) {
     return levels[j->arm];
 }
 
+/* Use only information already available at the root. A large fraction
+   fixed by units in a short-clause database makes full startup passes
+   expensive relative to the remaining search. Keep periodic passes. */
+static void adapt_startup(Solver *s, uint32_t n_assumps) {
+    if (!s->opts.preprocess_budget || n_assumps || s->opts.reuse_learnts ||
+        s->proof_journal || s->lrat || s->num_vars < 4096 || !s->input_clauses ||
+        s->input_size > 4ULL * s->input_clauses) return;
+    uint64_t fixed = s->trail_size;
+    if (2 * fixed >= s->num_vars) {
+        s->opts.preprocess_budget = 0;
+        if (s->opts.inprocess && !s->opts.factor && !s->opts.local_search) {
+            /* Charge at most eight ticks per original word, capped before
+               multiplication. Only the first periodic pass is deferred. */
+            uint64_t delay = MAX(5000000ULL, 8ULL * MIN(s->input_size, 4000000ULL));
+            s->stats.startup_delay = delay;
+            s->next_inprocess_ticks = s->work + MIN(delay, UINT64_MAX - s->work);
+        }
+    } else if (4 * fixed >= s->num_vars) {
+        s->opts.preprocess_budget = MIN(s->opts.preprocess_budget, 250000ULL);
+    }
+    s->stats.startup_budget = s->opts.preprocess_budget;
+}
+
 static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps);
 static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     if (s->lrat) lrat_sync_level0_units(s, 0);
@@ -3448,6 +3475,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->base_unsat=true; return FALSE;
     }
     if (s->error || s->interrupted) return UNDEF;
+    if (s->opts.adaptive_preprocess) adapt_startup(s, n_assumps);
     if ((s->opts.pair_resolution || s->opts.binary_cover) && !n_assumps && !s->opts.reuse_learnts &&
         !s->proof_journal && !s->lrat && !s->elim && !s->opts.max_conflicts &&
         !s->opts.max_decisions && s->opts.preprocess_budget) {
@@ -4342,7 +4370,10 @@ static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     double started=solver_account_begin(s);
     bool alternating = s->opts.alternating, lrb = s->opts.lrb;
     bool bursts = s->opts.random_bursts, reuse = s->opts.ai_reuse;
+    uint64_t budget = s->opts.preprocess_budget;
+    if (s->opts.adaptive_preprocess) s->stats.startup_budget = budget;
     lbool result = solve_internal_account_impl(s, assumps, n_assumps);
+    s->opts.preprocess_budget = budget;
     if (s->opts.continuation) {
         if (!lrb && s->opts.lrb) {
             free(s->lrb_last_conflict);

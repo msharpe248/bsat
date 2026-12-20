@@ -20,6 +20,25 @@ no explicit decision or conflict limit. Only the exact-cover trial skips DRAT. H
 pass's own work limit lets the solver continue. An exhausted query deadline
 or cancellation stops the query.
 
+### Adaptive startup budget
+
+`--adaptive-preprocess` checks the fraction of variables assigned after
+root propagation. It uses the original clause counts without rescanning
+the input. The experiment applies to at least 4,096 variables with mean
+clause width at most three. At 25% fixed it caps the startup budget at
+250,000. At 50% fixed it sets the budget to zero and defers the first
+eligible periodic simplification by eight work ticks per input word
+(literals plus clause terminators), bounded to 5–32 million ticks.
+Subsequent periodic passes follow the normal schedule. A budget of zero
+skips the passes gated by that budget. Other explicitly enabled passes
+can have separate limits.
+
+Explicit `--preprocess-budget` wins in either argument order.
+Assumption queries, retained learning, proof journals and LRAT bypass
+adaptation. The solver restores the configured budget after the call.
+Use `--stats` for the selected budget and delay. This option defaults
+to off and `--no-adaptive-preprocess` disables it.
+
 ### Covering a clause with binary implications
 
 Use `--profile binary-cover` or add `--binary-cover` to a search profile.
