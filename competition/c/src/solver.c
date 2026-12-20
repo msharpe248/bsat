@@ -1220,6 +1220,10 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.assignment_walk && !s->stats.assignment_cover_found)
         printf("c Assignment walk    : %llu moves, %s\n", (unsigned long long)s->stats.assignment_moves,
                s->stats.assignment_found ? "solved" : "fallback");
+    if (s->opts.signed_rows || s->opts.signed_choices) {
+        printf("c Signed swaps       : %llu\n", (unsigned long long)s->stats.signed_swaps);
+        printf("c Signed exclusions  : %llu\n", (unsigned long long)s->stats.signed_exclusions);
+    }
     if (s->opts.row_order)
         printf("c Row priorities     : %llu\n", (unsigned long long)s->stats.row_priorities);
     if (s->opts.row_phases)

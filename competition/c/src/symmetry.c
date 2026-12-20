@@ -919,6 +919,30 @@ static bool linked_choices(const SymState *st, Lit a, Lit b) {
     return false;
 }
 
+/* An exclusion (~a | ~b) is RAT on ~a if every clause containing a
+ * also contains b. Its resolvents then contain both b and ~b. Inspect
+ * the current formula, since earlier swaps may have changed the rows. */
+static bool choice_exclusion(SymState *st, Lit a, Lit b) {
+    Solver *s = st->s;
+    bool found = false;
+    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+        CRef cr = s->clauses[i];
+        if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
+        uint32_t n = CLAUSE_SIZE(s->arena, cr);
+        s->work += n;
+        if (s->work >= st->end_work) return false;
+        const Lit *ls = CLAUSE_LITS(s->arena, cr);
+        bool has_a = false, has_b = false;
+        for (uint32_t j = 0; j < n; ++j) {
+            has_a |= ls[j] == a;
+            has_b |= ls[j] == b;
+        }
+        if (has_a && !has_b) return false;
+        found |= has_a;
+    }
+    return found;
+}
+
 static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
                             unsigned nr, unsigned width) {
     Solver *s = st->s;
@@ -932,12 +956,24 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
             if (s->error || s->result == FALSE || solver_budget_exhausted_now(s) ||
                 s->work >= st->end_work) return added;
             s->work += s->num_clauses;
-            if (!sym_has_live_binary(s, neg(*left), neg(*right)) ||
-                !sym_prove_pair_drat(s, left, right, width-col, 0,
+            bool need_mutex = !sym_has_live_binary(s, neg(*left), neg(*right));
+            if (need_mutex && (!s->opts.signed_choices ||
+                               !choice_exclusion(st, *left, *right))) break;
+            if (!sym_prove_pair_drat(s, left, right, width-col, 0,
                                      &s->proof_aux_next, st->end_work)) break;
             Lit link[2] = {neg(*left), *right};
             if (!sym_add_clause(s, link, 2)) return added;
             ++added;
+            ++s->stats.signed_swaps;
+            if (need_mutex) {
+                /* The new order clause contains ~left, so the RAT
+                 * condition on left still holds after the swap proof. */
+                Lit mutex[2] = {neg(*left), neg(*right)};
+                proof_add_clause(s, mutex, 2);
+                if (s->error || !sym_add_clause(s, mutex, 2)) return added;
+                ++s->stats.signed_exclusions;
+                ++added;
+            }
             solver_rebuild_watches(s);
             if (!sym_probe_failed_lit_drat(s, *left)) return added;
             ++peeled;
@@ -947,7 +983,8 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
     return added;
 }
 
-static uint32_t signed_row_chain(SymState *st, uint8_t *marked) {
+static uint32_t signed_row_chain(SymState *st, uint8_t *marked,
+                                 const uint32_t *pos_deg, const uint32_t *neg_deg) {
     Solver *s = st->s;
     enum { MAX_ROWS = 32, MAX_CANDIDATES = 128 };
     const SymClause *cand[MAX_CANDIDATES];
@@ -980,7 +1017,26 @@ static uint32_t signed_row_chain(SymState *st, uint8_t *marked) {
         }
         memset(marked, 0, (size_t)s->num_vars + 1u);
     }
-    if (!s->opts.signed_rows) return 0;
+    if (!s->opts.signed_rows && !s->opts.signed_choices) return 0;
+    /* Keep exact rows first and preserve their branching priorities.
+     * A single occurrence in this polarity suggests an at-least-one
+     * row. It does not certify symmetry or justify a root assignment. */
+    if (s->opts.signed_choices) {
+        for (uint32_t i = 0; i < st->n_cls && count < MAX_CANDIDATES; ++i) {
+            const SymClause *c = st->cls + i;
+            if (c->size < 3 || c->size > SYM_MAX_ROW_LEN) continue;
+            if (s->work >= st->end_work || solver_budget_exhausted(s)) return 0;
+            bool ok = true, exact = c->size >= 4;
+            for (unsigned j = 0; ok && j < c->size; ++j) {
+                Lit l = c->lits[j];
+                Var v = var(l);
+                ok = !solver_is_frozen(s, v) && (sign(l) ? neg_deg[v] : pos_deg[v]) == 1;
+                for (unsigned k = 0; ok && exact && k < j; ++k)
+                    exact = row_mutex(st, l, c->lits[k]);
+            }
+            if (ok && !exact) cand[count++] = c;
+        }
+    }
     Lit rows[MAX_ROWS][SYM_MAX_ROW_LEN];
     unsigned added = 0;
     for (unsigned a = 0; a < count && !added && !s->error; ++a) {
@@ -1204,8 +1260,8 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     }
     free(vcur);
 
-    if ((s->opts.signed_rows || s->opts.row_order) && !s->trail_size && !s->num_learnts) {
-        clauses_added = signed_row_chain(&st, used_var);
+    if ((s->opts.signed_rows || s->opts.signed_choices || s->opts.row_order) && !s->trail_size && !s->num_learnts) {
+        clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);
         /* The original occurrence index is stale after root propagation. */
         if (clauses_added || s->error || s->interrupted) {
             free(var_sig_acc); free(pos_deg); free(neg_deg); free(used_var); free(lit_pool);

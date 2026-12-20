@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "signed-choices",
                      "row-phases",
                      "row-order",
                      "signed-rows",
@@ -553,6 +554,36 @@ class Tests(unittest.TestCase):
                             result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
                                                     capture_output=True, text=True, timeout=30)
                             self.assertTrue(checker_verified(result), result.stdout + result.stderr)
+
+    def test_signed_choices(self):
+        # No within-row exclusions. A switch enables all edges of K7.
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"choices.cnf", Path(d)/"proof.drat"
+            for seed in range(4):
+                rng = random.Random(1954 + seed)
+                xs = [v * rng.choice((-1, 1)) for v in range(1, 29)]
+                rng.shuffle(xs)
+                rows = [xs[i:i+4] for i in range(0, 28, 4)]
+                edges = [[-x, -y, -29] for col in zip(*rows) for x, y in combinations(col, 2)]
+                for switch in (29, -29):
+                    clauses = rows + edges + [[switch, 30], [switch, -30]]
+                    rng.shuffle(clauses)
+                    path.write_text(dimacs(30, clauses))
+                    flags = ["--binary-proof"] if seed % 2 else []
+                    code = 20 if switch == 29 else 10
+                    args = ["--stats", "-c", "10000", "--no-probing", "--proof", proof, *flags, path]
+                    exact = cli("--signed-rows", *args, code=code)
+                    self.assertRegex(exact, r"Signed swaps +: 0\b")
+                    text = cli("--signed-choices", *args, code=code)
+                    self.assertRegex(text, r"Signed exclusions +: [1-9]")
+                    if code == 10:
+                        self.assertTrue(model_valid(clauses, text))
+                    verify_proof(clauses, proof.read_bytes(), seed % 2,
+                                 require_empty=code == 20, allow_rat=True)
+                    if code == 20 and os.getenv("BSAT_AI_CHECKER"):
+                        result = subprocess.run([os.environ["BSAT_AI_CHECKER"], path, proof],
+                                                capture_output=True, text=True, timeout=30)
+                        self.assertTrue(checker_verified(result), result.stdout + result.stderr)
 
     def test_signed_rows_columns(self):
         # A five-vertex clique needs five colors. The last two clauses

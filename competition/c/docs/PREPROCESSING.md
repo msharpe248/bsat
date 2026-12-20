@@ -332,6 +332,15 @@ conditional swap proof. Both this option and
 [`--row-order`](SEARCH.md#decisions-and-restarts) require an empty root
 trail and no learned clauses. `--no-sym` disables both.
 
+`--signed-choices` includes the exact rows above and also tests rows of
+3–64 literals where each literal occurs once in its polarity. These
+rows need only require at least one choice. For a verified swap of
+`a` and `b`, the solver can add a missing exclusion `(~a | ~b)` if
+every live clause containing `a` also contains `b`. Each resolvent
+on `a` is then tautological, so the exclusion is RAT. Recheck this
+condition after every root change. `--stats` reports verified signed
+swaps and any such extra exclusions separately.
+
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own
 work, gain and fresh-variable bounds. See [proof modes](PROOFS.md) for why
