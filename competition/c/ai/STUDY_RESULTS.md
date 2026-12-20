@@ -160,11 +160,16 @@ default 6/18 and Kissat 8/18. Neither clause change alone added a solve.
 Every setting solved 16/18 runs on the [generated job shops](../docs/CONVENTIONAL.md#generated-job-shops).
 All 20 SAT models also passed direct checks of the original schedules.
 
+The [six-seed repeat](../docs/CONVENTIONAL.md#unsat-sensitivity-to-solver-seed)
+selected three of those formulas. VSIDS alone solved 16/18, thinner
+retention with shorter clauses 14/18, both together 15/18, default
+12/18 and Kissat 18/18. The default configuration stays unchanged.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 46
-experiments, 30,958 solver calls produced 16,011 checked SAT models, 3,482
-checked UNSAT proofs and 11,465 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 47
+experiments, 31,048 solver calls produced 16,011 checked SAT models, 3,557
+checked UNSAT proofs and 11,480 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

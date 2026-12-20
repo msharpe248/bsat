@@ -1196,3 +1196,28 @@ spent more time on Kissat proofs, which does not affect the solver
 score. The scheduling options added no solves on this encoding.
 Replay the [90 trials](../ai/results/study-jobshop.jsonl.gz) with
 `python3 -B ai/study_report.py jobshop`.
+
+## UNSAT sensitivity to solver seed
+
+The [six-seed repeat](../ai/results/study-refute-repeat.jsonl.gz)
+crossed the two most promising changes on three inputs selected from
+the earlier results. Each setting had 30 seconds per run. Columns for
+individual formulas show solves out of six and mean PAR-2 in seconds.
+A timeout contributes 60 seconds.
+
+| Setting | Battleship 1 | Clique coloring 2 | Gripper 4 | Total solved | Overall PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 0 · 60.00 | 6 · 2.45 | 6 · 21.79 | 12/18 | 28.08 |
+| VSIDS only | 4 · 35.34 | 6 · 1.81 | 6 · 19.44 | 16/18 | 18.87 |
+| Thinner retention with shorter clauses | 2 · 49.20 | 6 · 2.50 | 6 · 13.80 | 14/18 | 21.84 |
+| All changes | 5 · 27.23 | 6 · 2.77 | 4 · 27.10 | 15/18 | 19.04 |
+| Kissat | 6 · 2.63 | 6 · 0.54 | 6 · 17.43 | 18/18 | 6.87 |
+
+VSIDS alone (`--vsids --no-alternating`) added four solves over default
+and was faster on all six clique-coloring runs. Thinner retention with
+shorter clauses cut Gripper's mean solve time by 37% against default.
+Combining both changes added one Battleship solve over VSIDS alone but
+lost two Gripper solves. The three inputs measure sensitivity to seeds
+and provide limited evidence for choosing a configuration on new inputs.
+Keep both settings optional. Replay with
+`python3 -B ai/study_report.py refute-repeat`.
