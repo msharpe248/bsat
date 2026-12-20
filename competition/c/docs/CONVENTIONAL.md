@@ -1859,6 +1859,73 @@ To collect again use a fresh archive path and append
 `--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. The shared interface
 accepts a Kissat path but this panel runs BSAT only.
 
+### Clause quality and binary closure
+
+The [matched comparison](../benchmark_results/cdcl/quality-mac.jsonl.gz)
+used 700,000 conflicts per run, seeds 1 and 2125, competition-auto
+and Kissat 4.0.4. BSAT used explicit factoring on logistics 29 as in
+the earlier matrix. All six BSAT trace hashes matched the cleanup
+replay with accounting off. Each pair below follows seed order.
+
+| Input | BSAT final width | BSAT mean LBD | UIP blocks collapsed | BSAT DRAT width | Kissat DRAT width |
+|---|---:|---:|---:|---:|---:|
+| Schur 13 | 36.20 / 33.69 | 18.21 / 17.28 | 34% / 37% | 35.80 / 33.31 | 26.95 / 26.07 |
+| Logistics 29 | 19.18 / 20.51 | 14.22 / 15.21 | 72% / 70% | 16.20 / 17.27 | 10.49 / 9.91 |
+| Logistics 78 | 21.94 / 21.70 | 15.78 / 15.58 | 71% / 71% | 20.86 / 20.64 | 11.30 / 11.41 |
+
+Final width and literal block distance (LBD) are means after minimization.
+The collapse rate counts successful replacements per attempted block.
+DRAT width counts literals per proof addition, including preprocessing.
+Kissat finished both logistics inputs on both seeds. The other eight
+runs reached the cap, so their widths describe partial traces. Different
+search lengths and preprocessing prevent attributing the gap to a single
+minimization step.
+
+BSAT exhausted the minimization budget zero times. The
+[binary closure trial](../benchmark_results/cdcl/quality-trial.jsonl.gz)
+raised binary removals from 24,651 to 39,207 across 4.2 million
+conflicts per configuration. Final width fell in three of six pairs.
+All six trials reached the cap.
+
+The [competition sample](../benchmark_results/cdcl/quality-suite.jsonl.gz)
+used the first input in each of 24 baseline families, seed 211, a
+two-second solver limit and accounting off. Closure solved 15 and
+default solved 14. Concurrent jobs shared the machine, and elapsed
+time could exceed the solver budget. Only Gripper 48 changed outcome.
+In a [fixed-cap replay](../benchmark_results/cdcl/quality-gripper.jsonl.gz)
+on seeds 211–216, both modes solved all six. Closure used fewer
+conflicts twice and more in total (869,452 versus 839,504).
+Keep binary closure opt-in.
+
+The [factoring trial](../benchmark_results/cdcl/quality-factoring.jsonl.gz)
+explicitly enabled the larger repeated pass described above. On
+logistics 78, BSAT finished after 290,079 / 320,759 conflicts versus
+341,843 / 369,542 for Kissat. Checking took 88 / 99 seconds for BSAT
+versus 47 / 50 seconds for Kissat under concurrent load. Adding closure
+changed BSAT to 314,499 / 303,055 conflicts. On logistics 29, closure
+reduced mean final width in both pairs, but all four runs reached
+the cap. The repeat configuration changes both the budget and the
+number of passes, so these runs cannot isolate the second pass.
+
+The [expanded factoring sample](../benchmark_results/cdcl/quality-expanded.jsonl.gz)
+solved the same 14 of 24 as default in a separate timed batch. Across
+the six panels, DRAT-trim verified all 29 UNSAT proofs and the streaming
+model checker validated all 34 SAT answers. The remaining 47 traces
+are incomplete. The timed sample is too small for a profile change.
+
+Replay from `competition/c`. To collect again, supply fresh archive
+paths and append `--collect ROOT bin/bsat DRAT_TRIM KISSAT`. ROOT
+contains the confirm, refine and transfer97 packs for comparison,
+trial and factoring, or baseline for the other panels.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/clause_quality.py "$d/quality-mac.jsonl.gz"
+for p in trial factoring suite expanded gripper; do
+    python3 -B scripts/clause_quality.py --panel "$p" "$d/quality-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

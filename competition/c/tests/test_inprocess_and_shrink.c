@@ -68,6 +68,8 @@ static void test_block_shrinking(bool accounting, bool keep_level) {
     uint32_t removed = solver_shrink_clause(s, learnt, &n);
     assert(removed == 1 && n == 2);
     assert(s->stats.level_skips == (unsigned)keep_level);
+    assert(s->stats.shrink_attempts == (unsigned)accounting);
+    assert(s->stats.shrink_successes == (unsigned)accounting);
     assert(s->stats.shrink_removed == (unsigned)accounting);
     assert((s->stats.shrink_inspections > 0) == accounting);
     assert(s->stats.shrink_inspections <= s->stats.minimize_inspections);

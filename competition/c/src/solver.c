@@ -1281,6 +1281,12 @@ void solver_print_stats(const Solver* s) {
     printf("c Binary minimize checks: %llu\n", (unsigned long long)s->stats.binary_minimize_checks);
     printf("c Binary minimize removed: %llu\n", (unsigned long long)s->stats.binary_minimize_removed);
     if (s->opts.accounting) {
+        printf("c Analyzed clauses : %llu\n", (unsigned long long)s->stats.analyzed_clauses);
+        printf("c Shrink attempts : %llu\n", (unsigned long long)s->stats.shrink_attempts);
+        printf("c Shrink successes : %llu\n", (unsigned long long)s->stats.shrink_successes);
+        printf("c Recursive removed : %llu\n", (unsigned long long)s->stats.recursive_removed);
+        printf("c Final LBD sum : %llu\n", (unsigned long long)s->stats.final_lbd_sum);
+        printf("c Final low LBD : %llu\n", (unsigned long long)s->stats.final_low_lbd);
         printf("c Analyzed literals   : %llu\n", (unsigned long long)s->stats.analyzed_literals);
         printf("c Shrink inspections  : %llu\n", (unsigned long long)s->stats.shrink_inspections);
         printf("c Shrink removed      : %llu\n", (unsigned long long)s->stats.shrink_removed);
@@ -4028,6 +4034,8 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             uint32_t n; Level backtrack;
             solver_analyze(s, conflict, learnt, &n, NULL);
             if (s->opts.accounting) s->stats.analyzed_literals += n;
+            uint32_t before_minimize = n;
+            uint64_t prior_shrink = s->stats.shrink_removed;
             s->stats.minimized_literals += s->opts.shrink
                 ? solver_shrink_clause(s, learnt, &n)
                 : solver_minimize_clause(s, learnt, &n);
@@ -4035,7 +4043,14 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             uint32_t binary_removed = solver_minimize_binary(s,learnt,&n,lbd);
             s->stats.minimized_literals += binary_removed;
             if (binary_removed) lbd = calc_lbd(s,learnt,n);
-            if (s->opts.accounting) s->stats.final_literals += n;
+            if (s->opts.accounting) {
+                ++s->stats.analyzed_clauses;
+                s->stats.final_literals += n;
+                s->stats.final_lbd_sum += lbd;
+                s->stats.final_low_lbd += lbd <= 2;
+                s->stats.recursive_removed += before_minimize - n - binary_removed
+                                            - (s->stats.shrink_removed - prior_shrink);
+            }
             uint64_t lrat_learnt_id = s->lrat ? lrat_emit_learned(s, conflict, learnt, n) : 0;
             if (s->error) break;
             if (s->lrat && n == 1) lrat_set_unit_id(s, var(learnt[0]), lrat_learnt_id);

@@ -27,6 +27,7 @@ import loss_controls
 import logistics_work
 import factor_selection
 import proof_gap
+import clause_quality
 import unsat_search
 import matrix_work
 import entry_work
@@ -248,6 +249,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
             if proof:
                 with self.assertRaises(ValueError):
                     proof_gap.validate([dict(r, check_seconds=0) if r is proof else r for r in rows], host)
+
+    def test_clause_quality(self):
+        base = self.root / "cdcl"
+        traces = {(r["index"], r["seed"]): r["proof"] for r in proof_gap.read(
+            base / "shrink-replay-mac.jsonl.gz", 0, jobs=proof_gap.shrink_jobs())
+                  if r["mode"] == "base"}
+        builds = set()
+        for panel in clause_quality.PANELS:
+            name = "mac" if panel == "comparison" else panel
+            rows = clause_quality.read(base / f"quality-{name}.jsonl.gz", panel)
+            if panel == "comparison":
+                for change in ({"Recursive removed": 0}, {"Shrink successes": 10**9}):
+                    with self.assertRaises(ValueError):
+                        clause_quality.validate([{**rows[0], **change}, *rows[1:]], panel)
+            for row in rows:
+                if row["mode"] != "kissat":
+                    builds.add(row["solver"])
+                if row["mode"] == "base":
+                    self.assertEqual(row["proof"], traces[row["index"], row["seed"]])
+                if panel == "suite" and row["status"] == 20:
+                    self.assertIn("checker", row)
+        self.assertEqual(len(builds), 1)
 
     def test_shrink_replay(self):
         base = self.root / "cdcl"

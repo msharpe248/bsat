@@ -490,8 +490,11 @@ uint32_t solver_shrink_clause(Solver *s, Lit *learnt, uint32_t *size) {
         while (end < original && s->vars[var(learnt[end])].level == L) ++end;
         uint32_t k = end - i;
         Lit uip = LIT_UNDEF;
-        if (k >= 2 && remaining && !s->interrupted &&
+        bool attempt = k >= 2 && remaining && !s->interrupted;
+        if (attempt && s->opts.accounting) ++s->stats.shrink_attempts;
+        if (attempt &&
             shrink_block(s, learnt + i, k, L, abstract_levels, &remaining, &touched, &uip)) {
+            if (s->opts.accounting) ++s->stats.shrink_successes;
             learnt[out++] = uip;
         } else {
             for (uint32_t j = i; j < end; ++j) {

@@ -526,6 +526,8 @@ typedef struct Solver {
         uint64_t minimize_binary_steps;
         uint64_t minimize_cache_hits;
         uint64_t analyzed_literals, shrink_inspections, shrink_removed, final_literals;
+        uint64_t shrink_attempts, shrink_successes, recursive_removed;
+        uint64_t analyzed_clauses, final_lbd_sum, final_low_lbd;
         uint64_t level_skips;
         uint64_t minimize_budget_hits;
         uint64_t equiv_work;
