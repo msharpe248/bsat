@@ -177,7 +177,7 @@ def validated(stage, records, root=ROOT):
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 <= delay <= 32000000 if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                    if stage in ("branching", "budgets", "adaptive-check") and mode in ("adaptive", "both") and run["status"]:
+                    if stage in ("branching", "focused-order", "budgets", "adaptive-check") and mode in ("adaptive", "adaptive-focused", "both") and run["status"]:
                         if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
                                 or counts["Branch heap wins"] + counts["Branch queue wins"] !=
                                 (counts["Learned clauses"] + 3072) // 4096):
@@ -427,7 +427,7 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("proofs", "refute", "refute-repeat", "branching", "jobshop", "jobshop-cost", "budgets", "adaptive-check"):
+        if stage in ("proofs", "refute", "refute-repeat", "branching", "focused-order", "jobshop", "jobshop-cost", "budgets", "adaptive-check"):
             common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
             for mode in modes:
                 print(mode, len(common), "shared refutations, total proof bytes",
@@ -476,12 +476,15 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
-        if stage == "branching":
-            completed = [g["adaptive"]["counters"] for g in groups.values() if g["adaptive"]["status"]]
-            for field in ("Branch heap wins", "Branch queue wins"):
-                print(field, "on completed runs", sum(c[field] for c in completed))
-            for m in ("default", "heap-phases", "heap-only"):
-                print("adaptive vs", m, head_to_head(groups, "adaptive", m))
+        if stage in ("branching", "focused-order"):
+            for variant in ("adaptive", "adaptive-focused"):
+                if variant not in modes:
+                    continue
+                completed = [g[variant]["counters"] for g in groups.values() if g[variant]["status"]]
+                for field in ("Branch heap wins", "Branch queue wins"):
+                    print(variant, field, "on completed runs", sum(c[field] for c in completed))
+                for m in sorted(set(modes) - {variant, "kissat"}):
+                    print(variant, "vs", m, head_to_head(groups, variant, m))
         if stage in ("budgets", "adaptive-check"):
             for m in ("budget", "both"):
                 print(m, "completed startup budgets",
@@ -626,7 +629,7 @@ def analyze(stage, records):
                               ("walk-vector", "walk-future"), ("walk-table", "walk-future")):
                 print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(groups, mode, ref))
-        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime", "refute-repeat", "branching"):
+        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime", "refute-repeat", "branching", "focused-order"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)
@@ -640,9 +643,9 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "budgets", "refute", "refute-repeat", "branching"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "budgets", "refute", "refute-repeat", "branching", "focused-order"):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
-                label = "Solved on all six seeds" if stage in ("refute-repeat", "branching") else "Solved on both seeds"
+                label = "Solved on all six seeds" if stage in ("refute-repeat", "branching", "focused-order") else "Solved on both seeds"
                 print(label, {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %

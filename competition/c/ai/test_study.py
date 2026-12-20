@@ -309,6 +309,16 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid startup budget"):
                 validated(stage, rows)
 
+    def test_focused_order(self):
+        cases = list(schedule("focused-order"))
+        self.assertEqual(len(cases), 90)
+        self.assertEqual({p for _, p in cases}, {p for _, p in schedule("branching")})
+        self.assertFalse({k["seed"] for k, _ in cases} & {k["seed"] for k, _ in schedule("branching")})
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        for group in validated("focused-order", rows)[30][0].values():
+            self.assertEqual(set(group), {"adaptive", "adaptive-focused", "heap-only", "default", "kissat"})
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+
     def test_branching(self):
         cases = list(schedule("branching"))
         self.assertEqual(len(cases), 90)
