@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent truth-table, original-model and RUP-certificate validation.
+"""Independent truth-table, original-model and RUP/RAT certificate validation.
 
 Uses no BSAT parser or solver code. Saves minimized failing CNFs and exact
 commands. Optional --checker invokes drat-trim on every UNSAT certificate.
@@ -376,6 +376,19 @@ def main():
     with tempfile.TemporaryDirectory(prefix='bsat-validation-') as tmp:
         directory = Path(tmp)
         check_cli(solver, directory)
+        # A partial third row makes 3x4 preferable to 2x5. Each column
+        # is a pair of literals. Implications let the last clause force
+        # a whole column false without simplifying the pairs to units.
+        pairs = [[i, j, j+1] for i in (1, 2, 3) for j in range(4, 14, 2) if (i, j) != (3, 12)]
+        constraints = [[j, -j-1] for j in range(4, 12, 2)] + [[-1, -2, -3], [-4, -6, -8, -10]]
+        for clauses in (pairs, pairs + constraints):
+            for extra in ([], ['--binary-proof', '--factor-degree']):
+                options = ['--factor', '--factor-refine', '--factor-max-variables=1',
+                           '--no-probing', '--support-budget=0', *extra]
+                failure = run_case(solver, 13, clauses, options, directory, args.checker)
+                if failure:
+                    raise SystemExit(f'FAIL ternary factoring {options}: {failure}')
+                total += 1
         # Congruence introduces -7 before SCC substitutes 4 with 2.
         # Check the SAT proof prefix even after the old reasons disappear.
         root_unit = [[2, -7], [-4, 2], [-7, -4, -1], [4, -2], [-2, 4, 5, 7],
@@ -419,7 +432,7 @@ def main():
                     (args.failures/'minimized.cnf').write_text(cnf_text(n,minimized))
                     (args.failures/'failure.json').write_text(json.dumps({'options':options, 'seed':args.seed, 'case':i, 'failure':failure},indent=2))
                     raise SystemExit(f'FAIL {options}: {failure}\nSaved to {args.failures}')
-    print(f'PASS: {total} solves; truth-table answers, original models, text/binary RUP proofs checked (seed {args.seed})')
+    print(f'PASS: {total} solves; truth-table answers, original models, text/binary RUP/RAT proofs checked (seed {args.seed})')
 
 
 if __name__ == '__main__':
