@@ -1385,7 +1385,12 @@ int main(int argc, char** argv) {
             profile = PAIRED_MODES;
             profile_apply(BINARY_COVER, &solver->opts, overrides);
         }
-        profile_apply(profile, &solver->opts, overrides);
+        /* Try both placement orders without changing CDCL when the
+           board layout is unhelpful or recognition fails. */
+        if (selector == COMPETITION_AUTO && profile == PACKING_SWEEP) {
+            solver->opts.packing = true;
+            solver->opts.packing_sweep = true;
+        } else profile_apply(profile, &solver->opts, overrides);
         /* The constructor copied the decay before DIMACS classification. */
         if (specialists) solver->order.var_decay = solver->opts.var_decay;
         if (opts.lrat_path) solver_configure_lrat(&solver->opts);

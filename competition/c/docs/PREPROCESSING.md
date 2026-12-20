@@ -295,9 +295,12 @@ inspect the effective options without solving.
 | `default` | No matching pattern or a guard below applies |
 
 The direct walk also keeps the relation checks. Group cover takes
-priority over the walk on overlapping rows. Each pass checks its own
-preconditions, and every model search validates the assignment before
-returning SAT. A failed heuristic can continue into CDCL.
+priority over the walk on overlapping rows. The automatic packing
+route tries both footprint orders and keeps the caller's CDCL settings
+if placement fails. The standalone `--profile packing-sweep` also
+changes the fallback to positive VSIDS and enables equivalence
+substitution. Each pass checks its own preconditions, and every model
+search validates the assignment before returning SAT.
 
 The [selector](../src/profiles.c) skips dispatch on LRAT runs, reused
 learning, explicit conflict or decision limits, disabled preprocessing,
