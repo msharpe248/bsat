@@ -177,6 +177,24 @@ with and without alternation, fixed VSIDS without alternation, default
 and Kissat. This isolates the effect of the phase schedule when both
 branching orders remain available.
 
+Run `study-gripper` on both hosts with the proofs pack. Assign each
+seed from 1401 through 1418 a separate pinned core and run nine
+settings in shuffled order at 30 s on Gripper 4. The controls are
+default, Kissat, fixed VSIDS and fixed VMTF without alternation, and
+adaptive branching with normal phase changes. Compare focused adaptive
+branching against each of those and against three one-change variants.
+
+| Variant | Change to `--adaptive-branch --no-alternating` |
+|---|---|
+| periodic | Replace the adaptive flag with `--periodic-branch` |
+| root-restart | Add `--no-reuse-trail` |
+| no-rephase | Add `--no-rephase` |
+
+Resample paired seeds on this single input. Compare conflict counts,
+restarts, reused levels and proof sizes only on shared verified
+refutations. PAR-2 includes all trials. Do not infer family-level
+effects from the variation over seeds.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.

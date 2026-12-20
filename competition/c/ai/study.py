@@ -22,7 +22,7 @@ from long_eval import KISSAT, digest
 BUDGET_PANELS = ("budgets", "budget-repeat")
 SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order")
-SHARED_PROOFS = ("proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
+SHARED_PROOFS = ("gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
 BUDGETS = "9f640960e703ba6c565115a35a7c9423d7b3f7c94d7082501b88b8514425f7b6"
 JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
@@ -59,6 +59,10 @@ CONTROLS = {
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
     "budget": ["default", "--adaptive-preprocess"],
     "both": ["default", "--adaptive-preprocess", "--adaptive-branch"],
+    "periodic": ["default", "--periodic-branch", "--no-alternating"],
+    "queue-only": ["default", "--vmtf", "--no-alternating"],
+    "root-restart": ["default", "--adaptive-branch", "--no-alternating", "--no-reuse-trail"],
+    "no-rephase": ["default", "--adaptive-branch", "--no-alternating", "--no-rephase"],
     "adaptive-focused": ["default", "--adaptive-branch", "--no-alternating"],
     "adaptive": ["default", "--adaptive-branch"],
     "heap-phases": ["horizon-heap", "--heap-after=0"],
@@ -146,6 +150,7 @@ PANELS = {
     "budgets": tuple(range(9)),
     "budget-repeat": tuple(range(9)),
     "adaptive-check": tuple(range(18)),
+    "gripper": (4,),
     "focused-order": (1, 2, 4),
     "branching": (1, 2, 4),
     "refute-repeat": (1, 2, 4),
@@ -176,6 +181,10 @@ def design(stage):
         return stage, BUDGETS, [(20, (1259, 1277), modes)]
     if stage == "adaptive-check":
         return "general", GENERAL, [(15, (1283,), ("default", "adaptive", "budget", "both", "kissat"))]
+    if stage == "gripper":
+        modes = ("default", "adaptive", "adaptive-focused", "heap-only", "queue-only",
+                 "periodic", "root-restart", "no-rephase", "kissat")
+        return "proofs", PROOFS, [(30, tuple(range(1401, 1419)), modes)]
     if stage == "focused-order":
         return "proofs", PROOFS, [(30, (1291, 1297, 1301, 1303, 1307, 1319),
                                    ("default", "heap-only", "adaptive-focused", "adaptive", "kissat"))]
@@ -534,6 +543,8 @@ def worker(job):
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
                             "c Startup budget", "c Startup delay",
+                            "c Branch heap holds", "c Branch queue holds",
+                            "c Restarts", "c Reused levels", "c Learned literals",
                             "c Branch heap wins", "c Branch queue wins", "c Learned clauses",
                             "c Stall restarts", "c Pair resolvents", "c Binary covers",
                             "c Closure checks", "c Closure removed", "c Binary minimize removed",

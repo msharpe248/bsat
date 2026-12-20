@@ -178,7 +178,18 @@ def validated(stage, records, root=ROOT):
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 <= delay <= 32000000 if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                    if stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check") and mode in ("adaptive", "adaptive-focused", "both") and run["status"]:
+                    if stage == "gripper" and run["status"]:
+                        expected = required | {"Learned clauses", "Learned literals", "Restarts", "Reused levels"}
+                        if mode == "root-restart" and counts.get("Reused levels") != 0:
+                            raise ValueError(("unexpected restart reuse", key))
+                        if mode == "periodic":
+                            pairs = (counts.get("Learned clauses", 0) + 3072) // 4096
+                            if (counts.get("Branch heap holds") != (pairs+1)//2 or
+                                    counts.get("Branch queue holds") != pairs//2):
+                                raise ValueError(("invalid periodic holds", key))
+                    if (stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check", "gripper")
+                            and mode in ("adaptive", "adaptive-focused", "both", "root-restart", "no-rephase")
+                            and run["status"]):
                         if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
                                 or counts["Branch heap wins"] + counts["Branch queue wins"] !=
                                 (counts["Learned clauses"] + 3072) // 4096):
@@ -477,6 +488,22 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
+        if stage == "gripper":
+            # Estimate variation over solver seeds on this one input only.
+            sample = {("seeds", seed, 0): g for (_, _, seed), g in groups.items()}
+            print("Intervals over seeds on a single formula")
+            for m in sorted(set(modes) - {"adaptive-focused"}):
+                target = "adaptive-focused"
+                shared = [g for g in groups.values() if g[m]["status"] == g[target]["status"] == 20]
+                print(target, "vs", m, head_to_head(groups, target, m))
+                print("PAR-2 reduction %.2f%% [%.2f, %.2f]" % par2_reduction(sample, target, m))
+                for arm in (target, m):
+                    r = [g[arm] for g in shared]
+                    print(arm, len(r), "paired proofs", round(sum(x["par2"] for x in r), 3),
+                          "seconds", sum(x["proof_bytes"] for x in r), "bytes")
+                    if arm != "kissat":
+                        print(arm, {k: sum(x["counters"][k] for x in r) for k in
+                                    ("Conflicts", "Propagations", "Restarts", "Reused levels", "Learned literals")})
         if stage in BRANCH_PANELS:
             for variant in ("adaptive", "adaptive-focused"):
                 if variant not in modes:

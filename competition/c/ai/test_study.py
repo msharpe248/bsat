@@ -310,6 +310,24 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid startup budget"):
                 validated(stage, rows)
 
+    def test_gripper(self):
+        cases = list(schedule("gripper"))
+        self.assertEqual(len(cases), 162)
+        self.assertEqual({k["index"] for k, _ in cases}, {4})
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        row = next(r for r in rows if r["mode"] == "periodic")
+        row.update(status=20, par2=2, proof_bytes=8, check_seconds=1,
+                   counters={"Conflicts": 1025, "Decisions": 123, "Propagations": 345,
+                             "Reductions": 1, "Deleted clauses": 0, "Eliminated variables": 0,
+                             "Learned clauses": 1024, "Learned literals": 2048,
+                             "Reused levels": 0, "Restarts": 5,
+                             "Branch heap holds": 1, "Branch queue holds": 0})
+        self.assertEqual(len(validated("gripper", rows)[30][0]), 18)
+        row["counters"]["Branch queue holds"] = 1
+        with self.assertRaisesRegex(ValueError, "invalid periodic holds"):
+            validated("gripper", rows)
+
     def test_focused_order(self):
         cases = list(schedule("focused-order"))
         self.assertEqual(len(cases), 90)
