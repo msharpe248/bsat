@@ -400,11 +400,11 @@ class Study(unittest.TestCase):
         self.assertEqual({k[1] for k in sample}, {"j3037_1", "j3037_9", "j3037_10"})
         row = next(r for r in rows if r["mode"] == "cover-full")
         row["counters"]["Closure skipped"] = 1
-        with self.assertRaisesRegex(ValueError, "invalid J30 closure counts"):
+        with self.assertRaisesRegex(ValueError, "invalid scheduling closure counts"):
             validated("j30", rows)
         row["counters"]["Closure skipped"] = 0
         row["counters"]["Closure checks"] = 257
-        with self.assertRaisesRegex(ValueError, "invalid J30 closure counts"):
+        with self.assertRaisesRegex(ValueError, "invalid scheduling closure counts"):
             validated("j30", rows)
 
     def test_endurance(self):

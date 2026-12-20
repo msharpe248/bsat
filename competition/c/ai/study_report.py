@@ -154,9 +154,9 @@ def validated(stage, records, root=ROOT):
                                     counts["Closure removed"] > min(counts["Closure checks"],
                                                                     counts["Binary minimize removed"]) or
                                     (mode == "cover-full" and counts["Closure skipped"])):
-                                raise ValueError(("invalid J30 closure counts", key))
+                                raise ValueError(("invalid scheduling closure counts", key))
                         elif any(c.startswith("Closure ") for c in counts):
-                            raise ValueError(("closure enabled in J30 control", key))
+                            raise ValueError(("closure enabled in scheduling control", key))
                     if stage in ("closure", "closure-repeat") and run["status"]:
                         if "Binary minimize removed" not in counts:
                             raise ValueError(("missing binary minimization counts", key))
@@ -416,12 +416,15 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("proofs", "refute", "refute-repeat"):
+        if stage in ("proofs", "refute", "refute-repeat", "jobshop", "jobshop-cost"):
             common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
             for mode in modes:
                 print(mode, len(common), "shared refutations, total proof bytes",
                       sum(g[mode]["proof_bytes"] for g in common), "checker seconds",
-                      round(sum(g[mode]["check_seconds"] for g in common), 2))
+                      round(sum(g[mode]["check_seconds"] for g in common), 2),
+                      "solver seconds", round(sum(g[mode]["par2"] for g in common), 3))
+                if mode != "kissat":
+                    print(mode, "shared proof conflicts", sum(g[mode]["counters"]["Conflicts"] for g in common))
         if stage in PROOF_METRICS:
             for mode in modes:
                 proofs = [g[mode] for g in groups.values() if g[mode]["status"] == 20]
@@ -462,9 +465,6 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
-            if stage == "refute-repeat":
-                for family in sorted({k[0] for k in groups}):
-                    report({k: g for k, g in groups.items() if k[0] == family}, modes, "default", family)
         if stage == "jobshop-cost":
             common = [g for g in groups.values() if all(r["status"] for r in g.values())]
             for m in modes:
@@ -604,7 +604,7 @@ def analyze(stage, records):
                               ("walk-vector", "walk-future"), ("walk-table", "walk-future")):
                 print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(groups, mode, ref))
-        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime"):
+        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime", "refute-repeat"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)
@@ -618,9 +618,10 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "refute"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "refute", "refute-repeat"):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
-                print("Solved on both seeds", {m: len(solved[m] - missed[m]) for m in modes})
+                label = "Solved on all six seeds" if stage == "refute-repeat" else "Solved on both seeds"
+                print(label, {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                   par2_reduction(sample, "default", "kissat"))

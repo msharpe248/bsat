@@ -119,7 +119,9 @@ include shorter learned clauses. Explicit flags take precedence in either
 order. This profile must be requested by name. The existing `scheduling`
 profile still disables alternation. See the
 [held-out comparison](CONVENTIONAL.md#held-out-j30-results) for the
-impact of individual options.
+impact of individual options. The profile did not add solves on
+[other competition schedules](CONVENTIONAL.md#scheduling-transfer-to-other-families)
+or [synthetic job shops](CONVENTIONAL.md#generated-job-shops).
 
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the
@@ -182,7 +184,10 @@ at equal LBD. It ranks by LBD first, then by the number of literals
 beyond the LBD (clamped to 0–15), then by activity. The 28-bit LBD and
 four-bit length penalty fit in the existing sort key. The maximum LBD
 cutoff still applies to the original LBD. Protection rules and the
-number of candidates kept before that cutoff are unchanged.
+number of candidates kept before that cutoff are unchanged. For
+the [UNSAT comparison](CONVENTIONAL.md#learned-clauses-on-unsat-searches)
+we also tested `--short-clauses --reduce-fraction=.25 --reduce-increment=25`.
+Use the flags together to reproduce that experiment.
 
 [Portable sorting](../src/reduction_sort.c) fixes the order at ties. Even a
 single tie at the retention cutoff can change later propagation and search.
