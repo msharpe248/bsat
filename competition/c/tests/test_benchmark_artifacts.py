@@ -21,6 +21,8 @@ import compare_pinned
 import pass_work
 import search_gaps
 import structure_work
+import schur_work
+import schur_trace
 import fetch_corpora
 import suite_runner
 
@@ -82,6 +84,36 @@ class CompetitionEvidenceTests(unittest.TestCase):
         work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
+
+    def test_schur_controls(self):
+        paths = [self.root / "cdcl" / f"schur-ai0{i}.jsonl.gz" for i in (1, 2)]
+        rows = schur_work.read(paths)
+        self.assertEqual(len(rows), 64)
+        batch = [r for r in rows if r["host"] == 1]
+        for bad in (batch[:-1], batch + batch[:1], [dict(batch[0], core=99)] + batch[1:]):
+            with self.assertRaises(ValueError):
+                schur_work.validate(bad, 1)
+        inactive = next(r for r in batch if r["mode"] == "rephase")
+        inactive["rephased"] = 1
+        with self.assertRaises(ValueError):
+            schur_work.validate(batch, 1)
+
+        trace = self.load("cdcl/schur-reset.json")
+        self.assertEqual([r["mode"] for r in trace], list(schur_trace.VARIANTS))
+        self.assertEqual(len({r["solver"] for r in trace}), 1)
+        winning = [r for r in rows if r["status"]]
+        self.assertEqual([(r["seed"], r["mode"], r["conflicts"]) for r in winning],
+                         [(1829, "default", 525901)] * 2)
+        self.assertEqual({r["model"] for r in winning}, {trace[0]["model"]})
+        self.assertEqual(trace[0]["matches"], 70)
+        self.assertEqual(trace[0]["conflicts"], winning[0]["conflicts"])
+        for row, reset in zip(trace, "OIBW"):
+            self.assertEqual(row["resets"][:17], trace[0]["resets"][:17])
+            self.assertEqual(row["resets"][17], [reset, 484579])
+            self.assertEqual(row["status"], 10 if reset == "O" else 0)
+            if not row["status"]:
+                self.assertGreaterEqual(row["conflicts"], schur_work.CAP)
+                self.assertIsNone(row["matches"])
 
     def test_structure_panels(self):
         answers = {}

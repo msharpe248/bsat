@@ -514,6 +514,53 @@ core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
 
+## Signed choices and Schur
+
+Use [`--signed-choices`](PREPROCESSING.md) to test additional signed
+swaps in pigeonhole and clique-coloring formulas. For additive
+color sequences, [`--mirror-choices`](SEARCH.md#reflected-choice-sequences)
+tries a private SAT search. Both options default to off.
+
+### What mattered in the Kissat Schur solve?
+
+Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
+on both Linux hosts at seed 1829. At a 600,000-conflict limit, six other
+seeds failed. Setting any one of `randec`, `phase`, `target`, `rephase`,
+`eliminate`, `vivify` or `stable` to zero lost the solve at 1829.
+None of those seven changes solved the other seeds. The comparison
+used 1829, 1921, 1922 and 1923 on ai01 and 1829, 1924, 1931 and 1932
+on ai02. The limit is checked between search steps and can be exceeded
+slightly.
+
+A [controlled replay](../benchmark_results/cdcl/schur-reset.json)
+on macOS changed just the 18th phase reset in a temporary Kissat
+build. All four runs followed the same schedule through 17 resets.
+At conflict 484,579, the standard reset to the initial positive
+polarity led to a solution 41,322 conflicts later. Inverting the
+polarity, copying the best phases or running another walk all reached
+the limit. The control produced the same model digest as both Linux
+runs. This isolates one consequential decision on a particular search
+path. It gives no evidence for a universal reset rule.
+
+In the checked model, **70 of 75** interior row pairs had matching
+colors at reflected positions. The comparison groups choices linked
+by negative triples, omits the overlapping prefix, and pairs zero-based
+row indices summing to 157. This pattern motivated BSAT's private
+trial. The five mismatches explain why imposing a perfect reflection
+would be unsafe for a general UNSAT conclusion.
+
+To reproduce the controls, run these commands from `competition/c`.
+The second command takes a clean Kissat 4.0.4 source directory, copies
+it into temporary storage, builds the four-way control and checks
+every returned model. The first command replays the Linux results.
+To collect them, pass one new output path and add
+`--host 1 --collect PACK_ROOT KISSAT`, then repeat with host 2.
+
+```sh
+python3 -B scripts/schur_work.py benchmark_results/cdcl/schur-ai0[12].jsonl.gz
+python3 -B scripts/schur_trace.py PACK_ROOT KISSAT_SOURCE
+```
+
 ## Signed symmetry and reuse ranking
 
 Try [`--signed-rows`](PREPROCESSING.md) on clique coloring with mixed
