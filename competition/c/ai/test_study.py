@@ -289,6 +289,22 @@ class Study(unittest.TestCase):
         with self.assertRaises(ValueError):
             validated_pairs(rows)
 
+    def test_branching(self):
+        cases = list(schedule("branching"))
+        self.assertEqual(len(cases), 90)
+        self.assertEqual({p for _, p in cases}, {p for _, p in schedule("refute-repeat")})
+        self.assertFalse({k["seed"] for k, _ in cases} & {k["seed"] for k, _ in schedule("refute-repeat")})
+        rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        row = next(r for r in rows if r["mode"] == "adaptive")
+        row.update(status=20, par2=2, proof_bytes=8, check_seconds=1,
+                   counters={"Conflicts": 5121, "Decisions": 123, "Propagations": 345,
+                             "Reductions": 1, "Deleted clauses": 0, "Eliminated variables": 0,
+                             "Learned clauses": 5120, "Branch heap wins": 1, "Branch queue wins": 1})
+        self.assertEqual(len(validated("branching", rows)[30][0]), 18)
+        row["counters"]["Learned clauses"] -= 1
+        with self.assertRaisesRegex(ValueError, "invalid branching samples"):
+            validated("branching", rows)
+
     def test_refute_repeat(self):
         from study import CONTROLS
         cases = list(schedule("refute-repeat"))

@@ -171,6 +171,11 @@ def validated(stage, records, root=ROOT):
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
+                    if mode == "adaptive" and run["status"]:
+                        if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
+                                or counts["Branch heap wins"] + counts["Branch queue wins"] !=
+                                (counts["Learned clauses"] + 3072) // 4096):
+                            raise ValueError(("invalid branching samples", key))
                     if mode == "diversify" and run["status"] and "Stall restarts" not in counts:
                         raise ValueError(("missing stall count", key))
                     if (run["status"] and not expected.issubset(counts) or
@@ -416,7 +421,7 @@ def analyze(stage, records):
                 if family == "battleship":
                     print("direct covers", sum(g["family-policy"].get("direct", False)
                                                for g in subset.values()))
-        if stage in ("proofs", "refute", "refute-repeat", "jobshop", "jobshop-cost"):
+        if stage in ("proofs", "refute", "refute-repeat", "branching", "jobshop", "jobshop-cost"):
             common = [g for g in groups.values() if all(r["status"] == 20 for r in g.values())]
             for mode in modes:
                 print(mode, len(common), "shared refutations, total proof bytes",
@@ -465,6 +470,12 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
+        if stage == "branching":
+            completed = [g["adaptive"]["counters"] for g in groups.values() if g["adaptive"]["status"]]
+            for field in ("Branch heap wins", "Branch queue wins"):
+                print(field, "on completed runs", sum(c[field] for c in completed))
+            for m in ("default", "heap-phases", "heap-only"):
+                print("adaptive vs", m, head_to_head(groups, "adaptive", m))
         if stage == "jobshop-cost":
             common = [g for g in groups.values() if all(r["status"] for r in g.values())]
             for m in modes:
@@ -604,7 +615,7 @@ def analyze(stage, records):
                               ("walk-vector", "walk-future"), ("walk-table", "walk-future")):
                 print(mode, "vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(groups, mode, ref))
-        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime", "refute-repeat"):
+        if stage in ("special", "graphs", "focus", "walk", "route", "cost", "runtime", "refute-repeat", "branching"):
             for family in sorted({k[0] for k in groups}):
                 subset = {k: g for k, g in groups.items() if k[0] == family}
                 report(subset, modes, "default", family)
@@ -618,9 +629,9 @@ def analyze(stage, records):
         if "kissat" in modes or stage in ("phases", "extended", "fresh", "switch"):
             solved = {m: {k[:2] for k, g in groups.items() if g[m]["status"]} for m in modes}
             print("Formula coverage", {m: len(ids) for m, ids in solved.items()})
-            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "refute", "refute-repeat"):
+            if stage in ("endurance", "closure", "closure-repeat", "j30", "calendar", "jobshop", "jobshop-cost", "refute", "refute-repeat", "branching"):
                 missed = {m: {k[:2] for k, g in groups.items() if not g[m]["status"]} for m in modes}
-                label = "Solved on all six seeds" if stage == "refute-repeat" else "Solved on both seeds"
+                label = "Solved on all six seeds" if stage in ("refute-repeat", "branching") else "Solved on both seeds"
                 print(label, {m: len(solved[m] - missed[m]) for m in modes})
         if "kissat" in modes:
             print("Default vs Kissat PAR-2 reduction %.2f%% [%.2f, %.2f]" %

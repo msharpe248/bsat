@@ -19,7 +19,7 @@ from suite_runner import parse_model_from_output
 import jobshop
 from long_eval import KISSAT, digest
 
-PROOF_METRICS = ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "jobshop", "jobshop-cost")
+PROOF_METRICS = ("block", "tiles", "grid", "proofs", "refute", "refute-repeat", "branching", "jobshop", "jobshop-cost")
 JOBSHOP = "7813f92e5bdae1b98d372b3b95ae4832a0beedef23c94e07ff75c81ad56ee537"
 CALENDAR = "14a72cfed56f7b751320e68a70df6f43c5ee78533f3fa5b0b3f7c1f839132c4b"
 PROOFS = "fbb9c453b51516caaf725213da9314a564f8d3843a1d3468d1fac14b80ecd926"
@@ -52,6 +52,8 @@ CONTROLS = {
     "short": ["default", "--short-clauses"],
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
+    "adaptive": ["default", "--adaptive-branch"],
+    "heap-phases": ["horizon-heap", "--heap-after=0"],
     "heap-only": ["default", "--vsids", "--no-alternating"],
     "heap-thin-short": ["default", "--vsids", "--no-alternating", "--short-clauses",
                         "--reduce-fraction=.25", "--reduce-increment=25"],
@@ -133,6 +135,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "branching": (1, 2, 4),
     "refute-repeat": (1, 2, 4),
     "refute": (0, 1, 2, 3, 4, 5, 7, 10, 11),
     "calendar": tuple(range(9)),
@@ -154,6 +157,9 @@ PANELS = {
 
 
 def design(stage):
+    if stage == "branching":
+        return "proofs", PROOFS, [(30, (1201, 1213, 1217, 1223, 1229, 1231),
+                                   ("default", "heap-only", "heap-phases", "adaptive", "kissat"))]
     if stage == "refute-repeat":
         return "proofs", PROOFS, [(30, (1103, 1109, 1117, 1123, 1129, 1151),
                                    ("default", "heap-only", "thin-short", "heap-thin-short", "kissat"))]
@@ -505,6 +511,7 @@ def worker(job):
                     label, sep, value = line.partition(":")
                     if sep and label.strip() in ("c Conflicts", "c Decisions", "c Propagations",
                             "c Deleted clauses", "c Eliminated variables", "c Factoring variables", "c Reductions",
+                            "c Branch heap wins", "c Branch queue wins", "c Learned clauses",
                             "c Stall restarts", "c Pair resolvents", "c Binary covers",
                             "c Closure checks", "c Closure removed", "c Binary minimize removed",
                             "c Closure skipped", "c Closure calls"):

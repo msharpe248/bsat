@@ -163,6 +163,14 @@ the development runs. Each had a BSAT solve over one second. Cross
 Kissat control. Report each formula separately. This measures seed
 sensitivity on three selected formulas and cannot establish transfer.
 
+For the branching comparison use `study-branching` with the proofs pack,
+the same three inputs and six fresh seeds (1201, 1213, 1217, 1223, 1229,
+1231). Compare `--adaptive-branch` with default, VSIDS without alternation,
+VSIDS with normal phase changes (`--profile horizon-heap --heap-after=0`)
+and Kissat at 30 seconds. Count sample winners on completed searches
+only. Use all runs for PAR-2. Repeating these formulas measures seed
+sensitivity, with three independent formulas at most.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.
