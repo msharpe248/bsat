@@ -1134,3 +1134,16 @@ BSAT's estimated PAR-2 saving was 4.52% (95% interval −22.56% to 37.34%).
 The five shared BSAT proofs were 42% larger in total with similar total
 checking time. Checking takes place outside the solver time limit.
 Replay with `python3 -B ai/study_report.py proofs`.
+
+## Scheduling transfer to other families
+
+The [calendar panel](../ai/results/study-calendar.json) contains five new
+timetables, two course schedules and two parallel-machine inputs. At 60 s
+per run on seeds 1051 and 1061, default, paired modes with binary cover
+and the project-scheduling profile each timed out on all 18 runs.
+Adding selective closure to paired modes with binary cover solved course
+input 5 on seed 1051. Kissat solved the same input and timetable 2 on
+seed 1061. All three models passed validation. The earlier J30 gains
+provide little guidance on these harder inputs. Keep the profile opt-in.
+Replay the [90 runs](../ai/results/study-calendar.jsonl.gz) with
+`python3 -B ai/study_report.py calendar`.

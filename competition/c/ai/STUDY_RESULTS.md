@@ -149,11 +149,15 @@ gave each solver seven verified UNSAT answers from 12 other inputs.
 Kissat finished first on four of five shared solves. BSAT's two
 exclusive solves were both relativized pigeonhole inputs.
 
+On the [calendar panel](../docs/CONVENTIONAL.md#scheduling-transfer-to-other-families)
+selective closure with binary cover and paired modes solved 1/18 runs,
+Kissat 2/18 and all other configurations zero.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 43
-experiments, 30,670 solver calls produced 15,988 checked SAT models, 3,382
-checked UNSAT proofs and 11,300 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 44
+experiments, 30,760 solver calls produced 15,991 checked SAT models, 3,382
+checked UNSAT proofs and 11,387 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

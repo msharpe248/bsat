@@ -79,6 +79,26 @@
       "source": "260c4c35b02914b3abc666396c88477555b6deffb79398a667271ec2829293db"
     }
   ],
+  "calendar": [
+    {
+      "checker": "48fed4890b406419afd319c78cbd94ff9147973fa0f43f99acdde4c4941e00e9",
+      "folder": "20261219T235447Z-study-calendar",
+      "host": "ai01",
+      "kissat": "01cda98c767cd2c9e8df438ae53598fe243cb16a1d7cfa9089a8eb00baa64f15",
+      "platform": "x86_64",
+      "solver": "5cbaac3122473b3ea548ea6a4454ec8112011de93345593fba7f2469d7efef81",
+      "source": "dd4c4d2094a8b3b0ee2fa2d675ed01ce934a88830bdfdd8d08b3612346bc7d61"
+    },
+    {
+      "checker": "06da0b30eb451dd2c5918b2c52bb7c89a942bd523be4428096ff6d2ea0eb7270",
+      "folder": "20261219T235447Z-study-calendar",
+      "host": "ai02",
+      "kissat": "e8af21cbc5a98cc2b2acd61bf9a943b4845a5643d54c9457a1554269614e7d48",
+      "platform": "x86_64",
+      "solver": "ee71320490329de33305ef7326f4701b9deb0d550fef629b8c44200dbdc39439",
+      "source": "8fbdab47a8d1bdd822a7e0035816aee127c12494a711e453f8355bb4714fdae8"
+    }
+  ],
   "cdcl": [
     {
       "checker": "8de5bfb4ad2e773be64c6197261f1963594ba0fa2988dfe64c401a5d1fa9858d",
