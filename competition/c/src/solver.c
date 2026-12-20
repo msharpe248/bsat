@@ -1100,6 +1100,9 @@ void solver_print_stats(const Solver* s) {
                 printf(" %llu", (unsigned long long)s->stats.dynamic_picks[i]);
             putchar('\n');
         }
+        if (s->opts.chrono_mode != CHRONO_BOTH)
+            printf("c Chronological mode: %s\n",
+                   s->opts.chrono_mode == CHRONO_STABLE ? "stable" : "focused");
         printf("c Chronological backtracks: %llu\n", (unsigned long long)s->stats.chronological);
         printf("c Chronological retained assignments: %llu\n", (unsigned long long)s->stats.chrono_retained);
         printf("c Chronological repaired watches: %llu\n", (unsigned long long)s->stats.chrono_rewatched);
@@ -4058,7 +4061,11 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                 Lit tmp=learnt[1];learnt[1]=learnt[i];learnt[i]=tmp;
             }
             Level assertion_level=backtrack;
-            if (s->opts.chrono && s->decision_level-1-backtrack>jump_limit) {
+            /* Restrict only the decision to keep the prefix. Reasons and
+               watches from the preceding mode may still be on the trail. */
+            if (s->opts.chrono && s->decision_level-1-backtrack>jump_limit &&
+                (s->opts.chrono_mode == CHRONO_BOTH ||
+                 s->opts.chrono_mode == (s->stable_mode ? CHRONO_STABLE : CHRONO_FOCUSED))) {
                 backtrack=s->decision_level-1;
                 ++s->stats.chronological;
             }

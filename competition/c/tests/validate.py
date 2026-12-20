@@ -297,6 +297,8 @@ def main():
                 ['--congruence', '--binary-proof'],
                 ['--congruence', '--equiv', '--no-probing'],
                 ['--congruence', '--portfolio', '0.000000000001', '--bce', '--elim']]
+    configs += [['--chrono-mode', mode, '--chrono-levels', '0', '--no-probing', '--binary-proof']
+                for mode in ('focused', 'stable')]
     configs += [['--chrono'],
                 ['--chrono', '--chrono-levels', '0', '--reuse-trail', '--luby-restart', '--luby-unit', '1'],
                 ['--chrono', '--chrono-levels', '0', '--no-probing'],

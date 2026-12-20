@@ -82,14 +82,17 @@ static void exhaustive(void) {
     printf("PASS: %u exact seven-variable formula/assumption solves; %llu chronological backtracks, %llu retained assignments, %llu lower conflicts\n",solves,(unsigned long long)chronological,(unsigned long long)replayed,(unsigned long long)lower);
 }
 
-static void root_unit(void) {
+static void root_unit(ChronoMode mode, bool stable) {
     SolverOpts o=default_opts();o.chrono=true;o.chrono_levels=0;o.probing=false;o.inprocess=false;o.alternating=false;o.vmtf=true;o.max_conflicts=1;
+    o.chrono_mode=mode;
     Solver *s=solver_new_with_opts(&o);assert(s);
+    s->stable_mode=stable;
     assert(dimacs_parse_string(s,"p cnf 8 2\n7 8 0\n7 -8 0\n")==DIMACS_OK);
     for(unsigned v=8;v;--v)solver_vmtf_bump(s,v);
     assert(solver_solve(s)==UNDEF && !s->error);
     assert(s->stats.decisions>=7 && s->values[7]==TRUE && s->vars[7].level==0);
-    assert(s->decision_level==6 && s->stats.chronological==1);
+    bool keep=mode==CHRONO_BOTH || mode==(stable ? CHRONO_STABLE : CHRONO_FOCUSED);
+    assert(s->decision_level==(keep ? 6u : 0u) && s->stats.chronological==keep);
     solver_backtrack(s,0);
     assert(s->values[7]==TRUE && s->vars[7].level==0 && s->vars[7].trail_pos==0);
     assert(s->trail_size==1 && s->qhead==0);
@@ -180,5 +183,8 @@ int main(void) {
         for(unsigned trigger=1;trigger<=3;++trigger)
             for(unsigned extra=0;extra<2;++extra)
                 reason_maximum(live,trigger,extra);
-    root_unit();lower_conflicts();late_seen_literal();exhaustive();puts("PASS: late implications, compacted reasons, root units, conflict watches and current-level UIP selection");return 0;
+    assert(default_opts().chrono_mode==CHRONO_BOTH);
+    for(unsigned mode=CHRONO_BOTH;mode<=CHRONO_STABLE;++mode)
+        for(unsigned stable=0;stable<2;++stable)root_unit((ChronoMode)mode,stable);
+    lower_conflicts();late_seen_literal();exhaustive();puts("PASS: late implications, compacted reasons, root units, conflict watches and current-level UIP selection");return 0;
 }

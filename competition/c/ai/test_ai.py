@@ -138,6 +138,25 @@ class Tests(unittest.TestCase):
             for flag in ("--no-phase-saving", "--no-restarts", "--no-alternating"):
                 self.assertNotIn("decision-point", cli(*args, flag, "-c", "96", path))
 
+    def test_chrono_mode(self):
+        cli("--chrono-mode=invalid", "--help", code=1)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"mixed.cnf"
+            clauses = [[-1, 2], [1, -3, 4], [2, 3, -4, 5], [1, 3, 4, 5]]
+            path.write_text(dimacs(4096, clauses))
+            for mode in ("focused", "stable", "both"):
+                flag = "--chrono-mode=" + mode
+                for profile in ("competition-search", "competition-selective"):
+                    options = ["--profile", profile, "--stats", "--show-profile"]
+                    for args in ([flag, *options], [*options, flag]):
+                        text = cli(*args, path, code=10)
+                        self.assertIn("chrono=1", text)
+                        if mode != "both":
+                            self.assertIn("Chronological mode: " + mode, text)
+                        self.assertTrue(model_valid(clauses, text))
+                text = cli("--stats", "--no-chrono", flag, path, code=10)
+                self.assertNotIn("Chronological backtracks", text)
+
     def test_competition_reflect(self):
         profile = ["--profile", "competition-reflect"]
         self.assertIn("competition-reflect", cli("--list-profiles").splitlines())

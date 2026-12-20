@@ -111,6 +111,15 @@ If the ordinary backjump would skip more than `--chrono-levels` levels,
 BSAT keeps the preceding decision level. The learned assertion keeps
 its logical jump level. A unit remains a root fact.
 
+The optional `--chrono-mode focused` or `--chrono-mode stable` permits
+this shorter backtrack only in the named mode. The other mode jumps
+to the assertion level. The default is `both`. Mode changes affect
+only the next backtrack decision. The solver keeps the same rules for
+reason levels and watch repair throughout the solve. With alternation
+off, the initial mode is focused. An explicit mode prevents the
+competition search profiles from disabling chronological backtracking.
+`--no-chrono` still disables it in both modes.
+
 This makes a simple trail truncation unsafe. During backtracking, filter the
 suffix by logical level, preserve order, repair trail positions and repropagate
 the retained suffix. Invalidate saved phase prefixes if their contents moved.

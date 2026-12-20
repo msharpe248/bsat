@@ -49,6 +49,7 @@ typedef enum { WALK_BASE, WALK_SIGN, WALK_FUTURE, WALK_PROGRESS, WALK_PATIENCE, 
                WALK_VECTOR, WALK_TABLE, WALK_SHORT } WalkPolicy;
 
 typedef enum { REASON_ACTIVITY, REASON_OFF, REASON_BOTH } ReasonBump;
+typedef enum { CHRONO_BOTH, CHRONO_FOCUSED, CHRONO_STABLE } ChronoMode;
 typedef enum { VSIDS_NATIVE, VSIDS_FUSED, VSIDS_SPLIT } VsidsRounding;
 
 enum { STABLE_RESTART_BASE = 1024 };
@@ -131,6 +132,7 @@ typedef struct SolverOpts {
     bool     reuse_trail;       // Experimental priority-based restart prefix reuse
     bool     dynamic_chrono;   // Opt-in decision-window tuning of the jump threshold
     bool     chrono;            // Experimental chronological backtracking
+    ChronoMode chrono_mode;     // Restrict prefix retention without changing reason levels
     uint32_t chrono_levels;     // Maximum ordinary jump before keeping the prefix
     bool     luby_restart;       // Use Luby restart sequence (vs geometric/glucose)
     uint32_t luby_unit;          // Luby unit size (conflicts per Luby unit, default 512)

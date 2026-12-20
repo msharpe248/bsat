@@ -242,6 +242,7 @@ static void print_usage(const char* program) {
     printf("  --no-reuse-trail          Disable restart trail reuse\n");
     printf("  --chrono                  Enable chronological backtracking (default: on)\n");
     printf("  --no-chrono               Disable chronological backtracking\n");
+    printf("  --chrono-mode <mode>      Permit chronological backtracks in both, focused or stable mode\n");
     printf("  --chrono-levels <n>       Maximum ordinary jump before chronological backtracking (100)\n");
     printf("  --restart-first <n>       First restart interval (default: 100)\n");
     printf("  --restart-inc <f>         Restart multiplier (default: 1.5)\n");
@@ -534,6 +535,7 @@ static struct option long_options[] = {
     {"no-reuse-trail", no_argument, 0, 0},
     {"chrono", no_argument, 0, 0},
     {"no-chrono", no_argument, 0, 0},
+    {"chrono-mode", required_argument, 0, 0},
     {"chrono-levels", required_argument, 0, 0},
     {"vmtf", no_argument, 0, 0},
     {"lrb",             no_argument,       0, 0},
@@ -696,6 +698,7 @@ int main(int argc, char** argv) {
         if (optarg && c != 'P' && c != 'C' && !(c == 0 && (!strcmp(long_options[option_index].name, "proof") ||
                                    !strcmp(long_options[option_index].name, "lrat") ||
                                    !strcmp(long_options[option_index].name, "models") ||
+                                   !strcmp(long_options[option_index].name, "chrono-mode") ||
                                    !strcmp(long_options[option_index].name, "reason-bump") ||
                                    !strcmp(long_options[option_index].name, "vsids-rounding") ||
                                    !strcmp(long_options[option_index].name, "project")))) {
@@ -995,6 +998,15 @@ int main(int argc, char** argv) {
                     opts.chrono = true;
                 } else if (strcmp(long_options[option_index].name, "no-chrono") == 0) {
                     opts.chrono = false;
+                } else if (!strcmp(key, "chrono-mode")) {
+                    overrides.chronological = true;
+                    if (!strcmp(optarg, "both")) opts.chrono_mode = CHRONO_BOTH;
+                    else if (!strcmp(optarg, "focused")) opts.chrono_mode = CHRONO_FOCUSED;
+                    else if (!strcmp(optarg, "stable")) opts.chrono_mode = CHRONO_STABLE;
+                    else {
+                        fprintf(stderr, "Error: --chrono-mode expects both, focused or stable\n");
+                        return 1;
+                    }
                 } else if (strcmp(long_options[option_index].name, "chrono-levels") == 0) {
                     overrides.chrono = true;
                     opts.chrono_levels = (uint32_t)strtoul(optarg,NULL,10);
