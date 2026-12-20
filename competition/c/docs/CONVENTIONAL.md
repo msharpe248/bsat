@@ -1335,3 +1335,26 @@ alternation off again solved the most runs among the BSAT settings.
 The Gripper result covers one planning formula. Test other planning
 instances before using the combination as a family default. Replay
 with `python3 -B ai/study_report.py focused-order`.
+
+## Adaptive budgets on the harder job shops
+
+The [budget repeat](../ai/results/study-budget-repeat.jsonl.gz) reused
+the nine earlier projects with seeds 1321 and 1327. At 20 seconds
+each setting produced four verified schedules and 12 checked proofs.
+Project 8 timed out on both seeds for every setting.
+
+| Setting | Total time on 16 shared solves (s) | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 58.32 | 7.68 |
+| Adaptive preprocessing | 45.75 | 6.99 |
+| Both adaptive flags | 48.48 | 7.14 |
+| Zero startup budget | 47.31 | 7.07 |
+| Kissat | 30.98 | 6.17 |
+
+Adaptive preprocessing chose zero on all 16 completed runs and deferred
+the first periodic pass. It cut shared solve time by 21.6% and PAR-2 by
+9.09% against default (95% interval 2.31% to 46.32% for PAR-2). The
+1.56 s advantage over a fixed zero budget was small and reversed on
+the new job shops. For this encoding `--adaptive-preprocess` is worth
+testing alone. Neither policy increased coverage. Replay with
+`python3 -B ai/study_report.py budget-repeat`.

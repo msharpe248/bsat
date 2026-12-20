@@ -185,11 +185,15 @@ all settings solved the same eight of 18 inputs. Adaptive branching saved
 beat Kissat on all six Gripper runs. It solved 12/18 overall, matching
 default. Fixed VSIDS solved 16/18 and Kissat solved 18/18.
 
+On the [harder job-shop repeat](../docs/CONVENTIONAL.md#adaptive-budgets-on-the-harder-job-shops)
+adaptive preprocessing saved 21.6% of solver time over default on the
+16 shared solves. All settings timed out on the same two runs.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 52
-experiments, 31,480 solver calls produced 16,117 checked SAT models, 3,780
-checked UNSAT proofs and 11,583 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 53
+experiments, 31,570 solver calls produced 16,137 checked SAT models, 3,840
+checked UNSAT proofs and 11,593 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

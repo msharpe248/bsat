@@ -143,6 +143,8 @@ while using focused restarts throughout. With adaptive branching off,
 CLI order. Horizon, continuation and decision controllers,
 assumption queries and retained learning bypass the experiment.
 Use `--no-adaptive-branch` to turn it off. The default stays off.
+The [focused restart comparison](CONVENTIONAL.md#adaptive-branching-with-focused-restarts)
+shows how much the effect varies across inputs.
 
 ### Restart triggers
 

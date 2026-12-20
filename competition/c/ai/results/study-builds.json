@@ -119,6 +119,26 @@
       "source": "260c4c35b02914b3abc666396c88477555b6deffb79398a667271ec2829293db"
     }
   ],
+  "budget-repeat": [
+    {
+      "checker": "9981537bcd25b746f9c90fc67e5d111d25846fd3a2bc190c0265a53764afc250",
+      "folder": "20261220T002456Z-study-budget-repeat",
+      "host": "ai01",
+      "kissat": "3c8b8743c5c192fd25ad1f510cc5af7b4955a9c5005608f7eb38335cef73a088",
+      "platform": "x86_64",
+      "solver": "477fcfa748b1e3f3c42442bb26ecf17e63c0a94440f53fa11c231e27055411ac",
+      "source": "8b5606ec74fe245eb0e2c83e2660be9ec79afa9658240db5e4740541d2c3318d"
+    },
+    {
+      "checker": "8aed023370ce7d3ea5439be4e02282b381498827ac3d5a5660f3323f91694f51",
+      "folder": "20261220T002440Z-study-budget-repeat",
+      "host": "ai02",
+      "kissat": "e85e167b726833fcffcfca48e4f57fed3360b424d3ea99d427dd6642645d8aa2",
+      "platform": "x86_64",
+      "solver": "536d6e85c90509d41238226a8259006bea64441f3a9ef1418f716c85a9708ce4",
+      "source": "c5fa05b57d8704f4702e55a5e3745c018c7348e1ad01536da3f7dfe7ef01826e"
+    }
+  ],
   "budgets": [
     {
       "checker": "976f9bcceef6aae211f60d2abc425f4caf91008131e31edcfa9f6fa2498f785f",

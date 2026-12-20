@@ -37,7 +37,10 @@ Explicit `--preprocess-budget` wins in either argument order.
 Assumption queries, retained learning, proof journals and LRAT bypass
 adaptation. The solver restores the configured budget after the call.
 Use `--stats` for the selected budget and delay. This option defaults
-to off and `--no-adaptive-preprocess` disables it.
+to off and `--no-adaptive-preprocess` disables it. Compare the results
+on [new projects](CONVENTIONAL.md#adaptive-budgets-on-new-job-shops)
+and [harder projects](CONVENTIONAL.md#adaptive-budgets-on-the-harder-job-shops)
+before selecting a fixed or adaptive budget.
 
 ### Covering a clause with binary implications
 
