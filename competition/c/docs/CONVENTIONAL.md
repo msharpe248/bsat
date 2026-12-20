@@ -253,6 +253,44 @@ python3 -B scripts/propagation.py phases.csv.gz --collect "$INPUTS" "$BEFORE" "$
 python3 -B scripts/propagation.py solves.csv.gz --full --collect "$INPUTS" "$BEFORE" "$AFTER" --kissat "$KISSAT"
 ```
 
+#### Skipping redundant level reads
+
+The [reason level check](SEARCH.md#learning-and-backtracking) at 0db2607
+stops reading unwatched antecedent levels once the maximum is known.
+Against f018479, the same phase comparison with prefetch off gave these
+sums of per-input median propagation CPU seconds.
+
+| Host | Nine cases before | After | Three job shops before | After |
+|---|---:|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/levels-ai01.csv.gz) | 5.896 | 5.885 | 3.346 | 3.225 |
+| [ai02](../benchmark_results/cdcl/levels-ai02.csv.gz) | 10.595 | 10.516 | 2.968 | 2.945 |
+
+To check whole-process costs without phase timers, each host ran all
+144 baseline inputs twice per build with seed 601 and a 5,000-conflict
+cap. The second pass reversed the order within each pair. Six workers
+used CPUs 1–6. Wall time includes startup, parsing and binary proof
+output. The totals sum the two-run mean for each input.
+
+| Host | Before (s) | After (s) | Faster after |
+|---|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/levels-broad-ai01.csv.gz) | 94.671 | 94.085 | 71/144 |
+| [ai02](../benchmark_results/cdcl/levels-broad-ai02.csv.gz) | 84.015 | 83.864 | 76/144 |
+
+Both builds and hosts agreed on all model and proof digests and all
+seven work counters. Each pass finished 32 SAT and 11 UNSAT cases. The
+other 101 reached the cap. The small time differences varied with run
+order and reversed on the second ai02 pass. There is no clear overall
+speedup. The change preserves search and avoids unnecessary reads.
+Prefetch settings are unchanged.
+
+```sh
+for host in ai01 ai02; do
+    python3 -B scripts/propagation.py "benchmark_results/cdcl/levels-$host.csv.gz"
+    python3 -B scripts/propagation.py --broad "benchmark_results/cdcl/levels-broad-$host.csv.gz"
+done
+python3 -B scripts/propagation.py broad.csv.gz --broad --collect "$INPUTS" "$BEFORE" "$AFTER" --cores 1 2 3 4 5 6
+```
+
 ## Subsumption cost
 
 The subsumption pass uses a variable signature and clause size to reject

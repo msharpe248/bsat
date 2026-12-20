@@ -89,10 +89,9 @@ level reads. A late trigger at a lower logical level still requires a
 scan until the upper bound is reached or the tail ends. Both propagation
 paths use this rule. Replacement inspections still count in full.
 
-If the ordinary backjump would
-skip more than `--chrono-levels` levels, BSAT keeps the preceding decision
-level. The learned assertion keeps its logical jump level. A unit remains
-a root fact.
+If the ordinary backjump would skip more than `--chrono-levels` levels,
+BSAT keeps the preceding decision level. The learned assertion keeps
+its logical jump level. A unit remains a root fact.
 
 This makes a simple trail truncation unsafe. During backtracking, filter the
 suffix by logical level, preserve order, repair trail positions and repropagate

@@ -1,8 +1,9 @@
-"""Compare watch traversal with prefetch off and on under identical search work."""
+"""Compare propagation changes at fixed search work or on complete job shops."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import gzip
+from functools import partial
 from hashlib import sha256
 import json
 import lzma
@@ -20,6 +21,9 @@ COUNTS = ("Conflicts", "Decisions", "Propagations", "Literal inspections",
           "Learned clauses", "Deleted clauses", "Reductions")
 PHASES = ("propagate", "search")
 CAP = {"jobshop": 12000, "baseline": 20000}
+BROAD_PANELS = {"baseline": range(144)}
+BROAD_MODES = ("before", "after")
+BROAD_CAP = 5000
 
 
 def load_case(group, index, folder):
@@ -31,26 +35,31 @@ def load_case(group, index, folder):
     return data
 
 
-def measure(group, index, folder, before, after, core):
+def measure(group, index, folder, before, after, core, broad=False):
     data = load_case(group, index, folder)
     options = ["--work-preprocess", "--seed=1561"] if group == "jobshop" else ["--seed=601"]
-    options += ["-c", str(CAP[group])]
+    modes = BROAD_MODES if broad else MODES
+    options += ["-c", str(BROAD_CAP if broad else CAP[group])]
+    if not broad:
+        options.append("--accounting")
     prefix = [] if core is None else ["taskset", "-c", str(core)]
     with tempfile.TemporaryDirectory() as tmp:
         cnf = Path(tmp)/"input.cnf"
         cnf.write_bytes(lzma.decompress(data))
         proof = cnf.with_suffix(".drat")
-        for rep in range(len(MODES)):
-            # Balance first, middle and last positions separately for each input.
-            start = (index + rep) % len(MODES)
-            for mode in MODES[start:] + MODES[:start]:
+        for rep in range(len(modes)):
+            # Each configuration occupies each position once per input.
+            start = (index + rep) % len(modes)
+            for mode in modes[start:] + modes[:start]:
                 proof.unlink(missing_ok=True)
                 solver = before if mode == "before" else after
-                flags = [] if mode == "before" else [
+                flags = [] if broad or mode == "before" else [
                     "--watch-cache" if mode == "prefetch" else "--no-watch-cache"]
-                cmd = [*prefix, solver, *options, *flags, "--stats", "--accounting",
+                cmd = [*prefix, solver, *options, *flags, "--stats",
                        "--binary-proof", "--proof", proof, cnf]
+                start_time = time.monotonic()
                 run = subprocess.run(cmd, text=True, capture_output=True, timeout=180)
+                elapsed = time.monotonic() - start_time
                 if run.returncode not in (0, 10, 20) or run.stderr:
                     raise ValueError((group, index, mode, run.returncode, run.stderr))
                 model = re.findall("^v .*", run.stdout, re.M)
@@ -60,15 +69,21 @@ def measure(group, index, folder, before, after, core):
                            model=sha256("\n".join(model).encode()).hexdigest())
                 for key in COUNTS:
                     row[key] = int(re.findall("^c "+key+r" *: (\d+)$", run.stdout, re.M)[-1])
-                for phase in PHASES:
-                    row[phase] = float(re.findall("^c Inclusive phase "+phase+r": ([0-9.]+) seconds",
-                                                  run.stdout, re.M)[-1])
+                if broad:
+                    row["wall"] = elapsed
+                else:
+                    for phase in PHASES:
+                        pattern = "^c Inclusive phase "+phase+r": ([0-9.]+) seconds"
+                        row[phase] = float(re.findall(pattern, run.stdout, re.M)[-1])
                 yield row
 
 
-def report(rows):
-    expected = {(g, i, r, m) for g, ids in PANELS.items() for i in ids
-                for r in range(len(MODES)) for m in MODES}
+def report(rows, broad=False):
+    panels = BROAD_PANELS if broad else PANELS
+    modes = BROAD_MODES if broad else MODES
+    phases = ("wall",) if broad else PHASES
+    expected = {(g, i, r, m) for g, ids in panels.items() for i in ids
+                for r in range(len(modes)) for m in modes}
     signatures, builds, samples = {}, {}, {}
     for row in rows:
         group, index, mode = row["group"], int(row["index"]), row["mode"]
@@ -79,22 +94,26 @@ def report(rows):
             raise ValueError("invalid digest or inconsistent build")
         counts = [int(row[k]) for k in COUNTS]
         sig = (int(row["status"]), row["proof"], row["model"], *counts)
-        if (any(v < 0 for v in counts) or int(row["Conflicts"]) > CAP[group]
-                or (int(row["status"]) == 0 and int(row["Conflicts"]) != CAP[group])):
+        cap = BROAD_CAP if broad else CAP[group]
+        if (any(v < 0 for v in counts) or int(row["Conflicts"]) > cap
+                or (int(row["status"]) == 0 and int(row["Conflicts"]) != cap)):
             raise ValueError(("unexpected work", group, index, mode))
         if sig[0] not in (0, 10, 20) or signatures.setdefault((group, index), sig) != sig:
             raise ValueError(("different result or work", group, index, mode))
-        for phase in PHASES:
+        for phase in phases:
             seconds = float(row[phase])
             if not 0 < seconds < 180:
                 raise ValueError("invalid phase time")
             samples.setdefault((group, index, mode, phase), []).append(seconds)
     if expected:
         raise ValueError("missing runs")
-    for group, ids in PANELS.items():
-        for phase in PHASES:
-            times = {m: [median(samples[group, i, m, phase]) for i in ids] for m in MODES}
+    for group, ids in panels.items():
+        for phase in phases:
+            times = {m: [median(samples[group, i, m, phase]) for i in ids] for m in modes}
             base = times["before"]
+            if broad:
+                counts = [sum(signatures[group, i][0] == status for i in ids) for status in (10, 20, 0)]
+                print(f"Matched {counts[0]} SAT, {counts[1]} UNSAT and {counts[2]} at the conflict cap")
             for mode, values in times.items():
                 faster = sum(b < a for a, b in zip(base, values))
                 print(group, phase, mode, f"{sum(values):.6f}s {sum(base)/sum(values):.3f}x",
@@ -181,14 +200,16 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--collect", nargs=3, type=Path, metavar=("INPUTS", "BEFORE", "AFTER"))
     parser.add_argument("--cores", nargs="+", type=int, help="pin one worker per Linux CPU")
-    parser.add_argument("--full", action="store_true", help="complete job shops on Linux CPUs 1–6")
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument("--broad", action="store_true", help="time all 144 baseline cases without phase timers")
+    protocol.add_argument("--full", action="store_true", help="complete job shops on Linux CPUs 1–6")
     parser.add_argument("--kissat", type=Path, help="pinned solver for --full --collect")
     args = parser.parse_args()
     if args.full and args.cores:
         parser.error("--full pins CPUs 1–6")
     if args.full and args.collect and not args.kissat:
         parser.error("--full --collect requires --kissat")
-    summarize = report_race if args.full else report
+    summarize = report_race if args.full else partial(report, broad=args.broad)
     if not args.collect:
         with gzip.open(args.archive, "rt") as fp:
             summarize(list(csv.DictReader(fp)))
@@ -199,12 +220,13 @@ def main():
 
         cores = range(1, 7)
     else:
-        jobs = [(g, i) for g, ids in PANELS.items() for i in ids]
+        panels = BROAD_PANELS if args.broad else PANELS
+        jobs = [(g, i) for g, ids in panels.items() for i in ids]
         cores = args.cores or [None]
 
         def worker(slot):
             return [r for g, i in jobs[slot::len(cores)]
-                    for r in measure(g, i, *args.collect, cores[slot])]
+                    for r in measure(g, i, *args.collect, cores[slot], args.broad)]
 
     with ThreadPoolExecutor(len(cores)) as pool:
         slots = cores if args.full else range(len(cores))
