@@ -955,6 +955,28 @@
       "source": "8c891877ff1453840c910d3f762cb7178988a79c2fb00533e71898fd5c8fbbf5"
     }
   ],
+  "shop-ai01": [
+    {
+      "checker": "ce64bc1205a069d612f2446fd21b436d4ad30e978b5e29b1e85ff6d38f029db4",
+      "folder": "20261220T020138Z-study-shop-ai01",
+      "host": "ai01",
+      "kissat": "25e87428302c5adf43283722a0b5e0b4097c44f0d4edee08401808c0f7a50705",
+      "platform": "x86_64",
+      "solver": "a1f7a14dfabe96504f82ea17d58be2c6d82a797b2c0cd9c42b2b756c093a4683",
+      "source": "5537eac43ed0e412e1ca7203a04942701e93cb9f60df1dd5c7dfa8a34c953d31"
+    }
+  ],
+  "shop-ai02": [
+    {
+      "checker": "839af27b094f300cc80a9fada2ba0c7d44b5b972be0d5fac474790ee51e82c2c",
+      "folder": "20261220T020138Z-study-shop-ai02",
+      "host": "ai02",
+      "kissat": "4c9a690cc3a607383165a0d1f4094b4c41a5187a4942e36dabf0646e7000a70c",
+      "platform": "x86_64",
+      "solver": "dcc6b241d51232801dda5eb27fe86f5e570340b1fa94d1feaeb0a4248a97c8a2",
+      "source": "198efc9d2c5980cf62d7381fbe19e0872f5dd170f30ecc8c457828a6af39c338"
+    }
+  ],
   "shop-gap": [
     {
       "checker": "c9f698149e1b354d744b2977db3c2054cce25f386507f01213ec46512a5b1dba",

@@ -1679,3 +1679,41 @@ project pair ran on just one host. This design compares solvers
 within a pair but cannot separate host effects from seed or project
 difficulty. These results concern three selected projects. Replay
 with `python3 -B ai/study_report.py shop-gap`.
+
+## Matched Linux replays of the scheduling gap
+
+The [ai01 replay](../ai/results/study-shop-ai01.jsonl.gz) and
+[ai02 replay](../ai/results/study-shop-ai02.jsonl.gz) ran the same
+126 combinations of project, solver seed and configuration. Each
+host used six physical cores, one per seed, with the same order
+within each block. BSAT used native builds on the i7-11700KF (ai01)
+and Ryzen 9 5900X (ai02). Each timeout at 20 s contributes 40 s to
+mean PAR-2. The time ratio is the median of ai01 seconds divided
+by ai02 seconds on shared solves only.
+
+| Setting | ai01 solves | ai02 solves | ai01 PAR-2 (s) | ai02 PAR-2 (s) | Time ratio |
+|---|---:|---:|---:|---:|---:|
+| Default BSAT | 12/18 | 18/18 | 19.94 | 8.76 | 1.44 |
+| Work-only BSAT | 14/18 | 18/18 | 17.01 | 7.74 | 1.60 |
+| Kissat | 18/18 | 18/18 | 9.70 | 5.95 | 1.59 |
+| Kissat without preprocessing | 18/18 | 18/18 | 10.42 | 6.27 | 1.63 |
+| Kissat without factoring | 18/18 | 18/18 | 9.01 | 5.48 | 1.61 |
+| Kissat without vivification | 18/18 | 18/18 | 8.73 | 5.30 | 1.61 |
+| Kissat focused only | 12/18 | 18/18 | 18.10 | 7.13 | 1.58 |
+
+The two hosts produced identical proof hashes and recorded search
+counters on all 110 shared refutations. ai02 was faster on 109, with
+a median time ratio of 1.60. All 16 timeouts occurred on ai01, 15 on
+project 4 and one on project 6. All nine original timeouts completed
+on ai02. Four also completed on ai01 in 17.78–19.76 s. The original
+run distributed the cases across different numbers of workers per
+host, so a repeat can change the result near the cutoff.
+
+Kissat finished ahead of work-only BSAT on all 32 shared runs across
+the two hosts. On ai01 the work-only policy gained three solves and
+lost one against default. On ai02 it improved mean time with unchanged
+coverage. Keep separate host scores for short deadlines. The ratio
+across completed searches excludes the slowest timeouts and applies
+only to these three projects. Replay with
+`python3 -B ai/study_report.py shop-hosts` and use `shop-ai01` or
+`shop-ai02` for the individual reports.

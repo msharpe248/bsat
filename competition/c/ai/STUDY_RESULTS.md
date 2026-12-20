@@ -234,11 +234,16 @@ work-only improved coverage from 13/18 to 16/18. Kissat solved 18/18.
 Disabling stable phases cost Kissat two solves, while disabling
 vivification sped up 16 runs. All timeouts occurred on ai01.
 
+In [matched Linux replays](../docs/CONVENTIONAL.md#matched-linux-replays-of-the-scheduling-gap)
+ai01 solved 110/126 trials and ai02 solved all 126. Every joint
+solve produced the same proof digest and recorded search counters.
+Kissat beat work-only on all 32 runs where both finished.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 64
-experiments, 32,848 solver calls produced 16,588 checked SAT models, 4,451
-checked UNSAT proofs and 11,809 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 66
+experiments, 33,100 solver calls produced 16,588 checked SAT models, 4,687
+checked UNSAT proofs and 11,825 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during
