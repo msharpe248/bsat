@@ -22,6 +22,8 @@ MIRROR = ("Mirror pairs", "Mirror conflicts", "Mirror model")
 
 
 def panel(host):
+    if host == 0:
+        return [("refine", i) for i in range(len(inputs_for("refine")))]
     if host not in (1, 2):
         raise ValueError(host)
     cases = [(g, i) for g in PACKS for i in range(len(inputs_for(g)))]
@@ -45,8 +47,11 @@ def collect(path, host, root, solver, checker, kissat):
     jobs = panel(host)
     lock = Lock()
 
-    def worker(core):
-        for group, i in jobs[core::8]:
+    workers = 8 if host else 6
+
+    def worker(slot):
+        core = slot if host else None
+        for group, i in jobs[slot::workers]:
             with tempfile.TemporaryDirectory() as folder:
                 cnf = Path(folder)/"input.cnf"
                 cnf.write_bytes(lzma.decompress(load_case(group, i, root)))
@@ -65,8 +70,8 @@ def collect(path, host, root, solver, checker, kissat):
                                               selected=selected, enabled=enabled))+"\n")
                     print(group, i, row["mode"], row["status"], row["seconds"], flush=True)
 
-    with gzip.open(path, "xt") as out, ThreadPoolExecutor(8) as pool:
-        list(pool.map(worker, range(8)))
+    with gzip.open(path, "xt") as out, ThreadPoolExecutor(workers) as pool:
+        list(pool.map(worker, range(workers)))
 
 
 def read(paths, hosts=(1, 2)):
@@ -74,7 +79,7 @@ def read(paths, hosts=(1, 2)):
         raise ValueError("need one archive per host, in host order")
     answers, selections, rows = {}, {}, []
     for host, path in zip(hosts, paths):
-        expected = {(group, i, mode): (slot % 8, position)
+        expected = {(group, i, mode): (slot % 8 if host else 0, position)
                     for slot, (group, i) in enumerate(panel(host))
                     for position, mode in enumerate(order(i, SEED, True, MODES))}
         builds = {}
@@ -129,11 +134,12 @@ def report(rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archives", type=Path, nargs="+")
-    parser.add_argument("--host", type=int, choices=(1, 2))
+    parser.add_argument("--host", type=int, choices=(0, 1, 2),
+                        help="0 for the unpinned refine sample, 1 or 2 for the broad run")
     parser.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))
     args = parser.parse_args()
     if args.collect:
-        if not args.host or len(args.archives) != 1:
+        if args.host is None or len(args.archives) != 1:
             parser.error("collection requires --host and one new archive")
         collect(args.archives[0], args.host, *args.collect)
-    report(read(args.archives, [args.host] if args.host else (1, 2)))
+    report(read(args.archives, [args.host] if args.host is not None else (1, 2)))

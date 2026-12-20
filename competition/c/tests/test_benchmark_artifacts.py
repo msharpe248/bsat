@@ -198,6 +198,9 @@ class CompetitionEvidenceTests(unittest.TestCase):
         rows = reflect_work.read([base / f"reflect-ai0{h}.jsonl.gz" for h in (1, 2)])
         self.assertEqual(len(rows), 585)
         self.assertEqual(len([r for r in rows if r["mode"] == "reflect" and r["enabled"]]), 17)
+        self.check_inactive_reflection(rows)
+
+    def check_inactive_reflection(self, rows):
         paired = {(r["group"], r["index"]): r for r in rows if r["mode"] == "entry"}
         for r in rows:
             if r["mode"] != "reflect":
@@ -213,6 +216,41 @@ class CompetitionEvidenceTests(unittest.TestCase):
             self.assertEqual(len(rows), 20)
             self.assertEqual({r["status"] for r in rows if r["status"]}, {10})
             self.assertEqual({(r["group"], r["index"]) for r in rows}, set(tuning_work.SIGNS))
+
+    def test_selective_routing(self):
+        base = self.root / "cdcl"
+        rows = entry_work.read("refine", [base / f"refine-ai0{h}.jsonl.gz" for h in (1, 2)])
+        self.assertEqual(len(rows), 248)
+        jobs = {(r["index"], r["host"], r["mode"]): r for r in rows}
+        for r in rows:
+            if r["mode"] != "selective" or not r["status"]:
+                continue
+            # Only the three dense logistics inputs changed actions.
+            ref = "entry" if r["index"] in (27, 28, 29) else "search"
+            previous = jobs[r["index"], r["host"], ref]
+            if previous["status"]:
+                for key in ("model", "proof", *entry_work.METRICS, *entry_work.SPLIT):
+                    self.assertEqual(r[key], previous[key], (r["index"], r["host"], key))
+        for panel in ("signs", "signs-shuffled"):
+            for row in tuning_work.read(base / f"{panel}-mac.jsonl.gz", panel):
+                if row["group"] == "refine" and row["status"]:
+                    for host in (1, 2):
+                        for mode in (*entry_work.configurations("refine"), "kissat"):
+                            self.assertIn(jobs[row["index"], host, mode]["status"], (0, row["status"]))
+
+    def test_fresh_reflection(self):
+        base = self.root / "cdcl"
+        rows = reflect_work.read([base / "reflect-mac.jsonl.gz"], [0])
+        self.assertEqual(len(rows), 93)
+        self.assertEqual({r["index"] for r in rows if r["enabled"]}, set(range(13)))
+        self.check_inactive_reflection(rows)
+        linux = entry_work.read("refine", [base / f"refine-ai0{h}.jsonl.gz" for h in (1, 2)])
+        selected, answers = {}, {}
+        for r in rows + linux:
+            i = r["index"]
+            self.assertEqual(selected.setdefault(i, r["selected"]), r["selected"])
+            if r["status"]:
+                self.assertEqual(answers.setdefault(i, r["status"]), r["status"])
 
     def test_refine_manifest(self):
         self.check_entry_manifest("refine", 31, 3,

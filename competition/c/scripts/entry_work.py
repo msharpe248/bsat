@@ -26,6 +26,9 @@ CONFIRM = (*LOCAL_SEEDS, "confirm-linux")
 
 
 def configurations(group):
+    if group == "refine":
+        return {"entry": FLAGS["entry"], "search": ["--profile", "competition-search"],
+                "selective": ["--profile", "competition-selective"]}
     if group in ("changed", *CONFIRM):
         return {"entry": FLAGS["entry"], "search": ["--profile", "competition-search"]}
     if group in PACKING:
@@ -81,6 +84,8 @@ def panel(group, host):
     if group == "extended":
         return EXTENDED, 2100+host, 40
     ids = range(len(inputs_for(group)))
+    if group == "refine":
+        return ids, 1 if host == 1 else 2113, 15
     if group == "transfer97":
         return ids[host-1::2], 2091, 15
     if group == "entry":
@@ -130,7 +135,7 @@ def collect(path, group, host, root, solver, checker, kissat):
                                                 check=True, timeout=30).stdout)
 
             def check(row, text, stats):
-                if row["mode"] in ("entry", "search") and route(text) != selected:
+                if row["mode"] in ("entry", "search", "selective") and route(text) != selected:
                     raise ValueError(("route changed", i))
 
             for r in measure(i, core, seed, root, solver, checker, kissat, source,
@@ -177,8 +182,8 @@ def read(group, archives, hosts=None):
 
 def audit(group, root, solver, rows):
     """Check the measured subset against all inputs in its source pack."""
-    if group not in ("changed", *CONFIRM):
-        raise ValueError("audit requires changed or confirm")
+    if group not in ("changed", "refine", *CONFIRM):
+        raise ValueError("audit requires a search comparison")
     source = source_pack(group)
     expected = {r["index"]: r["selected"] for r in rows}
     matched = {}
@@ -199,7 +204,16 @@ def audit(group, root, solver, rows):
             if selected != route(output):
                 raise ValueError(("base route differs", i))
             opts, = re.findall(r"^c search (.+)$", output, re.M)
-            if opts != baseline:
+            if group == "refine":
+                narrowed = inspect(flags["selective"])
+                actual, = re.findall(r"^c search (.+)$", narrowed, re.M)
+                if route(narrowed) != selected or selected != expected[i]:
+                    raise ValueError(("selective route differs", i))
+                if actual not in (baseline, opts) or actual.split()[0] != opts.split()[0]:
+                    raise ValueError(("unexpected selective settings", i))
+                matched[i] = selected
+                print(i, selected, opts, "selective", actual)
+            elif opts != baseline:
                 restored = inspect([*flags["search"], "--no-mirror-choices", "--chrono",
                                     "--factor-max-variables=1024"])
                 if route(restored) != selected or f"c search {baseline}" not in restored.splitlines():
@@ -210,7 +224,7 @@ def audit(group, root, solver, rows):
         raise ValueError("measured cases differ from active rules")
 
 
-def paired_families(group, rows):
+def paired_families(group, rows, candidate="search"):
     """Compare only runs with a common answer when summing elapsed time."""
     cases = inputs_for(source_pack(group))
     paired = {(r["index"], r["host"], r["mode"]): r for r in rows}
@@ -218,7 +232,7 @@ def paired_families(group, rows):
     for row in rows:
         if row["mode"] == "entry":
             i = row["index"]
-            other = paired[i, row["host"], "search"]
+            other = paired[i, row["host"], candidate]
             families.setdefault(cases[i]["family"], []).append((row, other))
     for family, pairs in sorted(families.items()):
         common = [(a, b) for a, b in pairs if a["status"] and b["status"]]
@@ -240,22 +254,22 @@ def report(group, rows):
         times = [r["seconds"] if r["status"] else 2*limit for r in batch]
         print(mode, len(hits), len(batch), *(sum(r["status"] == code for r in batch)
                                           for code in (10, 20)), round(sum(times)/len(times), 3))
-    candidate = "search" if "search" in solved else "entry"
+    candidate = next(mode for mode in ("selective", "search", "entry") if mode in solved)
     for ref in solved:
         if ref == candidate:
             continue
         print(candidate, "vs", ref, "gains", sorted(solved[candidate] - solved[ref]),
               "losses", sorted(solved[ref] - solved[candidate]))
-    if candidate == "search":
-        print("family pairs gains losses common entry-seconds-common search-seconds-common")
-        for result in paired_families(group, rows):
+    if candidate != "entry":
+        print(f"family pairs gains losses common entry-seconds-common {candidate}-seconds-common")
+        for result in paired_families(group, rows, candidate):
             print(*result)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=("entry", "wide", "transfer97", "extended",
-                                          "changed", *PACKING, *CONFIRM))
+                                          "changed", "refine", *PACKING, *CONFIRM))
     parser.add_argument("archives", type=Path, nargs="+")
     parser.add_argument("--host", type=int, choices=(1, 2))
     parser.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))

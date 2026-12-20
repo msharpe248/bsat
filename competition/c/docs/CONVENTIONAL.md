@@ -1371,6 +1371,58 @@ for panel in signs signs-shuffled; do
 done
 ```
 
+### Fresh inputs for reflection and selective routing
+
+We held out all 31 remaining historical Schur, ATCO and logistics
+inputs outside the main tracks with compressed size at most 4 MiB.
+The [manifest](../ai/results/study-refine.json) contains 14 Schur,
+11 ATCO and six logistics formulas. We excluded earlier IDs, names and
+hashes. Related variants within a family can still be very similar.
+We selected these families to measure the rules, so the results do
+not estimate an overall competition score.
+
+Each Linux host ran all 31 inputs at 15 seconds, seed 1 on ai01 and
+2113 on ai02. The macOS comparison used seed 1 at 12 seconds. All
+runs used BSAT `34fe667` or Kissat 4.0.4. We used eight pinned workers
+per Linux host and six unpinned workers on macOS. The wall clock included
+reading and proof writing. We checked models and proofs after timing.
+Table cells show solved attempts and mean PAR-2 in seconds.
+
+| Sample | Automatic | Reflect | Search | Selective | Kissat |
+|---|---:|---:|---:|---:|---:|
+| Linux, 62 attempts | 19 / 22.055 | — | 24 / 19.800 | 24 / 19.773 | 19 / 22.075 |
+| macOS, 31 attempts | 11 / 16.619 | 14 / 14.431 | — | — | 11 / 16.764 |
+
+On macOS, the private solver found checked models for Schur indices
+2, 4 and 6. Reflection retained every automatic solve. On Linux the
+combined profiles each solved 14 distinct inputs across the two runs,
+versus 11 for automatic and 11 for Kissat. All five net additional
+attempts came from Schur. ATCO gained two and lost two. On the eight
+common ATCO solves selective took 38.8 seconds versus 30.7 for automatic.
+
+Search and selective differed only on logistics 27–29. The density
+bound preserved the usual cap on those three. Both profiles solved
+27 on both hosts and timed out on 28 and 29. Kissat proved 29 UNSAT on
+both hosts and on macOS. This is a useful target for further work.
+
+Use `competition-reflect` as the next candidate for longer runs.
+The added backtracking and factoring rules have no consistent
+advantage on the additional sample. Keep the default unchanged.
+
+To reproduce, build the `refine` pack with `ai/study_pack.py` as
+[above](#automatic-competition-profile). Replay from `competition/c`.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/entry_work.py refine "$d"/refine-ai0[12].jsonl.gz
+python3 -B scripts/reflect_work.py "$d"/reflect-mac.jsonl.gz --host 0
+```
+
+Append `--audit PACK_ROOT bin/bsat` to the first command to compare
+settings on every input. For collection use one new archive and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Choose `--host 1` or
+`--host 2` on Linux and keep `--host 0` for the local run.
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching
