@@ -30,6 +30,7 @@ import proof_gap
 import clause_quality
 import block_diagnostics
 import entry_panel
+import packing_fallback
 import unsat_search
 import matrix_work
 import entry_work
@@ -79,6 +80,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid run"):
                 entry_panel.validate(panel)
         self.assertEqual(len(wrappers), 1)
+
+    def test_packing_fallback_keeps_answers_across_orders(self):
+        base = self.root / "cdcl"
+        answers = {}
+        for label, seed, permutation in (("", 1, 0), ("-reordered", 1, 10080),
+                                         ("-ai01", 2135, 0), ("-ai02", 2135, 10080),
+                                         ("-focus-ai01", 2136, 0), ("-focus-ai02", 2136, 11080)):
+            with gzip.open(base / f"packing-fallback{label}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            group = "focus" if label.startswith("-focus") else "baseline"
+            self.assertEqual(data.get("group", "baseline"), group)
+            self.assertEqual((data["seed"], data.get("permutation", 0)), (seed, permutation))
+            if "-ai" in label:
+                with gzip.open(base / f"package-{label[-4:]}.json.gz", "rt") as fp:
+                    hashes = json.load(fp)["hashes"]
+                self.assertEqual(data["binary"], hashes["entry"])
+                self.assertEqual(data["checker"], hashes["checker"])
+            for index, status in packing_fallback.validate(data).items():
+                self.assertEqual(answers.setdefault((group, index), status), status)
+            data["rows"].reverse()
+            with self.assertRaisesRegex(ValueError, "unexpected schedule"):
+                packing_fallback.validate(data)
 
     def test_disjoint_and_balanced(self):
         seen = set()

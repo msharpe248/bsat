@@ -3209,6 +3209,78 @@ The macOS run used four workers, solver seed 2084 and permutation
 seeds 7080, 8080 and 9080 plus each input index. We alternated which
 build ran first and checked models against the exact input order.
 
+## Automatic placement with two search settings
+
+The [packaged entry](ENTRY.md#paired-linux-regression) missed the 5×12
+block puzzle on both Linux machines. We compared two settings of the
+same executable after that result. Both use `--profile competition-auto`,
+including its grid recovery. The control keeps the regular search after
+placement fails. The trial adds the fallbacks from `packing-vsids` using
+`--no-inprocess --no-alternating --no-phase-saving --var-decay=.70 --equiv --equiv-budget=20000000`.
+We tested the switches together. This experiment cannot determine which
+one caused a change.
+
+Each worker ran both settings on one formula in succession, alternating
+the order by index. Timing included binary proof generation and
+`--stats`. The runner verified every model against the input used by
+that job and checked every UNSAT proof with DRAT-trim outside the
+timer. Reordering shuffles variables, clauses and literals without
+changing signs. The permutation seed adds the input index to the value
+shown below. Zero denotes the original order.
+
+### Six baseline puzzles at 60 seconds
+
+| Host | Solver seed | Permutation | Control solves | Trial solves | Control PAR-2 (s) | Trial PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| macOS | 1 | 0 | 4 | 5 | 53.885 | 27.456 |
+| macOS | 1 | 10080 | 3 | 5 | 69.754 | 28.451 |
+| ai01 | 2135 | 0 | 4 | 5 | 57.675 | 29.877 |
+| ai02 | 2135 | 10080 | 2 | 5 | 80.264 | 29.521 |
+
+The trial solved puzzles 6, 7, 9, 10 and 11 in all four runs.
+Neither setting finished puzzle 8. The trial gained seven solves
+without losing any on this panel. These are repeated runs of six
+formulas. The Linux machines ran different orders, so compare the
+two settings within each row. On ai01 the checked proof for puzzle
+6 fell from 349.80 to 16.64 MB and that for 9 from 373.32 to 28.40 MB.
+Puzzle 7 still took 42.85 seconds on ai01, well above the reference
+solver's 10.74 seconds in the separate mixed panel.
+
+Replay the results from `competition/c` with the following commands.
+
+```sh
+for result in benchmark_results/cdcl/packing-fallback*.json.gz; do
+    python3 -B scripts/packing_fallback.py "$result"
+done
+```
+
+To collect a new baseline panel, use a fresh archive name and append
+`--collect BASELINE_DIR SOLVER DRAT_TRIM --seed 2135`. Add
+`--permutation 10080` to test the shuffled order. The Mac used six
+unpinned workers. The Linux runs restricted six workers and their
+children to CPUs 0–5.
+
+### Thirteen other packing formulas at 30 seconds
+
+The [focus pack](../ai/results/study-focus.json) contains 13 packing
+formulas with distinct compressed input hashes from the baseline six.
+These are also development cases. Both hosts ran seed 2136 with seven
+workers restricted to CPUs 0–6. Profile inspection on macOS confirmed
+that all 19 formulas in both orders selected grid placement with either
+setting.
+
+| Host | Permutation | Control solves | Trial solves | Control PAR-2 (s) | Trial PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| ai01 | 0 | 5 | 8 | 36.998 | 26.514 |
+| ai02 | 11080 | 5 | 8 | 37.054 | 26.027 |
+
+Both settings solved the same five SAT inputs. The trial added checked
+UNSAT results on indices 3, 9 and 12 in each order. Both settings missed
+0, 1, 2, 5 and 6. For collection, use `--group focus --seed 2136` and
+point the input directory at the named files from the focus pack.
+These trials used the explicit switches on the packaged binary. They
+do not test a new release or measure other families.
+
 ## Second placement order
 
 `--profile packing-sweep` tries larger pieces first. Among equally large

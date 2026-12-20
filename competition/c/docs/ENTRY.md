@@ -140,6 +140,20 @@ before launch and records the executable, archive and wrapper hashes.
 Run `python3 -B /path/to/competition/c/scripts/entry_panel.py new.json.gz --collect ai01 --limit 10`
 on the named host. A failed model or proof check rejects the panel.
 
+## Performance work to follow
+
+1. Check the [packing fallback comparison](CONVENTIONAL.md#automatic-placement-with-two-search-settings)
+   on additional formulas and input orders before changing the automatic
+   profile. Keep the current grid placement and test both fallback paths
+   through the same solver executable.
+2. Investigate school timetable index 115 with a control on indices
+   114–119. Earlier [restart experiments](CONVENTIONAL.md#battleship-and-school-timetables)
+   gained some cases and lost others. The solver's `timetable` profile
+   targets a different encoding.
+3. Preserve an independent set of mixed formulas for evaluating a new
+   candidate after tuning. Record both regressions and gains against
+   this archive. Keep inputs used for development out of that evaluation.
+
 ## Before submission
 
 - Test the unpacked archive in the [prescribed container](https://gitlab.com/sosy-lab/benchmarking/competition-scripts/#computing-environment-on-competition-machines).
