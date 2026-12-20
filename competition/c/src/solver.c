@@ -2081,7 +2081,7 @@ static bool decide_with(Solver *s, Var preferred, bool flip) {
     }
 
     bool negative = s->opts.phase_saving ? !s->vars[next].polarity : false;
-    if (s->opts.alternating && s->stable_mode && s->rephase.best_phase) {
+    if (s->opts.alternating && s->stable_mode && !s->opts.stable_saved_phases && s->rephase.best_phase) {
         uint8_t tp = s->rephase.target_phase ? s->rephase.target_phase[next] : UNDEF;
         if (tp == UNDEF && s->rephase.rephase_count == 0) tp = s->rephase.best_phase[next];
         if (tp != UNDEF) negative = (tp == FALSE);
@@ -2370,7 +2370,7 @@ bool solver_should_restart(Solver* s) {
         return true;
     }
     bool restart = false;
-    if (s->opts.alternating && s->stable_mode) {
+    if (s->opts.alternating && s->stable_mode && !s->opts.stable_focused_restarts) {
         /* Reluctant doubling (Luby * 1024) for long stable-mode dives. */
         bool by_conflict = s->opts.cover_trial || s->opts.stable_conflicts;
         if (by_conflict ?

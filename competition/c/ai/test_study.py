@@ -340,6 +340,18 @@ class Study(unittest.TestCase):
         rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
         self.assertEqual(len(validated("gripper-check", rows)[30][0]), 18)
 
+    def test_phase_controls(self):
+        cases = list(schedule("phase-controls"))
+        self.assertEqual(len(cases), 36)
+        self.assertEqual({k["host"] for k, _ in cases}, {"local"})
+        self.assertEqual({pin for _, pin in cases}, {pin for _, pin in schedule("gripper")})
+        rows = [dict(k, cpu=40, par2=80, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("phase-controls", rows)[40]
+        self.assertEqual(len(groups), 6)
+        for g in groups.values():
+            self.assertEqual(set(g), {"default", "adaptive", "saved", "triggers", "saved-triggers", "adaptive-focused"})
+            self.assertEqual(len({r["core"] for r in g.values()}), 1)
+
     def test_gripper(self):
         cases = list(schedule("gripper"))
         self.assertEqual(len(cases), 162)

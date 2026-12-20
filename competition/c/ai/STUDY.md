@@ -195,6 +195,16 @@ restarts, reused levels and proof sizes only on shared verified
 refutations. PAR-2 includes all trials. Do not infer family-level
 effects from the variation over seeds.
 
+To separate stable-phase behavior on the same input, run
+`python3 -B ai/study.py local OUT phase-controls ROOT` with an empty
+output directory and a root containing `bin/bsat`, `checker`,
+`drat-trim.c` and the proofs pack. Use seeds 1461–1466 and three
+local workers at 40 seconds per run. Cross `--stable-saved-phases`
+and `--stable-focused-restarts` with adaptive branching enabled.
+Include default and focused adaptive as references. Compare solver
+time separately from checking time and keep local timings separate
+from the Linux results. Local workers have no CPU affinity.
+
 Use `gripper-check` as the pack name with the pinned mirror builder
 and run `study-gripper-check` on both hosts. These [three other
 inputs](results/study-gripper-check.json) are fresh 22 (shuffled

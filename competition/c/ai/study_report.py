@@ -186,7 +186,7 @@ def validated(stage, records, root=ROOT):
                                     not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
                                     first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
                                 raise ValueError(("invalid first periodic pass", key))
-                    if stage in ("gripper", "gripper-check") and run["status"]:
+                    if stage in ("gripper", "gripper-check", "phase-controls") and run["status"]:
                         expected = required | {"Learned clauses", "Learned literals", "Restarts", "Reused levels"}
                         if mode == "root-restart" and counts.get("Reused levels") != 0:
                             raise ValueError(("unexpected restart reuse", key))
@@ -195,8 +195,8 @@ def validated(stage, records, root=ROOT):
                             if (counts.get("Branch heap holds") != (pairs+1)//2 or
                                     counts.get("Branch queue holds") != pairs//2):
                                 raise ValueError(("invalid periodic holds", key))
-                    if (stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check", "gripper")
-                            and mode in ("adaptive", "adaptive-focused", "both", "root-restart", "no-rephase")
+                    if (stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check", "gripper", "phase-controls")
+                            and mode in ("adaptive", "adaptive-focused", "both", "root-restart", "no-rephase", "saved", "triggers", "saved-triggers")
                             and run["status"]):
                         if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
                                 or counts["Branch heap wins"] + counts["Branch queue wins"] !=
@@ -496,7 +496,7 @@ def analyze(stage, records):
                 for m in (ref, variant):
                     print(m, len(both), "joint proofs", sum(g[m]["proof_bytes"] for g in both),
                           "bytes", sum(g[m]["counters"]["Conflicts"] for g in both), "conflicts")
-        if stage == "gripper":
+        if stage in ("gripper", "phase-controls"):
             # Estimate variation over solver seeds on this one input only.
             sample = {("seeds", seed, 0): g for (_, _, seed), g in groups.items()}
             print("Intervals over seeds on a single formula")

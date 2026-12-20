@@ -263,6 +263,8 @@ static void print_usage(const char* program) {
     printf("Phase saving:\n");
     printf("  --[no-]phase-saving       Enable or disable phase saving\n");
     printf("  --random-bursts           Sample variables after focused restarts\n");
+    printf("  --[no-]stable-saved-phases      Skip stable target polarity overrides\n");
+    printf("  --[no-]stable-focused-restarts  Use focused restart triggers during stable phases\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
     printf("  --no-random-phase         Disable random phase selection\n");
@@ -419,6 +421,10 @@ static struct option long_options[] = {
     {"features", no_argument, 0, 'F'},
     {"training-trace", no_argument, 0, 'T'},
     {"no-random-bursts", no_argument, 0, 0},
+    {"stable-saved-phases", no_argument, 0, 0},
+    {"no-stable-saved-phases", no_argument, 0, 0},
+    {"stable-focused-restarts", no_argument, 0, 0},
+    {"no-stable-focused-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
     {"no-factor", no_argument, 0, 0},
     {"probing", no_argument, 0, 0},
@@ -769,6 +775,8 @@ int main(int argc, char** argv) {
                 else if (!strcmp(flag, "no-factor")) opts.factor = opts.auto_factor = false;
                 else if (!strcmp(flag, "probing")) opts.probing = true;
                 else if (!strcmp(flag, "no-random-bursts")) opts.random_bursts = false;
+                else if (!strcmp(key, "stable-saved-phases")) opts.stable_saved_phases = on;
+                else if (!strcmp(key, "stable-focused-restarts")) opts.stable_focused_restarts = on;
                 else if (!strcmp(flag, "no-stable-conflicts")) opts.stable_conflicts = false;
                 else if (strcmp(long_options[option_index].name, "bce") == 0) {
                     opts.bce = true;

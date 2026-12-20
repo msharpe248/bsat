@@ -72,7 +72,34 @@ static void search(bool alternating, bool assume, bool fixed_queue) {
     solver_free(s);
 }
 
+static void stable_controls(bool saved, bool triggers) {
+    SolverOpts o = default_opts();
+    assert(!o.stable_saved_phases && !o.stable_focused_restarts);
+    o.stable_saved_phases = saved;
+    o.stable_focused_restarts = triggers;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s && solver_new_var(s) == 1);
+    s->stable_mode = true;
+    s->vars[1].polarity = true;
+    s->rephase.target_phase[1] = FALSE;
+    assert(solver_decide(s));
+    assert(s->trail[0].lit == mkLit(1, !saved));
+    s->restart.reluctant_countdown = 10;
+    s->restart.conflicts_since = 100;
+    s->lbd_samples = 50;
+    s->restart.fast_ma = 3;
+    s->restart.slow_ma = 1;
+    assert(solver_should_restart(s) == triggers);
+    assert(s->stable_mode);
+    // Phase changes keep their own schedule, regardless of either option.
+    s->work = s->next_mode_ticks;
+    assert(solver_should_restart(s) && !s->stable_mode);
+    solver_free(s);
+}
+
 int main(void) {
+    for (int mask = 0; mask < 4; ++mask)
+        stable_controls(mask & 1, mask & 2);
     compare();
     periodic();
     search(true, false, false);

@@ -133,6 +133,8 @@ typedef struct SolverOpts {
     bool     search_clock;       // Start the first mode after preprocessing
     bool     paired_modes;       // Match stable work to the preceding focused phase
     bool     focused_averages;   // Learn restart averages only during focused search
+    bool     stable_saved_phases; // Use normal decision signs even in stable phases
+    bool     stable_focused_restarts; // Use focused restart triggers even in stable phases
     bool     stable_conflicts;   // Count conflicts for stable restart intervals
     bool     random_phase;       // Use random phase selection (false)
     double   random_phase_prob;  // Probability of random phase (0.01)

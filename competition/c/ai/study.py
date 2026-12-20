@@ -23,7 +23,7 @@ STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
 SHOP_PANELS = ("jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
-SHARED_PROOFS = ("gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
+SHARED_PROOFS = ("phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
 GRIPPER_CHECK = "34c5cad486f50fee3235c9cab3d264e1af02c18389457ac27d69081a79a486a9"
 STARTUP = "8cc6c04008f6e35eb5b0937bf5b2de5d7b156bbdbddc4a166860297a46fddad1"
@@ -63,6 +63,9 @@ CONTROLS = {
     "deferred": ["default", "--deferred-preprocess"],
     "budget": ["default", "--adaptive-preprocess"],
     "both": ["default", "--adaptive-preprocess", "--adaptive-branch"],
+    "saved": ["default", "--adaptive-branch", "--stable-saved-phases"],
+    "triggers": ["default", "--adaptive-branch", "--stable-focused-restarts"],
+    "saved-triggers": ["default", "--adaptive-branch", "--stable-saved-phases", "--stable-focused-restarts"],
     "periodic": ["default", "--periodic-branch", "--no-alternating"],
     "queue-only": ["default", "--vmtf", "--no-alternating"],
     "root-restart": ["default", "--adaptive-branch", "--no-alternating", "--no-reuse-trail"],
@@ -158,6 +161,7 @@ PANELS = {
     "adaptive-check": tuple(range(18)),
     "gripper-check": (0, 1, 2),
     "gripper": (4,),
+    "phase-controls": (4,),
     "focused-order": (1, 2, 4),
     "branching": (1, 2, 4),
     "refute-repeat": (1, 2, 4),
@@ -196,6 +200,9 @@ def design(stage):
     if stage == "gripper-check":
         modes = ("default", "adaptive-focused", "periodic", "no-rephase", "kissat")
         return stage, GRIPPER_CHECK, [(30, tuple(range(1451, 1457)), modes)]
+    if stage == "phase-controls":
+        modes = ("default", "adaptive", "saved", "triggers", "saved-triggers", "adaptive-focused")
+        return "proofs", PROOFS, [(40, tuple(range(1461, 1467)), modes)]
     if stage == "gripper":
         modes = ("default", "adaptive", "adaptive-focused", "heap-only", "queue-only",
                  "periodic", "root-restart", "no-rephase", "kissat")
@@ -400,7 +407,9 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "proofs":
+                if stage == "phase-controls":
+                    host, core = "local", seeds.index(seed) % 3
+                elif stage == "proofs":
                     host, core = ("ai01", "ai02")[i % 2], i//2 + 1
                 elif stage == "j30":
                     # One seed per host per formula, alternating which host starts.

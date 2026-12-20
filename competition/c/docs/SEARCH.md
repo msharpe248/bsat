@@ -153,6 +153,17 @@ learned clauses. The counts in `--stats` report holds. If both adaptive
 and periodic flags are supplied the last enabled controller wins.
 Explicit branching choices take precedence over either controller.
 
+### Separating stable-phase behavior
+
+Two independent controls isolate the effects of changing phases.
+`--stable-saved-phases` skips the stable target override and uses the
+normal focused polarity choice. `--stable-focused-restarts` applies
+the configured focused restart trigger during stable phases too,
+instead of the reluctant countdown. It leaves the stable restart
+level at zero. Neither changes the mode clock, phase update schedule
+or variable order. Both default to off and require stable phases to
+have any effect.
+
 ### Restart triggers
 
 Focused search restarts when the fast LBD average rises above the slow

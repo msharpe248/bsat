@@ -399,6 +399,8 @@ void profile_show(Profile p, const SolverOpts *o) {
                                 o->factor_max_variables);
     if (o->deferred_preprocess) printf(" deferred-preprocess=1");
     if (o->adaptive_preprocess) printf(" adaptive-preprocess=1");
+    if (o->stable_saved_phases) printf(" stable-saved-phases=1");
+    if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");
     if (o->periodic_branch) printf(" periodic-branch=1");
     if (o->adaptive_branch) printf(" adaptive-branch=1");
     if (o->short_clauses) printf(" short-clauses=1");
