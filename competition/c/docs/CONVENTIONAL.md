@@ -512,6 +512,93 @@ core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
 
+## Search policies on 141 separate inputs
+
+Keep the competition default for mixed inputs. The following switches
+are independent and off by default. Combined enables all four.
+
+- [`--lean-startup`](PREPROCESSING.md#smaller-initial-passes-on-large-formulas)
+  reduces the initial simplification budget on large clause sets.
+- [`--adaptive-restarts`](SEARCH.md#decisions-and-restarts) releases a
+  protected deep trail early if recent learned clauses have worse LBD.
+- [`--uip-bonus`](SEARCH.md#decisions-and-restarts) gives extra VSIDS
+  credit to the asserting variable of a short low-LBD clause.
+- `--conflict-retention` protects a short learned conflict clause for
+  one reduction. See the [retention rules](SEARCH.md#reduction-and-garbage-collection).
+
+### Work at 5,000 conflicts
+
+On 144 baseline inputs at seed 1710, lean startup cut startup ticks
+by 56.9% and total inspections by 39.9%. Search itself did slightly
+more work and Sokoban 131 missed the cutoff. Adaptive restarts cut
+decisions by 20.3% and search work by 2.6% without changing coverage.
+The Mac runs used six unpinned workers. Work is summed in millions of
+ticks. Total includes periodic simplification.
+
+| Setting | Solved | Startup | Search | Total |
+|---|---:|---:|---:|---:|
+| Default | 42 | 4,996 | 1,726 | 7,082 |
+| Lean startup | 41 | 2,153 | 1,749 | 4,254 |
+| Adaptive restarts | 42 | 4,996 | 1,680 | 7,036 |
+| UIP bonus | 42 | 4,996 | 1,756 | 7,111 |
+| Conflict retention | 41 | 4,996 | 1,761 | 7,117 |
+| Combined | 41 | 2,153 | 1,716 | 4,237 |
+
+### Six seconds per input
+
+The 69 fresh and 72 final inputs share no GBD identifiers with the
+144 baseline or 46 wide formulas. We used these historical packs as
+a separate test for this change. Each formula ran on one pinned
+Linux core with mode order rotated by index. The two hosts split
+the formulas by alternating index in the concatenated list. Seed 1711
+ran once per input and setting. PAR-2 charges 12 seconds per timeout.
+
+| Setting | Solved / 141 | SAT | UNSAT | PAR-2 (s) | Conflicts on 54 common solves |
+|---|---:|---:|---:|---:|---:|
+| Default | 55 | 25 | 30 | 7.594 | 916,415 |
+| Lean startup | 55 | 25 | 30 | 7.595 | 920,696 |
+| Adaptive restarts | 55 | 25 | 30 | 7.594 | 916,415 |
+| UIP bonus | 57 | 26 | 31 | 7.492 | 973,395 |
+| Conflict retention | 57 | 26 | 31 | 7.479 | 911,986 |
+| Combined | 56 | 26 | 30 | 7.540 | 983,951 |
+| Kissat 4.0.4 | 26 | 22 | 4 | 9.844 | — |
+
+The last column counts only the 54 inputs all six BSAT settings solved.
+Retention used 0.5% fewer conflicts on those. Including the additional
+case finished by both default and retention, retention used 1.6% more
+conflicts (1,200,407 vs 1,181,569). UIP used 5.2% more on that same
+55-case comparison. Neither consistently reduced conflicts.
+
+UIP and retention both gained final 25. UIP also gained final 65,
+and retention gained fresh 26. Neither lost a default solve. Combined
+gained 25 and 65 but missed final 38, which default solved in 5.76 s.
+Default finished 31 cases with zero conflicts. It solved 30 inputs
+Kissat missed and lost final 65 to Kissat. The short deadline and
+family mix make this a poor predictor of a full competition ranking.
+
+### Replaying the policy comparisons
+
+The [runner](../scripts/search_policies.py) checks input digests during
+collection and validates completed models and UNSAT proofs outside
+the solver time. The main Linux screen used `6d78c1c`. The capped
+runs use `776aad0`, which includes the retention counter repair
+and an earlier emission of root units in proof output. Replaying all
+864 capped runs preserved search counters, answers and model output.
+Use these commands from `competition/c`.
+
+```sh
+dir=benchmark_results/cdcl
+python3 -B scripts/search_policies.py "$dir/search-work-mac.jsonl.gz"
+python3 -B scripts/search_policies.py --timed "$dir"/search-timed-ai0?.jsonl.gz
+```
+
+To collect, use a new archive path and append
+`--collect "$INPUTS" bin/bsat "$CHECKER"`. INPUTS holds the baseline,
+fresh and final directories. For timed runs add
+`--kissat "$KISSAT" --shard 0` on ai01 and use shard 1 on ai02.
+Each uses CPUs 0–7 and writes its own archive. Replay both together.
+
+
 ## Delaying restarts on deep trails
 
 The optional [`--deep-restarts`](SEARCH.md#decisions-and-restarts)

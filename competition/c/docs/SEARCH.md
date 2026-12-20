@@ -273,7 +273,8 @@ above six and at most `--max-lbd` and it has at most 16 literals.
 Reason clauses alone do not qualify. It requires used-clause protection
 and consumes the credit even for a locked clause. `Conflict retentions`
 counts extra exemptions from ranking. The credit uses the reserved value
-three in the existing two-bit use field.
+three in the existing two-bit use field. See the [comparison with
+the UIP bonus](CONVENTIONAL.md#search-policies-on-141-separate-inputs).
 
 The optional `--short-clauses` tie-breaker favors shorter learned clauses
 at equal LBD. It ranks by LBD first, then by the number of literals

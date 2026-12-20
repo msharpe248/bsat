@@ -32,6 +32,7 @@ Periodic budgets, smaller instances and LRAT keep their normal rules.
 An explicit `--preprocess-budget` overrides this option in either order.
 The root-based policies below may still skip startup or choose a smaller
 budget. The option is off by default. Reset it with `--no-lean-startup`.
+See the [work and coverage comparison](CONVENTIONAL.md#search-policies-on-141-separate-inputs).
 
 ### Adaptive startup budget
 

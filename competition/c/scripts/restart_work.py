@@ -32,39 +32,40 @@ def inputs_for(group):
     return json.loads((RESULTS/f"study-{group}.json").read_text())
 
 
-def order(index, seed, timed=False):
-    modes = list(FLAGS) + (["kissat"] if timed else [])
+def order(index, seed, timed=False, flags=FLAGS):
+    modes = list(flags) + (["kissat"] if timed else [])
     if seed % 2:
         modes.reverse()
     at = index % len(modes)
     return modes[at:] + modes[:at]
 
 
-def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline"):
+def measure(index, core, seed, inputs, solver, checker, kissat=None, group="baseline",
+            *, flags=FLAGS, limit=LIMIT, counters=()):
     timed = kissat is not None
-    prefix = ["taskset", "-c", str(core)] if core else []
+    prefix = ["taskset", "-c", str(core)] if core is not None else []
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"input.cnf"
         path.write_bytes(lzma.decompress(load_case(group, index, inputs)))
         proof = path.with_suffix(".drat")
-        for position, mode in enumerate(order(index, seed, timed)):
+        for position, mode in enumerate(order(index, seed, timed, flags)):
             proof.unlink(missing_ok=True)
             exe = kissat if mode == "kissat" else solver
             if mode == "kissat":
                 args = ["-s", f"--seed={seed}", path, proof]
             else:
                 cap = [] if timed else ["-c", str(CAP)]
-                args = [*FLAGS[mode], "--stats", f"--seed={seed}", *cap, "--binary-proof", "--proof", proof, path]
+                args = [*flags[mode], "--stats", f"--seed={seed}", *cap, "--binary-proof", "--proof", proof, path]
             cmd = [*prefix, exe, *args]
-            row = dict(index=index, core=core, seed=seed, position=position, mode=mode,
+            row = dict(index=index, core=core or 0, seed=seed, position=position, mode=mode,
                        solver=sha256(exe.read_bytes()).hexdigest())
             start = time.monotonic()
             try:
-                run = subprocess.run(cmd, text=True, capture_output=True, timeout=LIMIT if timed else 180)
+                run = subprocess.run(cmd, text=True, capture_output=True, timeout=limit if timed else 180)
             except subprocess.TimeoutExpired:
                 if not timed:
                     raise
-                yield dict(row, status=0, seconds=LIMIT, proof="", model="")
+                yield dict(row, status=0, seconds=limit, proof="", model="")
                 continue
             elapsed = time.monotonic()-start
             code = run.returncode
@@ -88,7 +89,10 @@ def measure(index, core, seed, inputs, solver, checker, kissat=None, group="base
             stats = dict(re.findall(r"^c (.+?) *: +(\d+)$", run.stdout, re.M))
             for key in (*METRICS, *SPLIT):
                 row[key] = int(stats[key])
-            row["delays"] = int(stats["Deep restart delays"]) if mode == "deep" else 0
+            guarded = any(f in flags[mode] for f in ("--deep-restarts", "--adaptive-restarts"))
+            row["delays"] = int(stats["Deep restart delays"]) if guarded else 0
+            for key, flag in counters:
+                row[key] = int(stats[key]) if flag in flags[mode] else 0
             yield row
 
 
@@ -96,12 +100,40 @@ def collect(seed, inputs, solver, checker, kissat=None, group="baseline"):
     indices = TIMED[group] if kissat else PANELS[group]
 
     def worker(slot):
-        core = slot if sys.platform.startswith("linux") else 0
+        core = slot if sys.platform.startswith("linux") else None
         return [row for i in indices[slot-1::6]
                 for row in measure(i, core, seed, inputs, solver, checker, kissat, group)]
 
     with ThreadPoolExecutor(6) as pool:
         return [row for batch in pool.map(worker, range(1, 7)) for row in batch]
+
+
+def validate_result(row, timed, limit, guarded, metrics, split):
+    i, mode = int(row["index"]), row["mode"]
+    code, seconds = int(row["status"]), float(row["seconds"])
+    if (code not in (0, 10, 20) or not 0 < seconds <= (limit if timed else 180)
+            or not re.fullmatch("[0-9a-f]{64}", row["solver"])):
+        raise ValueError(("invalid measurement", i, mode))
+    timeout = timed and not code
+    if timeout:
+        if seconds != limit or row["proof"] or row["model"]:
+            raise ValueError(("invalid timeout", i, mode))
+    elif any(not re.fullmatch("[0-9a-f]{64}", row[k]) for k in ("model", "proof")):
+        raise ValueError(("invalid digest", i, mode))
+    else:
+        has_model = row["model"] != sha256(b"").hexdigest()
+        if has_model != (code == 10):
+            raise ValueError(("inconsistent model", i, mode))
+    if timeout or mode == "kissat":
+        if any(row.get(k, "") != "" for k in (*metrics, "delays")):
+            raise ValueError(("unexpected counters", i, mode))
+    elif (any(int(row[k]) < 0 for k in (*metrics, "delays"))
+          or (not guarded and int(row["delays"]))):
+        raise ValueError(("invalid work", i, mode))
+    elif split and sum(int(row[k]) for k in SPLIT) != int(row["Literal inspections"]):
+        raise ValueError(("work split does not add up", i, mode))
+    if not timed and (int(row["Conflicts"]) > CAP or (not code and int(row["Conflicts"]) != CAP)):
+        raise ValueError(("invalid conflict cap", i, mode))
 
 
 def validate(rows, timed, indices, modes):
@@ -111,36 +143,14 @@ def validate(rows, timed, indices, modes):
     metrics = (*METRICS, *SPLIT) if split else METRICS
     for row in rows:
         i, seed, mode = int(row["index"]), int(row["seed"]), row["mode"]
-        code, seconds = int(row["status"]), float(row["seconds"])
         seeds.add(seed)
         solver = "kissat" if mode == "kissat" else "bsat"
         if (i not in indices or int(row["core"]) != (indices.index(i) % 6 + 1 if pinned else 0)
                 or mode not in modes or int(row["position"]) != order(i, seed, timed).index(mode)
-                or (i, mode) in pairs or code not in (0, 10, 20)
-                or not 0 < seconds <= (LIMIT if timed else 180)
-                or not re.fullmatch("[0-9a-f]{64}", row["solver"])
+                or (i, mode) in pairs
                 or builds.setdefault(solver, row["solver"]) != row["solver"]):
             raise ValueError(("invalid restart measurement", i, mode))
-        timeout = timed and not code
-        if timeout:
-            if seconds != LIMIT or row["proof"] or row["model"]:
-                raise ValueError(("invalid timeout", i, mode))
-        elif any(not re.fullmatch("[0-9a-f]{64}", row[k]) for k in ("model", "proof")):
-            raise ValueError(("invalid digest", i, mode))
-        else:
-            has_model = row["model"] != sha256(b"").hexdigest()
-            if has_model != (code == 10):
-                raise ValueError(("inconsistent model", i, mode))
-        if timeout or mode == "kissat":
-            if any(row.get(k, "") != "" for k in (*metrics, "delays")):
-                raise ValueError(("unexpected counters", i, mode))
-        elif (any(int(row[k]) < 0 for k in (*metrics, "delays"))
-              or (mode != "deep" and int(row["delays"]))):
-            raise ValueError(("invalid work", i, mode))
-        elif split and sum(int(row[k]) for k in SPLIT) != int(row["Literal inspections"]):
-            raise ValueError(("work split does not add up", i, mode))
-        if not timed and (int(row["Conflicts"]) > CAP or (not code and int(row["Conflicts"]) != CAP)):
-            raise ValueError(("invalid conflict cap", i, mode))
+        validate_result(row, timed, LIMIT, mode == "deep", metrics, split)
         pairs[i, mode] = row
     if len(pairs) != len(indices) * len(modes) or len(seeds) != 1:
         raise ValueError("incomplete panel or mixed seeds")
