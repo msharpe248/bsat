@@ -82,7 +82,14 @@ show why this remains opt-in.
 
 Chronological backtracking separates a literal's **logical level** from its
 position on the trail. An implication inherits the highest level among all
-its antecedents, including unwatched ones. If the ordinary backjump would
+its antecedents, including unwatched ones. For a long unit clause, the
+triggering watch supplies a lower bound. The current decision level is
+an upper bound. When they coincide, propagation can skip all unwatched
+level reads. A late trigger at a lower logical level still requires a
+scan until the upper bound is reached or the tail ends. Both propagation
+paths use this rule. Replacement inspections still count in full.
+
+If the ordinary backjump would
 skip more than `--chrono-levels` levels, BSAT keeps the preceding decision
 level. The learned assertion keeps its logical jump level. A unit remains
 a root fact.

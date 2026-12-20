@@ -142,23 +142,43 @@ static void late_seen_literal(void) {
     solver_backtrack(s,1);assert(s->values[2]==UNDEF && s->values[3]==FALSE);
     solver_free(s);
 }
-static void reason_maximum(void) {
+/* Trigger the watched clause at level 1, 2 or 3. Its highest antecedent
+ * can be the trigger, an unwatched literal at the current level, or an
+ * unwatched literal strictly between the trigger and the current level. */
+static void reason_maximum(bool live, unsigned trigger, bool extra) {
     SolverOpts o=default_opts();o.chrono=true;o.probing=false;
     Solver *s=solver_new_with_opts(&o);assert(s);
-    /* Variable 3 is a higher-level non-watched antecedent. Variable 1 is
-       enqueued later at level 1 and triggers the long clause after variable 3. */
-    assert(dimacs_parse_string(s,"p cnf 4 2\n4 -1 0\n1 2 3 0\n")==DIMACS_OK);
-    assign(s,mkLit(4,1));assign(s,mkLit(3,1));
+    assert(dimacs_parse_string(s,"p cnf 6 2\n4 -1 0\n1 2 3 5 0\n")==DIMACS_OK);
+    /* Assigning -4 implies -1 at the same level. The other two
+     * assignments falsify the unwatched tail before -1 propagates. */
+    static const Var order[][3] = {{4,3,5}, {3,4,5}, {3,5,4}};
+    for (unsigned i=0; i<3; ++i)
+        assign(s,mkLit(order[trigger-1][i],1));
+    if (extra) assign(s,mkLit(6,0));
+    if (live) {
+        for (Var v=1; v<=s->num_vars; ++v) {
+            s->lit_values[mkLit(v,0)]=s->values[v];
+            s->lit_values[mkLit(v,1)]=lnot(s->values[v]);
+        }
+        s->lit_values_live=true;
+    }
     assert(solver_propagate(s)==INVALID_CLAUSE);
-    assert(s->values[1]==FALSE && s->vars[1].level==1);
-    assert(s->values[2]==TRUE && s->vars[2].level==2);
-    solver_backtrack(s,1);
-    assert(s->values[1]==FALSE && s->values[2]==UNDEF && s->values[3]==UNDEF);
+    assert(s->values[1]==FALSE && s->vars[1].level==trigger);
+    assert(s->values[2]==TRUE && s->vars[2].level==3);
+    assert(s->vars[2].reason==s->clauses[1]);
+    assert(s->work==4 && s->watches->visits==2);
+    solver_backtrack(s,2);
+    assert(s->values[1]==(trigger==3 ? UNDEF : FALSE));
+    assert(s->values[2]==UNDEF);
     assert(solver_propagate(s)==INVALID_CLAUSE && s->values[2]==UNDEF);
     solver_free(s);
 }
 int main(void) {
     assert(default_opts().chrono && default_opts().chrono_levels==100);
     for(unsigned k=0;k<3;++k)for(unsigned q=0;q<2;++q)replay(k,q);
-    root_unit();lower_conflicts();late_seen_literal();reason_maximum();exhaustive();puts("PASS: late implications, compacted reasons, root units, conflict watches and current-level UIP selection");return 0;
+    for(unsigned live=0;live<2;++live)
+        for(unsigned trigger=1;trigger<=3;++trigger)
+            for(unsigned extra=0;extra<2;++extra)
+                reason_maximum(live,trigger,extra);
+    root_unit();lower_conflicts();late_seen_literal();exhaustive();puts("PASS: late implications, compacted reasons, root units, conflict watches and current-level UIP selection");return 0;
 }

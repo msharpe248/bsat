@@ -1303,6 +1303,22 @@ static inline void watch_add_inline(WatchManager *wm, Lit lit, CRef cref, Lit bl
     wl->watches[wl->size++] = (Watch){cref, blocker};
 }
 
+/* A unit inherits the maximum level of its false antecedents. The
+ * triggering watch usually already reaches the current decision level,
+ * the upper bound for every assignment. Only a late implication can
+ * need levels from the unwatched tail. Without chronological backtracking
+ * the caller passes the current level as the trigger. */
+static inline Level unit_reason_level(const VarInfo *vars, const Lit *lits,
+                                      uint32_t size, Level trigger, Level current) {
+    if (trigger == current) return current;
+    for (uint32_t k = 2; k < size; ++k) {
+        Level level = vars[var(lits[k])].level;
+        if (level == current) return current;
+        if (level > trigger) trigger = level;
+    }
+    return trigger;
+}
+
 static bool clause_locked(Solver *s, CRef cr);
 static CRef solver_propagate_account_impl(Solver* s) {
     uint8_t * restrict values = s->values;
@@ -1467,13 +1483,7 @@ no_replacement:
                 i++;
 
                 if (fval == UNDEF) {
-                    Level reason_level = p_level;
-                    if (chrono) {
-                        for (uint32_t k = 2; k < size; ++k) {
-                            Level kl = vars[var(lits[k])].level;
-                            if (kl > reason_level) reason_level = kl;
-                        }
-                    }
+                    Level reason_level = unit_reason_level(vars, lits, size, p_level, dec_level);
                     Var fv = var(first);
                     values[fv] = (uint8_t)(2u - sign(first));
                     lval[first] = TRUE;
@@ -1726,13 +1736,7 @@ no_replacement:
 #endif
                 }
                 /* Compute chronological reason level ONLY on actual unit propagation! */
-                Level reason_level = p_level;
-                if (chrono) {
-                    for (uint32_t k = 2; k < size; ++k) {
-                        Level kl = vars[var(lits[k])].level;
-                        if (kl > reason_level) reason_level = kl;
-                    }
-                }
+                Level reason_level = unit_reason_level(vars, lits, size, p_level, dec_level);
                 values[fv] = (uint8_t)(2u - sign(first));
                 vars[fv].level = reason_level;
                 vars[fv].reason = cref;
