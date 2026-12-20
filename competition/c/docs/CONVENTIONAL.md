@@ -576,12 +576,31 @@ Default finished 31 cases with zero conflicts. It solved 30 inputs
 Kissat missed and lost final 65 to Kissat. The short deadline and
 family mix make this a poor predictor of a full competition ranking.
 
+### Four more seeds on the cases that changed coverage
+
+The two extra solves for UIP and retention did not hold up. On these
+four selected inputs, default solved 11 of 16 runs, both individual
+options solved eight each, and the combination solved six. Lean startup
+and adaptive restarts finished exactly the same runs as default.
+
+| Input | Default | UIP bonus | Retention | Combined | Kissat |
+|---|---:|---:|---:|---:|---:|
+| Fresh 26, J30 | 3 | 2 | 2 | 1 | 0 |
+| Final 25, mexam | 4 | 4 | 3 | 4 | 0 |
+| Final 38, adv_gc | 0 | 0 | 1 | 1 | 0 |
+| Final 65, argumentation | 4 | 2 | 2 | 0 | 3 |
+
+Each entry counts verified solves in four attempts at six seconds.
+Seeds 1721–1722 ran on ai01 and 1723–1724 on ai02. Both seeds on a
+host ran concurrently on separate cores. The selection used the first
+comparison, so this measures repeatability only on those cases.
+
 ### Replaying the policy comparisons
 
 The [runner](../scripts/search_policies.py) checks input digests during
 collection and validates completed models and UNSAT proofs outside
-the solver time. The main Linux screen used `6d78c1c`. The capped
-runs use `776aad0`, which includes the retention counter repair
+the solver time. The main Linux screen used `6d78c1c`. The capped runs
+and follow-up used `776aad0`, which includes the retention counter repair
 and an earlier emission of root units in proof output. Replaying all
 864 capped runs preserved search counters, answers and model output.
 Use these commands from `competition/c`.
@@ -590,14 +609,14 @@ Use these commands from `competition/c`.
 dir=benchmark_results/cdcl
 python3 -B scripts/search_policies.py "$dir/search-work-mac.jsonl.gz"
 python3 -B scripts/search_policies.py --timed "$dir"/search-timed-ai0?.jsonl.gz
+python3 -B scripts/search_policies.py --repeat "$dir"/search-repeat-ai0?.jsonl.gz
 ```
 
 To collect, use a new archive path and append
 `--collect "$INPUTS" bin/bsat "$CHECKER"`. INPUTS holds the baseline,
-fresh and final directories. For timed runs add
+fresh and final directories. For timed or repeat runs add
 `--kissat "$KISSAT" --shard 0` on ai01 and use shard 1 on ai02.
 Each uses CPUs 0–7 and writes its own archive. Replay both together.
-
 
 ## Delaying restarts on deep trails
 
