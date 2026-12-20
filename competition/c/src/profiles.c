@@ -54,6 +54,7 @@ static const char *names[ALL_PROFILES] = {
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
     [COMPETITION_AUTO] = "competition-auto",
+    [COMPETITION_SELECTIVE] = "competition-selective",
     [COMPETITION_REFLECT] = "competition-reflect",
     [COMPETITION_SEARCH] = "competition-search",
     [RELATIONS] = "relations",
@@ -100,6 +101,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
             break;
+        case COMPETITION_SELECTIVE:
         case COMPETITION_REFLECT:
         case COMPETITION_SEARCH:
         case COMPETITION_AUTO:
@@ -368,22 +370,28 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
         }
     }
     /* The private trial checks the additive sequence and its model. */
-    if ((selector == COMPETITION_REFLECT || selector == COMPETITION_SEARCH) &&
+    bool selective = selector == COMPETITION_SELECTIVE;
+    bool search = selective || selector == COMPETITION_SEARCH;
+    if ((selector == COMPETITION_REFLECT || search) &&
         !set.mirror && s->num_vars <= 4096 && s->input_size <= 300000 &&
         rows + triples[0] >= 16 && triples[3] >= 3*(rows + triples[0]))
         s->opts.mirror_choices = true;
-    if (selector == COMPETITION_SEARCH) {
+    if (search) {
         unsigned clauses = s->input_clauses;
         unsigned ternary = triples[0] + triples[1] + triples[2] + triples[3];
         unsigned longer = clauses - units - binaries - ternary;
         /* Keep ordinary jumps on large mixed-width formulas where few
-           binary implications constrain the early decision levels. */
-        if (!set.chronological && !set.chrono && s->num_vars >= 4096 &&
+           binary implications constrain the early decision levels.
+           The selective variant also requires mixed signs to dominate. */
+        if ((!selective || 2*links > binaries) &&
+            !set.chronological && !set.chrono && s->num_vars >= 4096 &&
             4*binaries <= clauses && 4*ternary >= clauses && 4*longer >= clauses)
             s->opts.chrono = false;
         /* Only raise the variable ceiling for dense binary inputs.
-           The existing work limit and factoring guards still apply. */
-        if (!set.factor_limit && s->opts.auto_factor && s->opts.inprocess &&
+           Limit the average incidence per signed literal in selective
+           mode, since the common-neighbor scan visits pairs of edges. */
+        if ((!selective || binaries < 64*s->num_vars) &&
+            !set.factor_limit && s->opts.auto_factor && s->opts.inprocess &&
             clauses > 250000 && clauses <= 1500000 &&
             clauses >= 32*s->num_vars && 8*binaries >= 7*clauses)
             s->opts.factor_max_variables = 2048;

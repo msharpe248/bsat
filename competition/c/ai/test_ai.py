@@ -173,6 +173,30 @@ class Tests(unittest.TestCase):
             self.assertEqual(settings(*profile), original)
             self.assertIn("factor-max-variables=700", settings("--factor-max-variables=700", *profile))
 
+    def test_competition_selective(self):
+        profile = ["--profile", "competition-selective"]
+        self.assertIn("competition-selective", cli("--list-profiles").splitlines())
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"input.cnf"
+
+            def settings(*opts):
+                text = cli("--show-profile", "--stats", "--features", *opts, path)
+                return next(line for line in text.splitlines() if line.startswith("c search "))
+
+            mixed = [[1, -3, 4], [2, 3, -4, 5], [1, 3, 4, 5]] * 2
+            for second, enabled in (([2, 3], 1), ([-2, 3], 0)):
+                path.write_text(dimacs(4096, [[-1, 2], second] + mixed))
+                self.assertIn(f"chrono={enabled}", settings(*profile))
+                self.assertIn("chrono=1", settings("--chrono", *profile))
+                self.assertIn("chrono=1", settings(*profile, "--chrono-levels=250"))
+                self.assertIn("chrono=1", settings(*profile, "--preprocess-budget=0"))
+
+            for n, cap in ((262143, 2048), (262144, 1024)):
+                path.write_text(f"p cnf 4096 {n}\n" + "1 -2 0\n"*n)
+                self.assertIn(f"factor-max-variables={cap}", settings(*profile))
+                self.assertIn("factor-max-variables=712", settings(*profile, "--factor-max-variables=712"))
+                self.assertIn("factor-max-variables=1024", settings("--no-auto-factor", *profile))
+
     def test_competition_search(self):
         profile = ["--profile", "competition-search"]
         inspect = ["--stats", "--features", "--show-profile"]
@@ -191,6 +215,7 @@ class Tests(unittest.TestCase):
                        for k, (a, b) in enumerate(zip(row, choices[j]))]
             path.write_text(dimacs(48, choices + triples))
             self.assertIn("mirror-choices=1", settings(*profile))
+            self.assertIn("mirror-choices=1", settings("--profile", "competition-selective"))
             for flag in ("--no-mirror-choices", "--conflicts=100", "--preprocess-budget=0"):
                 self.assertIn("mirror-choices=0", settings(*profile, flag))
                 self.assertEqual(settings(*profile, flag), settings(flag, *profile))

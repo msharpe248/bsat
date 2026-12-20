@@ -348,6 +348,22 @@ the first decision, so decision levels and reasons use one consistent
 policy for the entire solve. Explicit options take precedence in either
 argument order. A failed structural check leaves that setting alone.
 
+### Selective competition profile
+
+`--profile competition-selective` uses the same reflection rule as
+`competition-reflect`. It narrows the two other `competition-search` rules.
+
+* Switch to nonchronological backtracking only when strictly more than
+  half the binary clauses contain one positive and one negative literal.
+  With no binary clauses the default policy stays in effect.
+* Increase the factoring limit only when there are fewer than 64 binary
+  clauses per variable. Each binary clause contributes two occurrences
+  across the two polarities of each variable. The bound limits the mean
+  number of neighbors scanned per signed literal.
+
+The original guards and explicit overrides still apply. The bounds come
+from the [backtracking and factoring controls](CONVENTIONAL.md#backtracking-and-factoring-controls).
+
 ### Disjoint square covers
 
 If group repair fails, the automatic profile checks for square covers

@@ -137,6 +137,7 @@ static int cli_progress(void *state) {
 static void print_usage(const char* program) {
     printf("Usage: %s [OPTIONS] <input.cnf>\n", program);
     printf("\n");
+    printf("  --profile competition-selective  Narrow the jump and factoring rules by binary structure\n");
     printf("  --profile competition-reflect  Automatic routing with a reflected model trial\n");
     printf("  --profile competition-search  Automatic routing with reflection, jump and factoring rules\n");
     printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
@@ -1412,7 +1413,7 @@ int main(int argc, char** argv) {
     }
     if (show_profile) {
         profile_show(profile, &solver->opts);
-        if (selector == COMPETITION_SEARCH || selector == COMPETITION_REFLECT)
+        if (competition && selector != COMPETITION_AUTO)
             printf("c search mirror-choices=%d chrono=%d factor-max-variables=%u\n",
                    solver->opts.mirror_choices, solver->opts.chrono, solver->opts.factor_max_variables);
     }

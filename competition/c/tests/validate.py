@@ -283,6 +283,7 @@ def main():
                 ['--portfolio', '0.000000000001', '--binary-proof'],
                 ['--portfolio', '0.000000000001', '--elim', '--bce', '--equiv'],
                 ['--portfolio', '2']]
+    configs += [['--profile', 'competition-selective'], ['--profile', 'competition-selective', '--binary-proof']]
     configs += [['--profile', 'competition-reflect'], ['--profile', 'competition-reflect', '--binary-proof']]
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
     configs += [['--profile', 'competition-auto'], ['--profile', 'competition-auto', '--binary-proof'],

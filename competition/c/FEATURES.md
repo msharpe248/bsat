@@ -30,6 +30,8 @@ to automatic routing. It keeps the usual backtracking and factoring settings.
 
 The opt-in [`competition-search` profile](docs/PREPROCESSING.md#competition-search-profile)
 adds rules for reflection, chronological backtracking and factoring.
+[`competition-selective`](docs/PREPROCESSING.md#selective-competition-profile)
+narrows the latter two rules using binary clause signs and density.
 See the [paired comparisons](docs/CONVENTIONAL.md#longer-runs-and-competition-search)
 for results by sample. Inspect the settings with
 `bin/bsat --profile competition-search --show-profile --features --stats input.cnf`.
