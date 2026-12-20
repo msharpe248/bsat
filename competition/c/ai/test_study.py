@@ -318,6 +318,26 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid first periodic pass"):
                 validated(stage, rows)
 
+    def test_shop_gap(self):
+        from study import KISSAT_CONTROLS
+        cases = list(schedule("shop-gap"))
+        self.assertEqual(len(cases), 126)
+        self.assertEqual({k["index"] for k, _ in cases}, {4, 6, 7})
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={},
+                     options=KISSAT_CONTROLS.get(k["mode"])) for k, _ in cases]
+        row = next(r for r in rows if r["mode"] == "k-no-factor")
+        row.update(par2=1, status=20, check_seconds=1, proof_bytes=10,
+                   counters={"Conflicts": 1, "Decisions": 1, "Propagations": 10,
+                             "Factored": 0, "Vivified": 1})
+        self.assertEqual(len(validated("shop-gap", rows)[20][0]), 18)
+        row["counters"]["Factored"] = 1
+        with self.assertRaisesRegex(ValueError, "disabled Kissat pass"):
+            validated("shop-gap", rows)
+        row["options"] = ["--stable=0"]
+        with self.assertRaisesRegex(ValueError, "wrong Kissat options"):
+            validated("shop-gap", rows)
+
     def test_work_panels(self):
         from study_report import work_comparison
         for stage, original in (("work-delay", "startup"), ("work-repeat", "jobshop")):

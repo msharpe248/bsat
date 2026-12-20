@@ -316,6 +316,16 @@ joint solve compare every collected BSAT counter except the two
 policy parameters. Report timeouts separately. Identical counters
 alone cannot establish identical proof contents.
 
+Use `study-shop-gap` on the jobshop pack to test which Kissat
+features affect three costly shared refutations (indices 4, 6, 7).
+Use seeds 1561–1566 at 20 s each. Include BSAT default and work-only.
+Run Kissat 4.0.4 with statistics in every arm. Disable one option
+at a time relative to stock using `--preprocess=0`, `--factor=0`,
+`--vivify=0` or `--stable=0`. Compare coverage and PAR-2 on all
+trials, then time and counters on paired completions per project.
+A timer includes writing the proof. The checker runs separately.
+An ablation includes all downstream changes to search.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

@@ -20,10 +20,17 @@ import jobshop
 from long_eval import KISSAT, digest
 
 WORK_PANELS = ("work-delay", "work-repeat")
-KISSAT_STATS = ("tiles", "reasons", "grid", *WORK_PANELS)
+KISSAT_CONTROLS = {
+    "k-no-pre": ["--preprocess=0"],
+    "k-no-factor": ["--factor=0"],
+    "k-no-vivify": ["--vivify=0"],
+    "k-focused": ["--stable=0"],
+}
+KISSAT_MODES = ("kissat", *KISSAT_CONTROLS)
+KISSAT_STATS = ("tiles", "reasons", "grid", "shop-gap", *WORK_PANELS)
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
-SHOP_PANELS = (*WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
+SHOP_PANELS = ("shop-gap", *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 FOCUS_PANELS = ("focus-transfer", "focus-search")
 SHARED_PROOFS = (*FOCUS_PANELS, "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
@@ -160,6 +167,7 @@ CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 1
 PANELS = {
     "focus-search": (17, 29, 44, 67, 68, 126),
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
+    "shop-gap": (4, 6, 7),
     "work-delay": tuple(range(9)),
     "work-repeat": tuple(range(9)),
     "startup": tuple(range(9)),
@@ -199,6 +207,9 @@ def design(stage):
         if stage == "focus-search":
             return "baseline", BASE, [(10, (1531, 1543, 1549), modes)]
         return "general", GENERAL, [(15, (1481, 1483), modes)]
+    if stage == "shop-gap":
+        modes = ("default", "work", *KISSAT_MODES)
+        return "jobshop", JOBSHOP, [(20, tuple(range(1561, 1567)), modes)]
     if stage in WORK_PANELS:
         modes = ("default", "no-pre", "deferred", "work", "kissat")
         if stage == "work-repeat":
@@ -492,7 +503,8 @@ def worker(job):
     if tasks[0][0]["host"] != "local":
         os.sched_setaffinity(0, {core})
     cfg = SimpleNamespace(solver=root/"bin/bsat", kissat=KISSAT, checker=root/"checker",
-                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in KISSAT_STATS)
+                          profiles=CONTROLS, check_timeout=900, kissat_stats=stage in KISSAT_STATS,
+                          kissat_options=KISSAT_CONTROLS)
     errors = 0
     known = {}
     with (run/f"core-{core}.jsonl").open("x") as out, tempfile.TemporaryDirectory() as tmp:
@@ -568,7 +580,9 @@ def worker(job):
                     elif line.startswith(("c Witness ", "c Packing ", "c Timetable ", "c Group cover ")):
                         row["moves"] = int(line.split(":")[1].split()[0])
                         row["direct"] = line.endswith(" solved")
-            if cfg.kissat_stats and key["mode"] == "kissat":
+            if key["mode"] in KISSAT_CONTROLS:
+                row["options"] = KISSAT_CONTROLS[key["mode"]]
+            if cfg.kissat_stats and key["mode"] in KISSAT_MODES:
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
@@ -579,7 +593,7 @@ def worker(job):
             if stage in PROOF_METRICS and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] != "kissat":
+            if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] not in KISSAT_MODES:
                 counters = {}
                 for line in path.with_suffix(".out").read_text().splitlines():
                     label, sep, value = line.partition(":")
