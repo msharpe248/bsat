@@ -53,6 +53,7 @@ static const char *names[ALL_PROFILES] = {
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
     [BINARY_COVER] = "binary-cover",
+    [ROW_MIXED] = "row-mixed",
     [ROW_SEARCH] = "row-search",
     [DIRECT_WALK] = "direct-walk",
     [PAIR_RESOLUTION] = "pair-resolution",
@@ -95,6 +96,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case BINARY_COVER:
             if (!set.binary_cover) o->binary_cover = true;
             break;
+        case ROW_MIXED:
         case ROW_SEARCH:
             if (!set.support_model) o->support_model = true;
             break;

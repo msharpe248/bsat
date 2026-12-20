@@ -211,6 +211,26 @@ class Tests(unittest.TestCase):
                     self.assertIn("c route default\n", cli(*inspect, limit, path))
                 self.assertIsNone(run_case(SOLVER, 8, rows, flags, Path(tmp)))
 
+    def test_row_mixed_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"anonymous.cnf"
+            args = ["--profile", "row-mixed", "--features", "--show-profile", "--stats"]
+            plain = [[1, 2, 3], [-1, 4], [-2, 4]]
+            path.write_text(dimacs(4, plain))
+            out = cli(*args, path)
+            for key in ("route paired-modes", "paired-modes=1", "binary-cover=1", "support-model=1"):
+                self.assertIn(key, out)
+            self.assertNotIn("paired-modes=1", cli(*args, "--no-alternating", path))
+            self.assertNotIn("binary-cover=1", cli("--no-binary-cover", *args, path))
+            self.assertIn("route default", cli(*args, "--preprocess-budget=0", path))
+            rows = [[1], [2, 3, 4], [5, 6, 7], [-2, -5], [-3, -6]]
+            path.write_text(dimacs(7, rows))
+            out = cli(*args, path)
+            self.assertIn("route direct-walk", out)
+            self.assertNotIn("paired-modes=1", out)
+            self.assertNotIn("binary-cover=1", out)
+            self.assertIsNone(run_case(SOLVER, 7, rows, args[:2], Path(tmp)))
+
     def test_row_search(self):
         rows = [[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]]
         bans = [[-x, -y] for col in zip(*rows[1:]) for x, y in combinations(col, 2)]

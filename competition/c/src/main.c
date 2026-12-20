@@ -160,6 +160,7 @@ static void print_usage(const char* program) {
     printf("  --profile paired-modes     Match stable work to the preceding focused phase\n");
     printf("  --[no-]binary-cover       Toggle implication coverage before search\n");
     printf("  --profile binary-cover     Derive short clauses from shared implications\n");
+    printf("  --profile row-mixed        Add paired modes and binary cover to the row-search fallback\n");
     printf("  --profile row-search       Check signed selections and route large choices or sparse quads\n");
     printf("  --profile direct-walk      Allow assignment walks on direct binary exclusions\n");
     printf("  --profile pair-resolution  Derive common consequences of binary alternatives\n");
@@ -1143,7 +1144,8 @@ int main(int argc, char** argv) {
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
     bool diverse = selector == PROFILE_DIVERSE || selector == PROFILE_DIVERSE_RULES;
-    bool specialists = selector == SPECIALISTS || selector == MIXED || selector == ROW_SEARCH;
+    bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED;
+    bool specialists = selector == SPECIALISTS || selector == MIXED || row_search;
     bool route = selector == PROFILE_ROUTER || selector == PROFILE_ROUTER_RULES || specialists;
     bool select_profile = selector == AUTOMATIC || selector == TIMED || selector == SCALED || selector == RACE;
     profile_apply(profile, &opts, overrides);
@@ -1349,9 +1351,10 @@ int main(int argc, char** argv) {
     }
     if (route) {
         float logits[4] = {0};
-        profile = specialists ? profile_specialist(solver, selector == ROW_SEARCH) :
+        profile = specialists ? profile_specialist(solver, row_search) :
                   ai_route(solver, selector == PROFILE_ROUTER_RULES, logits);
-        if (selector == MIXED && profile == PROFILE_DEFAULT && solver->opts.preprocess_budget &&
+        if ((selector == MIXED || selector == ROW_MIXED) && profile == PROFILE_DEFAULT &&
+            solver->opts.preprocess_budget &&
             !solver->opts.lrat_path && !solver->lrat) {
             profile = PAIRED_MODES;
             profile_apply(BINARY_COVER, &solver->opts, overrides);

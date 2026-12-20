@@ -249,6 +249,14 @@ profile settings. `--stats` shows the additional pass as `route`.
 A default route still checks complete signed support selections.
 The usual preprocessing, assumption and proof restrictions apply.
 
+`--profile row-mixed` adds the `mixed` fallback when neither extra
+pass is selected. It tries binary cover and matches each stable
+interval to the preceding focused interval. Disable those options
+with `--no-binary-cover` and `--no-alternating`, respectively. The
+latter also turns off mode alternation. Both row profiles can be
+combined with `--auto-symmetry`. The [row profile comparisons](CONVENTIONAL.md#five-kissat-wins)
+used each profile alone.
+
 ### Matching and support
 
 **Pigeonhole matching** looks for disjoint positive clauses. Each clause
