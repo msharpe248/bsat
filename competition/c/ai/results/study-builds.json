@@ -370,6 +370,26 @@
       "source": "a59152ab9a67b9ea90eea3d5c5025600b9ed942b71dee050798a5d8c4901f523"
     }
   ],
+  "focus-transfer": [
+    {
+      "checker": "069f8d79700dc674cf0166ccaf40e37bd06d86435bdd8895a217391e149637bf",
+      "folder": "20261220T014522Z-study-focus-transfer",
+      "host": "ai01",
+      "kissat": "aa7c82ebe4486ca0f3b0d5b460dd478039ac5ec9effba46f43254838845a2d8d",
+      "platform": "x86_64",
+      "solver": "b46905095b7249262231fcb67e9fefc129f154d7a80f6c76e3116fa1ee0cdac5",
+      "source": "ab350e20fe175990dcc53467c0378c092128788d0007d5290c5c34785db1badb"
+    },
+    {
+      "checker": "010ee0acd70e745cba7073487111f88a44ab6d0e115a32f6ce9a0df4c9352e1a",
+      "folder": "20261220T014522Z-study-focus-transfer",
+      "host": "ai02",
+      "kissat": "118a84735e8538956cfdca1f2f16c646829313992c85c13fe77fcabbd933454c",
+      "platform": "x86_64",
+      "solver": "9a1f5ce06cb0893809022b4e2708af5ba498d7811aebd54dbdf5c26342f60b8b",
+      "source": "edf621c3080329f285d3045a5495645c1764216debdfaefc7ed88fbcf3b4da10"
+    }
+  ],
   "focused-order": [
     {
       "checker": "d53f6df35e64f49f3d5d0835731fc56dfa2b506c79dbabf3bb1ba0be465fba59",

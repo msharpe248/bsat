@@ -212,11 +212,15 @@ focused adaptive was faster than Kissat on all 18 runs. Both solved
 all 18. Periodic switching won 11 of 18 comparisons with adaptive,
 although adaptive used less total time.
 
+On the [17-family transfer check](../docs/CONVENTIONAL.md#focused-search-outside-gripper)
+all nine settings solved the same 16/34 runs. Periodic switching and
+the combined stable-phase controls lost time, mainly on FRB and MRPP.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 58
-experiments, 32,038 solver calls produced 16,267 checked SAT models, 4,154
-checked UNSAT proofs and 11,617 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 59
+experiments, 32,344 solver calls produced 16,411 checked SAT models, 4,154
+checked UNSAT proofs and 11,779 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

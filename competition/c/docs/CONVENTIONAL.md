@@ -1500,3 +1500,30 @@ these runs give no evidence that the conflict threshold improved
 on a simple work limit. A fixed zero startup budget won the new set
 and lost this repeat. Keep the policy opt-in. Replay with
 `python3 -B ai/study_report.py startup-repeat`.
+
+## Focused search outside Gripper
+
+The [general transfer check](../ai/results/study-focus-transfer.jsonl.gz)
+used one input each from 17 other families with two fresh seeds at
+15 seconds. All nine settings solved the same 16 of 34 runs, all SAT.
+The other 18 reached the limit. The table separates the time on the
+16 solved runs from mean PAR-2 across all 34.
+
+| Setting | Shared solver time (s) | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 11.95 | 16.23 |
+| Adaptive | 9.57 | 16.16 |
+| Adaptive + saved signs | 11.98 | 16.23 |
+| Adaptive + focused restart trigger | 11.15 | 16.21 |
+| Adaptive + both changes | 22.17 | 16.53 |
+| Focused VSIDS | 12.61 | 16.25 |
+| Focused adaptive | 20.42 | 16.48 |
+| Focused periodic | 28.47 | 16.72 |
+| Kissat | 17.12 | 16.39 |
+
+On FRB, periodic switching took 15.47 s over two seeds against 1.71 s
+for fixed focused VSIDS. On MRPP, combining the stable-phase controls
+took 13.03 s against 6.13 s for adaptive branching alone. Those two
+inputs dominate total time. Only five of the 16 solved periodic runs
+finished a pair of probes. The apparent Gripper advantage did not
+carry over here. Replay with `python3 -B ai/study_report.py focus-transfer`.
