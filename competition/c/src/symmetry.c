@@ -1048,6 +1048,38 @@ static void prioritize_clique(SymState *st, Lit rows[][SYM_MAX_SWAP],
     }
 }
 
+/* A clique suggested by one color may be asymmetric in other colors.
+ * Check every required clause and every exclusion in the live index
+ * before committing to a terminal pigeonhole proof. No clauses outside
+ * the witness need to be rewritten, deleted or assumed symmetric. */
+static bool refute_palette(SymState *st, Lit rows[][SYM_MAX_SWAP], unsigned width) {
+    Solver *s = st->s;
+    const Lit *columns[SYM_MAX_ROW_LEN];
+    if (!width || width > SYM_MAX_ROW_LEN) return false;
+    for (unsigned j = 0; j < width; ++j) columns[j] = rows[j];
+    for (unsigned i = 0; i <= width; ++i) {
+        if (s->work >= st->end_work || solver_budget_exhausted(s)) return false;
+        Lit clause[SYM_MAX_ROW_LEN];
+        unsigned n = 0;
+        for (unsigned j = 0; j < width; ++j) {
+            Lit x = rows[j][i];
+            if (!x) continue;
+            clause[n++] = x;
+            for (unsigned k = 0; k < i; ++k)
+                if (rows[j][k] && !row_mutex(st, x, rows[j][k])) return false;
+        }
+        if (n < 2) return false;
+        sym_sort_lits(clause, n);
+        if (!sym_clause_exists(st, clause, n, sym_hash_clause(clause, n))) return false;
+    }
+    if (solver_budget_exhausted_now(s)) return false;
+    if (s->proof_file && !solver_emit_matching_proof(s, width, columns)) return false;
+    s->stats.color_core = width;
+    s->base_unsat = true;
+    s->result = FALSE;
+    return true;
+}
+
 static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t *negated) {
     enum { COLORS = 16, VERTICES = SYM_MAX_SWAP, LIMIT = COLORS * VERTICES };
     Solver *s = st->s;
@@ -1111,7 +1143,9 @@ static unsigned color_columns(SymState *st, const uint32_t *pos, const uint32_t 
     st->choices = true;
     if (count <= SYM_MAX_ROW_LEN) st->end_work = MIN(end, s->work + 15000000ULL);
     prioritize_clique(st, rows, width, count);
-    unsigned added = peel_signed(st, rows, width, count);
+    unsigned added = 0;
+    if ((count <= width || !refute_palette(st, rows, width)) && !s->error && !s->interrupted)
+        added = peel_signed(st, rows, width, count);
     st->choices = choices;
     st->end_work = end;
     return added;
@@ -1445,10 +1479,10 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
             clauses_added = color_columns(&st, pos_deg, neg_deg);
             st.end_work = ordinary;
         }
-        if (signed_pass && !clauses_added && !s->error && !s->interrupted)
+        if (signed_pass && !clauses_added && s->result != FALSE && !s->error && !s->interrupted)
             clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);
         /* The original occurrence index is stale after root propagation. */
-        if (clauses_added || s->error || s->interrupted) {
+        if (clauses_added || s->result == FALSE || s->error || s->interrupted) {
             free(var_sig_acc); free(pos_deg); free(neg_deg); free(used_var); free(lit_pool);
             goto cleanup;
         }

@@ -452,6 +452,7 @@ typedef struct Solver {
         uint64_t mirror_pairs, mirror_conflicts, relaxed_conflicts, partial_conflicts;
         unsigned mirror_limit, mirror_mismatches;
         bool mirror_found;
+        unsigned color_core;       // Colors in a verified deficient matching
         bool choices_selected;
         uint64_t row_priorities, row_phases, signed_swaps, signed_exclusions;
         uint64_t choice_moves, assignment_moves;
@@ -698,6 +699,9 @@ uint32_t solver_congruence(Solver* s);
 uint32_t solver_congruence_inproc(Solver* s);
 bool solver_circuit_conflict(Solver *s);
 bool solver_matching_conflict(Solver *s);
+/* Terminal DRAT only. Caller has verified cols+1 required rows with
+   pairwise exclusions in each column. Zero denotes a missing choice. */
+bool solver_emit_matching_proof(Solver *s, unsigned cols, const Lit *const *columns);
 bool solver_choice_walk(Solver *s);
 bool solver_witness(Solver *s);
 void solver_binary_cover(Solver *s);

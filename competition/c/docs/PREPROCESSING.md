@@ -365,7 +365,13 @@ adjacent vertices using the binary exclusions of one color. It tries
 up to four evenly spaced starting vertices, extending each candidate
 with the vertex that has the most remaining neighbors. A complete
 clique moves to the front of every color column. Otherwise the pass
-preserves row order. The clique only determines which swaps to try.
+preserves row order. Before using a clique to prove UNSAT, BSAT checks
+the complete choice clause for every vertex and every pairwise exclusion
+for each color in the live clause index. A successful check uses the
+[matching proof writer](../src/matching.c) to refute just those rows.
+Other clauses remain intact. `Color core width` reports the number of
+colors in this refutation or zero. If any check fails, the proposed order
+can still guide independently verified swaps.
 
 This pass precedes the other signed options. A successful pass returns
 after root propagation invalidates the original occurrence index. Long

@@ -163,6 +163,20 @@ static bool refute(Solver *s, Table *t) {
     }
 }
 
+bool solver_emit_matching_proof(Solver *s, unsigned cols, const Lit *const *columns) {
+    if (!s->proof_file || !s->proof_aux_next || !cols || cols >= ROWS) return false;
+    Table *t = calloc(1, sizeof *t);
+    if (!t) { s->error = true; return false; }
+    t->cols = cols;
+    t->rows = cols + 1;
+    for (unsigned j = 0; j < cols; ++j)
+        for (unsigned i = 0; i <= cols; ++i)
+            t->cell[i][j] = columns[j][i];
+    bool ok = refute(s, t);
+    free(t);
+    return ok && !s->error && !s->interrupted;
+}
+
 /* Two-stage choices. A primary row chooses a position a. This activates
    the secondary row at a, which must choose a slot h. Candidate alignment
    follows clause order, but every guard and every exclusion is checked.

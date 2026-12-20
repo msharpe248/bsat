@@ -659,8 +659,25 @@ class Tests(unittest.TestCase):
             text = cli("--color-choices", "--stats", "--no-probing", "-c", "1",
                        "--binary-proof", "--proof", proof, path, code=20)
             self.assertRegex(text, r"Conflicts +: 0\b")
-            self.assertRegex(text, r"Signed swaps +: [1-9]")
+            self.assertRegex(text, r"Color core width +: 5")
+            self.assertRegex(text, r"Signed swaps +: 0")
             verify_proof(clauses, proof.read_bytes(), True, allow_rat=True)
+
+    def test_incomplete_color_clique(self):
+        # All colors except the last induce a 5-clique on four choices.
+        # The missing exclusion lets vertices 0 and 1 share color 4.
+        rows = [list(range(i, i+4)) for i in range(1, 21, 4)]
+        clauses = rows + [[-x, -y] for row in rows for x, y in combinations(row, 2)]
+        clauses += [[-x, -y] for col in zip(*rows) for x, y in combinations(col, 2)
+                    if (x, y) != (4, 8)]
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"near.cnf", Path(d)/"proof.drat"
+            path.write_text(dimacs(20, clauses))
+            text = cli("--color-choices", "--stats", "--no-probing", "-c", "10000",
+                       "--proof", proof, path, code=10)
+            self.assertRegex(text, r"Color core width +: 0")
+            self.assertTrue(model_valid(clauses, text))
+            verify_proof(clauses, proof.read_bytes(), require_empty=False, allow_rat=True)
 
     def test_color_choices(self):
         # Complete graph with four colors, complete 3-uniform hypergraph
@@ -688,7 +705,10 @@ class Tests(unittest.TestCase):
                 if binary:
                     args.append("--binary-proof")
                 text = cli("--color-choices", *args, path, code=code)
-                self.assertRegex(text, r"Signed swaps +: [1-9]")
+                if arity == 2 and vertices == 6:
+                    self.assertRegex(text, r"Color core width +: 4")
+                else:
+                    self.assertRegex(text, r"(Signed swaps|Color core width) +: [1-9]")
                 if code == 10:
                     self.assertTrue(model_valid(clauses, text))
                 if vertices <= 7:
