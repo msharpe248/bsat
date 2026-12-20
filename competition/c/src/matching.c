@@ -182,12 +182,13 @@ bool solver_emit_matching_proof(Solver *s, unsigned cols, const Lit *const *colu
    follows clause order, but every guard and every exclusion is checked.
    Each pair of primary rows must be unable to take the same slot, for
    every pair of first choices (including equal positions). */
-enum { WIDTH = 64, GROUPS = 20 };
+enum { WIDTH = 192, GROUPS = 20, LAYER_LIMIT = 3072 };
 typedef struct {
     unsigned rows, width, slots;
     Lit first[GROUPS][WIDTH], second[WIDTH][GROUPS], guard[WIDTH];
     Lit both[GROUPS][WIDTH][GROUPS];
-    Lit choice[1024];
+    Lit choice[LAYER_LIMIT];
+    unsigned visits;
     bool shared_slots;
 } Layers;
 
@@ -199,7 +200,7 @@ static bool shape(Solver *s, Layers *p) {
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) return false;
         unsigned n = CLAUSE_SIZE(s->arena, cr);
         if (n <= 2) continue;
-        if (n > WIDTH) return false;
+        if (n > 64) return false;
         const Lit *l = CLAUSE_LITS(s->arena, cr);
         unsigned pos = 0;
         for (unsigned j = 0; j < n; ++j) pos += !sign(l[j]);
@@ -231,8 +232,12 @@ static bool shape(Solver *s, Layers *p) {
     return count == p->width && p->slots < p->rows;
 }
 
-static bool implies(Solver *s, Lit x, Lit y) {
+static bool implies(Solver *s, Layers *p, Lit x, Lit y) {
     WatchList *ws = watch_list(s->watches, neg(x));
+    if (s->opts.wide_matching) {
+        if (ws->size > 16000000u - p->visits) return false;
+        p->visits += ws->size;
+    }
     for (unsigned i = 0; i < ws->size; ++i) {
         Watch w = ws->watches[i];
         if ((is_binary_watch(w) || is_arena_binary_watch(w)) && w.blocker == y) return true;
@@ -252,7 +257,7 @@ static bool align_guards(Solver *s, Layers *p) {
         unsigned size = CLAUSE_SIZE(s->arena, cr);
         if (size > width) width = size;
     }
-    if (width <= 5 || width > WIDTH) return false;
+    if (width <= 5 || width > (s->opts.wide_matching ? WIDTH : 64)) return false;
     p->width = width;
     for (unsigned i = 0; i < s->num_clauses; i++) {
         CRef cr = s->clauses[i];
@@ -268,12 +273,39 @@ static bool align_guards(Solver *s, Layers *p) {
             shorter[count++] = l;
         }
     }
+    /* A guard and three choices have the same length as the clauses
+       forbidding shared slots. A ban contains two implied guards, a
+       support row only one. Treat this as a filter, then verify every
+       implication and every required pair in compatible_layers. */
+    if (!count && p->rows > 3 && s->opts.wide_matching) {
+        bool implied[2*LAYER_LIMIT] = {false};
+        for (unsigned k = 0; k < width; ++k) {
+            WatchList *ws = watch_list(s->watches, neg(p->first[0][k]));
+            for (unsigned j = 0; j < ws->size; ++j) {
+                Watch w = ws->watches[j];
+                if (is_binary_watch(w) || is_arena_binary_watch(w)) implied[w.blocker] = true;
+            }
+        }
+        for (unsigned i = 0; i < s->num_clauses; ++i) {
+            if (!(i & 1023) && solver_budget_exhausted_now(s)) return false;
+            CRef cr = s->clauses[i];
+            if (CLAUSE_SIZE(s->arena, cr) != 4) continue;
+            const Lit *l = CLAUSE_LITS(s->arena, cr);
+            unsigned hits = 0;
+            for (unsigned j = 0; j < 4; ++j) hits += implied[neg(l[j])];
+            if (hits != 1) continue;
+            if (count == width) return false;
+            shorter[count++] = l;
+        }
+        p->slots = 3;
+    }
     if (count != width || p->slots >= p->rows) return false;
     for (unsigned a = 0; a < width; a++) {
+        if (solver_budget_exhausted_now(s)) return false;
         for (unsigned j = 0; j <= p->slots; j++) {
             Lit guard = neg(shorter[a][j]);
             unsigned k = a;
-            while (k < width && !implies(s, p->first[0][k], guard)) k++;
+            while (k < width && !implies(s, p, p->first[0][k], guard)) k++;
             if (k == width) continue;
             p->guard[a] = guard;
             for (unsigned h = 0; h < p->slots; h++)
@@ -283,7 +315,7 @@ static bool align_guards(Solver *s, Layers *p) {
         if (!p->guard[a]) return false;
         for (unsigned i = 0; i < p->rows; i++) {
             unsigned k = a;
-            while (k < width && !implies(s, p->first[i][k], p->guard[a])) k++;
+            while (k < width && !implies(s, p, p->first[i][k], p->guard[a])) k++;
             if (k == width) return false;
             Lit tmp = p->first[i][a];
             p->first[i][a] = p->first[i][k];
@@ -298,7 +330,7 @@ static bool align_guards(Solver *s, Layers *p) {
    other pair. The index stores only one witness per pair. */
 static bool compatible_layers(Solver *s, Layers *p) {
     unsigned n = s->num_vars + 1;
-    if (n > 1024) return false;
+    if (n > LAYER_LIMIT) return false;
     if (!shape(s, p)) {
         memset(p, 0, sizeof *p);
         if (!align_guards(s, p)) return false;
@@ -309,11 +341,11 @@ static bool compatible_layers(Solver *s, Layers *p) {
             if (p->choice[var(x)]) return false;
             p->choice[var(x)] = x;
         }
-    unsigned secondary[1024] = {0};
+    unsigned secondary[LAYER_LIMIT] = {0};
     for (unsigned a = 0; a < p->width; a++) {
         if (p->guard[a])
             for (unsigned i = 0; i < p->rows; i++)
-                if (!implies(s, p->first[i][a], p->guard[a])) return false;
+                if (!implies(s, p, p->first[i][a], p->guard[a])) return false;
         for (unsigned h = 0; h < p->slots; h++) {
             Var v = var(p->second[a][h]);
             if (p->choice[v]) return false;
@@ -321,13 +353,14 @@ static bool compatible_layers(Solver *s, Layers *p) {
             secondary[v] = a+1;
         }
     }
-    Lit *pair = calloc(n*n, sizeof *pair);
+    Lit *pair = calloc((size_t)n*n, sizeof *pair);
     if (!pair) { s->error = true; return false; }
     /* Pair entries are implied literals, zero for unknown, or a sentinel
        for a direct exclusion or one conditional on both row guards. */
     const Lit conflict = 1, guarded = UINT32_MAX;
     bool ok = false;
     for (unsigned i = 0; i < s->num_clauses; i++) {
+        if (!(i & 1023) && solver_budget_exhausted_now(s)) goto done;
         CRef cr = s->clauses[i];
         unsigned size = CLAUSE_SIZE(s->arena, cr);
         if (size < 2 || size > 4) continue;
@@ -381,6 +414,8 @@ static bool compatible_layers(Solver *s, Layers *p) {
                 if (z != conflict && z != guarded) p->shared_slots = false;
             }
     }
+    /* Avoid quadratic proof expansion for wide, unshared slots. */
+    if (p->width > 64 && !p->shared_slots) goto done;
     for (unsigned i = 0; i < p->rows; i++) for (unsigned j = 0; j < i; j++) {
         if (solver_budget_exhausted_now(s)) goto done;
         for (unsigned a = 0; a < p->width; a++) for (unsigned b = 0; b < p->width; b++) {
@@ -460,19 +495,21 @@ static bool project(Solver *s, Layers *p, Table *t) {
 }
 
 bool solver_matching_conflict(Solver *s) {
-    if (s->num_vars > 65536 || s->num_clauses > 32000 || s->num_clauses < 64 ||
+    bool wide = s->opts.wide_matching && s->num_vars < LAYER_LIMIT;
+    if (s->num_vars > 65536 || s->num_clauses > (wide ? 100000u : 32000u) || s->num_clauses < 64 ||
         s->has_solved || s->proof_aux_next || s->num_learnts) return false;
     Matching *m = calloc(1, sizeof *m);
     if (!m) { s->error = true; return false; }
-    bool found = collect(s, m) && (partition(s, m, false) ||
+    bool found = s->num_clauses <= 32000 && collect(s, m) && (partition(s, m, false) ||
         (!s->interrupted && !s->error && partition(s, m, true)));
     Layers *layers = NULL;
-    if (!found && !s->error && !s->interrupted && s->num_vars < 1024) {
+    if (!found && !s->error && !s->interrupted && (wide || s->num_vars < 1024)) {
         layers = calloc(1, sizeof *layers);
         if (!layers) s->error = true;
     }
     bool layered = layers && compatible_layers(s, layers);
     found |= layered;
+    if (layered) s->stats.matching_width = layers->width;
     if (found && s->proof_file) {
         /* Terminal proof only. Even ROWS cubed fresh variables fit. */
         s->proof_aux_next = s->num_vars + 1;

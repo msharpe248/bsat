@@ -1136,6 +1136,8 @@ void solver_print_stats(const Solver* s) {
     printf("c Reused levels     : %llu\n", (unsigned long long)s->stats.reused_levels);
     if (s->opts.support_budget)
         printf("c Support nodes      : %llu\n", (unsigned long long)s->stats.support_nodes);
+    if (s->opts.wide_matching)
+        printf("c Guarded width      : %u\n", s->stats.matching_width);
     if (s->opts.support_model)
         printf("c Support model      : %u\n", (unsigned)s->stats.support_model_found);
     if (adaptive_startup_enabled(&s->opts)) {

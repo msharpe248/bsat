@@ -348,6 +348,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]support-model      Check a complete signed row selection (default: off)\n");
     printf("  --support-budget <n>      Conditional support search nodes (60000000, 0 disables)\n");
     printf("  --no-circuit             Skip the bounded circuit check\n");
+    printf("  --[no-]wide-matching       Check wide, guarded two-stage choices (default: off)\n");
     printf("  --no-matching            Skip the pigeonhole check\n");
     printf("  --no-gauss                Skip GF(2) extraction\n");
     printf("  --adaptive-gauss          Experimentally skip extraction on binary-heavy inputs\n");
@@ -595,6 +596,8 @@ static struct option long_options[] = {
     {"no-support-model", no_argument, 0, 0},
     {"support-budget", required_argument, 0, 0},
     {"no-circuit", no_argument, 0, 0},
+    {"wide-matching", no_argument, 0, 0},
+    {"no-wide-matching", no_argument, 0, 0},
     {"no-matching", no_argument, 0, 0},
     {"no-gauss", no_argument, 0, 0},
     {"adaptive-gauss", no_argument, 0, 0},
@@ -859,6 +862,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "signed-choices")) opts.signed_choices = on;
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
                 else if (!strcmp(key, "color-choices")) opts.color_choices = on;
+                else if (!strcmp(key, "wide-matching")) opts.wide_matching = on;
                 else if (!strcmp(key, "support-model")) { overrides.support_model = true; opts.support_model = on; }
                 else if (!strcmp(key, "auto-symmetry")) opts.auto_symmetry = on;
                 else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;

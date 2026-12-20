@@ -267,6 +267,16 @@ also looks for first choices that force a second layer of choices into too
 few slots. A DRAT refutation introduces fresh variables to reduce the table
 until propagation finds a contradiction. Use `--no-matching` to skip it.
 
+With `--wide-matching` the two-stage test also considers signed first
+rows up to width 192 on inputs with fewer than 3,072 variables and
+at most 100,000 clauses. A guarded three-way choice and a conditional
+exclusion both have four literals. The number of guards implied by
+the first row distinguishes candidate choices. Each required guard
+and exclusion is then checked independently. Above width 64 the
+proof must share slot exclusions. The option caps implication scans
+at 16 million watch entries. The temporary pair index uses at most
+36 MiB. `--no-matching` disables the entire test.
+
 **Conditional support** uses a weaker formula. For example, `¬g ∨ a ∨ b`
 requires a choice when `g` is true. Together with `g ∨ x` it implies
 `a ∨ b ∨ x`. [support.c](../src/support.c) branches on a required row with

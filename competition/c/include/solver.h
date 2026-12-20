@@ -98,6 +98,7 @@ typedef struct SolverOpts {
     bool support_model;         // Check complete signed row selections on the input
     uint32_t support_budget;    // Node limit on conditional support search
     bool circuit;               // Exhaust small functional circuits after a CDCL warmup
+    bool wide_matching;         // Extend guarded matching to wider signed rows
     bool matching;              // Check positive clauses for a pigeonhole contradiction
     bool no_gauss, adaptive_gauss; /* experimental extraction policies */
     bool sbva;                  // Structured Bounded Variable Addition (non-proof mode)
@@ -486,6 +487,7 @@ typedef struct Solver {
         uint64_t subsume_stops, vivify_stops;
         uint64_t startup_work, periodic_work, search_work;
         uint64_t cover_conflicts;
+        unsigned matching_width;
         uint64_t support_nodes;
         bool support_model_found;
         uint64_t conflicts;
