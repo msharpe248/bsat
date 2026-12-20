@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "partial-mirror",
                      "relaxed-mirror",
                      "auto-choices",
                      "mirror-choices",
@@ -595,6 +596,13 @@ class Tests(unittest.TestCase):
                     self.assertRegex(text, r"Mirror mismatches +: 1")
                     self.assertRegex(text, r"Mirror model +: 1")
                     self.assertTrue(model_valid(rows + edges + banned, text))
+                center = [[-col[7], -col[8]] for col in zip(*rows)]
+                path.write_text(dimacs(16*colors, rows + edges + center))
+                text = cli("--partial-mirror", *args, path, code=10)
+                self.assertRegex(text, r"Mirror limit +: 1")
+                self.assertRegex(text, r"Mirror mismatches +: 1")
+                self.assertRegex(text, r"Mirror model +: 1")
+                self.assertTrue(model_valid(rows + edges + center, text))
                 # Two required exceptions exceed the private limit. No
                 # private clause or auxiliary may escape into the proof.
                 banned += [[-col[1], -col[14]] for col in zip(*rows)]

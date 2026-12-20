@@ -322,9 +322,19 @@ A [sequential counter](../src/pb_enc.c) permits one exception per
 `Mirror mismatches` counts row pairs differing on a shared color in
 an accepted model. This can be smaller than the number of true
 exception variables. The counter and exceptions remain private.
-With both flags enabled the strict trial runs first. The second
-trial has its own 350,000-conflict cap. `Mirror conflicts` includes
-both trials and `Relaxed conflicts` counts only the relaxed one.
+
+`--partial-mirror` leaves the innermost eighth of the row pairs free,
+rounded up. All remaining pairs keep the strict equalities. The
+private solver uses no extra variables for this variant. With 75
+row pairs it leaves ten free. `Mirror limit` reports the number of
+omitted pairs or the exception budget for the last trial.
+
+These switches are independent. If several are enabled, BSAT tries
+strict, partial and relaxed reflection in that order, stopping at the
+first verified model. Each trial has its own 350,000-conflict cap.
+`Mirror conflicts` totals the private searches. `Partial conflicts`
+and `Relaxed conflicts` report each alternative separately, and
+`Mirror pairs` counts the last trial's linked variable pairs.
 
 ### Periodic local search
 

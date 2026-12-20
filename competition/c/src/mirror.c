@@ -7,6 +7,8 @@
 
 enum { MAX_ROWS = 512, MAX_WIDTH = 8, MIRROR_VARS = 4096, CONFLICTS = 350000 };
 
+typedef enum { STRICT, PARTIAL, RELAXED } Reflection;
+
 typedef struct {
     const Lit *row[MAX_ROWS];
     unsigned width[MAX_ROWS], count, boundary, offset;
@@ -73,11 +75,19 @@ static bool sequence(Solver *s, Sequence *q) {
 }
 
 /* For values d..n+d-1, complementary pairs sum to n+d. */
-static bool constrain(Solver *trial, Sequence *q, unsigned *pairs, unsigned *limit) {
+static bool constrain(Solver *trial, Sequence *q, Reflection mode,
+                      unsigned *pairs, unsigned *limit) {
     Lit exceptions[MAX_ROWS/2];
     unsigned used = 0;
     unsigned axis = q->count - q->offset;
-    for (unsigned i = q->boundary; 2*i < axis; ++i) {
+    unsigned end = (axis + 1)/2;
+    if (mode == PARTIAL) {
+        /* Omit the innermost eighth before building the trial. There
+         * are no selector variables or extra clauses for these rows. */
+        *limit = (end - q->boundary + 7)/8;
+        end -= *limit;
+    }
+    for (unsigned i = q->boundary; i < end; ++i) {
         unsigned j = axis-i;
         Lit exception = 0;
         for (unsigned a = 0; a < q->width[i]; ++a) {
@@ -87,13 +97,13 @@ static bool constrain(Solver *trial, Sequence *q, unsigned *pairs, unsigned *lim
                 if (color(q, var(x)) != color(q, var(y))) continue;
                 /* Both directions for every shared color use the same
                  * exception. A color change costs one row, not two bits. */
-                if (limit && !exception) {
+                if (mode == RELAXED && !exception) {
                     Var v = solver_new_var(trial);
                     if (v == INVALID_VAR) return false;
                     exceptions[used++] = exception = mkLit(v, false);
                 }
                 Lit fwd[] = {neg(x), y, exception}, rev[] = {x, neg(y), exception};
-                unsigned size = limit ? 3 : 2;
+                unsigned size = exception ? 3 : 2;
                 if (!solver_add_clause(trial, fwd, size) || !solver_add_clause(trial, rev, size))
                     return false;
                 ++*pairs;
@@ -101,7 +111,7 @@ static bool constrain(Solver *trial, Sequence *q, unsigned *pairs, unsigned *lim
         }
     }
     if (*pairs < q->count) return false;
-    if (!limit) return true;
+    if (mode != RELAXED) return true;
     *limit = (used + 15u)/16u;
     return pb_add_atmost_sinz(trial, exceptions, used, *limit);
 }
@@ -132,7 +142,7 @@ static int stop_trial(void *state) {
     return solver_budget_exhausted(state);
 }
 
-static bool try_sequence(Solver *s, Sequence *q, bool relaxed) {
+static bool try_sequence(Solver *s, Sequence *q, Reflection mode) {
     SolverOpts opts = default_opts();
     opts.max_conflicts = CONFLICTS;
     opts.seed = s->opts.seed;
@@ -151,12 +161,13 @@ static bool try_sequence(Solver *s, Sequence *q, bool relaxed) {
             !solver_add_clause(trial, s->input + start, (uint32_t)(i-start))) goto done;
         ++i;
     }
-    if (!constrain(trial, q, &pairs, relaxed ? &s->stats.mirror_limit : NULL)) goto done;
+    s->stats.mirror_limit = 0;
+    if (!constrain(trial, q, mode, &pairs, &s->stats.mirror_limit)) goto done;
     if (solver_solve(trial) == TRUE && !trial->error) {
         bool model[MIRROR_VARS+1];
         for (Var v = 1; v <= s->num_vars; ++v)
             model[v] = trial->values[v] == TRUE;
-        unsigned differences = relaxed ? mismatches(q, model) : 0;
+        unsigned differences = mismatches(q, model);
         if (differences <= s->stats.mirror_limit && solver_try_model(s, model)) {
             s->stats.mirror_mismatches = differences;
             found = true;
@@ -165,7 +176,8 @@ static bool try_sequence(Solver *s, Sequence *q, bool relaxed) {
 done:
     s->stats.mirror_pairs = pairs;
     s->stats.mirror_conflicts += trial->stats.conflicts;
-    if (relaxed) s->stats.relaxed_conflicts = trial->stats.conflicts;
+    if (mode == RELAXED) s->stats.relaxed_conflicts = trial->stats.conflicts;
+    if (mode == PARTIAL) s->stats.partial_conflicts = trial->stats.conflicts;
     s->stats.mirror_found = found;
     s->error |= trial->error;
     solver_free(trial);
@@ -178,7 +190,9 @@ bool solver_try_mirror(Solver *s) {
     Sequence q = {0};
     if (!sequence(s, &q) || solver_budget_exhausted_now(s)) return false;
 
-    if (s->opts.mirror_choices && try_sequence(s, &q, false)) return true;
+    if (s->opts.mirror_choices && try_sequence(s, &q, STRICT)) return true;
+    if (s->opts.partial_mirror && !solver_budget_exhausted_now(s) &&
+        try_sequence(s, &q, PARTIAL)) return true;
     return s->opts.relaxed_mirror && !solver_budget_exhausted_now(s) &&
-           try_sequence(s, &q, true);
+           try_sequence(s, &q, RELAXED);
 }

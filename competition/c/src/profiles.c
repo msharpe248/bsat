@@ -420,6 +420,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->mirror_choices) printf(" mirror-choices=1");
     if (o->auto_choices) printf(" auto-choices=1");
     if (o->relaxed_mirror) printf(" relaxed-mirror=1");
+    if (o->partial_mirror) printf(" partial-mirror=1");
     if (o->deep_restarts) printf(" deep-restarts=1");
     if (o->stable_saved_phases) printf(" stable-saved-phases=1");
     if (o->stable_focused_restarts) printf(" stable-focused-restarts=1");
