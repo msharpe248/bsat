@@ -36,6 +36,8 @@ Strict reflection found checked models on three Schur inputs.
 The [automatic competition profile](#automatic-competition-profile)
 uses one launch command across families. It added two solves over default
 on [97 additional inputs](#97-additional-inputs).
+At [60 seconds on one input per family](#one-input-per-family-at-60-seconds)
+automatic and reflection each solved 30 of 53 against 26 for Kissat.
 Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
@@ -1453,6 +1455,44 @@ Replay with `python3 -B scripts/reflect_work.py --long benchmark_results/cdcl/lo
 To recollect, follow the [53-family instructions](#reflection-across-53-families)
 with `--long` and include the `refine` pack.
 
+### One input per family at 60 seconds
+
+We picked the lexicographically smallest GBD identifier per family
+from the 226 formulas in `transfer97`, `confirm`, `entry`, `wide` and
+`refine`. These are previously studied inputs. Each family contributes
+one formula regardless of how often it occurs in the five packs.
+
+We ran BSAT `09614af` and Kissat 4.0.4 with GCC 15.2 on two Linux hosts,
+seed 2125, eight pinned workers per host and 60 wall seconds per run.
+Commands on a formula shared the same host and core. Times include
+proof writing. Model and DRAT checks ran outside the limit.
+Each timeout contributes 120 seconds to mean PAR-2.
+
+| Command | SAT | UNSAT | Solved / 53 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| `competition-auto` | 17 | 13 | 30 | 53.826 |
+| `competition-reflect` | 17 | 13 | 30 | 53.656 |
+| Automatic with `--chrono-mode=focused` | 16 | 13 | 29 | 55.450 |
+| Kissat | 17 | 9 | 26 | 64.778 |
+
+Automatic and reflection solved the same formulas. They shared 25
+solves with Kissat, adding five UNSAT proofs on `entry` 24,
+`transfer97` 60 and `wide` 18, 31 and 42. Only Kissat proved
+`confirm` 13 UNSAT, in 59.14 seconds. This Schur formula was the
+only family representative on which BSAT enabled reflection.
+Focused-only backtracking lost the Gripper solve on `transfer97` 50.
+
+Separately, on all 13 Schur inputs in `refine`, reflection found
+checked models on 4 and 6. Focused-only and Kissat solved 6.
+Automatic solved none. These extra inputs test the reflection rule
+and are excluded from the 53-family score. The comparison covers
+one seed and one representative per family. It cannot establish
+a competition-wide advantage.
+
+Replay with `python3 -B scripts/reflect_work.py --broad benchmark_results/cdcl/broad-ai0[12].jsonl.gz`.
+For collection follow the [earlier instructions](#reflection-across-53-families)
+with `--broad` and add the `refine` pack.
+
 ### Chronological backtracking by search mode
 
 We compared `competition-auto` with three explicit overrides on eight
@@ -1486,6 +1526,47 @@ use one new path per panel and append `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
 for panel in phase phase-shuffled repeat repeat-shuffled; do
     python3 -B scripts/tuning_work.py "benchmark_results/cdcl/$panel-mac.jsonl.gz" --panel "$panel"
 done
+```
+
+### Focused-only backtracking on additional inputs
+
+We compared automatic with the same command plus
+`--chrono-mode=focused`. The macOS sample contains the other 14
+ATCO inputs from `transfer97`, `confirm` and `refine`. It used the
+same seeds, ordering changes, worker count and 24-second wall limit
+as the [eight-input sample](#chronological-backtracking-by-search-mode).
+The BSAT build included the factoring options from `937c28d` with
+both switches off.
+
+| Input order | Automatic solves / 28 | Focused solves / 28 | Automatic PAR-2 (s) | Focused PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Original | 9 | 8 | 34.161 | 34.937 |
+| Reordered | 9 | 8 | 34.913 | 35.727 |
+
+Focused-only gained no solves and lost `transfer97` 74 at seed 1
+in the original order and 73 at seed 2122 after shuffling. Across
+both ATCO samples its three gains and two losses leave one extra
+solve in 88 attempts. Seeds and permutations reuse the same 22
+formulas, so this is weak evidence for a general change.
+
+The [60-second comparison](#one-input-per-family-at-60-seconds)
+also found a regression on Gripper. We repeated all three Gripper
+inputs on ai01 with six pinned workers using the same Linux build,
+60-second wall limit and seeds 2125 and 2126. Automatic solved all
+six attempts. Focused-only solved five. On `transfer97` 50 with seed
+2125 automatic took 31.38 seconds on ai02 and 29.39 on ai01.
+Focused-only timed out on both hosts. With seed 2126 on ai01 the
+times were 3.90 and 9.82 seconds respectively. All completed models
+and proofs passed their checks. Keep the normal backtracking policy.
+
+For collection, use a new path and append
+`--collect PACK_ROOT bin/bsat DRAT_TRIM`. Gripper uses Linux cores 0–5.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/tuning_work.py "$d/focus-mac.jsonl.gz" --panel focus
+python3 -B scripts/tuning_work.py "$d/focus-shuffled-mac.jsonl.gz" --panel focus-shuffled
+python3 -B scripts/tuning_work.py "$d/gripper-ai01.jsonl.gz" --panel gripper
 ```
 
 ### Logistics at a fixed conflict budget

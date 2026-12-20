@@ -131,6 +131,29 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 matrix_work.validate([dict(r, proof_bytes=1) if not r["status"] else r
                                       for r in batch], 1, test)
 
+    def test_broad_reflection(self):
+        base = self.root / "cdcl"
+        cases = set(reflect_work.representatives())
+        self.assertEqual(len(cases), 53)
+        self.assertEqual(len({entry_work.inputs_for(g)[i]["family"] for g, i in cases}), 53)
+        paths = [base / f"broad-ai0{h}.jsonl.gz" for h in (1, 2)]
+        rows = reflect_work.read(paths, broad=True)
+        self.assertEqual(len(rows), 264)
+        self.assertEqual({(r["group"], r["index"]) for r in rows} - cases,
+                         {("refine", i) for i in range(13)})
+        self.check_inactive_reflection(rows)
+        old = reflect_work.read([base / f"reflect-ai0{h}.jsonl.gz" for h in (1, 2)])
+        old.extend(reflect_work.read([base / "reflect-mac.jsonl.gz"], [0]))
+        routes = {(r["group"], r["index"]): (r["selected"], r["enabled"]) for r in old}
+        answers = {}
+        for r in old + rows:
+            key = r["group"], r["index"]
+            self.assertEqual(routes[key], (r["selected"], r["enabled"]))
+            if r["status"]:
+                self.assertEqual(answers.setdefault(key, r["status"]), r["status"])
+        with self.assertRaises(ValueError):
+            reflect_work.read(paths, long=True)
+
     def test_long_reflection(self):
         base = self.root / "cdcl"
         old = reflect_work.read([base / f"reflect-ai0{h}.jsonl.gz" for h in (1, 2)])
@@ -148,6 +171,33 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 self.assertEqual(answers.setdefault(key, r["status"]), r["status"], key)
         with self.assertRaises(ValueError):
             reflect_work.read(paths)
+
+    def test_focused_atco(self):
+        all_cases = {(g, i) for g in (*reflect_work.PACKS, "refine")
+                     for i, case in enumerate(entry_work.inputs_for(g)) if case["family"] == "atco"}
+        self.assertEqual(set(tuning_work.EXTRA_ATCO), all_cases - set(tuning_work.ATCO))
+        self.assertEqual(len(tuning_work.EXTRA_ATCO), 14)
+        self.assertTrue(set(tuning_work.EXTRA_ATCO).isdisjoint(tuning_work.ATCO))
+        answers, builds = {}, set()
+        for panel in tuning_work.FOCUS:
+            rows = tuning_work.read(self.root / f"cdcl/{panel}-mac.jsonl.gz", panel)
+            self.assertEqual(len(rows), 56)
+            for r in rows:
+                builds.add(r["solver"])
+                if r["status"]:
+                    key = r["group"], r["index"]
+                    self.assertEqual(answers.setdefault(key, r["status"]), r["status"])
+                    self.assertLessEqual(r["chrono"], r["Conflicts"])
+        self.assertEqual(len(builds), 1)
+
+    def test_gripper_backtracks(self):
+        path = self.root / "cdcl/gripper-ai01.jsonl.gz"
+        rows = tuning_work.read(path, "gripper")
+        self.assertEqual(len(rows), 12)
+        self.assertEqual({r["core"] for r in rows}, set(range(6)))
+        self.assertEqual({r["status"] for r in rows if r["status"]}, {10, 20})
+        with self.assertRaises(ValueError):
+            tuning_work.read(path, "focus")
 
     def test_phase_backtracks(self):
         base = self.root / "cdcl"

@@ -25,23 +25,56 @@ LONG = (("transfer97", (41, 42, 43)), ("confirm", range(8, 18)),
 MIRROR = ("Mirror pairs", "Mirror conflicts", "Mirror model")
 
 
-def panel(host, long=False):
+def representatives():
+    """One input per family, chosen without using results or timings."""
+    first = {}
+    for group in (*PACKS, "refine"):
+        for i, case in enumerate(inputs_for(group)):
+            key = case["family"]
+            candidate = (case["gbd"], group, i)
+            if key not in first or candidate < first[key]:
+                first[key] = candidate
+    return [(g, i) for _, g, i in sorted(first.values())]
+
+
+def settings(long, broad):
+    if broad:
+        return 2125, 60, dict(MODES, focused=[*FLAGS["entry"], "--chrono-mode=focused"])
+    return SEED, LONG_LIMIT if long else LIMIT, MODES
+
+
+def panel(host, long=False, broad=False):
+    if broad:
+        if long or host not in (1, 2):
+            raise ValueError("family comparison requires a Linux host")
+        # Reserve one worker for the expensive channel proof checks.
+        channel = ("entry", 24)
+        cases = representatives()
+        cases.remove(channel)
+        cases.extend(("refine", i) for i in range(13) if ("refine", i) not in cases)
+        jobs = cases[host-1::2]
+        if host == 2:
+            return [jobs[slot::7] for slot in range(7)] + [[channel]]
+        return [jobs[slot::8] for slot in range(8)]
     if long:
         if host not in (1, 2):
             raise ValueError("long comparison requires a Linux host")
-        return [(g, i) for g, indices in LONG for i in indices][host-1::2]
-    if host == 0:
-        return [("refine", i) for i in range(len(inputs_for("refine")))]
-    if host not in (1, 2):
+        jobs = [(g, i) for g, indices in LONG for i in indices][host-1::2]
+    elif host == 0:
+        jobs = [("refine", i) for i in range(len(inputs_for("refine")))]
+        return [jobs[slot::6] for slot in range(6)]
+    elif host in (1, 2):
+        cases = [(g, i) for g in PACKS for i in range(len(inputs_for(g)))]
+        jobs = cases[host-1::2]
+    else:
         raise ValueError(host)
-    cases = [(g, i) for g in PACKS for i in range(len(inputs_for(g)))]
-    return cases[host-1::2]
+    return [jobs[slot::8] for slot in range(8)]
 
 
-def inspect(cnf, solver):
+def inspect(cnf, solver, seed=SEED):
     def profile(flags):
         return subprocess.run([solver, *flags, "--stats", "--show-profile", "--features",
-                               f"--seed={SEED}", cnf], text=True, capture_output=True,
+                               f"--seed={seed}", cnf], text=True, capture_output=True,
                               timeout=30, check=True).stdout
     auto = route(profile(MODES["entry"]))
     text = profile(MODES["reflect"])
@@ -51,30 +84,33 @@ def inspect(cnf, solver):
     return auto, int(enabled)
 
 
-def collect(path, host, root, solver, checker, kissat, long=False):
-    jobs = panel(host, long)
+def collect(path, host, root, solver, checker, kissat, long=False, broad=False):
+    seed, limit, modes = settings(long, broad)
+    jobs = panel(host, long, broad)
     lock = Lock()
 
-    workers = 8 if host else 6
+    workers = len(jobs)
 
     def worker(slot):
         core = slot if host else None
-        for group, i in jobs[slot::workers]:
+        for group, i in jobs[slot]:
             with tempfile.TemporaryDirectory() as folder:
                 cnf = Path(folder)/"input.cnf"
                 cnf.write_bytes(lzma.decompress(load_case(group, i, root)))
-                selected, enabled = inspect(cnf, solver)
+                selected, enabled = inspect(cnf, solver, seed)
 
             def check(row, text, stats):
+                if row["mode"] == "focused" and "c Chronological mode: focused" not in text.splitlines():
+                    raise ValueError(("focused mode missing", group, i))
                 if route(text) != selected:
                     raise ValueError(("route changed", group, i))
                 for k in MIRROR:
                     row[k] = int(stats[k]) if enabled and row["mode"] == "reflect" else 0
 
-            for row in measure(i, core, SEED, root, solver, checker, kissat, group,
-                               flags=MODES, limit=LONG_LIMIT if long else LIMIT, annotate=check):
-                if long:
-                    row["limit"] = LONG_LIMIT
+            for row in measure(i, core, seed, root, solver, checker, kissat, group,
+                               flags=modes, limit=limit, annotate=check):
+                if long or broad:
+                    row["limit"] = limit
                 with lock:
                     out.write(json.dumps(dict(row, host=host, group=group,
                                               selected=selected, enabled=enabled))+"\n")
@@ -84,15 +120,16 @@ def collect(path, host, root, solver, checker, kissat, long=False):
         list(pool.map(worker, range(workers)))
 
 
-def read(paths, hosts=(1, 2), long=False):
-    limit = LONG_LIMIT if long else LIMIT
+def read(paths, hosts=(1, 2), long=False, broad=False):
+    seed, limit, modes = settings(long, broad)
     if len(paths) != len(hosts):
         raise ValueError("need one archive per host, in host order")
     answers, selections, rows = {}, {}, []
     for host, path in zip(hosts, paths):
-        expected = {(group, i, mode): (slot % 8 if host else 0, position)
-                    for slot, (group, i) in enumerate(panel(host, long))
-                    for position, mode in enumerate(order(i, SEED, True, MODES))}
+        expected = {(group, i, mode): (slot if host else 0, position)
+                    for slot, jobs in enumerate(panel(host, long, broad))
+                    for group, i in jobs
+                    for position, mode in enumerate(order(i, seed, True, modes))}
         builds = {}
         with gzip.open(path, "rt") as fp:
             for row in map(json.loads, fp):
@@ -102,7 +139,7 @@ def read(paths, hosts=(1, 2), long=False):
                 build = mode == "kissat"
                 enabled = row["enabled"]
                 selection = row["selected"], enabled
-                if (row["host"] != host or row["seed"] != SEED
+                if (row["host"] != host or row["seed"] != seed
                         or row.get("limit", LIMIT) != limit or (long and not enabled)
                         or expected.pop(key, None) != (row["core"], row["position"])
                         or row["selected"] not in ROUTES or enabled not in (0, 1)
@@ -115,7 +152,7 @@ def read(paths, hosts=(1, 2), long=False):
                     raise ValueError(("contradictory answers", case))
                 if code and not build:
                     pairs, conflicts, found = (row[k] for k in MIRROR)
-                    if ((not enabled or mode == "entry") and (pairs or conflicts or found)
+                    if ((not enabled or mode != "reflect") and (pairs or conflicts or found)
                             or found not in (0, 1) or conflicts > 350000
                             or found and (not pairs or code != 10)):
                         raise ValueError(("invalid reflection counters", key))
@@ -129,15 +166,19 @@ def report(rows):
     limit = rows[0].get("limit", LIMIT)
     solved = {}
     print("mode solved total SAT UNSAT mean-PAR2")
-    for mode in (*MODES, "kissat"):
+    modes = [*MODES]
+    if any(r["mode"] == "focused" for r in rows):
+        modes.append("focused")
+    for mode in (*modes, "kissat"):
         batch = [r for r in rows if r["mode"] == mode]
         hits = solved[mode] = {(r["group"], r["index"]) for r in batch if r["status"]}
         times = [r["seconds"] if r["status"] else 2*limit for r in batch]
         print(mode, len(hits), len(batch), *(sum(r["status"] == code for r in batch)
                                           for code in (10, 20)), round(sum(times)/len(times), 3))
-    for ref in ("entry", "kissat"):
-        print("reflect vs", ref, "gains", sorted(solved["reflect"] - solved[ref]),
-              "losses", sorted(solved[ref] - solved["reflect"]))
+    for mode in modes[1:]:
+        for ref in ("entry", "kissat"):
+            print(mode, "vs", ref, "gains", sorted(solved[mode] - solved[ref]),
+                  "losses", sorted(solved[ref] - solved[mode]))
     print("enabled by pack", dict(Counter(r["group"] for r in rows
                                           if r["mode"] == "reflect" and r["enabled"])))
     print("checked mirror models", sorted((r["group"], r["index"]) for r in rows
@@ -150,10 +191,20 @@ if __name__ == "__main__":
     parser.add_argument("--host", type=int, choices=(0, 1, 2),
                         help="0 for the unpinned refine sample, 1 or 2 for the broad run")
     parser.add_argument("--collect", type=Path, nargs=4, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))
-    parser.add_argument("--long", action="store_true", help="90 seconds on all 30 enabled inputs")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--broad", action="store_true", help="60 seconds across 53 families plus Schur controls")
+    choice.add_argument("--long", action="store_true", help="90 seconds on all 30 enabled inputs")
     args = parser.parse_args()
     if args.collect:
         if args.host is None or len(args.archives) != 1:
             parser.error("collection requires --host and one new archive")
-        collect(args.archives[0], args.host, *args.collect, long=args.long)
-    report(read(args.archives, [args.host] if args.host is not None else (1, 2), long=args.long))
+        collect(args.archives[0], args.host, *args.collect, long=args.long, broad=args.broad)
+    hosts = [args.host] if args.host is not None else (1, 2)
+    rows = read(args.archives, hosts, long=args.long, broad=args.broad)
+    if args.broad:
+        cases = set(representatives())
+        for label, main in (("Family representatives", True), ("Additional Schur inputs", False)):
+            print(label)
+            report([r for r in rows if ((r["group"], r["index"]) in cases) == main])
+    else:
+        report(rows)

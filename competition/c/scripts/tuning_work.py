@@ -15,15 +15,31 @@ SEEDS = (2111, 2112)
 SIGNS = (("confirm", 5), ("confirm", 6), ("refine", 14), ("refine", 15), ("refine", 18))
 ATCO = (*MIXED, ("refine", 14), ("refine", 15), ("refine", 18), ("refine", 23))
 PHASES = {"phase": 1, "phase-shuffled": 1, "repeat": 2122, "repeat-shuffled": 2122}
-SHUFFLED = ("reordered", "signs-shuffled", "phase-shuffled", "repeat-shuffled")
-PANELS = {**{p: (ATCO, (seed,), 8) for p, seed in PHASES.items()},
+# All remaining ATCO inputs in the three packs, independent of solve times.
+EXTRA_ATCO = (("transfer97", 73), ("transfer97", 74),
+              *(("confirm", i) for i in (0, 1, 2, 3, 7)),
+              *(("refine", i) for i in (13, 16, 17, 19, 20, 21, 22)))
+FOCUS = ("focus", "focus-shuffled")
+GRIPPER = (("transfer97", 49), ("transfer97", 50), ("entry", 17))
+BACKTRACK = (*PHASES, *FOCUS, "gripper")
+SHUFFLED = ("focus-shuffled", "reordered", "signs-shuffled", "phase-shuffled", "repeat-shuffled")
+PANELS = {"gripper": (GRIPPER, (2125, 2126), 6),
+          **{p: (EXTRA_ATCO, (1, 2122), 8) for p in FOCUS},
+          **{p: (ATCO, (seed,), 8) for p, seed in PHASES.items()},
           "controls": ((*DENSE, *MIXED), SEEDS, 6), "reordered": (MIXED, SEEDS, 4),
           "signs": (SIGNS, (2115, 2116), 5), "signs-shuffled": (SIGNS, (2115, 2116), 5)}
 LIMIT = 24
 FACTOR = ("Factoring variables", "Factoring work", "Factoring added", "Factoring deleted")
 
 
+def limit_for(panel):
+    return 60 if panel == "gripper" else LIMIT
+
+
 def options(case, panel):
+    if panel in FOCUS or panel == "gripper":
+        auto = FLAGS["entry"]
+        return {"auto": auto, "focused": [*auto, "--chrono-mode=focused"]}
     if panel in PHASES:
         auto = FLAGS["entry"]
         return {"auto": auto, "jump": [*auto, "--no-chrono"],
@@ -42,16 +58,23 @@ def options(case, panel):
             "jump": [*auto, "--no-chrono"]}
 
 
+def schedule(panel):
+    cases, seeds, _ = PANELS[panel]
+    jobs = ((case, seed) for case in cases for seed in seeds)
+    for slot, (case, seed) in enumerate(jobs):
+        yield (slot if panel == "gripper" else None), case, seed
+
+
 def collect(path, root, solver, checker, panel):
-    cases, seeds, workers = PANELS[panel]
+    _, _, workers = PANELS[panel]
     reordered = panel in SHUFFLED
 
     def worker(job):
-        case, seed = job
+        core, case, seed = job
         group, i = case
 
         def counters(row, text, stats):
-            if panel in PHASES:
+            if panel in BACKTRACK:
                 mode = row["mode"]
                 if mode in ("focused", "stable") and f"c Chronological mode: {mode}" not in text.splitlines():
                     raise ValueError(("unexpected mode", mode))
@@ -66,24 +89,22 @@ def collect(path, root, solver, checker, panel):
             # The selected encodings have the same single-line clause format.
             return shuffle_packing(data, permutation)
 
-        rows = measure(i, None, seed, root, solver, checker, group=group,
-                       flags=options(case, panel), limit=LIMIT, annotate=counters,
+        rows = measure(i, core, seed, root, solver, checker, group=group,
+                       flags=options(case, panel), limit=limit_for(panel), annotate=counters,
                        wall_limit=True, proof_stats=True, transform=prepare if reordered else None)
         return [dict(row, group=group, permutation=permutation if reordered else 0) for row in rows]
 
-    jobs = [(case, seed) for case in cases for seed in seeds]
     with gzip.open(path, "xt") as out, ThreadPoolExecutor(workers) as pool:
-        for batch in pool.map(worker, jobs):
+        for batch in pool.map(worker, schedule(panel)):
             for row in batch:
                 print(row["group"], row["index"], row["seed"], row["mode"], row["seconds"], flush=True)
                 out.write(json.dumps(row)+"\n")
 
 
 def read(path, panel="controls"):
-    cases, seeds, _ = PANELS[panel]
     reordered = panel in SHUFFLED
-    expected = {(group, i, seed, mode): position
-                for group, i in cases for seed in seeds
+    expected = {(group, i, seed, mode): (core or 0, position)
+                for core, (group, i), seed in schedule(panel)
                 for position, mode in enumerate(order(i, seed, False, options((group, i), panel)))}
     builds, answers, rows = set(), {}, []
     with gzip.open(path, "rt") as fp:
@@ -91,15 +112,15 @@ def read(path, panel="controls"):
             case = row["group"], row["index"]
             key = (*case, row["seed"], row["mode"])
             permutation = row["seed"] + 10000 if reordered else 0
-            if (row["core"] or expected.pop(key, None) != row["position"]
+            if (expected.pop(key, None) != (row["core"], row["position"])
                     or row.get("permutation", 0) != permutation):
                 raise ValueError(("invalid job", key))
             metrics = (*METRICS, *SPLIT, *(FACTOR if case in DENSE else ()))
-            if panel in PHASES:
+            if panel in BACKTRACK:
                 metrics += ("chrono",)
                 if row["mode"] == "jump" and row.get("chrono", 0):
                     raise ValueError(("unexpected chronological jump", key))
-            validate_result(row, True, LIMIT, False, metrics, True)
+            validate_result(row, True, limit_for(panel), False, metrics, True)
             if row["status"]:
                 if answers.setdefault(case, row["status"]) != row["status"]:
                     raise ValueError(("contradictory answers", case))
@@ -117,13 +138,18 @@ def read(path, panel="controls"):
 
 
 def report(rows, panel):
-    if panel in PHASES:
+    if panel in BACKTRACK:
         print("mode solved total mean-PAR2 chronological-backtracks-on-completed-runs")
-        for mode in options(ATCO[0], panel):
+        cases, _, _ = PANELS[panel]
+        solved = {}
+        for mode in options(cases[0], panel):
             batch = [r for r in rows if r["mode"] == mode]
-            times = [r["seconds"] if r["status"] else 2*LIMIT for r in batch]
-            print(mode, sum(bool(r["status"]) for r in batch), len(batch),
+            times = [r["seconds"] if r["status"] else 2*limit_for(panel) for r in batch]
+            solved[mode] = {(r["group"], r["index"], r["seed"]) for r in batch if r["status"]}
+            print(mode, len(solved[mode]), len(batch),
                   round(sum(times)/len(times), 3), sum(r.get("chrono", 0) for r in batch))
+        print("focused vs auto gains", sorted(solved["focused"] - solved["auto"]),
+              "losses", sorted(solved["auto"] - solved["focused"]))
         return
     print("pack index mode solved mean-PAR2 followed by sums over completed jobs")
     print("conflicts startup-work search-work factor-work variables net-clauses-removed proof-bytes")
