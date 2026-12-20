@@ -2779,7 +2779,10 @@ static void solver_reduce_db_account_impl(Solver* s) {
             if (s->opts.conflict_retention && h->used == CONFLICT_REPRIEVE) {
                 /* Consume even if locked. Never grant three reductions. */
                 h->used = 0;
-                if (!locked && !protected_use) ++s->stats.conflict_retentions;
+                /* Tiers can move between conflict and reduction. The
+                 * marker itself must not count as ordinary use credit. */
+                if (!locked && !(frozen && h->lbd <= mid_lbd))
+                    ++s->stats.conflict_retentions;
                 protected_use = true;
             } else if (h->used > 0) h->used--;
             if (locked || protected_use) {

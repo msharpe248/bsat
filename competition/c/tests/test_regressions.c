@@ -279,6 +279,9 @@ static void dynamic_clause_quality(void) {
             s->learnts[0] = a;s->learnts[1] = b;
             s->num_learnts = s->learnts_size = 2;
             s->opts.reduce_fraction = 0;
+            /* A newly widened middle tier must not hide protection
+             * granted only by the conflict marker. */
+            if (retain && initial_lbd == 7) s->tier2_lbd[0] = 7;
             solver_reduce_db(s);
             bool extra = retain && protect && !enabled && initial_lbd > 6;
             assert(s->stats.conflict_retentions == (unsigned)extra);
