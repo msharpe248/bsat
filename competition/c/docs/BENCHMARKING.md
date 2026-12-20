@@ -295,6 +295,14 @@ limits and checkpoints. A fresh process per query misses reuse and replay costs.
 
 ## Interpret diagnostics
 
+- For a single CDCL solve, `--stats` splits work ticks into three
+  non-overlapping counts. `Startup work` includes initial propagation
+  and everything before entering the main loop, including early answers.
+  `Periodic work` counts simplification rounds inside the loop.
+  `Search work` covers the rest of the loop, including rephasing and
+  any local search. These counters use the existing literal inspection
+  clock with phase timers off. They measure the current solve only.
+  With retained clauses the clock can include earlier queries.
 - `--accounting` enables [inclusive phase timers](../src/accounting.c).
   Search includes preprocessing and propagation. Adding nested times double
   counts work. Compare speed with accounting off. The `pre_*` timers

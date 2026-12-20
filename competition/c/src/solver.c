@@ -1268,6 +1268,9 @@ void solver_print_stats(const Solver* s) {
     }
 
     printf("c Literal inspections : %llu\n", (unsigned long long)s->work);
+    printf("c Startup work        : %llu\n", (unsigned long long)s->stats.startup_work);
+    printf("c Periodic work       : %llu\n", (unsigned long long)s->stats.periodic_work);
+    printf("c Search work         : %llu\n", (unsigned long long)s->stats.search_work);
     printf("c Garbage collections : %llu\n", (unsigned long long)s->garbage_collections);
     printf("c Reductions          : %llu\n", (unsigned long long)s->stats.reduces);
     printf("c Mode                : %s\n", s->stable_mode ? "stable" : "focused");
@@ -3830,6 +3833,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         s->next_mode_ticks = s->work + s->mode_ticks_span;
     }
     sync_lit_values(s);
+    const uint64_t loop_start = s->work;
     for (;;) {
         if (solver_budget_exhausted(s)) break;
         if (try_circuit && s->stats.conflicts >= 4096) {
@@ -4137,12 +4141,14 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                     s->last_vivify = s->stats.conflicts;
                     s->lit_values_live = false;
                     uint64_t inproc_start = s->work;
-                    if (!solver_inprocess(s, false)) {
+                    bool ok = solver_inprocess(s, false);
+                    uint64_t spent = s->work - inproc_start;
+                    s->stats.periodic_work += spent;
+                    if (!ok) {
                         if (s->error || s->interrupted) break;
                         s->base_unsat = true; result = FALSE; break;
                     }
                     sync_lit_values(s);
-                    uint64_t spent = (s->work > inproc_start) ? (s->work - inproc_start) : 0;
                     uint64_t next_span = s->inprocess_ticks_span + (s->inprocess_ticks_span >> 1);
                     if (spent * 5ULL > next_span) next_span = spent * 5ULL;
                     if (next_span > 250000000ULL) next_span = 250000000ULL;
@@ -4154,7 +4160,10 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
                            s->opts.inprocess && s->opts.preprocess_budget &&
                            s->stats.conflicts >= s->last_vivify + s->opts.inprocess_interval) {
                     s->lit_values_live = false;
-                    if (!solver_simplify(s)) {s->base_unsat=true;result=FALSE;break;}
+                    uint64_t before = s->work;
+                    bool ok = solver_simplify(s);
+                    s->stats.periodic_work += s->work - before;
+                    if (!ok) {s->base_unsat=true;result=FALSE;break;}
                     sync_lit_values(s);
                     if (s->qhead<s->trail_size) continue;
                 }
@@ -4230,6 +4239,7 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
             (s->opts.max_decisions && s->stats.decisions>=s->opts.max_decisions)) break;
     }
 done:
+    s->stats.search_work = s->work - loop_start - s->stats.periodic_work;
     s->lit_values_live = false;
     free(learnt);
     return result;
@@ -4417,7 +4427,11 @@ static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps) {
     bool bursts = s->opts.random_bursts, reuse = s->opts.ai_reuse;
     uint64_t budget = s->opts.preprocess_budget;
     if (adaptive_startup_enabled(&s->opts)) s->stats.startup_budget = budget;
+    /* Count only this solve, even when the work clock spans retained
+     * queries. Early answers before the main loop are all startup. */
+    const uint64_t before = s->work;
     lbool result = solve_internal_account_impl(s, assumps, n_assumps);
+    s->stats.startup_work = s->work - before - s->stats.search_work - s->stats.periodic_work;
     s->opts.preprocess_budget = budget;
     if (s->opts.continuation) {
         if (!lrb && s->opts.lrb) {

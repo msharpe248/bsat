@@ -449,6 +449,7 @@ typedef struct Solver {
         uint64_t branch_heap, branch_queue;
         uint64_t startup_budget, startup_delay, startup_conflicts;
         uint64_t periodic_passes, first_pass_conflicts;
+        uint64_t startup_work, periodic_work, search_work;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
         uint64_t conflicts;

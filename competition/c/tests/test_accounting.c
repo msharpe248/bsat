@@ -46,6 +46,39 @@ static void propagation_counters(void) {
     }
 }
 
+static void work_split(void) {
+    SolverOpts o = default_opts();
+    o.preprocess_budget = 0;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s && dimacs_parse_string(s, "p cnf 4 2\n1 2 3 0\n-1 2 4 0\n") == DIMACS_OK);
+    s->next_inprocess_ticks = 0;
+    assert(solver_solve(s) == TRUE && solver_check_model(s));
+    assert(s->stats.periodic_passes == 1 && s->stats.periodic_work);
+    assert(s->stats.startup_work + s->stats.search_work + s->stats.periodic_work == s->work);
+    solver_free(s);
+
+    s = solver_new_with_opts(&o);
+    assert(s && dimacs_parse_string(s, "p cnf 3 3\n-1 2 0\n-1 -2 0\n1 0\n") == DIMACS_OK);
+    assert(solver_solve(s) == FALSE);
+    assert(s->stats.startup_work && s->stats.startup_work == s->work);
+    assert(!s->stats.search_work && !s->stats.periodic_work);
+    solver_free(s);
+
+    o.reuse_learnts = true;
+    o.elim = o.bce = o.local_search = false;
+    s = solver_new_with_opts(&o);
+    assert(s && dimacs_parse_string(s, "p cnf 3 1\n1 2 3 0\n") == DIMACS_OK);
+    Lit assumptions[] = {fromDimacs(-1), fromDimacs(-2), fromDimacs(-3)};
+    for (int i = 0; i < 2; ++i) {
+        uint64_t before = s->work;
+        assert(solver_solve_with_assumptions(s, assumptions, 3) == FALSE);
+        assert(s->stats.search_work && !s->stats.periodic_work);
+        assert(s->stats.startup_work + s->stats.search_work == s->work - before);
+    }
+    assert(s->reused_solves == 1);
+    solver_free(s);
+}
+
 static void periodic_pass_counters(void) {
     for (unsigned enabled = 0; enabled < 2; ++enabled) {
         SolverOpts opts = default_opts();
@@ -114,6 +147,7 @@ int main(void) {
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     mode_counters();
 #endif
+    work_split();
     initial_pass_counters();
     periodic_pass_counters();
     blocker_denominator();propagation_counters();
