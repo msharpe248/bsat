@@ -1364,13 +1364,22 @@ static CRef solver_propagate_account_impl(Solver* s) {
             props++;
 
             while (i < ws_size) {
-                ticks++;
-                visits++;
                 Watch w = watches[i];
 
-                if ((int32_t)w.cref < 0) {
+                /* A satisfied binary implication is also a blocker hit, but
+                 * only long-clause hits count toward the skip statistic. */
+                const uint8_t qv = lval[w.blocker];
+                const bool binary = (int32_t)w.cref < 0;
+                if (qv == TRUE) {
+                    if (j != i) watches[j] = w;
+                    ++j;
+                    ++i;
+                    skipped += !binary;
+                    continue;
+                }
+
+                if (binary) {
                     Lit q = w.blocker;
-                    uint8_t qv = lval[q];
                     if (qv == UNDEF) {
                         Var v = var(q);
                         values[v] = (uint8_t)(2u - sign(q));
@@ -1386,6 +1395,9 @@ static CRef solver_propagate_account_impl(Solver* s) {
                         CRef binary_reason = watch_clause(w);
                         s->binary_conflict_lits[0] = neg_p;
                         s->binary_conflict_lits[1] = q;
+                        /* The binary conflict watch still belongs to the tail. */
+                        visits += i + 1;
+                        ticks += i + 1;
                         ws->size = watch_tail(watches, i, j, ws_size, wm->compact);
                         conflict = (binary_reason != INVALID_CLAUSE) ? binary_reason : BINARY_CONFLICT;
                         goto done;
@@ -1394,14 +1406,6 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     if (j != i) watches[j] = w;
                     ++j;
                     ++i;
-                    continue;
-                }
-
-                if (lval[w.blocker] == TRUE) {
-                    if (!cache || j != i) watches[j] = w;
-                    ++j;
-                    i++;
-                    skipped++;
                     continue;
                 }
 
@@ -1434,41 +1438,29 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     continue;
                 }
 
-                bool found = false;
                 uint32_t begin = circular ? h->search : 2;
                 if (begin < 2 || begin >= size) begin = 2;
+                /* Count rejected literals by distance. The successful
+                 * inspection, if any, is charged once after both ranges. */
+                uint32_t k = begin;
+                while (k < size && lval[lits[k]] == FALSE) ++k;
+                ticks += k - begin;
+                if (k == size) {
+                    k = 2;
+                    while (k < begin && lval[lits[k]] == FALSE) ++k;
+                    ticks += k - 2;
+                    if (k == begin) goto no_replacement;
+                }
+                ticks++;
+                Lit replacement = lits[k];
+                lits[1] = replacement;
+                lits[k] = neg_p;
+                h->search = k;
+                watch_add_inline(wm, replacement, cref, first);
+                ++i;
+                continue;
 
-                for (uint32_t k = begin; k < size; ++k) {
-                    ticks++;
-                    Lit lit = lits[k];
-                    if (lval[lit] != FALSE) {
-                        lits[1] = lit;
-                        lits[k] = neg_p;
-                        h->search = k;
-                        watch_add_inline(wm, lit, cref, first);
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) {
-                    for (uint32_t k = 2; k < begin; ++k) {
-                        ticks++;
-                        Lit lit = lits[k];
-                        if (lval[lit] != FALSE) {
-                            lits[1] = lit;
-                            lits[k] = neg_p;
-                            h->search = k;
-                            watch_add_inline(wm, lit, cref, first);
-                            found = true;
-                            break;
-                        }
-                    }
-                }
-                if (found) {
-                    i++;
-                    continue;
-                }
-
+no_replacement:
                 lits[1] = neg_p;
                 if (j != i) watches[j] = w;
                 ++j;
@@ -1494,11 +1486,17 @@ static CRef solver_propagate_account_impl(Solver* s) {
                     if (save_phase) vars[fv].polarity = !sign(first);
                 } else {
                     ws->size = watch_tail(watches, i, j, ws_size, wm->compact);
+                    visits += i;
+                    ticks += i;
                     conflict = cref;
                     goto done;
                 }
             }
 
+            /* No work limit on this path. Charge one visit per input
+             * watch, or just the consumed prefix on either conflict exit. */
+            visits += ws_size;
+            ticks += ws_size;
             ws->size = j;
         }
         goto done;

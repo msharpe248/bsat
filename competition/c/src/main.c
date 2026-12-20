@@ -197,7 +197,7 @@ static void print_usage(const char* program) {
     printf("  --features                Emit formula features and exit\n");
     printf("  --[no-]adaptive-walk      Extend rephase walks on stalled search\n");
     printf("  --[no-]compact-watches    Smaller watch lists and bulk conflict-tail moves\n");
-    printf("  --[no-]watch-cache        Prefetch pending watches and skip redundant stores\n");
+    printf("  --[no-]watch-cache        Prefetch pending watch lists\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]general-phase      Distilled initial polarity guidance\n");
     printf("  --[no-]general-order      Distilled initial priority guidance\n");

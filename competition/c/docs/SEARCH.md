@@ -31,6 +31,15 @@ avoids loading the clause. Otherwise the solver looks for a replacement watch,
 scanning from its saved position and wrapping around. If none is available,
 the remaining watch determines whether the clause propagates or conflicts.
 
+During search the literal cache lets the solver test both kinds of watch
+for satisfaction before dispatch. Only long-clause blocker hits count as
+skips. A retained watch needs copying only after a previous watch moved.
+The fast loop charges visits once per list and counts replacement scans
+by the distance traveled in each range. On conflict it charges the prefix
+through the conflicting watch. Work-limited propagation keeps its
+per-inspection checks. `--watch-cache` also prefetches the next queued
+literal's watch list.
+
 Keep these invariants when changing the hot loop.
 
 - Preserve the unread tail of a watch list when propagation stops early.
