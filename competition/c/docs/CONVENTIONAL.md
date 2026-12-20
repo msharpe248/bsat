@@ -17,9 +17,11 @@ cut mean solve time by 83.7% on two block puzzles. The
 additional solves. On [Grid](#binary-alternatives-on-grid), pair-resolution
 matched Kissat's eight solves in 12 runs and improved on default by two.
 [Signed choices](#signed-choices-and-schur) recovered eight timeouts
-across pigeonholes and clique coloring. Reflected search found checked
-models on three Schur inputs. Each comparison
-below uses its own inputs and budget.
+across pigeonholes and clique coloring. We also tested
+[automatic selection on 39 families](#automatic-selection-on-39-families).
+Strict reflection found checked models on three Schur inputs.
+[Allowing mismatches](#imperfect-reflection) added no further solves.
+Each comparison below uses its own inputs and budget.
 
 ## Where Kissat won
 
@@ -592,6 +594,29 @@ had identical proof digests and conflict counts within each pair.
 On ai01 the timings were 4.70 and 5.08 seconds, close enough to change
 the five-second result without a search change.
 
+The full `revised` comparison repeated all 331 inputs with the same
+host assignments, seed and five-second limit. We scheduled the two
+longest proof checks early and reran both BSAT settings. Each pair
+shared a core. Kissat and forced signed choices ran only in the initial
+four-way comparison on this full set.
+
+| Revised comparison | Earlier 49 | Other 282 | Total / 331 | Mean PAR2 (s) |
+|---|---:|---:|---:|---:|
+| Default | 24 | 114 | 138 | 6.031 |
+| `--auto-choices` | 31 | 114 | 145 | 5.859 |
+
+The revised selector kept every default solve. The same four pigeonholes
+and three clique-coloring cases accounted for all seven gains. Both
+settings timed out on final 25. All 145 automatic solves matched the
+output digests and search counters of their controls, 128 against the
+paired default and 17 against the archived forced runs.
+
+Keep automatic selection opt-in. Even within those two families, some
+inputs took longer. Wide 25 rose from 0.06 to 0.66 seconds and baseline
+83 from 0.13 to 0.91 seconds. We used this set to refine the selector,
+so an independent panel with new encodings is still needed before
+changing the default.
+
 ### What mattered in the Kissat Schur solve?
 
 Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
@@ -697,7 +722,7 @@ proof. Checking time was outside the solver's wall limit. The
 digests. Replay the measurements from `competition/c` with
 
 ```sh
-for test in matrix repeat mirror confirm reflect broad recheck; do
+for test in matrix repeat mirror confirm reflect broad recheck revised; do
   python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
 done
 for version in regular activation; do
@@ -710,8 +735,9 @@ current harness with the solver from `92bc2ec` for `broad` and
 `806165d` for `regular`. To collect a local activation diagnostic,
 supply one new path and `--collect PACK_ROOT bin/bsat DRAT_TRIM`.
 For timed collection, replace the two archives with a new path and add
-`--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Repeat on
-the second host with `--host 2` and a separate output path.
+`--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Omit the
+final `KISSAT` argument for the two-way `revised` panel. Repeat on the
+second host with `--host 2` and a separate output path.
 
 ## Signed symmetry and reuse ranking
 

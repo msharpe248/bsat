@@ -87,9 +87,10 @@ class CompetitionEvidenceTests(unittest.TestCase):
             pass_work.validate(work, None, False)
 
     def test_choice_panels(self):
-        answers, gains = {}, set()
+        answers, gains, forced = {}, set(), []
         for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96),
-                            ("broad", 1324), ("reflect", 128), ("recheck", 48)):
+                            ("broad", 1324), ("reflect", 128), ("recheck", 48),
+                            ("revised", 662)):
             paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
             rows = matrix_work.read(paths, test)
             self.assertEqual(len(rows), count)
@@ -106,6 +107,7 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 gains = solved("choices") - solved("default")
             if test == "broad":
                 gains = solved("auto") ^ solved("default")
+                forced = [r for r in rows if r["mode"] == "choices"]
             if test in ("repeat", "recheck"):
                 for host in (1, 2):
                     self.assertEqual(gains, {(g, i) for g, i, _ in matrix_work.panel(host, test)[0]})
@@ -120,11 +122,18 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     self.assertEqual(len(skipped), 2)
                     self.assertEqual(len({(r["proof"], r["Conflicts"]) for r in skipped}), 1)
                     self.assertEqual(next(r["Choices selected"] for r in skipped if r["mode"] == "auto"), 0)
-            if test == "broad":
-                audit = matrix_work.audit_choices(rows)
+            if test in ("broad", "revised"):
+                controls = []
+                if test == "revised":
+                    # Reuse forced runs from the four-way comparison.
+                    def assignments(batch):
+                        return {(r["host"], r["seed"], r["group"], r["index"]) for r in batch}
+                    self.assertEqual(assignments(rows), assignments(forced))
+                    controls = forced
+                audit = matrix_work.audit_choices(rows + controls)
                 self.assertEqual(set(audit), {"default", "choices"})
                 for selected, joint, identical in audit.values():
-                    self.assertGreaterEqual(selected, joint)
+                    self.assertEqual(selected, joint)
                     self.assertEqual(joint, identical)
                 hit = next(r for r in batch if r.get("Choices selected") and r["Signed swaps"])
                 hit["Choices selected"] = 0
