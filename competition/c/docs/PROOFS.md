@@ -56,6 +56,28 @@ The build script verifies upstream source hashes and compiles the distributed
 runtime and assembly. See the [checker project](https://github.com/tanyongkiam/cake_lpr)
 for its assurance scope.
 
+### Experimental matching certificate checker
+
+The Linux symmetry benchmark uses a standalone C++17 checker for large
+matching proofs. It reads the original DIMACS and an addition-only
+binary DRAT stream. Each clause must either be blocked on its first
+literal (every resolvent is tautological) or follow by reverse unit
+propagation. The last addition must be the empty clause, justified by
+unit propagation. The checker rejects deletions, unsupported RAT steps,
+truncated streams and trailing data. Variable IDs must be below 2²³.
+
+```sh
+c++ -O3 -std=c++17 tests/check_matching.cpp -o /tmp/check-matching
+/tmp/check-matching input.cnf answer.bdrat
+python3 -B tests/test_matching_checker.py
+```
+
+This benchmark tool shares no code with the solver. It has no formal
+verification. The tests cross-check small signed examples with the
+Python verifier and remove an essential exclusion to test rejection.
+Use DRAT-trim for general DRAT and for independent spot checks of the
+[large matching proofs](CONVENTIONAL.md#automatic-symmetry-on-565-formulas).
+
 ## Independent exhaustive checks
 
 For a small CNF with few independent variables, a second decision procedure
