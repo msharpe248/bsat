@@ -315,7 +315,9 @@ by later passes. Some steps run only in selected rounds.
    [gate congruence](../src/congruence.c) and strongly connected components
    (SCCs). Gate closure handles AND, XOR, ITE, majority and three-input parity.
    Backbone probes derive forced literals. SCC substitution merges equivalent
-   literals and records how to restore their values.
+   literals and records how to restore their values. When retiring old
+   clauses it keeps root units in the proof, including units added after
+   initial cleanup. Their original reasons may be gone by the next cleanup.
 3. Simulate gates to find candidates for SAT sweeping. The embedded CDCL
    solver checks candidate implications before they can change the database.
    Agreement on simulated assignments alone cannot establish equivalence.

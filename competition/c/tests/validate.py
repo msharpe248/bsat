@@ -343,6 +343,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix='bsat-validation-') as tmp:
         directory = Path(tmp)
         check_cli(solver, directory)
+        # Congruence introduces -7 before SCC substitutes 4 with 2.
+        # Check the SAT proof prefix even after the old reasons disappear.
+        root_unit = [[2, -7], [-4, 2], [-7, -4, -1], [4, -2], [-2, 4, 5, 7],
+                     [7, -5, -2], [1, -7], [2, 5], [-5, -7]]
+        for extra in ([], ['--binary-proof']):
+            options = ['--congruence', '--no-probing', *extra]
+            failure = run_case(solver, 7, root_unit, options, directory, args.checker)
+            if failure:
+                raise SystemExit(f'FAIL root unit after SCC {options}: {failure}')
+            total += 1
         for i in range(args.cases + len(fixed)):
             if i < len(fixed):
                 n, clauses, text = fixed[i]

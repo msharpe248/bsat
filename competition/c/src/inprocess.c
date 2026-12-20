@@ -511,7 +511,11 @@ static bool inproc_decompose(Solver *s) {
     for (uint32_t i = 0; i < del_count; ++i) {
         CRef cr = to_delete[i];
         if (!clause_deleted(s->arena, cr)) {
-            proof_delete_clause(s, CLAUSE_LITS(s->arena, cr), CLAUSE_SIZE(s->arena, cr));
+            /* Congruence can introduce a root unit after the first cleanup.
+             * Keep its proof clause alive when SCC removes the arena copy.
+             * The next cleanup may re-emit it after its reasons are gone. */
+            uint32_t size = CLAUSE_SIZE(s->arena, cr);
+            if (size > 1) proof_delete_clause(s, CLAUSE_LITS(s->arena, cr), size);
             arena_delete(s->arena, cr);
         }
     }
