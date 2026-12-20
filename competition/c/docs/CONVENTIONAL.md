@@ -1560,3 +1560,32 @@ were closer (132,498 and 131,717), yet BSAT needed 19.84 s against
 Reported propagations alone cannot explain the time difference.
 Replay with `python3 -B ai/study_report.py work-delay` and
 `python3 -B ai/study_report.py work-repeat`.
+
+### Transfer on previously solved inputs
+
+The [second comparison](../ai/results/study-focus-search.jsonl.gz)
+selected six non-Gripper inputs by earlier default time (at least
+0.7 s and solved within 3 s). Each received three fresh seeds and
+a 10 s limit. This set favors cases within reach of default BSAT.
+
+| Setting | Solves | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 18/18 | 1.30 |
+| Adaptive | 18/18 | 1.15 |
+| Adaptive + saved signs | 18/18 | 2.11 |
+| Adaptive + focused restart trigger | 18/18 | 1.42 |
+| Adaptive + both changes | 18/18 | 1.65 |
+| Focused VSIDS | 17/18 | 3.37 |
+| Focused adaptive | 18/18 | 2.20 |
+| Focused periodic | 18/18 | 2.03 |
+| Kissat | 18/18 | 1.28 |
+
+Periodic switching recovered one MRPP timeout against focused VSIDS,
+but on the two MRPP inputs it took 24.18 s over six seeds against
+7.17 s for adaptive with normal phase changes. On grid it took
+2.49 s over three seeds against 3.86 s for that same adaptive policy
+and 1.20 s for Kissat. The combined stable controls helped on grid
+and hurt on both MRPP inputs. The 11.60% overall PAR-2 saving for
+adaptive versus default has a paired 95% interval from −2.77% to
+27.52%. Keep normal phase changes for general testing and the Gripper
+settings opt-in. Replay with `python3 -B ai/study_report.py focus-search`.

@@ -22,7 +22,7 @@ defaults. Explicit flags win in either order. Learned advice may influence
 search and preprocessing choices only. Propagation, result checks and proof
 obligations remain with BSAT. Train offline, run inference in C on the CPU.
 
-The [competition study results](STUDY_RESULTS.md) summarize 32,524 solver calls,
+The [competition study results](STUDY_RESULTS.md) summarize 32,686 solver calls,
 including independent 2026 checks against Kissat. The [protocol](STUDY.md)
 covers dynamic backtracking, compact watches, CPU backbone prediction
 and specialist training. The [family comparisons](FOCUS.md) cover the
