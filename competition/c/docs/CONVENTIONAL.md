@@ -1282,9 +1282,10 @@ The table gives mean PAR-2 in seconds. Both seeds finished unless marked.
 At each seed, startup work stayed constant within each row. Ordinary jumps cut
 conflicts from 204,320 to 41,500 over both runs on 75, while raising
 them from 50,132 to 73,170 on 6. The intermediate threshold lost on
-both. Cases 5 and 6 have fewer mixed-sign implications than same-sign
-binary clauses. Cases 75 and 4 have more. This suggests testing a
-majority of mixed signs as a condition for ordinary jumps.
+both. Mixed signs account for 52.1% and 55.1% of binary clauses on
+5 and 6, versus 66.5% and 70.1% on 75 and 4. A simple majority treats
+all four the same. The majority rule screens out other structures
+such as the HCP inputs in the confirm pack.
 
 | Logistics input | 1,024 factoring variables | 512 | 2,048 |
 |---|---:|---:|---:|
@@ -1303,6 +1304,72 @@ Replay with `python3 -B scripts/tuning_work.py benchmark_results/cdcl/tuning-mac
 Use a new output path with `--collect PACK_ROOT bin/bsat DRAT_TRIM` to
 repeat. The runner needs the `transfer97` and `confirm` packs.
 Counter totals cover completed attempts only.
+
+At `34fe667` we repeated the four ATCO comparisons with four workers,
+renaming variables and permuting clauses and literals without changing
+signs. The permutation seed is the solver seed plus 10,000. Both
+`competition-search` and `competition-selective` selected ordinary jumps
+and produced identical work counters and models at each seed. This
+solved all eight runs, while automatic timed out on 75 at seed 2111.
+On 5 the comparison reversed. Ordinary jumps averaged 7.70 seconds
+versus 11.44 for automatic. On 6 the averages were 6.85 and 6.92.
+The regressions on the original order do not hold across permutations.
+Replay with `python3 -B scripts/tuning_work.py benchmark_results/cdcl/reordered-mac.jsonl.gz --panel reordered`.
+
+### Reflection across 53 families
+
+At `9be3cb8` we ran three fixed commands on the union of `transfer97`,
+`confirm`, `entry` and `wide`. The 195 inputs have distinct names, GBD
+identifiers and checksums. Linux hosts split the inputs with eight
+pinned workers each, seed 1 and 12 seconds per command. Timers included
+proof writing. We checked completed models and DRAT proofs separately.
+
+| Command | SAT | UNSAT | Solved / 195 | Mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| `--profile competition-auto` | 55 | 42 | 97 | 12.610 |
+| `--profile competition-reflect` | 57 | 42 | 99 | 12.339 |
+| Kissat 4.0.4 | 51 | 27 | 78 | 15.005 |
+
+Reflection retained all automatic solves. The option was enabled on
+17 inputs. Three returned checked mirror models. Schur transfer97 42
+fell from 4.90 to 0.13 seconds. Both additional solves, confirm 9 and
+14, were known from earlier studies. Across the other 178 inputs, the
+two BSAT commands produced identical work counters, model hashes and
+proof hashes on every common solve. Against Kissat, reflection gained
+25 and lost four, including both logistics transfer97 77 and 78.
+Most of the advantage over Kissat already existed in automatic routing.
+This is a regression check on earlier samples at one short limit.
+
+To replay, run
+`python3 -B scripts/reflect_work.py benchmark_results/cdcl/reflect-ai0[12].jsonl.gz`.
+For collection supply a new archive and append
+`--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT` or use host 2.
+Build all four packs as described [above](#automatic-competition-profile).
+
+### Binary signs on ATCO
+
+Five inputs from `confirm` and [`refine`](../ai/results/study-refine.json)
+would switch back to chronological search if we required three fifths
+of their binary clauses to have mixed signs. We compared both actions
+at seeds 2115 and 2116 on macOS, with five workers and 24 seconds per
+run. Each row has ten paired runs. All completed models passed checks.
+
+| Input order | Chronological solved | Ordinary jumps solved | Chronological PAR-2 (s) | Ordinary jumps PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| Original | 10 | 10 | 7.021 | 9.708 |
+| Renamed and reordered | 7 | 8 | 21.037 | 19.553 |
+
+The tighter threshold improved the original order on four of five
+inputs. On reordered refine 14 it lost a solve. Keep the majority test
+experimental. A more restrictive threshold lacks consistent support.
+Replay with the following loop, adding `--collect PACK_ROOT bin/bsat DRAT_TRIM`
+and a new archive for a fresh run.
+
+```sh
+for panel in signs signs-shuffled; do
+    python3 -B scripts/tuning_work.py "benchmark_results/cdcl/$panel-mac.jsonl.gz" --panel "$panel"
+done
+```
 
 ### Color certificate costs
 

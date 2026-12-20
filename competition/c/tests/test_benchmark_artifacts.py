@@ -27,6 +27,7 @@ import loss_controls
 import matrix_work
 import entry_work
 import tuning_work
+import reflect_work
 import grid_work
 import propagation
 import input_work
@@ -187,6 +188,46 @@ class CompetitionEvidenceTests(unittest.TestCase):
         self.assertEqual(linux["proof"], a["proof"])
         for key in ("solver", "proof", *entry_work.METRICS, *entry_work.SPLIT):
             self.assertEqual(a[key], b[key], key)
+
+    def test_reflection_comparison(self):
+        base = self.root / "cdcl"
+        data = [r for pack in reflect_work.PACKS for r in entry_work.inputs_for(pack)]
+        for key in ("gbd", "name", "sha256"):
+            self.assertEqual(len({r[key] for r in data}), 195)
+        self.assertEqual(len({r["family"] for r in data}), 53)
+        rows = reflect_work.read([base / f"reflect-ai0{h}.jsonl.gz" for h in (1, 2)])
+        self.assertEqual(len(rows), 585)
+        self.assertEqual(len([r for r in rows if r["mode"] == "reflect" and r["enabled"]]), 17)
+        paired = {(r["group"], r["index"]): r for r in rows if r["mode"] == "entry"}
+        for r in rows:
+            if r["mode"] != "reflect":
+                continue
+            old = paired[r["group"], r["index"]]
+            if not r["enabled"] and r["status"] and old["status"]:
+                for key in ("model", "proof", *entry_work.METRICS, *entry_work.SPLIT):
+                    self.assertEqual(r[key], old[key], (r["group"], r["index"], key))
+
+    def test_sign_controls(self):
+        for panel in ("signs", "signs-shuffled"):
+            rows = tuning_work.read(self.root / f"cdcl/{panel}-mac.jsonl.gz", panel)
+            self.assertEqual(len(rows), 20)
+            self.assertEqual({r["status"] for r in rows if r["status"]}, {10})
+            self.assertEqual({(r["group"], r["index"]) for r in rows}, set(tuning_work.SIGNS))
+
+    def test_refine_manifest(self):
+        self.check_entry_manifest("refine", 31, 3,
+                                  "e0e5891ba8e374bd362f696f1f7e2f128a17d7b22f8ab763fd0f5d6b66871e7d")
+
+    def test_reordered_jump_controls(self):
+        rows = tuning_work.read(self.root / "cdcl/reordered-mac.jsonl.gz", "reordered")
+        self.assertEqual(len(rows), 24)
+        jobs = {(r["group"], r["index"], r["seed"], r["mode"]): r for r in rows}
+        for g, i in tuning_work.MIXED:
+            for seed in tuning_work.SEEDS:
+                a, b = (jobs[g, i, seed, mode] for mode in ("jump", "selective"))
+                self.assertEqual(a["status"], 10)
+                for key in ("model", "proof", *entry_work.METRICS, *entry_work.SPLIT):
+                    self.assertEqual(a[key], b[key], (g, i, seed, key))
 
     def test_tuning_controls(self):
         rows = tuning_work.read(self.root / "cdcl/tuning-mac.jsonl.gz")
