@@ -334,6 +334,14 @@ checks each proof and writes CSV. Compare the proof digests within
 each project. The [local timings](results/jobshop-passes.csv) are
 intrusive, inclusive CPU seconds and separate from Linux wall times.
 
+Run `python3 -B ai/study.py local OUT shop-passes ROOT` separately
+with the same local layout as phase-controls and the jobshop pack.
+Use projects 4, 6 and 7, seeds 1571, 1579 and 1583 and a 20 s limit.
+Each of three local workers handles one seed without CPU affinity.
+Compare default, work-only and adding either `--no-subsumption` or
+`--no-probing` to work-only. These switches affect multiple operations.
+Compare against work-only within this run with accounting off.
+
 To isolate traversal work, `python3 -B ai/closure_cost.py` checks the
 [local counters](results/closure-cost.csv) from the 11 earlier J30
 formulas in baseline, fresh and wide. To measure them again, append

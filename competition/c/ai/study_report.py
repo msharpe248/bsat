@@ -199,19 +199,20 @@ def validated(stage, records, root=ROOT):
                         raise ValueError(("missing binary covers", key))
                     if mode == "pair-resolution" and run["status"] and "Pair resolvents" not in counts:
                         raise ValueError(("missing resolution count", key))
-                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", "shop-gap")
-                            and mode in ("budget", "both", "deferred", "work") and run["status"]):
+                    work_only = mode in ("work", "work-no-probe", "work-no-sub")
+                    if (stage in (*BUDGET_PANELS, *WORK_PANELS, "adaptive-check", "shop-gap", "shop-passes")
+                            and (work_only or mode in ("budget", "both", "deferred")) and run["status"]):
                         budget = counts.get("Startup budget")
                         delay = counts.get("Startup delay")
-                        extra = 32000000 if mode == "work" else 0
+                        extra = 32000000 if work_only else 0
                         if (budget not in (0, 250000, 1000000) or type(delay) is not int or
                                 not (5000000 + extra <= delay <= 32000000 + extra if budget == 0 else delay == 0)):
                             raise ValueError(("invalid startup budget", key))
-                        if stage in (*STARTUP_PANELS, *WORK_PANELS, "shop-gap"):
+                        if stage in (*STARTUP_PANELS, *WORK_PANELS, "shop-gap", "shop-passes"):
                             expected = required | {"Startup conflicts", "Periodic passes", "First pass conflicts"}
                             gate = counts.get("Startup conflicts", -1)
                             first = counts.get("First pass conflicts", -1)
-                            if (mode in ("deferred", "work") and budget == 250000 or
+                            if ((work_only or mode == "deferred") and budget == 250000 or
                                     not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
                                     first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
                                 raise ValueError(("invalid first periodic pass", key))
@@ -595,16 +596,17 @@ def analyze(stage, records):
                 for ref in ("no-pre", "budget"):
                     print("deferred vs", ref, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                           par2_reduction(sample, variant, ref))
-        if stage == "shop-gap":
+        if stage in ("shop-gap", "shop-passes"):
+            reference = "kissat" if stage == "shop-gap" else "work"
             for i in PANELS[stage]:
                 subset = {k: g for k, g in groups.items() if k[1] == i}
-                report(subset, modes, "kissat", f"Job shop {i}")
+                report(subset, modes, reference, f"Job shop {i}")
                 for mode in modes:
-                    if mode == "kissat":
+                    if mode == reference:
                         continue
-                    shared = [g for g in subset.values() if g[mode]["status"] and g["kissat"]["status"]]
-                    print(mode, "vs kissat", head_to_head(subset, mode))
-                    for arm in (mode, "kissat"):
+                    shared = [g for g in subset.values() if g[mode]["status"] and g[reference]["status"]]
+                    print(mode, "vs", reference, head_to_head(subset, mode, reference))
+                    for arm in (mode, reference):
                         print(arm, len(shared), "joint solves",
                               round(sum(g[arm]["par2"] for g in shared), 3), "seconds",
                               {k: sum(g[arm]["counters"][k] for g in shared)

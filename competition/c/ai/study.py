@@ -30,7 +30,7 @@ KISSAT_MODES = ("kissat", *KISSAT_CONTROLS)
 KISSAT_STATS = ("tiles", "reasons", "grid", "shop-gap", *WORK_PANELS)
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
-SHOP_PANELS = ("shop-gap", *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
+SHOP_PANELS = ("shop-passes", "shop-gap", *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 FOCUS_PANELS = ("focus-transfer", "focus-search")
 SHARED_PROOFS = (*FOCUS_PANELS, "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
@@ -71,6 +71,8 @@ CONTROLS = {
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
     "work": ["default", "--work-preprocess"],
+    "work-no-sub": ["default", "--work-preprocess", "--no-subsumption"],
+    "work-no-probe": ["default", "--work-preprocess", "--no-probing"],
     "deferred": ["default", "--deferred-preprocess"],
     "budget": ["default", "--adaptive-preprocess"],
     "both": ["default", "--adaptive-preprocess", "--adaptive-branch"],
@@ -167,6 +169,7 @@ CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 1
 PANELS = {
     "focus-search": (17, 29, 44, 67, 68, 126),
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
+    "shop-passes": (4, 6, 7),
     "shop-gap": (4, 6, 7),
     "work-delay": tuple(range(9)),
     "work-repeat": tuple(range(9)),
@@ -207,6 +210,9 @@ def design(stage):
         if stage == "focus-search":
             return "baseline", BASE, [(10, (1531, 1543, 1549), modes)]
         return "general", GENERAL, [(15, (1481, 1483), modes)]
+    if stage == "shop-passes":
+        modes = ("default", "work", "work-no-sub", "work-no-probe")
+        return "jobshop", JOBSHOP, [(20, (1571, 1579, 1583), modes)]
     if stage == "shop-gap":
         modes = ("default", "work", *KISSAT_MODES)
         return "jobshop", JOBSHOP, [(20, tuple(range(1561, 1567)), modes)]
@@ -437,7 +443,7 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage == "phase-controls":
+                if stage in ("phase-controls", "shop-passes"):
                     host, core = "local", seeds.index(seed) % 3
                 elif stage == "proofs":
                     host, core = ("ai01", "ai02")[i % 2], i//2 + 1

@@ -318,6 +318,17 @@ class Study(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid first periodic pass"):
                 validated(stage, rows)
 
+    def test_shop_passes(self):
+        cases = list(schedule("shop-passes"))
+        self.assertEqual(len(cases), 36)
+        self.assertEqual({p for _, p in cases}, {p for _, p in schedule("shop-gap")})
+        self.assertEqual({k["host"] for k, _ in cases}, {"local"})
+        rows = [dict(k, cpu=20, par2=40, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("shop-passes", rows)[20]
+        for g in groups.values():
+            self.assertEqual(set(g), {"default", "work", "work-no-sub", "work-no-probe"})
+            self.assertEqual(len({r["core"] for r in g.values()}), 1)
+
     def test_shop_gap(self):
         from study import KISSAT_CONTROLS
         cases = list(schedule("shop-gap"))
