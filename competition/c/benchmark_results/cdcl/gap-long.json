@@ -1,0 +1,68 @@
+[
+  {
+    "mode": "compact",
+    "index": 9,
+    "seed": 1823,
+    "solver": "b6d20aeddcfeb7ed63156dee090aaa625ac760db2562c3d41b0162ec8b5e7627",
+    "status": 0,
+    "seconds": 90,
+    "proof": "",
+    "model": "",
+    "group": "fresh"
+  },
+  {
+    "mode": "default",
+    "index": 9,
+    "seed": 1823,
+    "solver": "b6d20aeddcfeb7ed63156dee090aaa625ac760db2562c3d41b0162ec8b5e7627",
+    "status": 0,
+    "seconds": 90,
+    "proof": "",
+    "model": "",
+    "group": "fresh"
+  },
+  {
+    "mode": "kissat",
+    "index": 9,
+    "seed": 1823,
+    "solver": "7cd5a93e95a54c5904fa22c7e1998c3a291af327d484243bf6f7b4ead6765cae",
+    "status": 20,
+    "seconds": 20.295089166,
+    "model": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "proof": "b07ebd299294e10bc459e42d2f3b113f9bbd9c22416c3c93bcc93b9845c9e985",
+    "group": "fresh"
+  },
+  {
+    "mode": "compact",
+    "index": 38,
+    "seed": 1829,
+    "solver": "b6d20aeddcfeb7ed63156dee090aaa625ac760db2562c3d41b0162ec8b5e7627",
+    "status": 0,
+    "seconds": 90,
+    "proof": "",
+    "model": "",
+    "group": "wide"
+  },
+  {
+    "mode": "default",
+    "index": 38,
+    "seed": 1829,
+    "solver": "b6d20aeddcfeb7ed63156dee090aaa625ac760db2562c3d41b0162ec8b5e7627",
+    "status": 0,
+    "seconds": 90,
+    "proof": "",
+    "model": "",
+    "group": "wide"
+  },
+  {
+    "mode": "kissat",
+    "index": 38,
+    "seed": 1829,
+    "solver": "7cd5a93e95a54c5904fa22c7e1998c3a291af327d484243bf6f7b4ead6765cae",
+    "status": 10,
+    "seconds": 11.313223791,
+    "model": "2262844d69472036782c15f179a565a1e8746a12884471edbf81f2808f256d91",
+    "proof": "e04648593b67fb96daf67caf687685fc963560b925a5debb03cdf76080e393ac",
+    "group": "wide"
+  }
+]

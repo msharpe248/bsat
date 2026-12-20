@@ -512,6 +512,90 @@ core across its two puzzles. The two hosts swapped puzzles across seeds.
 Use `study-block` with the baseline pack on both hosts and replay with
 `python3 -B ai/study_report.py block`.
 
+## Branching and clause reuse on three Kissat misses
+
+Keep the competition default for mixed inputs. For another instance
+like school timetable 36, try `--stable-conflicts` first. It recovered
+both timed runs of that formula. [Previous tests](#deep-restarts-at-60-seconds)
+also show coverage losses on other formulas.
+
+### What changes the search?
+
+At 60,000 conflicts on timetable 36, default restarted 515 times in
+stable mode. Counting conflicts toward stable restarts cut that to 16.
+Decisions fell from 6.80 million to 4.39 million, including a drop from
+2.20 million to 1.05 million in stable mode. Search inspections fell
+from 124.7 million to 106.6 million.
+
+On fclqcolor 9, 46,015 of 52,685 clauses discarded during reduction had
+seen recent analysis use. On Schur 38 it was 45,574 of 54,103. The new
+[reuse ranking](SEARCH.md#reduction-and-garbage-collection) rewards
+repeated use within the usual retention quota. It cut learned-clause
+scans from 17.0 to 14.8 million on coloring, but increased them from
+25.2 to 27.8 million on Schur. The compact control uses
+`--reduce-increment=0 --reduce-fraction=0.25`. It cut those scans to
+8.8 and 17.8 million respectively. Neither strategy solved these
+formulas in the 30-second comparison.
+
+### Coverage and controls
+
+We chose the three misses from the [30-second comparison](#thirty-seconds-per-formula)
+and included all four other formulas from their families in the same
+packs. Each ran on both Linux hosts at 30 seconds with accounting off,
+one pinned core per input and rotated order. The original host repeated
+its original seed (1823 for coloring, 1829 otherwise). The other used
+1881. Results are **runs**, two per formula. The 144-input column uses a
+separate macOS test at 5,000 conflicts, seed 1889. Work and decision
+counts there are millions. Lower work can coincide with fewer solves.
+
+| Setting | Solved / 144 | Decisions | Search inspections | Family runs / 14 | PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|
+| Default | 44 | 24.38 | 1,745 | 2 | 51.52 |
+| [Decision guard](SEARCH.md#decisions-and-restarts) | 42 | 22.08 | 1,699 | 2 | 51.52 |
+| Reuse ranking | 42 | 24.48 | 1,736 | 4 | 46.38 |
+| Compact control | 44 | 24.39 | 1,795 | 2 | 51.53 |
+| Stable conflicts | 42 | 16.08 | 1,672 | 4 | 45.04 |
+| Kissat 4.0.4 | — | — | — | 6 | 40.51 |
+
+All settings solved both runs of fclqcolor 11. Stable conflicts solved
+timetable 36 in 14.79 and 14.36 seconds. Reuse ranking took 24.91 and
+23.05 seconds. Kissat solved that timetable once, Schur 38 once and
+fclqcolor 9 twice. Each SAT model was checked on the original formula
+and each UNSAT proof with DRAT-trim, outside the wall limit.
+
+In a [90-second macOS follow-up](../benchmark_results/cdcl/gap-long.json),
+default and compact BSAT both timed out on fclqcolor 9 and Schur 38.
+Kissat finished in 20.30 and 11.31 seconds respectively. Six unpinned
+processes ran concurrently with binary proof output and the original
+seeds, 1823 for coloring and 1829 for Schur. These times belong to a
+separate machine and budget.
+
+The 30-second recheck used all five baseline inputs that changed
+outcome at the conflict cap (5, 31, 34, 69 and 131) plus timetables
+114, 115 and 118. Each ran with seed 1889 on ai01 and 1892 on ai02.
+All six configurations finished the first five twice. Reuse ranking
+alone solved 114, in 27.63 and 26.16 seconds. Kissat solved 115 once.
+Everyone timed out on 118. Reuse ranking finished 12 of 16 runs,
+Kissat 11 and all other configurations 10. Host and seed effects
+overlap. This targeted test supports trying `--reuse-rank` on school
+timetables. It provides little evidence about general workloads.
+
+Replay the [archives](../benchmark_results/cdcl/) from `competition/c`.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/search_gaps.py "$d"/gap-work.jsonl.gz
+python3 -B scripts/search_gaps.py --diagnostic "$d"/gap-diag.jsonl.gz
+python3 -B scripts/search_gaps.py "$d"/gap-ai0[12].jsonl.gz
+python3 -B scripts/search_gaps.py --recheck "$d"/gap-recheck-ai0[12].jsonl.gz
+```
+
+For collection, replace the archive arguments with a new output path
+and add `--collect PACK_ROOT SOLVER CHECKER`. Use the diagnostic build
+for `--diagnostic`. For either Linux comparison also pass `--host 1`
+or `--host 2` and `--kissat KISSAT`. Use the release build for timing.
+The diagnostic and work runs used macOS.
+
 ## Startup pass yield and learned clause minimization
 
 ### Which passes are expensive?

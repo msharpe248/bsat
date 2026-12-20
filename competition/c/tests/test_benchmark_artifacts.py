@@ -19,6 +19,7 @@ from suite_runner import run_one, checker_verified as wide_verified
 from acceptance_gate import checker_verified as gate_verified
 import compare_pinned
 import pass_work
+import search_gaps
 import fetch_corpora
 import suite_runner
 
@@ -80,6 +81,43 @@ class CompetitionEvidenceTests(unittest.TestCase):
         work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
+
+    def test_search_gaps(self):
+        def read(name):
+            with gzip.open(self.root / 'cdcl' / (name + '.jsonl.gz'), 'rt') as f:
+                return list(map(json.loads, f))
+
+        work = read('gap-work')
+        search_gaps.validate(work, None)
+        deep = read('gap-diag')
+        search_gaps.validate(deep, None, diagnostic=True)
+        answers = {}
+        for host in (1, 2):
+            for recheck, prefix in [(False, 'gap'), (True, 'gap-recheck')]:
+                rows = read(f'{prefix}-ai0{host}')
+                search_gaps.validate(rows, host, recheck)
+                for r in rows:
+                    if r['status']:
+                        key = r['group'], r['index']
+                        self.assertEqual(answers.setdefault(key, r['status']), r['status'])
+        with self.assertRaises(ValueError):
+            search_gaps.validate(work[:-1], None)
+        deep[0]['stable_decisions'] = deep[0]['Decisions'] + 1
+        with self.assertRaises(ValueError):
+            search_gaps.validate(deep, None, diagnostic=True)
+        inactive = next(r for r in work if r['mode'] == 'guard' and not r['Guarded decisions'])
+        inactive['Decisions'] += 1
+        with self.assertRaises(ValueError):
+            search_gaps.validate(work, None)
+
+    def test_search_gap_extension(self):
+        rows = self.load('cdcl/gap-long.json')
+        keys = {(g, i, seed, mode) for g, i, seed in [('fresh', 9, 1823), ('wide', 38, 1829)]
+                for mode in ('default', 'compact', 'kissat')}
+        for r in rows:
+            keys.remove((r['group'], r['index'], r['seed'], r['mode']))
+            search_gaps.validate_result(r, True, 90, False, (), False)
+        self.assertFalse(keys)
 
     def test_long_comparison(self):
         ai = self.root.parent / 'ai'
