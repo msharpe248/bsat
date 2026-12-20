@@ -263,6 +263,14 @@ the selected options, forced choices and guards required by binary clauses.
 It accepts SAT only after checking all root values and every original clause.
 An invalid candidate leaves the trail untouched for CDCL.
 
+For disjoint signed rows, `--support-model` also checks the first complete
+selection as a possible model. It recovers forced last choices while
+unwinding the search. Each selected literal is set true, unselected row
+literals false, and unmentioned variables false. A complete selection can
+still violate an omitted binary clause, so the same original-input check
+is mandatory. `Support model` records a successful check. This option
+does not increase the search budget or affect proof replay.
+
 ### Model searches
 
 The exact-cover trial uses a fresh solver to choose exactly one option per

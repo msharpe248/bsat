@@ -206,7 +206,8 @@ typedef struct {
     bool emit;
     unsigned count, degree[ROWS];
     unsigned row[2 * OPTIONS + 2], index[2 * OPTIONS + 2];
-    Lit choices[ROWS][WIDTH], path[ROWS];
+    Lit choices[ROWS][WIDTH], path[ROWS], selected[ROWS];
+    bool complete;
     uint64_t compatible[OPTIONS + 1][ROWS];
 } Rows;
 
@@ -272,7 +273,10 @@ static bool search_rows(Rows *p, const uint64_t *available, unsigned depth) {
             pivot = i;
         }
     }
-    if (pivot == ROWS) return false;
+    if (pivot == ROWS) {
+        p->complete = s->opts.support_model && !p->emit;
+        return false;
+    }
     uint64_t children = 0;
     bool derived = false;
     for (uint64_t todo = available[pivot]; todo; todo &= todo - 1) {
@@ -292,7 +296,12 @@ static bool search_rows(Rows *p, const uint64_t *available, unsigned depth) {
         if (branch) p->path[depth] = neg(x);
         if (i == p->count) {
             next[pivot] = 0;
-            if (!search_rows(p, next, depth + branch)) return false;
+            if (!search_rows(p, next, depth + branch)) {
+                /* Forced last siblings are absent from the proof path.
+                 * Recover all choices while unwinding a complete leaf. */
+                if (p->complete) p->selected[pivot] = x;
+                return false;
+            }
             derived = !branch;  /* The last child proves this same prefix. */
         } else if (branch && p->emit) {
             proof_add_clause(s, p->path, depth + 1);
@@ -350,11 +359,23 @@ static bool row_shortage(Rows *p, const uint64_t *available) {
     return true;
 }
 
-static bool disjoint_rows(Solver *s) {
+/* Exactly one true literal per disjoint row is a candidate only.
+ * Other binaries and variables outside the projection still matter. */
+static bool try_row_model(Rows *p, const uint64_t *available) {
+    bool model[OPTIONS + 1] = {false};
+    for (unsigned i = 0; i < p->count; ++i)
+        for (uint64_t m = available[i]; m; m &= m - 1) {
+            Lit x = p->choices[i][__builtin_ctzll(m)];
+            model[var(x)] = (x == p->selected[i]) != sign(x);
+        }
+    return solver_try_model(p->s, model);
+}
+
+static lbool disjoint_rows(Solver *s) {
     if (s->num_vars > OPTIONS || s->input_size > 400000 || s->input_clauses < 4)
-        return false;
+        return UNDEF;
     Rows *p = calloc(1, sizeof *p);
-    if (!p) { s->error = true; return false; }
+    if (!p) { s->error = true; return UNDEF; }
     p->s = s;
     uint64_t available[ROWS];
     uint64_t start = s->stats.support_nodes;
@@ -362,9 +383,11 @@ static bool disjoint_rows(Solver *s) {
     if (extracted && s->opts.auto_symmetry && s->opts.sym && s->opts.inprocess &&
         !s->opts.factor && !s->opts.local_search && row_shortage(p, available)) {
         free(p);
-        return true;
+        return FALSE;
     }
     bool conflict = extracted && !s->error && !s->interrupted && search_rows(p, available, 0);
+    bool found = p->complete && !s->error && !s->interrupted && try_row_model(p, available);
+    if (found) s->stats.support_model_found = true;
     /* A partial tree can leave blocking clauses in the checker that are
      * absent from CDCL. In particular a later RAT step can then fail.
      * Replay only a complete refutation, charging the node limit once. */
@@ -375,12 +398,12 @@ static bool disjoint_rows(Solver *s) {
         if (!conflict && !s->interrupted) s->error = true;
     }
     free(p);
-    return conflict;
+    return found ? TRUE : conflict ? FALSE : UNDEF;
 }
 
 lbool solver_support_search(Solver *s) {
     if (s->has_solved || s->num_learnts) return UNDEF;
-    if (!s->trail_size) return disjoint_rows(s) ? FALSE : UNDEF;
+    if (!s->trail_size) return disjoint_rows(s);
     if (s->num_vars > 2*LIMIT || s->num_clauses > 65536 ||
         s->num_clauses < 64) return UNDEF;
     Supports *p = calloc(1, sizeof *p);

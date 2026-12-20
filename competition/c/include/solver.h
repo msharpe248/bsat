@@ -95,6 +95,7 @@ typedef struct SolverOpts {
     uint64_t congruence_budget;  // Independent gate extraction/derivation budget
     bool auto_factor;           // CLI only, dense short clauses beyond the SBVA limit
     bool factor;                // Opt-in proof-producing binary/ternary BVA
+    bool support_model;         // Check complete signed row selections on the input
     uint32_t support_budget;    // Node limit on conditional support search
     bool circuit;               // Exhaust small functional circuits after a CDCL warmup
     bool matching;              // Check positive clauses for a pigeonhole contradiction
@@ -485,6 +486,7 @@ typedef struct Solver {
         uint64_t startup_work, periodic_work, search_work;
         uint64_t cover_conflicts;
         uint64_t support_nodes;
+        bool support_model_found;
         uint64_t conflicts;
         uint64_t restarts;
         uint64_t reused_levels;

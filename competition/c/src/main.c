@@ -342,6 +342,7 @@ static void print_usage(const char* program) {
     printf("  --factor-max-variables <n> Fresh-variable limit (1024)\n");
     printf("  --factor-min-gain <n>      Minimum net clause saving per rectangle (1)\n");
     printf("  --sbva                    Structured Bounded Variable Addition (default: on; skipped with --lrat)\n");
+    printf("  --[no-]support-model      Check a complete signed row selection (default: off)\n");
     printf("  --support-budget <n>      Conditional support search nodes (60000000, 0 disables)\n");
     printf("  --no-circuit             Skip the bounded circuit check\n");
     printf("  --no-matching            Skip the pigeonhole check\n");
@@ -587,6 +588,8 @@ static struct option long_options[] = {
     {"factor-max-variables", required_argument, 0, 0},
     {"factor-min-gain", required_argument, 0, 0},
     {"sbva", no_argument, 0, 0},
+    {"support-model", no_argument, 0, 0},
+    {"no-support-model", no_argument, 0, 0},
     {"support-budget", required_argument, 0, 0},
     {"no-circuit", no_argument, 0, 0},
     {"no-matching", no_argument, 0, 0},
@@ -853,6 +856,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "signed-choices")) opts.signed_choices = on;
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
                 else if (!strcmp(key, "color-choices")) opts.color_choices = on;
+                else if (!strcmp(key, "support-model")) opts.support_model = on;
                 else if (!strcmp(key, "auto-symmetry")) opts.auto_symmetry = on;
                 else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;
                 else if (!strcmp(key, "relaxed-mirror")) opts.relaxed_mirror = on;

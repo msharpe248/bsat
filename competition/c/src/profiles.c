@@ -419,6 +419,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->signed_choices) printf(" signed-choices=1");
     if (o->mirror_choices) printf(" mirror-choices=1");
     if (o->color_choices) printf(" color-choices=1");
+    if (o->support_model) printf(" support-model=1");
     if (o->auto_symmetry) printf(" auto-symmetry=1");
     if (o->auto_choices) printf(" auto-choices=1");
     if (o->relaxed_mirror) printf(" relaxed-mirror=1");

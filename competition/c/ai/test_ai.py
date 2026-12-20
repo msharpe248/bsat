@@ -644,6 +644,26 @@ class Tests(unittest.TestCase):
                     self.assertRegex(text, r"Signed swaps +: 0")
                 self.assertTrue(model_valid(clauses, text))
 
+    def test_signed_support_model(self):
+        # Three choices per row, with the last row forced. The negative
+        # unchosen choices must be assigned true in the original CNF.
+        rows = [[1, -2, 3], [-4, 5, -6], [7, -8, -9]]
+        base = rows + [[-a, -b] for col in zip(*rows) for a, b in combinations(col, 2)]
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"rows.cnf", Path(d)/"rows.drat"
+            for extra, flags, expected in [
+                    ([], [], 1), ([], ["--support-budget", "2"], 0),
+                    ([], ["--support-budget", "0"], 0), ([[10, 11]], [], 0)]:
+                clauses = base + extra
+                path.write_text(dimacs(11, clauses))
+                text = cli("--support-model", "--no-matching", "--stats", *flags,
+                           "--binary-proof", "--proof", proof, path, code=10)
+                self.assertRegex(text, rf"Support model +: {expected}\b")
+                self.assertTrue(model_valid(clauses, text))
+                if expected:
+                    self.assertRegex(text, r"Conflicts +: 0\b")
+                    self.assertEqual(proof.read_bytes(), b"")
+
     def test_color_clique_order(self):
         # Interleave a cycle with a 6-clique. The first vertex has only
         # three neighbors, so a greedy search must try another start.

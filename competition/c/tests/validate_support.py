@@ -50,9 +50,12 @@ def main():
             pairs = [[-x, -y] for a, b in itertools.combinations(rows, 2)
                      for x in a for y in b if rng.random() < 0.3 + 0.07 * (trial % 10)]
             clauses = rows + pairs
+            if trial % 3 == 0:
+                # These implications are absent from the exclusion projection.
+                clauses.extend([[-row[0], row[1]] for row in rows])
             rng.shuffle(clauses)
             for budget in (2, 1000):
-                options = ['--support-budget', str(budget), '--no-matching']
+                options = ['--support-budget', str(budget), '--no-matching', '--support-model']
                 if (trial + budget//2) % 2:
                     options.append('--binary-proof')
                 err = run_case(str(args.solver.resolve()), 9, clauses, options,
