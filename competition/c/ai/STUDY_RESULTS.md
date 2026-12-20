@@ -165,11 +165,15 @@ selected three of those formulas. VSIDS alone solved 16/18, thinner
 retention with shorter clauses 14/18, both together 15/18, default
 12/18 and Kissat 18/18. The default configuration stays unchanged.
 
+[Skipping startup preprocessing](../docs/CONVENTIONAL.md#job-shop-preprocessing-costs)
+reduced BSAT's total time from 55.21 to 46.32 seconds on the 16 shared
+job-shop solves with two more seeds. Kissat took 35.76 seconds.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 47
-experiments, 31,048 solver calls produced 16,011 checked SAT models, 3,557
-checked UNSAT proofs and 11,480 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 48
+experiments, 31,120 solver calls produced 16,027 checked SAT models, 3,605
+checked UNSAT proofs and 11,488 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

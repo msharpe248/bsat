@@ -122,6 +122,9 @@ profile still disables alternation. See the
 impact of individual options. The profile did not add solves on
 [other competition schedules](CONVENTIONAL.md#scheduling-transfer-to-other-families)
 or [synthetic job shops](CONVENTIONAL.md#generated-job-shops).
+On those order-encoded job shops, default BSAT with
+`--preprocess-budget=0` saved time while retaining periodic simplification.
+See the [startup comparison](CONVENTIONAL.md#job-shop-preprocessing-costs).
 
 Focused search restarts when the fast LBD average rises above the slow
 average by the configured margin. A surge in trail length can postpone the

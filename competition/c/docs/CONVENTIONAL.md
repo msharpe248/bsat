@@ -1221,3 +1221,26 @@ lost two Gripper solves. The three inputs measure sensitivity to seeds
 and provide limited evidence for choosing a configuration on new inputs.
 Keep both settings optional. Replay with
 `python3 -B ai/study_report.py refute-repeat`.
+
+## Job-shop preprocessing costs
+
+On the [same generated projects](../ai/results/study-jobshop-cost.jsonl.gz)
+with new seeds 1181 and 1187 and a 20 s limit, all settings again solved
+the same 16/18 runs. Wall time and propagations cover those 16 runs.
+Proof size covers the 12 verified refutations.
+
+| Setting | Mean PAR-2 (s) | Shared wall time (s) | Propagations (millions) | Proofs (MiB) |
+|---|---:|---:|---:|---:|
+| Default | 7.51 | 55.21 | 681.7 | 100.80 |
+| Skip startup preprocessing | 7.02 | 46.32 | 463.5 | 86.00 |
+| Also disable inprocessing | 7.45 | 54.08 | 447.1 | 31.55 |
+| Kissat | 6.43 | 35.76 | — | 94.08 |
+
+For this order encoding, `--preprocess-budget=0` reduced total solve
+time by 16.1% and PAR-2 by 6.58% against default (95% interval 0.61%
+to 36.35% for PAR-2). It retained periodic simplification. Adding
+`--no-inprocess` beat Kissat in eight of 16 shared runs, but increased
+time on project 4 from 19.94 to 31.01 s across both seeds. That cost
+outweighed the extra savings on shorter runs. Test the startup budget
+on independent jobs before choosing a scheduling default. Replay with
+`python3 -B ai/study_report.py jobshop-cost`.
