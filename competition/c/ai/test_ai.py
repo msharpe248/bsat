@@ -1202,6 +1202,14 @@ class Tests(unittest.TestCase):
                                             capture_output=True, text=True, timeout=30)
                     self.assertTrue(checker_verified(result), result.stdout + result.stderr)
 
+    def test_age_glue(self):
+        args = ["--profile", "competition-auto"]
+        default = cli(*args, "--show-profile")
+        self.assertNotIn("age-glue=1", default)
+        for opts in (["--age-glue", *args], [*args, "--age-glue"]):
+            self.assertIn("age-glue=1", cli(*opts, "--show-profile"))
+            self.assertEqual(default, cli(*opts, "--no-age-glue", "--show-profile"))
+
     def test_timetable_search(self):
         name = "timetable-search"
         self.assertIn(name, cli("--list-profiles").split())

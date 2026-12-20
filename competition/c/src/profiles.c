@@ -510,6 +510,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->adaptive_passes) printf(" adaptive-passes=1");
     if (o->level_minimize) printf(" level-minimize=1");
     if (o->decision_guard) printf(" decision-guard=1");
+    if (o->age_glue) printf(" age-glue=1");
     if (o->reuse_rank) printf(" reuse-rank=1");
     if (o->signed_rows) printf(" signed-rows=1");
     if (o->row_order) printf(" row-order=1");

@@ -314,6 +314,10 @@ def main():
                 ['--reduce-interval', '1', '--reduce-increment', '2', '--chrono', '--equiv', '--congruence'],
                 ['--reduce-interval', '1', '--reduce-increment', '1', '--vmtf', '--binary-proof', '--dynamic-lbd', '--protect-used'],
                 ['--reduce-increment', '4294967295', '--portfolio', '0.000000000001']]
+    configs += [['--age-glue', '--vmtf', '--stable-focused-restarts', '--reduce-interval', '1',
+                 '--reduce-increment', '0', '--binary-proof', '--no-probing'],
+                ['--age-glue', '--no-protect-used', '--short-clauses', '--reuse-rank',
+                 '--reduce-fraction', '0', '--reduce-interval', '1', '--reduce-increment', '0']]
     configs += [['--decision-guard', '--reuse-rank', '--reduce-interval', '1',
                  '--reduce-increment', '0', '--short-clauses', '--binary-proof'],
                 ['--reuse-rank', '--no-probing', '--reduce-interval', '1']]

@@ -122,6 +122,47 @@ static void tied_boundary(bool local, bool relocate) {
     assert(s->stats.deleted_clauses==4 && solver_check_model(s));solver_free(s);
 }
 
+static void age_glue(bool age, bool protect) {
+    SolverOpts o = default_opts();
+    assert(!o.age_glue);
+    o.age_glue = age;
+    o.protect_used = protect;
+    o.reduce_fraction = 0;  /* Drop every eligible clause. */
+    Solver *s = solver_new_with_opts(&o); assert(s);
+    for (Var v = 1; v <= 9; ++v) assert(solver_new_var(s) == v);
+    s->learnts = malloc(5 * sizeof *s->learnts); assert(s->learnts);
+    s->learnts_size = 5;
+    for (Var v = 1; v <= 5; ++v) {
+        Lit lits[] = {mkLit(v, false), mkLit(v == 1 ? 6 : 8, false),
+                      mkLit(v == 1 ? 7 : 9, false)};
+        unsigned size = v == 5 ? 2 : 3;
+        CRef cr = arena_alloc(s->arena, lits, size, true); assert(cr != INVALID_CLAUSE);
+        set_clause_lbd(s->arena, cr, 2);
+        if (v == 2) CLAUSE_HEADER(s->arena, cr)->used = 2;
+        if (v == 3) CLAUSE_HEADER(s->arena, cr)->flags |= CLAUSE_FROZEN;
+        s->learnts[s->num_learnts++] = cr;
+        CRef watched = size == 2 ? arena_binary_watch_ref(cr) : cr;
+        watch_add(s->watches, lits[0], watched, lits[1]);
+        watch_add(s->watches, lits[1], watched, lits[0]);
+    }
+    for (Var v = 6; v <= 7; ++v) {
+        Lit unit = mkLit(v, true);
+        assert(solver_add_clause(s, &unit, 1));
+    }
+    assert(solver_propagate(s) == INVALID_CLAUSE && s->values[1] == TRUE);
+    assert(s->vars[1].reason == s->learnts[0]);
+    for (unsigned round = 1; round <= 3; ++round) {
+        solver_reduce_db(s);
+        unsigned deleted = !age ? 0 : protect ? round : 3;
+        assert(s->num_learnts == 5 - deleted);
+        assert(s->stats.glue_candidates == deleted && s->stats.glue_deleted == deleted);
+        assert(!clause_deleted(s->arena, s->vars[1].reason));
+        for (Var v = 2; v <= 5; ++v)
+            assert(watch_list(s->watches, mkLit(v, false))->size == (v == 5 || v <= 4 - deleted));
+    }
+    solver_free(s);
+}
+
 static void mode_tiers(void) {
     Solver *s = solver_new(); assert(s);
     for (Var i = 1; i <= 300; ++i) assert(solver_new_var(s) == i);
@@ -150,6 +191,9 @@ static void mode_tiers(void) {
 }
 
 int main(void) {
+    age_glue(false, true);
+    age_glue(true, true);
+    age_glue(true, false);
     mode_tiers();
     unsigned order[] = {2, 3, 4, 5, 6, 7};permute(order, 0);
     assert(cases == 103680);

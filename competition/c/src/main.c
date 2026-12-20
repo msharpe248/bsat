@@ -283,6 +283,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]adaptive-passes   Stop stalled startup subsumption and vivification (default: off)\n");
     printf("  --[no-]level-minimize    Keep the earliest literal per level after shrinking (default: off)\n");
     printf("  --[no-]decision-guard    Use VSIDS after 32 focused decisions without a conflict (default: off)\n");
+    printf("  --[no-]age-glue          Rank unused nonbinary glue clauses for deletion (default: off)\n");
     printf("  --[no-]reuse-rank        Favor repeated analysis use during reduction (default: off)\n");
     printf("  --[no-]signed-rows       Verify signed row swaps before symmetry breaking (default: off)\n");
     printf("  --[no-]row-order         Seed priorities from exact-one choices (default: off)\n");
@@ -479,6 +480,8 @@ static struct option long_options[] = {
     {"no-level-minimize", no_argument, 0, 0},
     {"decision-guard", no_argument, 0, 0},
     {"no-decision-guard", no_argument, 0, 0},
+    {"age-glue", no_argument, 0, 0},
+    {"no-age-glue", no_argument, 0, 0},
     {"reuse-rank", no_argument, 0, 0},
     {"no-reuse-rank", no_argument, 0, 0},
     {"signed-rows", no_argument, 0, 0},
@@ -885,6 +888,7 @@ int main(int argc, char** argv) {
                     opts.decision_guard = on;
                     if (on) opts.adaptive_branch = opts.periodic_branch = false;
                 }
+                else if (!strcmp(key, "age-glue")) opts.age_glue = on;
                 else if (!strcmp(key, "reuse-rank")) opts.reuse_rank = on;
                 else if (!strcmp(key, "signed-rows")) opts.signed_rows = on;
                 else if (!strcmp(key, "row-order")) opts.row_order = on;

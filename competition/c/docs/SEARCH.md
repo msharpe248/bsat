@@ -375,6 +375,16 @@ thresholds start at 2 and 6. On formulas with at least 300 variables and
 1,000 usage samples they adapt to the median and 90th percentile, bounded
 to 2–3 and 5–8. The remaining candidates compete on LBD and activity.
 
+With `--age-glue`, nonbinary clauses at or below the first threshold
+enter the same ranking as other candidates once unlocked and out of
+use credit. This includes new clauses without credit. With
+`--no-protect-used`, only the lock check applies to these clauses.
+The retention fraction applies to the expanded pool, so even when
+all low-LBD clauses survive they can displace higher-LBD clauses.
+`Glue candidates` counts entries into ranking, including repeat entries
+across reductions. `Glue deleted` counts actual deletions from that group.
+The option is off by default.
+
 The opt-in `--conflict-retention` gives a learned clause that directly
 caused a conflict one reduction of protection when its updated LBD is
 above six and at most `--max-lbd` and it has at most 16 literals.

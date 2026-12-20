@@ -1154,6 +1154,10 @@ void solver_print_stats(const Solver* s) {
     }
     if (s->opts.decision_guard)
         printf("c Guarded decisions   : %llu\n", (unsigned long long)s->stats.guarded_decisions);
+    if (s->opts.age_glue) {
+        printf("c Glue candidates: %llu\n", (unsigned long long)s->stats.glue_candidates);
+        printf("c Glue deleted: %llu\n", (unsigned long long)s->stats.glue_deleted);
+    }
     if (s->opts.reuse_rank)
         printf("c Reuse promotions    : %llu\n", (unsigned long long)s->stats.reuse_promotions);
     if (s->opts.periodic_branch) {
@@ -2832,7 +2836,9 @@ static void solver_reduce_db_account_impl(Solver* s) {
         CRef cr = s->learnts[i];
         if (cr == INVALID_CLAUSE || clause_deleted(s->arena, cr)) continue;
         ClauseHeader *h = CLAUSE_HEADER(s->arena, cr);
-        if (h->size <= 2 || h->lbd <= core_lbd) {
+        /* Always preserve binaries. Aging lets the ordinary lock and
+           use-credit checks decide when nonbinary glue can be ranked. */
+        if (h->size <= 2 || (h->lbd <= core_lbd && !s->opts.age_glue)) {
             account_reduction_use(s, cr, false);
             continue;
         }
@@ -2867,6 +2873,7 @@ static void solver_reduce_db_account_impl(Solver* s) {
             account_reduction_use(s, cr, false);
             continue;
         }
+        if (h->lbd <= core_lbd) ++s->stats.glue_candidates;
         float rank = h->activity;
         if (s->opts.ai_rank || s->opts.ai_reuse) {
             rank = s->opts.ai_reuse ? ai_reuse(h->size, h->lbd, h->activity, h->used)
@@ -2935,6 +2942,7 @@ static void solver_reduce_db_account_impl(Solver* s) {
         }
 #endif
         if (drop) {
+            if (lbd <= core_lbd) ++s->stats.glue_deleted;
             if (SEARCH_DIAGNOSTICS(s) && scores[i].activity == 0)
                 s->accounting.deleted_without_analysis_use++;
             /* Lazy watch deletion: mark deleted in O(1), sweep watches once below. */

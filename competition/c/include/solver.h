@@ -73,6 +73,7 @@ typedef struct SolverOpts {
     bool auto_choices;        // Detect regular choice rows before signed swaps
     bool signed_choices;      // Also verify rows with single-use choice literals
     bool signed_rows;         // Align exact-one choices across opposite literal signs
+    bool age_glue;            // Let unused nonbinary glue enter the reduction ranking
     bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
     bool conflict_retention;  // Give recent short conflicts one reduction of protection
     bool short_clauses;       // Break equal LBD ties by clause length before activity
@@ -456,6 +457,7 @@ typedef struct Solver {
         uint64_t probing_calls, probing_work;
         uint64_t stall_restarts;
         uint64_t uip_bonuses, conflict_retentions;
+        uint64_t glue_candidates, glue_deleted;
         uint64_t restart_releases;  // Early releases due to rising LBD
         uint64_t deep_restart_delays;  // Due checks postponed, including repeated checks
         uint64_t burst_decisions, guided, ranked;
