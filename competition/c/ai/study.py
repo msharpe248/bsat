@@ -25,7 +25,8 @@ STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
 SHOP_PANELS = (*WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
-SHARED_PROOFS = ("focus-transfer", "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
+FOCUS_PANELS = ("focus-transfer", "focus-search")
+SHARED_PROOFS = (*FOCUS_PANELS, "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
 PROOF_METRICS = ("block", "tiles", "grid", *SHARED_PROOFS)
 GRIPPER_CHECK = "34c5cad486f50fee3235c9cab3d264e1af02c18389457ac27d69081a79a486a9"
 STARTUP = "8cc6c04008f6e35eb5b0937bf5b2de5d7b156bbdbddc4a166860297a46fddad1"
@@ -157,6 +158,7 @@ MODE_CASES = (0, 8, 10, 14, 16, 17, 21, 36, 44)
 
 CROSSCHECK = (4, 6, 9, 17, 29, 35, 36, 37, 48, 49, 51, 59, 66, 67, 68, 70, 71, 131)
 PANELS = {
+    "focus-search": (17, 29, 44, 67, 68, 126),
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
     "work-delay": tuple(range(9)),
     "work-repeat": tuple(range(9)),
@@ -191,9 +193,11 @@ PANELS = {
 
 
 def design(stage):
-    if stage == "focus-transfer":
+    if stage in FOCUS_PANELS:
         modes = ("default", "heap-only", "adaptive", "saved", "triggers", "saved-triggers",
                  "adaptive-focused", "periodic", "kissat")
+        if stage == "focus-search":
+            return "baseline", BASE, [(10, (1531, 1543, 1549), modes)]
         return "general", GENERAL, [(15, (1481, 1483), modes)]
     if stage in WORK_PANELS:
         modes = ("default", "no-pre", "deferred", "work", "kissat")

@@ -222,6 +222,13 @@ compare with default and Kissat. Keep all modes for a formula and seed
 on one core. Resample formulas with both seeds together. One input
 per family limits the scope of any family-specific result.
 
+Run `study-focus-search` on the baseline pack with the same modes,
+a 10 s limit and seeds 1531, 1543 and 1549. Use baseline indices 17,
+29, 44, 67, 68 and 126, the non-Gripper defaults taking at least
+0.7 s and finishing on seed 211 at 3 s. This intentionally selects
+for measurable search on previously solved cases. Keep the results
+separate from the general pack.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.

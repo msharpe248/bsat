@@ -374,6 +374,16 @@ class Study(unittest.TestCase):
         rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
         self.assertEqual(len(validated("gripper-check", rows)[30][0]), 18)
 
+    def test_focus_search(self):
+        cases = list(schedule("focus-search"))
+        self.assertEqual(len(cases), 162)
+        self.assertEqual(len({(k["host"], k["core"]) for k, _ in cases}), 18)
+        self.assertEqual({k["index"] for k, _ in cases}, {17, 29, 44, 67, 68, 126})
+        self.assertEqual({k["mode"] for k, _ in cases},
+                         {k["mode"] for k, _ in schedule("focus-transfer")})
+        rows = [dict(k, cpu=10, par2=20, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        self.assertEqual(len(validated("focus-search", rows)[10][0]), 18)
+
     def test_focus_transfer(self):
         cases = list(schedule("focus-transfer"))
         self.assertEqual(len(cases), 306)
