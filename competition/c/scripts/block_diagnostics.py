@@ -21,6 +21,10 @@ BSAT = ("block_capacity", "lower_blocked", "startup_bve_calls", "periodic_bve_ca
 KISSAT = ("block_capacity", "block_attempts", "block_successes")
 
 
+def timed_host(timed):
+    return {"ai01": 1, "ai02": 2}.get(timed, 3 if timed else 0)
+
+
 def schedule(long=False, detail=False, transfer=False, timed=False, decisions=False,
              replay=False, schur=False, confirm121=False):
     if schur or confirm121:
@@ -47,8 +51,18 @@ def schedule(long=False, detail=False, transfer=False, timed=False, decisions=Fa
                            core=None, seed=seed, conflicts_limit=200000)
         return
     if timed:
-        for seed in (1, 2125):
-            modes = ("plain", "preserve") if seed == 1 else ("preserve", "plain")
+        host = timed_host(timed)
+        if host in (1, 2):
+            # Match cases across hosts and exchange cores within each pair.
+            for pair, seed in enumerate((2127, 2129, 2130, 2131)):
+                for pos, mode in enumerate(("plain", "preserve")):
+                    core = 2 * pair + (pos ^ (pair % 2) ^ (host - 1))
+                    yield dict(group="confirm", index=13, mode=mode, position=pos, host=host,
+                               core=core, seed=seed, limit=120)
+            return
+        seeds = (2126, 2127) if timed == "followup" else (1, 2125)
+        for order, seed in enumerate(seeds):
+            modes = ("plain", "preserve") if order == 0 else ("preserve", "plain")
             for pos, mode in enumerate(modes):
                 yield dict(group="confirm", index=13, mode=mode, position=pos, host=3,
                            core=None, seed=seed, limit=120)
@@ -156,7 +170,7 @@ def read(path, long=False, detail=False, transfer=False, timed=False, decisions=
         common.append(rec)
     jobs = schedule(long=long, detail=detail, transfer=transfer, timed=timed,
                     decisions=decisions, replay=replay, schur=schur, confirm121=confirm121)
-    gap.validate(common, 3 if timed else 0, jobs=jobs)
+    gap.validate(common, timed_host(timed), jobs=jobs)
     return rows
 
 
@@ -227,18 +241,23 @@ if __name__ == "__main__":
     panel.add_argument("--long", action="store_true", help="Schur without BVE at 700,000 conflicts")
     panel.add_argument("--transfer", action="store_true", help="Previously solved competition controls")
     panel.add_argument("--timed", action="store_true", help="Schur 13 at 120 seconds")
+    panel.add_argument("--timed-followup", action="store_const", dest="timed", const="followup",
+                       help="Schur 13 at 120 seconds on seeds 2126 and 2127")
+    panel.add_argument("--linux", dest="timed", choices=("ai01", "ai02"),
+                       help="Matched Schur 13 panel pinned to Linux CPUs 0–7")
     panel.add_argument("--decisions", action="store_true", help="Logistics dependency diagnostics")
     panel.add_argument("--replay", action="store_true", help="Schur 13 at four million conflicts")
     panel.add_argument("--schur", action="store_true", help="Schur baseline 120–125 at four million conflicts")
     panel.add_argument("--confirm121", action="store_true", help="Schur 121 on three fresh seeds")
     args = parser.parse_args()
-    selection = {key: value for key, value in vars(args).items() if value is True}
+    selection = {key: value for key, value in vars(args).items()
+                 if key not in ("archive", "collect") and value}
     if args.collect:
         detailed = args.detail or args.transfer or args.schur or args.confirm121
         collect_counts = detailed_counters if detailed else counters
         if args.decisions:
             collect_counts = decision_counters
-        gap.collect(args.archive, 3 if args.timed else 0, *(p.resolve() for p in args.collect),
+        gap.collect(args.archive, timed_host(args.timed), *(p.resolve() for p in args.collect),
                     jobs=schedule(**selection), options=OPTIONS, force_factor=False,
                     counters=collect_counts, reference_counters=counters)
     report(read(args.archive, **selection))

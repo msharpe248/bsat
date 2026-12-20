@@ -2262,6 +2262,47 @@ for p in schur confirm121; do
 done
 ```
 
+### Schur 13 at the same deadline on Linux and macOS
+
+The [Mac follow-up](../benchmark_results/cdcl/block-timed-followup.jsonl.gz)
+kept the prior four-worker configuration, solver hash and 120-second
+limit. Both modes stopped without an answer on seed 2126. On 2127
+only preservation finished, in 117.06 seconds after 4,115,576 conflicts.
+DRAT-trim verified the 498,435,511-byte proof in 76.83 seconds. This
+seed also solved in the conflict-capped panel. Its timed run required
+more than four million conflicts, consistent with a different search path.
+
+The [ai01](../benchmark_results/cdcl/block-ai01.jsonl.gz) and
+[ai02](../benchmark_results/cdcl/block-ai02.jsonl.gz) reruns shared seeds
+2127 and 2129–2131. Each used a native GCC 15.2 blocks build, eight
+workers pinned to logical CPUs 0–7, and opposite assignments within
+each CPU pair across hosts. Neither mode solved any run in 120 seconds.
+The table pools the four runs per row. Width is final learned literals
+per analyzed clause. Trace sizes use decimal GB.
+
+| Host | Mode | Conflicts | Width | Partial trace GB |
+|---|---|---:|---:|---:|
+| ai01 | Plain | 10,691,119 | 37.72 | 1.47 |
+| ai01 | Preserve | 10,136,127 | 31.15 | 1.12 |
+| ai02 | Plain | 13,707,906 | 38.26 | 1.93 |
+| ai02 | Preserve | 12,659,475 | 32.29 | 1.46 |
+
+Smaller traces accompanied lower conflict throughput. No Linux run
+reached the conflict count of the timed Mac solve. The worker counts
+and hosts differ, so this cannot isolate the cause. Keep the rule in
+the diagnostic build. The standalone entry uses the release profile.
+
+Replay from `competition/c` or append the existing collection arguments
+with fresh archive paths on the appropriate hosts.
+
+```sh
+d=benchmark_results/cdcl
+python3 -B scripts/block_diagnostics.py --timed-followup "$d/block-timed-followup.jsonl.gz"
+for h in ai01 ai02; do
+    python3 -B scripts/block_diagnostics.py --linux "$h" "$d/block-$h.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

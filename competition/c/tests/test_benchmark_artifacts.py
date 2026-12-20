@@ -337,6 +337,34 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 self.assertEqual(r["lower_auxiliary"], 0)
                 self.assertEqual(r["auxiliary_decisions"], 0)
 
+    def test_schur_timed_followup(self):
+        base = self.root / "cdcl"
+        original = block_diagnostics.read(base / "block-timed.jsonl.gz", timed=True)
+        path = base / "block-timed-followup.jsonl.gz"
+        rows = block_diagnostics.read(path, timed="followup")
+        with self.assertRaisesRegex(ValueError, "unexpected job"):
+            block_diagnostics.read(path, timed=True)
+        self.assertEqual({r["solver"] for r in rows}, {original[0]["solver"]})
+        self.assertEqual({(r["seed"], r["mode"]) for r in rows},
+                         {(seed, mode) for seed in (2126, 2127) for mode in ("plain", "preserve")})
+        checker = next(r["checker"] for r in original if r["status"] == 20)
+        for r in rows:
+            self.assertEqual(r["limit"], 120)
+            if r["status"]:
+                self.assertEqual(r["status"], 20)
+                self.assertEqual(r["checker"], checker)
+
+    def test_schur_linux(self):
+        base = self.root / "cdcl"
+        panels = []
+        for host in ("ai01", "ai02"):
+            rows = block_diagnostics.read(base / f"block-{host}.jsonl.gz", timed=host)
+            self.assertEqual({r["core"] for r in rows}, set(range(8)))
+            self.assertEqual({r["seed"] for r in rows}, {2127, 2129, 2130, 2131})
+            self.assertEqual(block_diagnostics.paired_outcomes(rows)["neither"], 4)
+            panels.append({(r["seed"], r["mode"]): r["core"] for r in rows})
+        self.assertEqual(panels[0], {k: v ^ 1 for k, v in panels[1].items()})
+
     def test_schur_conflict_replay(self):
         base = self.root / "cdcl"
         timed = block_diagnostics.read(base / "block-timed.jsonl.gz", timed=True)
