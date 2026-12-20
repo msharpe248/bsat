@@ -195,7 +195,7 @@ def validated(stage, records, root=ROOT):
                                     not (1024 <= gate <= 8192 if mode == "deferred" and budget == 0 else gate == 0) or
                                     first > counts.get("Conflicts", 0) or (not counts.get("Periodic passes") and first)):
                                 raise ValueError(("invalid first periodic pass", key))
-                    if stage in ("gripper", "gripper-check", "phase-controls") and run["status"]:
+                    if stage in ("gripper", "gripper-check", "phase-controls", "focus-transfer") and run["status"]:
                         expected = required | {"Learned clauses", "Learned literals", "Restarts", "Reused levels"}
                         if mode == "root-restart" and counts.get("Reused levels") != 0:
                             raise ValueError(("unexpected restart reuse", key))
@@ -204,7 +204,7 @@ def validated(stage, records, root=ROOT):
                             if (counts.get("Branch heap holds") != (pairs+1)//2 or
                                     counts.get("Branch queue holds") != pairs//2):
                                 raise ValueError(("invalid periodic holds", key))
-                    if (stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check", "gripper", "phase-controls")
+                    if (stage in (*BRANCH_PANELS, *BUDGET_PANELS, "adaptive-check", "gripper", "phase-controls", "focus-transfer")
                             and mode in ("adaptive", "adaptive-focused", "both", "root-restart", "no-rephase", "saved", "triggers", "saved-triggers")
                             and run["status"]):
                         if (not {"Branch heap wins", "Branch queue wins", "Learned clauses"} <= counts.keys()
@@ -521,9 +521,14 @@ def analyze(stage, records):
                     if arm != "kissat":
                         print(arm, {k: sum(x["counters"][k] for x in r) for k in
                                     ("Conflicts", "Propagations", "Restarts", "Reused levels", "Learned literals")})
-        if stage == "phase-controls":
-            for reference, variant in (("adaptive", "triggers"), ("saved", "saved-triggers"),
-                                       ("adaptive", "saved"), ("triggers", "saved-triggers")):
+        if stage in ("phase-controls", "focus-transfer"):
+            comparisons = [("adaptive", "triggers"), ("saved", "saved-triggers"),
+                           ("adaptive", "saved"), ("triggers", "saved-triggers")]
+            if stage == "focus-transfer":
+                comparisons.extend([("adaptive", "saved-triggers"), ("heap-only", "periodic"),
+                                    ("adaptive-focused", "periodic"), ("adaptive", "adaptive-focused")])
+            for reference, variant in comparisons:
+                print(variant, "vs", reference, head_to_head(groups, variant, reference))
                 print(variant, "vs", reference, "PAR-2 reduction %.2f%% [%.2f, %.2f]" %
                       par2_reduction(sample, variant, reference))
         if stage == "gripper-check":

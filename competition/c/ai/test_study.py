@@ -349,6 +349,20 @@ class Study(unittest.TestCase):
         rows = [dict(k, cpu=30, par2=60, status=0, rss_kib=32, counters={}) for k, _ in cases]
         self.assertEqual(len(validated("gripper-check", rows)[30][0]), 18)
 
+    def test_focus_transfer(self):
+        cases = list(schedule("focus-transfer"))
+        self.assertEqual(len(cases), 306)
+        families = {k["family"] for k, _ in cases}
+        self.assertEqual(len(families), 17)
+        self.assertNotIn("gripper", families)
+        rows = [dict(k, cpu=15, par2=30, status=0, rss_kib=32, counters={}) for k, _ in cases]
+        groups, _ = validated("focus-transfer", rows)[15]
+        self.assertEqual(len(groups), 34)
+        for group in groups.values():
+            self.assertEqual(len({(r["host"], r["core"]) for r in group.values()}), 1)
+            self.assertEqual(set(group), {"default", "heap-only", "adaptive", "saved", "triggers",
+                                          "saved-triggers", "adaptive-focused", "periodic", "kissat"})
+
     def test_phase_controls(self):
         cases = list(schedule("phase-controls"))
         self.assertEqual(len(cases), 36)

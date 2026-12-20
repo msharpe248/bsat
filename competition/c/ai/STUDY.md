@@ -214,6 +214,14 @@ and compare default, adaptive focused, periodic focused, adaptive
 focused without rephasing, and Kissat. Keep the per-input results
 separate. The two Gripper 10u encodings are related.
 
+For a transfer check run `study-focus-transfer` on both hosts using
+the general pack with Gripper excluded. Use seeds 1481 and 1483 at
+15 s for each of 17 families. Repeat the stable-phase comparisons,
+include fixed focused VSIDS and periodic focused branching, and
+compare with default and Kissat. Keep all modes for a formula and seed
+on one core. Resample formulas with both seeds together. One input
+per family limits the scope of any family-specific result.
+
 Run `study-j30` on both hosts with the [J30 pack](results/study-j30.json).
 Use every remaining J30 formula (seven) at 45 seconds, with seed 1033 on
 one host and 1039 on the other. Alternate the seed assignment by formula.
