@@ -16,8 +16,9 @@ cut mean solve time by 83.7% on two block puzzles. The
 [independent watch panel](#independent-watch-validation) gave no
 additional solves. On [Grid](#binary-alternatives-on-grid), pair-resolution
 matched Kissat's eight solves in 12 runs and improved on default by two.
-On [clique coloring](#signed-symmetry-and-reuse-ranking), signed symmetry
-recovered one hard formula on both Linux machines. Each comparison
+[Signed choices](#signed-choices-and-schur) recovered eight timeouts
+across pigeonholes and clique coloring. Reflected search found checked
+models on three Schur inputs. Each comparison
 below uses its own inputs and budget.
 
 ## Where Kissat won
@@ -521,6 +522,37 @@ swaps in pigeonhole and clique-coloring formulas. For additive
 color sequences, [`--mirror-choices`](SEARCH.md#reflected-choice-sequences)
 tries a private SAT search. Both options default to off.
 
+### Wider signed swaps
+
+The 12-second comparison used every clqcolor, fclqcolor, php, rphp,
+clqcl, clique and php_sudoku entry across baseline, fresh, wide and final.
+Cases alternated between ai01 and ai02 with seed 1941. Each solver
+ran on the same pinned core as its comparisons. PAR2 charges twice
+the limit for a timeout.
+
+| Setting | Solved / 49 | Mean PAR2 (s) |
+|---|---:|---:|
+| Default | 24 | 12.405 |
+| `--signed-rows` | 25 | 11.959 |
+| `--signed-choices` | 32 | 8.958 |
+| Kissat 4.0.4 | 15 | 17.142 |
+
+Signed choices retained all default solves and gained eight. At
+30 seconds we repeated **only those gains**, on both machines with
+seeds 1943 and 1944. Signed choices proved all 16 runs UNSAT in
+0.48–12.60 seconds. Default solved none. Kissat solved fresh 9 twice.
+The narrower exact-row pass already handles fresh 9.
+
+- On the four pigeonholes (baseline 80 and 81, fresh 36 and wide 24),
+  every repeated run finished with zero search conflicts. Cross-row
+  exclusions were sufficient once the solver accepted nonexclusive rows.
+- On clqcolor (baseline 14 and 15 and wide 2), the pass certified
+  36, 55 and 28 additional exclusions respectively. Each case still
+  needed search after preprocessing.
+
+This measures a specific group of encodings. It does not estimate the
+effect of enabling signed choices across a mixed competition workload.
+
 ### What mattered in the Kissat Schur solve?
 
 Kissat 4.0.4 reached a checked model of wide 38 at **525,901 conflicts**
@@ -560,6 +592,52 @@ To collect them, pass one new output path and add
 python3 -B scripts/schur_work.py benchmark_results/cdcl/schur-ai0[12].jsonl.gz
 python3 -B scripts/schur_trace.py PACK_ROOT KISSAT_SOURCE
 ```
+
+### Reflected search on Schur
+
+The first panel used 24 seconds per run. Each machine ran all 11
+Schur formulas at seed 1829 and repeated wide 38 with seeds 1921,
+1922, 1923, 1924 and 1931.
+
+| Setting | Solved / 32 runs | Distinct inputs / 11 | Mean PAR2 (s) |
+|---|---:|---:|---:|
+| Default | 0 | 0 | 48.000 |
+| `--mirror-choices` | 10 | 3 | 33.922 |
+| Kissat 4.0.4 | 2 | 1 | 46.108 |
+
+Both hosts reproduced the same wins. Reflected search solved baseline
+120 and 121 at 1829 and wide 38 at 1923, 1924 and 1931. Kissat alone
+solved wide 38 at 1829 on Linux. The BSAT trial solved that same seed
+on macOS in 316,537 conflicts. Search paths can vary across builds.
+
+The 16-second confirmation used the standard BSAT seed (1) for every
+Schur formula, plus 1951 on ai01 and 1952 on ai02 for baseline 120 and
+121, fresh 57, and wide 38 and 39. At seed 1 the reflected trial
+solved baseline 120 and 121 on both hosts. At the additional seeds
+it solved baseline 121 and wide 38 on both. That gives eight solved
+runs out of 32 for reflected search, zero for default and zero for
+Kissat. These are the same three distinct inputs as before. Eight
+formulas remain unsolved in both panels. The option depends on
+input clause order and should stay opt-in.
+
+### Replaying the choice comparisons
+
+The Linux runs used native GCC 15.2 release builds, cores 0–7, rotated
+mode order and binary proof output. Each completed SAT model was checked
+against its original formula. DRAT-trim checked every completed UNSAT
+proof. Checking time was outside the solver's wall limit. The
+[archives](../benchmark_results/cdcl/) retain the executable and output
+digests. Replay the measurements from `competition/c` with
+
+```sh
+for test in matrix repeat mirror confirm; do
+  python3 -B scripts/matrix_work.py "$test" benchmark_results/cdcl/choice-"$test"-ai0[12].jsonl.gz
+done
+```
+
+For collection, replace the two archives with a new path and add
+`--host 1 --collect PACK_ROOT bin/bsat DRAT_TRIM KISSAT`. Repeat on
+the second host with `--host 2` and a separate output path.
 
 ## Signed symmetry and reuse ranking
 

@@ -22,6 +22,7 @@ import pass_work
 import search_gaps
 import structure_work
 import schur_work
+import matrix_work
 import schur_trace
 import fetch_corpora
 import suite_runner
@@ -84,6 +85,37 @@ class CompetitionEvidenceTests(unittest.TestCase):
         work[0]['Final literals'] = work[0]['Analyzed literals'] + 1
         with self.assertRaises(ValueError):
             pass_work.validate(work, None, False)
+
+    def test_choice_panels(self):
+        answers, gains = {}, set()
+        for test, count in (("matrix", 196), ("repeat", 48), ("mirror", 96), ("confirm", 96)):
+            paths = [self.root / "cdcl" / f"choice-{test}-ai0{i}.jsonl.gz" for i in (1, 2)]
+            rows = matrix_work.read(paths, test)
+            self.assertEqual(len(rows), count)
+            for row in rows:
+                if row["status"]:
+                    key = row["group"], row["index"]
+                    self.assertEqual(answers.setdefault(key, row["status"]), row["status"])
+            if test == "matrix":
+                def solved(mode):
+                    return {(r["group"], r["index"]) for r in rows
+                            if r["mode"] == mode and r["status"]}
+                gains = solved("choices") - solved("default")
+            if test == "repeat":
+                for host in (1, 2):
+                    self.assertEqual(gains, {(g, i) for g, i, _ in matrix_work.panel(host, test)[0]})
+            batch = [r for r in rows if r["host"] == 1]
+            for bad in (batch[:-1], batch + batch[:1], [dict(batch[0], position=99)] + batch[1:]):
+                with self.assertRaises(ValueError):
+                    matrix_work.validate(bad, 1, test)
+            if test in ("mirror", "confirm"):
+                hit = next(r for r in batch if r.get("Mirror model"))
+                hit["Mirror pairs"] = 0
+            else:
+                hit = next(r for r in batch if r.get("Signed swaps"))
+                hit["Signed exclusions"] = hit["Signed swaps"] + 1
+            with self.assertRaises(ValueError):
+                matrix_work.validate(batch, 1, test)
 
     def test_schur_controls(self):
         paths = [self.root / "cdcl" / f"schur-ai0{i}.jsonl.gz" for i in (1, 2)]
