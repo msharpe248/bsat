@@ -312,6 +312,44 @@ static bool search_rows(Rows *p, const uint64_t *available, unsigned depth) {
     return !s->error;
 }
 
+/* Before enumerating disjoint supports, look for a direct pigeonhole
+ * contradiction in their existing compatibility masks. The first row
+ * names the columns. Each subsequent row must map injectively, and
+ * every entry in a column must exclude all its predecessors. */
+static bool row_shortage(Rows *p, const uint64_t *available) {
+    Solver *s = p->s;
+    unsigned width = (unsigned)__builtin_popcountll(available[0]);
+    if (width >= p->count || (s->proof_file && s->input_clauses < 64)) return false;
+    Lit cells[WIDTH][ROWS] = {{0}};
+    const Lit *columns[WIDTH];
+    for (unsigned j = 0; j < width; ++j) {
+        cells[j][0] = p->choices[0][j];
+        columns[j] = cells[j];
+    }
+    for (unsigned i = 1; i <= width; ++i) {
+        if (solver_budget_exhausted_now(s)) return false;
+        uint64_t remaining = available[i];
+        for (unsigned j = 0; j < width && remaining; ++j) {
+            uint64_t options = remaining & ~p->compatible[var(cells[j][0])][i];
+            for (unsigned k = 1; options && k < i; ++k) {
+                Lit prior = cells[j][k];
+                if (prior) options &= ~p->compatible[var(prior)][i];
+            }
+            if (!options) continue;
+            unsigned bit = (unsigned)__builtin_ctzll(options);
+            cells[j][i] = p->choices[i][bit];
+            remaining &= ~(UINT64_C(1) << bit);
+        }
+        if (remaining) return false;
+    }
+    if (s->proof_file) {
+        if (!s->proof_aux_next) s->proof_aux_next = s->num_vars + 1;
+        if (!solver_emit_matching_proof(s, width, columns)) return false;
+    }
+    s->stats.color_core = width;
+    return true;
+}
+
 static bool disjoint_rows(Solver *s) {
     if (s->num_vars > OPTIONS || s->input_size > 400000 || s->input_clauses < 4)
         return false;
@@ -320,7 +358,13 @@ static bool disjoint_rows(Solver *s) {
     p->s = s;
     uint64_t available[ROWS];
     uint64_t start = s->stats.support_nodes;
-    bool conflict = extract_rows(p, available) && search_rows(p, available, 0);
+    bool extracted = extract_rows(p, available);
+    if (extracted && s->opts.auto_symmetry && s->opts.sym && s->opts.inprocess &&
+        !s->opts.factor && !s->opts.local_search && row_shortage(p, available)) {
+        free(p);
+        return true;
+    }
+    bool conflict = extracted && !s->error && !s->interrupted && search_rows(p, available, 0);
     /* A partial tree can leave blocking clauses in the checker that are
      * absent from CDCL. In particular a later RAT step can then fail.
      * Replay only a complete refutation, charging the node limit once. */

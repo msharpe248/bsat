@@ -389,6 +389,14 @@ Other clauses remain intact. `Color core width` reports the number of
 colors in this refutation or zero. If any check fails, the proposed order
 can still guide independently verified swaps.
 
+When disjoint support search has already built binary compatibility
+masks, `--auto-symmetry` first tries a cheaper check on that table.
+The first row names the colors. The next rows must fit those colors
+injectively and each new entry must exclude all previous entries in
+its column. A complete shortage uses the same proof writer before
+support enumeration. An inconclusive check leaves the masks untouched.
+The general tests still run at symmetry preprocessing if needed.
+
 Both matching tests precede signed swaps. A successful refutation
 ends the solve. With explicit color swaps, root propagation invalidates
 the original occurrence index and ends the pass. Long columns (over 64 rows) allow 50 million work units and at most 24,576

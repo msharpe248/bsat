@@ -679,6 +679,37 @@ class Tests(unittest.TestCase):
             self.assertTrue(model_valid(clauses, text))
             verify_proof(clauses, proof.read_bytes(), require_empty=False, allow_rat=True)
 
+    def test_early_color_shortage(self):
+        # Direct supports are scanned before the general symmetry pass.
+        # A missing binary leaves a genuine solution even though the
+        # first column of the first row still conflicts with every row.
+        rng = random.Random(2043)
+        xs = [v*rng.choice((-1, 1)) for v in range(1, 43)]
+        rng.shuffle(xs)
+        rows = [xs[i:i+6] for i in range(0, 42, 6)]
+        edges = [[-x, -y] for col in zip(*rows) for x, y in combinations(col, 2)]
+        with tempfile.TemporaryDirectory() as d:
+            path, proof = Path(d)/"columns.cnf", Path(d)/"proof.drat"
+            for complete in (True, False):
+                clauses = rows + (edges if complete else edges[:-1])
+                path.write_text(dimacs(42, clauses))
+                args = ["--auto-symmetry", "--stats", "--no-matching", "--no-probing"]
+                code = 20 if complete else 10
+                for flags in ([], ["--binary-proof", "--proof", proof]):
+                    text = cli(*args, *flags, path, code=code)
+                    if complete:
+                        self.assertRegex(text, r"Color core width +: 6")
+                        self.assertRegex(text, r"Support nodes +: 0\b")
+                        if flags:
+                            verify_proof(clauses, proof.read_bytes(), True, allow_rat=True)
+                    else:
+                        self.assertRegex(text, r"Color core width +: 0\b")
+                        self.assertTrue(model_valid(clauses, text))
+                if complete:
+                    skipped = cli(*args, "--no-sym", path, code=20)
+                    self.assertRegex(skipped, r"Color core width +: 0\b")
+                    self.assertRegex(skipped, r"Support nodes +: [1-9]")
+
     def test_restricted_color_lists(self):
         # Nine vertices have seven choices each from a palette of eight.
         # Every list omits a color. Extra clauses mention a choice twice
