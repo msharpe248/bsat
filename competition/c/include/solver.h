@@ -64,6 +64,7 @@ typedef struct SolverOpts {
     bool row_order;           // Seed branching priorities during symmetry detection
     bool row_phases;          // Choose one positive phase per disjoint choice row
     bool mirror_choices;      // Private model trial on additive choice sequences
+    bool auto_choices;        // Detect regular choice rows before signed swaps
     bool signed_choices;      // Also verify rows with single-use choice literals
     bool signed_rows;         // Align exact-one choices across opposite literal signs
     bool reuse_rank;          // Reward repeated analysis use in the reduction sort key
@@ -447,6 +448,7 @@ typedef struct Solver {
         Continuation chosen;
         uint64_t mirror_pairs, mirror_conflicts;
         bool mirror_found;
+        bool choices_selected;
         uint64_t row_priorities, row_phases, signed_swaps, signed_exclusions;
         uint64_t choice_moves, assignment_moves;
         unsigned cover_bp_decisions, cover_bp_nodes;

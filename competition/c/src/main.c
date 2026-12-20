@@ -279,6 +279,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]row-phases        Vary saved phases in positive choice rows (default: off)\n");
     printf("  --[no-]signed-choices    Include nonexclusive signed choice rows (default: off)\n");
     printf("  --[no-]mirror-choices    Try reflected models on additive choices (default: off)\n");
+    printf("  --[no-]auto-choices      Detect regular signed choices (default: off)\n");
     printf("  --[no-]deep-restarts      Delay stable restarts at depth >= 1024 until 1024 conflicts\n");
     printf("  --stable-conflicts        Measure stable restart intervals in conflicts\n");
     printf("  --random-phase            Enable random phase selection (default: off)\n");
@@ -467,6 +468,8 @@ static struct option long_options[] = {
     {"no-signed-choices", no_argument, 0, 0},
     {"mirror-choices", no_argument, 0, 0},
     {"no-mirror-choices", no_argument, 0, 0},
+    {"auto-choices", no_argument, 0, 0},
+    {"no-auto-choices", no_argument, 0, 0},
     {"deep-restarts", no_argument, 0, 0},
     {"no-deep-restarts", no_argument, 0, 0},
     {"no-stable-conflicts", no_argument, 0, 0},
@@ -837,6 +840,7 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "row-phases")) opts.row_phases = on;
                 else if (!strcmp(key, "signed-choices")) opts.signed_choices = on;
                 else if (!strcmp(key, "mirror-choices")) opts.mirror_choices = on;
+                else if (!strcmp(key, "auto-choices")) opts.auto_choices = on;
                 else if (!strcmp(key, "lean-startup")) opts.lean_startup = on;
                 else if (!strcmp(key, "adaptive-restarts")) {
                     opts.adaptive_restarts = on;

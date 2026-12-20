@@ -309,6 +309,7 @@ def main():
                 ['--deep-restarts', '--binary-proof'],
                 ['--mirror-choices'],
                 ['--signed-choices'],
+                ['--auto-choices'],
                 ['--signed-rows', '--row-order'],
                 ['--row-phases', '--rephase-interval=1'],
                 ['--adaptive-branch', '--work-preprocess'],

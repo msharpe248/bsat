@@ -1225,7 +1225,9 @@ void solver_print_stats(const Solver* s) {
         printf("c Mirror conflicts   : %llu\n", (unsigned long long)s->stats.mirror_conflicts);
         printf("c Mirror model       : %u\n", (unsigned)s->stats.mirror_found);
     }
-    if (s->opts.signed_rows || s->opts.signed_choices) {
+    if (s->opts.auto_choices)
+        printf("c Choices selected   : %u\n", (unsigned)s->stats.choices_selected);
+    if (s->opts.signed_rows || s->opts.signed_choices || s->opts.auto_choices) {
         printf("c Signed swaps       : %llu\n", (unsigned long long)s->stats.signed_swaps);
         printf("c Signed exclusions  : %llu\n", (unsigned long long)s->stats.signed_exclusions);
     }

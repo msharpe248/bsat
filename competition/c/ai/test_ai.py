@@ -336,6 +336,7 @@ class Tests(unittest.TestCase):
 
     def test_adaptive_flags(self):
         for name in ("adaptive-branch", "adaptive-preprocess",
+                     "auto-choices",
                      "mirror-choices",
                      "signed-choices",
                      "row-phases",
@@ -589,6 +590,20 @@ class Tests(unittest.TestCase):
                 skipped = cli(*args, path, code=10)
                 self.assertRegex(skipped, r"Mirror pairs +: 0")
 
+    def test_auto_choice_gate(self):
+        # The five rows have unequal exclusion degrees within each row.
+        rows = [list(range(i, i+5)) for i in range(1, 26, 5)]
+        edges = [[-x, -y] for col in zip(*rows) for x, y in combinations(col, 2)]
+        edges += [[-row[0], -row[1]] for row in rows]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"irregular.cnf"
+            path.write_text(dimacs(25, rows + edges))
+            args = ["--stats", "--no-probing", "-c", "10000", path]
+            text = cli("--auto-choices", *args, code=10)
+            self.assertRegex(text, r"Choices selected +: 0")
+            self.assertRegex(text, r"Signed swaps +: 0")
+            self.assertTrue(model_valid(rows + edges, text))
+
     def test_signed_choices(self):
         # No within-row exclusions. A switch enables all edges of K7.
         with tempfile.TemporaryDirectory() as d:
@@ -610,6 +625,13 @@ class Tests(unittest.TestCase):
                     self.assertRegex(exact, r"Signed swaps +: 0\b")
                     text = cli("--signed-choices", *args, code=code)
                     self.assertRegex(text, r"Signed exclusions +: [1-9]")
+                    direct = proof.read_bytes()
+                    skipped = cli("--auto-choices", "--no-sym", *args, code=code)
+                    self.assertRegex(skipped, r"Choices selected +: 0")
+                    self.assertRegex(skipped, r"Signed swaps +: 0")
+                    text = cli("--auto-choices", *args, code=code)
+                    self.assertRegex(text, r"Choices selected +: 1")
+                    self.assertEqual(direct, proof.read_bytes())
                     if code == 10:
                         self.assertTrue(model_valid(clauses, text))
                     verify_proof(clauses, proof.read_bytes(), seed % 2,

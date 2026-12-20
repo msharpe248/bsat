@@ -341,6 +341,16 @@ on `a` is then tautological, so the exclusion is RAT. Recheck this
 condition after every root change. `--stats` reports verified signed
 swaps and any such extra exclusions separately.
 
+`--auto-choices` schedules this same pass only on regular rows.
+At least half the variables must occur once in one polarity and at
+least twice in the other. In a qualifying row of width 3–64 each
+choice occurs once in its row polarity, with a common opposite count
+of at least two. Four rows must share a width and all qualifying rows
+together must cover at least one third of the variables. The selector
+uses the existing symmetry index. `Choices selected` reports an automatic
+selection. Explicit `--signed-choices` bypasses selection and `--no-sym`
+disables both paths.
+
 Assumptions, journals, reuse, LRAT, `--factor` and `--local-search` exclude
 this full structural path. Explicit [factoring](../src/factor.c) has its own
 work, gain and fresh-variable bounds. See [proof modes](PROOFS.md) for why

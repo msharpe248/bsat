@@ -50,6 +50,7 @@ typedef struct {
     Lit *tmp_lits;
     uint32_t max_cls_len;
     uint64_t end_work;
+    bool choices;
     bool oom;
 } SymState;
 
@@ -957,7 +958,7 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
                 s->work >= st->end_work) return added;
             s->work += s->num_clauses;
             bool need_mutex = !sym_has_live_binary(s, neg(*left), neg(*right));
-            if (need_mutex && (!s->opts.signed_choices ||
+            if (need_mutex && (!st->choices ||
                                !choice_exclusion(st, *left, *right))) break;
             if (!sym_prove_pair_drat(s, left, right, width-col, 0,
                                      &s->proof_aux_next, st->end_work)) break;
@@ -981,6 +982,43 @@ static unsigned peel_signed(SymState *st, Lit rows[][SYM_MAX_ROW_LEN],
         nr = peeled;
     }
     return added;
+}
+
+/* Predict whether full signed matching is worthwhile. A choice literal
+ * usually occurs once in a positive row (after undoing sign flips), and
+ * interchangeable options have equal exclusion degrees. This gate only
+ * schedules the existing live checks. It never justifies a clause. */
+static bool regular_choices(const SymState *st, const uint32_t *pos, const uint32_t *negated) {
+    Solver *s = st->s;
+    unsigned rare = 0;
+    for (Var v = 1; v <= s->num_vars; ++v)
+        rare += (pos[v] == 1 && negated[v] >= 2) || (negated[v] == 1 && pos[v] >= 2);
+    if (2*rare < s->num_vars) return false;
+
+    unsigned widths[SYM_MAX_ROW_LEN+1] = {0}, covered = 0;
+    bool repeated = false;
+    for (uint32_t i = 0; i < st->n_cls; ++i) {
+        if (!(i & 1023) && solver_budget_exhausted(s)) return false;
+        const SymClause *c = st->cls + i;
+        if (c->size < 3 || c->size > SYM_MAX_ROW_LEN) continue;
+        unsigned degree = 0;
+        for (unsigned j = 0; j < c->size; ++j) {
+            Lit l = c->lits[j];
+            Var v = var(l);
+            unsigned same = sign(l) ? negated[v] : pos[v];
+            unsigned opposite = sign(l) ? pos[v] : negated[v];
+            if (same != 1 || opposite < 2 || (j && opposite != degree)) {
+                degree = 0;
+                break;
+            }
+            degree = opposite;
+        }
+        if (!degree) continue;
+        covered += c->size;
+        if (++widths[c->size] >= 4) repeated = true;
+        if (repeated && 3*covered >= s->num_vars) return true;
+    }
+    return false;
 }
 
 static uint32_t signed_row_chain(SymState *st, uint8_t *marked,
@@ -1017,11 +1055,11 @@ static uint32_t signed_row_chain(SymState *st, uint8_t *marked,
         }
         memset(marked, 0, (size_t)s->num_vars + 1u);
     }
-    if (!s->opts.signed_rows && !s->opts.signed_choices) return 0;
+    if (!s->opts.signed_rows && !st->choices) return 0;
     /* Keep exact rows first and preserve their branching priorities.
      * A single occurrence in this polarity suggests an at-least-one
      * row. It does not certify symmetry or justify a root assignment. */
-    if (s->opts.signed_choices) {
+    if (st->choices) {
         for (uint32_t i = 0; i < st->n_cls && count < MAX_CANDIDATES; ++i) {
             const SymClause *c = st->cls + i;
             if (c->size < 3 || c->size > SYM_MAX_ROW_LEN) continue;
@@ -1260,7 +1298,11 @@ bool solver_break_symmetries(Solver *s, uint64_t tick_budget) {
     }
     free(vcur);
 
-    if ((s->opts.signed_rows || s->opts.signed_choices || s->opts.row_order) && !s->trail_size && !s->num_learnts) {
+    bool clean = !s->trail_size && !s->num_learnts;
+    if (clean && s->opts.auto_choices && !s->opts.signed_choices)
+        st.choices = s->stats.choices_selected = regular_choices(&st, pos_deg, neg_deg);
+    else st.choices = s->opts.signed_choices;
+    if (clean && (s->opts.signed_rows || st.choices || s->opts.row_order)) {
         clauses_added = signed_row_chain(&st, used_var, pos_deg, neg_deg);
         /* The original occurrence index is stale after root propagation. */
         if (clauses_added || s->error || s->interrupted) {
