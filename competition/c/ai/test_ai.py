@@ -12,7 +12,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from validate import run_case, verify_proof, checker_verified, model_valid
+from validate import run_case, verify_proof, proof_steps, checker_verified, model_valid
 from evaluate import record_choice
 from online import ACTIONS
 from cooling import Cooling
@@ -339,9 +339,44 @@ class Tests(unittest.TestCase):
             self.assertNotIn(name+"=1", cli("--show-profile"))
             self.assertIn(name+"=1", cli("--"+name, "--show-profile"))
             self.assertNotIn(name+"=1", cli("--"+name, "--no-"+name, "--show-profile"))
+        for fixed in ("--vsids", "--vmtf", "--lrb"):
+            flags = [fixed, "--adaptive-branch"]
+            for pair in (flags, flags[::-1]):
+                self.assertNotIn("adaptive-branch=1", cli(*pair, "--show-profile"))
         flags = ["--preprocess-budget=20000", "--adaptive-preprocess"]
         for pair in (flags, flags[::-1]):
             self.assertNotIn("adaptive-preprocess=1", cli(*pair, "--show-profile"))
+
+    def test_adaptive_search_certificates(self):
+        # A disjoint implication chain triggers the zero startup budget.
+        # The remaining pigeonhole problem exercises both branching samples.
+        rows = [[1]] + [[-i, i+1] for i in range(1, 2048)]
+        for j in range(8):
+            rows.append(list(range(2049+7*j, 2056+7*j)))
+            for k in range(j):
+                rows.extend([[-2049-7*j-h, -2049-7*k-h] for h in range(7)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path, proof = Path(tmp)/"adaptive.cnf", Path(tmp)/"adaptive.drat"
+            for extra in ([], ["--no-alternating"]):
+                flags = ["--adaptive-branch", "--adaptive-preprocess", "--stats",
+                         "--binary-proof", "--proof", proof, *extra]
+                path.write_text(dimacs(4096, rows))
+                text = cli(*flags, path, code=20)
+                self.assertIn("c Startup budget: 0", text)
+                self.assertRegex(text, r"Branch (heap|queue) wins: [1-9]")
+                # The pigeonhole principle gives an independent verdict.
+                # For these longer traces check framing locally and use
+                # DRAT-trim for full verification when configured.
+                self.assertTrue(any(not delete and not clause for delete, clause in
+                                    proof_steps(proof.read_bytes(), True)))
+                checker = os.getenv("BSAT_AI_CHECKER")
+                if checker:
+                    result = subprocess.run([checker, path, proof], capture_output=True,
+                                            text=True, timeout=30)
+                    self.assertTrue(checker_verified(result), result.stdout[-300:])
+                # Allow two pigeons to share a hole, then check the complete model.
+                path.write_text(dimacs(4096, rows[:-1]))
+                check_model(4096, rows[:-1], cli(*flags, path, code=10))
 
     def test_short_clauses(self):
         flag = "--short-clauses"

@@ -138,7 +138,9 @@ The two win counts in `--stats` count completed sample pairs.
 
 Use `--adaptive-branch --no-alternating` to keep both orders available
 while using focused restarts throughout. With adaptive branching off,
-`--no-alternating` still uses the fixed order. Fixed VMTF, LRB, horizon, continuation and decision controllers,
+`--no-alternating` still uses the fixed order. Explicit `--vsids`,
+`--vmtf` or `--lrb` take precedence over `--adaptive-branch` in either
+CLI order. Horizon, continuation and decision controllers,
 assumption queries and retained learning bypass the experiment.
 Use `--no-adaptive-branch` to turn it off. The default stays off.
 

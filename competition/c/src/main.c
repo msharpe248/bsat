@@ -1015,6 +1015,7 @@ int main(int argc, char** argv) {
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
     if (fixed_preprocess) opts.adaptive_preprocess = false;
+    if (overrides.branching) opts.adaptive_branch = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;
     if (profile == HYBRID) selector = RACE;
