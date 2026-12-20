@@ -28,11 +28,13 @@ KISSAT_CONTROLS = {
 }
 KISSAT_MODES = ("kissat", *KISSAT_CONTROLS)
 SHOP_HOSTS = {"shop-ai01": "ai01", "shop-ai02": "ai02"}
+TARGET_HOSTS = {"target-ai01": "ai01", "target-ai02": "ai02"}
+V3_MODES = ("v3", "v3-work")
 GAP_PANELS = ("shop-gap", *SHOP_HOSTS)
 KISSAT_STATS = ("tiles", "reasons", "grid", *GAP_PANELS, *WORK_PANELS)
 STARTUP_PANELS = ("startup", "startup-repeat")
 BUDGET_PANELS = ("budgets", "budget-repeat", *STARTUP_PANELS)
-SHOP_PANELS = ("shop-passes", *GAP_PANELS, *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
+SHOP_PANELS = (*TARGET_HOSTS, "shop-passes", *GAP_PANELS, *WORK_PANELS, "jobshop", "jobshop-cost", *BUDGET_PANELS)
 BRANCH_PANELS = ("branching", "focused-order", "gripper-check")
 FOCUS_PANELS = ("focus-transfer", "focus-search")
 SHARED_PROOFS = (*FOCUS_PANELS, "phase-controls", "gripper", "proofs", "refute", "refute-repeat", *BRANCH_PANELS, *SHOP_PANELS, "adaptive-check")
@@ -73,6 +75,8 @@ CONTROLS = {
     "thin": ["default", "--reduce-fraction=.25", "--reduce-increment=25"],
     "thin-short": ["default", "--short-clauses", "--reduce-fraction=.25", "--reduce-increment=25"],
     "work": ["default", "--work-preprocess"],
+    "v3": ["default"],
+    "v3-work": ["default", "--work-preprocess"],
     "work-no-sub": ["default", "--work-preprocess", "--no-subsumption"],
     "work-no-probe": ["default", "--work-preprocess", "--no-probing"],
     "deferred": ["default", "--deferred-preprocess"],
@@ -173,6 +177,7 @@ PANELS = {
     "focus-transfer": tuple(i for i in range(18) if i != 7),  # general minus Gripper
     "shop-passes": (4, 6, 7),
     **{stage: (4, 6, 7) for stage in GAP_PANELS},
+    **{stage: (4, 6) for stage in TARGET_HOSTS},
     "work-delay": tuple(range(9)),
     "work-repeat": tuple(range(9)),
     "startup": tuple(range(9)),
@@ -215,6 +220,9 @@ def design(stage):
     if stage == "shop-passes":
         modes = ("default", "work", "work-no-sub", "work-no-probe")
         return "jobshop", JOBSHOP, [(20, (1571, 1579, 1583), modes)]
+    if stage in TARGET_HOSTS:
+        # Include every BSAT timeout in the original shop-gap trial.
+        return "jobshop", JOBSHOP, [(40, (1561, 1562, 1563), ("default", "work", *V3_MODES))]
     if stage in GAP_PANELS:
         modes = ("default", "work", *KISSAT_MODES)
         return "jobshop", JOBSHOP, [(20, tuple(range(1561, 1567)), modes)]
@@ -445,7 +453,10 @@ def schedule(stage, root=ROOT):
             elif stage not in ("recheck", "wide", "fresh", "baseline", "classic", "phases", "neural", "final", "focus", "walk", "route", "cost", "runtime"):
                 host, core = "local", (i if pack else i+i//8) % 8
             for seed in seeds:
-                if stage in SHOP_HOSTS:
+                if stage in TARGET_HOSTS:
+                    host = TARGET_HOSTS[stage]
+                    core = 1 + len(seeds)*PANELS[stage].index(i) + seeds.index(seed)
+                elif stage in SHOP_HOSTS:
                     # Repeat the same blocks in the same order on six physical cores per host.
                     host, core = SHOP_HOSTS[stage], 1 + seeds.index(seed)
                 elif stage in ("phase-controls", "shop-passes"):
@@ -536,6 +547,8 @@ def worker(job):
                         raise ValueError(gbd)
                 last = gbd
             cfg.seconds = key["seconds"]
+            if stage in TARGET_HOSTS:
+                cfg.solver = root/"bin"/("bsat_v3" if key["mode"] in V3_MODES else "bsat")
             if stage == "repair":
                 cfg.profiles = {"family-policy": REPAIR_OPTIONS[key["family"]]}
             if pack == "focus":
@@ -604,7 +617,7 @@ def worker(job):
             if stage in PROOF_METRICS and row["status"] == 20:
                 row["proof_bytes"] = path.with_suffix(".drat").stat().st_size
                 row["check_seconds"] = cfg.last_check_seconds
-                if stage in SHOP_HOSTS:
+                if stage in (*SHOP_HOSTS, *TARGET_HOSTS):
                     row["proof_sha256"] = digest(path.with_suffix(".drat"))
             if stage in ("cdcl", "fresh", "block", "school", "switch", "wide", "recheck", "picks", "reasons", "averages", "tiles", "grid", *PANELS) and key["mode"] not in KISSAT_MODES:
                 counters = {}
@@ -652,9 +665,11 @@ def run(host, folder, stage, root=ROOT):
             jobs[key["core"]].append((key, pin))
     if not jobs:
         raise ValueError(host)
-    (folder/"machine.json").write_text(json.dumps(dict(host=host, platform=os.uname().machine,
-        solver=digest(root/"bin/bsat"), checker=digest(root/"checker"),
-        kissat=digest(KISSAT) if host != "local" else None))+"\n")
+    machine = dict(host=host, platform=os.uname().machine, solver=digest(root/"bin/bsat"),
+                   checker=digest(root/"checker"), kissat=digest(KISSAT) if host != "local" else None)
+    if stage in TARGET_HOSTS:
+        machine["solver_v3"] = digest(root/"bin/bsat_v3")
+    (folder/"machine.json").write_text(json.dumps(machine)+"\n")
     print(stage, host, sum(map(len, jobs.values())), "trials", flush=True)
     pack = design(stage)[0]
     with ProcessPoolExecutor(len(jobs)) as pool:

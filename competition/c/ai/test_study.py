@@ -329,6 +329,26 @@ class Study(unittest.TestCase):
             self.assertEqual(set(g), {"default", "work", "work-no-sub", "work-no-probe"})
             self.assertEqual(len({r["core"] for r in g.values()}), 1)
 
+    def test_shared_target(self):
+        from study import TARGET_HOSTS
+        for stage, host in TARGET_HOSTS.items():
+            cases = list(schedule(stage))
+            self.assertEqual(len(cases), 24)
+            self.assertEqual({k["host"] for k, _ in cases}, {host})
+            self.assertEqual({k["core"] for k, _ in cases}, set(range(1, 7)))
+            rows = [dict(k, status=0, cpu=40, par2=80, rss_kib=64, counters={}) for k, _ in cases]
+            groups, modes = validated(stage, rows)[40]
+            self.assertEqual(set(modes), {"default", "work", "v3", "v3-work"})
+            self.assertEqual(len(groups), 6)
+            for g in groups.values():
+                self.assertEqual(len({r["core"] for r in g.values()}), 1)
+            row = next(r for r in rows if r["mode"] == "v3-work")
+            row.update(status=20, par2=1, proof_bytes=100, check_seconds=1, proof_sha256="1"*64,
+                       counters={"Conflicts": 1, "Decisions": 1, "Propagations": 10,
+                                 "Reductions": 0, "Deleted clauses": 0, "Eliminated variables": 0})
+            with self.assertRaisesRegex(ValueError, "invalid startup budget"):
+                validated(stage, rows)
+
     def test_shop_host_repeats(self):
         from study import SHOP_HOSTS, KISSAT_CONTROLS
         def blocks(stage):

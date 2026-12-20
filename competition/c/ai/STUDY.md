@@ -336,6 +336,17 @@ the SHA-256 of each verified proof across hosts. Only completed
 searches supply final counters and proof digests. The 20 s wall
 limit includes proof output and excludes checking and hashing.
 
+For a compilation control, use `study-target-ai01` on ai01 and
+`study-target-ai02` on ai02. On each host build both native BSAT
+and BSAT targeting x86-64-v3 with the same optimization level and LTO.
+Compare default and work-only using both binaries at 40 s with proof
+checking. Projects 4 and 6 with seeds 1561–1563 include every original
+BSAT timeout. Pin the six project and seed pairs to distinct cores
+on both hosts. This targeted repeat has different concurrency per
+project and a longer deadline. Keep its timings separate from the
+full comparison. Check the v3 binary hashes before attributing a
+difference to machines running identical binaries.
+
 For a separate local CPU breakdown, run
 `python3 -B ai/jobshop_passes.py "$BSAT_DATA_DIR" bin/bsat CHECKER`
 with the jobshop pack and the path to DRAT-trim in place of CHECKER.
