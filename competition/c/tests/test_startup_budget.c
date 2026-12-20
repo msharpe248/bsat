@@ -68,7 +68,37 @@ static void deferred(unsigned n, unsigned fixed, uint64_t gate) {
     solver_free(s);
 }
 
+static void work_only(void) {
+    SolverOpts o = default_opts();
+    assert(!o.work_preprocess);
+    o.work_preprocess = true;
+    o.max_decisions = 1;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (Var v = 1; v <= 4096; ++v) {
+        assert(solver_new_var(s) == v);
+        if (v <= 1024) {
+            Lit lit = mkLit(v, false);
+            assert(solver_add_clause(s, &lit, 1));
+        }
+    }
+    assert(solver_solve(s) != FALSE && !s->error);
+    assert(!s->stats.startup_budget && s->stats.startup_delay == 37000000);
+    assert(!s->stats.startup_conflicts && s->opts.preprocess_budget == o.preprocess_budget);
+    s->work = s->next_inprocess_ticks - 1;
+    s->stats.conflicts = 8192;
+    assert(!solver_inprocess_due(s));
+    ++s->work;
+    s->stats.conflicts = 0;
+    assert(solver_inprocess_due(s));
+    Lit assumption = mkLit(4096, false);
+    assert(solver_solve_with_assumptions(s, &assumption, 1) != FALSE && !s->error);
+    assert(s->stats.startup_budget == o.preprocess_budget && !s->stats.startup_delay);
+    solver_free(s);
+}
+
 int main(void) {
+    work_only();
     deferred(4096, 1023, 0);
     deferred(4096, 1024, 1536);
     deferred(4096, 3500, 1024);

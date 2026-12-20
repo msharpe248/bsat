@@ -301,6 +301,7 @@ static void print_usage(const char* program) {
     printf("  --portfolio <sec>        Focused CPU slice, then fresh alternating search (experimental)\n");
     printf("  --no-circular            Disable circular replacement watch search\n");
     printf("  --seed <n>               Deterministic per-solver random seed\n");
+    printf("  --[no-]work-preprocess      Use only work to delay the first periodic pass (default: off)\n");
     printf("  --[no-]deferred-preprocess  Defer simplification on root-heavy inputs (default: off)\n");
     printf("  --[no-]adaptive-preprocess  Scale startup work with root assignments (default: off)\n");
     printf("  --preprocess-budget <n>  Literal-work budget (0 disables preprocessing)\n");
@@ -504,6 +505,8 @@ static struct option long_options[] = {
     {"portfolio", required_argument, 0, 0},
     {"no-circular", no_argument, 0, 0},
     {"seed", required_argument, 0, 0},
+    {"work-preprocess", no_argument, 0, 0},
+    {"no-work-preprocess", no_argument, 0, 0},
     {"deferred-preprocess", no_argument, 0, 0},
     {"no-deferred-preprocess", no_argument, 0, 0},
     {"adaptive-preprocess", no_argument, 0, 0},
@@ -714,13 +717,12 @@ int main(int argc, char** argv) {
                     opts.binary_closure = on;
                     opts.selective_closure = on && !strcmp(key, "selective-closure");
                 }
-                else if (!strcmp(key, "adaptive-preprocess")) {
-                    opts.adaptive_preprocess = on;
-                    if (on) opts.deferred_preprocess = false;
-                }
-                else if (!strcmp(key, "deferred-preprocess")) {
-                    opts.deferred_preprocess = on;
-                    if (on) opts.adaptive_preprocess = false;
+                else if (!strcmp(key, "adaptive-preprocess") || !strcmp(key, "deferred-preprocess") ||
+                         !strcmp(key, "work-preprocess")) {
+                    if (on) opts.adaptive_preprocess = opts.deferred_preprocess = opts.work_preprocess = false;
+                    if (!strcmp(key, "adaptive-preprocess")) opts.adaptive_preprocess = on;
+                    else if (!strcmp(key, "deferred-preprocess")) opts.deferred_preprocess = on;
+                    else opts.work_preprocess = on;
                 }
                 else if (!strcmp(key, "adaptive-branch")) {
                     opts.adaptive_branch = on;
@@ -1042,7 +1044,7 @@ int main(int argc, char** argv) {
 #ifdef BSAT_TRAIN_HORIZON
     opts.horizon = getenv("BSAT_WINDOWS") != NULL;
 #endif
-    if (fixed_preprocess) opts.adaptive_preprocess = opts.deferred_preprocess = false;
+    if (fixed_preprocess) opts.adaptive_preprocess = opts.deferred_preprocess = opts.work_preprocess = false;
     if (overrides.branching) opts.adaptive_branch = opts.periodic_branch = false;
     Profile selector = (Profile)profile;
     if (profile == ASSIGNMENT) selector = TIMED;

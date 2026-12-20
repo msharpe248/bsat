@@ -55,12 +55,21 @@ periodic passes use the usual schedule.
 
 `--stats` reports the conflict threshold, number of periodic passes
 and conflict count at the first pass. A zero pass count means the
-search never entered periodic simplification. The last adaptive or
-deferred flag enabled wins. Explicit `--preprocess-budget` takes
+search never entered periodic simplification. The last enabled startup policy wins. Explicit `--preprocess-budget` takes
 precedence. Neither policy is enabled by default. Compare the
 [new job shops](CONVENTIONAL.md#delaying-the-first-periodic-pass)
 and [harder repeat](CONVENTIONAL.md#harder-job-shops-with-deferred-preprocessing)
 for the effect of delaying the first pass.
+
+### Work-only delay
+
+`--work-preprocess` keeps the deferred policy's input and query
+guards and skips startup work on the same inputs. It waits for the
+full work limit of 37–64 million ticks, even when conflicts accumulate
+quickly. There is no conflict trigger. The reported startup delay
+includes the extra 32 million ticks. This affects only the first
+periodic pass. An explicit budget overrides all three policies in
+either order. Use `--no-work-preprocess` to disable this experiment.
 
 ### Covering a clause with binary implications
 
