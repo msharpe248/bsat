@@ -189,11 +189,15 @@ On the [harder job-shop repeat](../docs/CONVENTIONAL.md#adaptive-budgets-on-the-
 adaptive preprocessing saved 21.6% of solver time over default on the
 16 shared solves. All settings timed out on the same two runs.
 
+On [18 additional Gripper seeds](../docs/CONVENTIONAL.md#what-helped-on-gripper-10u)
+focused adaptive beat Kissat 18 times. Periodic switching matched the
+mean time within 1% and won nine of the 18 pairings.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 53
-experiments, 31,570 solver calls produced 16,137 checked SAT models, 3,840
-checked UNSAT proofs and 11,593 timeouts. No conclusive answers disagreed.
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 54
+experiments, 31,732 solver calls produced 16,137 checked SAT models, 3,998
+checked UNSAT proofs and 11,597 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of
 the two screening winners. Model and proof verification happened during

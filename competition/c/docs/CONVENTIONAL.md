@@ -1358,3 +1358,38 @@ the first periodic pass. It cut shared solve time by 21.6% and PAR-2 by
 the new job shops. For this encoding `--adaptive-preprocess` is worth
 testing alone. Neither policy increased coverage. Replay with
 `python3 -B ai/study_report.py budget-repeat`.
+
+## What helped on Gripper 10u
+
+On [18 new seeds](../ai/results/study-gripper.jsonl.gz) of the same
+Gripper 4 input, alternating between both variable orders during
+focused search was enough to reproduce the gain. Choosing the hold
+by score yielded no measurable advantage over a fixed rotation.
+All runs used 30 s. PAR-2 charges 60 s for each timeout.
+
+| Setting | Verified proofs | Mean PAR-2 (s) |
+|---|---:|---:|
+| Default | 17/18 | 21.46 |
+| Adaptive with normal phase changes | 16/18 | 25.23 |
+| Focused VSIDS | 17/18 | 20.04 |
+| Focused VMTF | 18/18 | 15.02 |
+| Focused adaptive | 18/18 | 11.04 |
+| Focused periodic | 18/18 | 10.96 |
+| Focused adaptive without trail reuse | 18/18 | 12.18 |
+| Focused adaptive without rephasing | 18/18 | 10.93 |
+| Kissat | 18/18 | 17.82 |
+
+Focused adaptive finished ahead of Kissat and focused VMTF on every
+seed. Against periodic switching it won nine and lost nine. Its PAR-2
+saving against periodic was −0.69% (95% paired seed interval −11.38%
+to 8.93%). Turning off rephasing had little effect. Discarding the
+whole trail at restarts cost time on 12 seeds, but the estimated
+saving from reuse also crossed zero.
+
+On the 16 runs both adaptive configurations completed, focused search
+restarted 507,882 times versus 64,232 with normal phase changes.
+Conflicts fell from 10.41 to 5.01 million, learned literals from 246.9
+to 88.7 million and proof size from 1,071 to 418 MB. The two settings
+differ in restart behavior and decision polarity. Those totals alone
+cannot separate the two effects. These intervals describe one input.
+Replay with `python3 -B ai/study_report.py gripper`.
