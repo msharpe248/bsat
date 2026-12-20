@@ -128,6 +128,11 @@ distance (LBD) counts distinct non-root levels represented in a clause.
 | Focused | [Variable move-to-front](../src/vmtf.c) queue | Saved polarity, fast and slow LBD averages, priority-based trail reuse |
 | Stable | VSIDS activity on an indexed 4-ary heap | Target polarity and reluctant doubling restarts |
 
+For school timetables, `--profile timetable-search` combines
+`--stable-conflicts` with `--reuse-rank`. It uses the standard search
+engine. The separate `timetable` profile attempts a repair before CDCL.
+Explicit negative switches override either setting in any order.
+
 With `--decision-guard`, a focused run of 32 decisions without a
 conflict or restart switches to VSIDS for subsequent decisions until
 either event. The phase and restart rules stay unchanged. The counter

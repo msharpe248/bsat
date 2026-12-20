@@ -485,6 +485,17 @@ class Tests(unittest.TestCase):
                     else:
                         verify_proof(rows, proof.read_bytes(), binary=True, allow_rat=True)
 
+    def test_timetable_search(self):
+        name = "timetable-search"
+        self.assertIn(name, cli("--list-profiles").split())
+        args = ["--profile", name]
+        self.assertEqual(cli(*args, "--show-profile").replace(name, "competition"),
+                         cli("--stable-conflicts", "--reuse-rank", "--show-profile"))
+        for setting in ("stable-conflicts", "reuse-rank"):
+            flag = "--no-" + setting
+            for opts in ([flag, *args], [*args, flag]):
+                self.assertNotIn(setting + "=1", cli(*opts, "--show-profile"))
+
     def test_project_scheduling(self):
         name = "project-scheduling"
         self.assertIn(name, cli("--list-profiles").split())

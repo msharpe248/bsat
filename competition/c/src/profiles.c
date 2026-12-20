@@ -47,6 +47,7 @@ static const char *names[ALL_PROFILES] = {
     [FACTORED] = "factored",
     [SPECIALISTS] = "specialists",
     [MIXED] = "mixed",
+    [TIMETABLE_SEARCH] = "timetable-search",
     [PROJECT_SCHEDULING] = "project-scheduling",
     [SEARCH_CLOCK] = "search-clock",
     [PAIRED_MODES] = "paired-modes",
@@ -73,6 +74,10 @@ void profile_list(void) {
 
 void profile_apply(Profile p, SolverOpts *o, Overrides set) {
     switch (p) {
+        case TIMETABLE_SEARCH:
+            if (!set.stable) o->stable_conflicts = true;
+            if (!set.reuse_rank) o->reuse_rank = true;
+            break;
         case PROJECT_SCHEDULING:
             profile_apply(PAIRED_MODES, o, set);
             profile_apply(BINARY_COVER, o, set);
