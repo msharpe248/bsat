@@ -239,10 +239,15 @@ ai01 solved 110/126 trials and ai02 solved all 126. Every joint
 solve produced the same proof digest and recorded search counters.
 Kissat beat work-only on all 32 runs where both finished.
 
+With the [same x86-64-v3 binary](../docs/CONVENTIONAL.md#same-binary-on-both-hosts),
+ai02 was faster in all 12 comparisons. Median ai01 time was 1.77
+times ai02 time. Reversing the build order on ai02 changed the
+winner on total time. Keep native compilation as the default.
+
 ### Audit
 
-Run `python3 -B ai/study_report.py audit` from competition/c. Across 66
-experiments, 33,100 solver calls produced 16,588 checked SAT models, 4,687
+Run `python3 -B ai/study_report.py audit` from competition/c. Across 69
+experiments, 33,172 solver calls produced 16,588 checked SAT models, 4,759
 checked UNSAT proofs and 11,825 timeouts. No conclusive answers disagreed.
 The audit checks the schedule, verdict consistency, timing and resource
 fields, intervention masks when both are available, and selection of

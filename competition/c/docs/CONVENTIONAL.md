@@ -1717,3 +1717,37 @@ across completed searches excludes the slowest timeouts and applies
 only to these three projects. Replay with
 `python3 -B ai/study_report.py shop-hosts` and use `shop-ai01` or
 `shop-ai02` for the individual reports.
+
+### Same binary on both hosts
+
+The [ai01](../ai/results/study-target-ai01.jsonl.gz) and
+[ai02](../ai/results/study-target-ai02.jsonl.gz) compilation controls
+used default and work-only BSAT on projects 4 and 6 with seeds
+1561–1563, including all seven original BSAT misses. Each host ran
+six workers at 40 s. All 48 proofs verified. For each configuration
+and seed, both builds and both hosts gave identical proof hashes and
+recorded search counters.
+
+| BSAT build | Shared runs | ai01 total (s) | ai02 total (s) | Median ai01 / ai02 |
+|---|---:|---:|---:|---:|
+| Native | 12 | 247.73 | 139.32 | 1.73 |
+| x86-64-v3 | 12 | 222.40 | 130.47 | 1.77 |
+
+The [build digests](../ai/results/study-builds.json) confirm that both
+hosts ran the same x86-64-v3 executable. ai02 finished faster in all
+12 comparisons with that binary. This rules out native compilation
+as the sole cause. The experiment cannot isolate processor, memory,
+power management or system load.
+
+The 20 s boundary matters. Work-only on project 4, seed 1562 took
+19.76 s on ai01 in the full replay and 20.48 s here, producing the
+same proof. The worker mix also changed between those experiments.
+
+On ai02 the v3 build won 12/12 races against native in the first run.
+[Reversing mode order](../ai/results/study-target-reverse.jsonl.gz)
+within each block left it ahead on eight of twelve, but native used
+133.89 s in total against 134.71 s for v3. All 24 repeated proofs
+and counters matched the first run. The timing advantage is sensitive
+to run order or load. Keep native as the default and use a common
+binary when measuring differences between machines. Replay with
+`python3 -B ai/study_report.py shop-targets`.
