@@ -1499,6 +1499,16 @@ static bool inproc_elim(Solver *s, uint64_t tick_budget, uint32_t grow_bound) {
             continue;
         }
 
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+        /* Resolving against a unique nonbinary occurrence can widen
+         * every clause on the opposite side. Keep pure literals eligible. */
+        if (s->opts.preserve_wide_singletons && !s->lrat &&
+            ((np == 1 && CLAUSE_SIZE(s->arena, po->clauses[0]) > 2) ||
+             (nn == 1 && CLAUSE_SIZE(s->arena, no->clauses[0]) > 2))) {
+            if (s->opts.accounting) ++s->accounting.bve_skipped;
+            continue;
+        }
+#endif
         /* Try syntactic gate extraction first, then bounded semantic Mini-CDCL definition! */
         uint8_t gate_kind = extract_gate(s, v, po, no, gate_pos, gate_neg, lit_seen) ? 1u : 0u;
         if (!gate_kind && np >= 2u && nn >= 2u && np + nn <= 64u &&

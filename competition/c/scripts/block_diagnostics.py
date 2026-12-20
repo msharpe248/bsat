@@ -12,11 +12,32 @@ OPTIONS["skip"] = ["--accounting", "--no-periodic-bve"]
 OPTIONS["initial-off"] = ["--accounting", "--no-startup-bve"]
 OPTIONS["both-off"] = [*OPTIONS["initial-off"], "--no-periodic-bve"]
 OPTIONS["startup-skip"] = [*OPTIONS["skip"], "--preprocess-budget=0"]
+OPTIONS["preserve"] = ["--accounting", "--preserve-wide-singletons"]
+CAUSES = ("lower_cached", "lower_no_reason", "lower_level_absent", "lower_traversal")
+DETAIL = (*CAUSES, "bve_skipped")
 BSAT = ("block_capacity", "lower_blocked", "startup_bve_calls", "periodic_bve_calls")
 KISSAT = ("block_capacity", "block_attempts", "block_successes")
 
 
-def schedule(long=False):
+def schedule(long=False, detail=False, transfer=False):
+    if transfer:
+        # First input in each non-Schur family solved by both earlier timed controls.
+        for order, index in enumerate((0, 12, 18, 24, 30, 42, 60, 66, 78, 90, 96, 108, 126, 132)):
+            modes = ("plain", "preserve")
+            for pos, mode in enumerate(modes if order % 2 == 0 else modes[::-1]):
+                yield dict(group="baseline", index=index, mode=mode, position=pos, host=0,
+                           core=None, seed=211, conflicts_limit=200000)
+        return
+    if detail:
+        cases = (*gap.CASES[:2], *(("baseline", i) for i in range(120, 126)))
+        for group, index in cases:
+            seeds = (1, 2125) if group == "baseline" else (1, 2125, 2, 3, 4, 5)
+            modes = ("repeat",) if group == "refine" else ("plain", "preserve", "both-off")
+            for order, seed in enumerate(seeds):
+                for pos, mode in enumerate(modes if order % 2 == 0 else modes[::-1]):
+                    yield dict(group=group, index=index, mode=mode, position=pos, host=0,
+                               core=None, seed=seed, conflicts_limit=200000)
+        return
     if long:
         for seed in (1, 2125):
             yield dict(group="confirm", index=13, mode="both-off", position=0, host=0,
@@ -43,6 +64,12 @@ def counters(row, stats):
         row[key] = int(stats[key])
 
 
+def detailed_counters(row, stats):
+    # The baseline pack normally uses timed runs without accounting.
+    for key in quality.METRICS + BSAT + DETAIL:
+        row[key] = int(stats[key])
+
+
 def block_counts(row):
     if row["mode"] == "kissat":
         return (row["clauses_learned"], row["block_attempts"], row["block_successes"],
@@ -51,7 +78,7 @@ def block_counts(row):
             row["Shrink removed"])
 
 
-def read(path, long=False):
+def read(path, long=False, detail=False, transfer=False):
     with gzip.open(path, "rt") as fp:
         rows = list(map(json.loads, fp))
     common = []
@@ -59,8 +86,13 @@ def read(path, long=False):
         rec = r.copy()
         keys = (KISSAT + quality.REFERENCE + quality.STAGES if r["mode"] == "kissat"
                 else BSAT + quality.METRICS)
+        if detail or transfer:
+            keys += DETAIL
         if any(type(rec.get(k)) is not int or rec[k] < 0 for k in keys):
             raise ValueError("invalid diagnostic counters")
+        if (detail or transfer) and (sum(r[k] for k in CAUSES) != r["lower_blocked"]
+                       or (r["mode"] != "preserve" and r["bve_skipped"])):
+            raise ValueError("inconsistent rejection counters")
         if r["mode"] == "kissat":
             if not 0 <= quality.removals(r)[3] <= r["clauses_learned"]:
                 raise ValueError("invalid reference residual")
@@ -69,18 +101,25 @@ def read(path, long=False):
             raise ValueError("invalid minimization or startup count")
         n, attempts, successes, removed = block_counts(r)
         capacity = r["block_capacity"]
-        if (not n or not successes <= attempts <= capacity or not successes <= removed
+        if ((not n and not r["status"]) or not successes <= attempts <= capacity or not successes <= removed
                 or removed + r.get("lower_blocked", 0) > capacity
                 or (r["mode"] in ("skip", "both-off", "startup-skip") and r["periodic_bve_calls"])):
             raise ValueError("inconsistent block or elimination counts")
         for k in keys:
             del rec[k]
         common.append(rec)
-    gap.validate(common, 0, jobs=schedule(long))
+    gap.validate(common, 0, jobs=schedule(long, detail, transfer))
     return rows
 
 
 def report(rows):
+    if rows and "lower_cached" in rows[0]:
+        print("pack index seed mode status eliminated skipped width", *CAUSES)
+        for r in rows:
+            n = r["Analyzed clauses"]
+            print(r["group"], r["index"], r["seed"], r["mode"], r["status"], r["eliminated"],
+                  r["bve_skipped"], round(r["Final literals"]/n, 3) if n else "-", *(r[k] for k in CAUSES))
+        return
     print("input seed mode startup periodic eliminated width capacity/clause removed/clause success% removed% lower-blocked")
     for r in rows:
         n, attempts, successes, removed = block_counts(r)
@@ -96,9 +135,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--collect", nargs=4, type=Path, metavar=("ROOT", "BSAT", "CHECKER", "KISSAT"))
-    parser.add_argument("--long", action="store_true", help="Schur without BVE at 700,000 conflicts")
+    panel = parser.add_mutually_exclusive_group()
+    panel.add_argument("--detail", action="store_true", help="Lower antecedents and selective BVE")
+    panel.add_argument("--long", action="store_true", help="Schur without BVE at 700,000 conflicts")
+    panel.add_argument("--transfer", action="store_true", help="Previously solved competition controls")
     args = parser.parse_args()
     if args.collect:
-        gap.collect(args.archive, 0, *(p.resolve() for p in args.collect), jobs=schedule(args.long),
-                    options=OPTIONS, force_factor=False, counters=counters, reference_counters=counters)
-    report(read(args.archive, args.long))
+        gap.collect(args.archive, 0, *(p.resolve() for p in args.collect), jobs=schedule(args.long, args.detail, args.transfer),
+                    options=OPTIONS, force_factor=False,
+                    counters=detailed_counters if args.detail or args.transfer else counters, reference_counters=counters)
+    report(read(args.archive, args.long, args.detail, args.transfer))

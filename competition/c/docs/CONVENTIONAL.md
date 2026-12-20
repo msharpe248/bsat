@@ -2083,6 +2083,58 @@ python3 -B scripts/block_diagnostics.py "$d/block-diagnostics.jsonl.gz"
 python3 -B scripts/block_diagnostics.py --long "$d/block-long.jsonl.gz"
 ```
 
+### Lower-level dependencies and selective elimination
+
+The [detail runs](../benchmark_results/cdcl/block-detail.jsonl.gz) used
+a 200,000-conflict limit. The 18 overlapping controls reproduced their
+earlier trace hashes. All 60 runs reached the cap.
+
+On logistics 29 with repeated factoring, classify each failed UIP
+block by the first rejected lower-level antecedent. Weight a block of
+k literals by k minus one, as above. Across six seeds, 61.98% of the
+non-aborted lower-level rejection weight came from an antecedent with
+no recorded reason, 20.43% from a failed traversal after the immediate
+checks, 9.85% from cached failures, and 7.74% from an absent level bit.
+The code checks the cache first, then the reason,
+then the level bit before traversing dependencies. The level mask can alias
+levels 64 apart. A cache hit does not identify the original cause.
+A decision has no implication reason to resolve against, so these
+figures do not establish that a larger traversal budget would help.
+
+The blocks-only flag `--preserve-wide-singletons` skips a non-pure
+BVE candidate if either polarity occurs once and that clause has
+more than two literals. Resolving against that clause can increase
+the widths of many opposite clauses. The skip count includes repeated
+visits. LRAT and release builds retain the existing behavior.
+
+| Schur inputs | Seeds | Plain mean width | Selective mean width |
+|---|---|---:|---:|
+| Confirm 13 | 1, 2125, 2–5 | 33.60 | 23.25 |
+| Baseline 120–125 | 1, 2125 | 38.08 | 27.19 |
+
+Every Schur pair had shorter clauses, but the rule prevented all
+eliminations. The 18 selective traces exactly matched disabling BVE.
+This shows no advantage over disabling BVE on these inputs.
+
+The [transfer check](../benchmark_results/cdcl/block-transfer.jsonl.gz)
+used seed 211 and the same cap on the 14 non-Schur baseline cases
+solved by both earlier two-second controls. This is a selected sample.
+On eight inputs the rule skipped candidates and still eliminated
+variables. Both modes solved the same 11 of 14. DRAT-trim verified
+eight UNSAT proofs and the model checker verified 14 SAT answers.
+Ferry 30 improved from 1,200 to 559 conflicts, while MRPP 66 rose
+from 30,174 to 48,877. Keep the rule experimental.
+
+Replay with the commands below. For new collection use the blocks
+build and the same collection arguments as above, adding the baseline
+pack under ROOT. Neither panel invokes Kissat.
+
+```sh
+for p in detail transfer; do
+    python3 -B scripts/block_diagnostics.py "--$p" "benchmark_results/cdcl/block-$p.jsonl.gz"
+done
+```
+
 ### Color certificate costs
 
 The compact proof checks a shortage of colors and reuses the matching

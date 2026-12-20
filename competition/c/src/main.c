@@ -399,6 +399,7 @@ static void print_usage(const char* program) {
     printf("  --lrat <file>             Write native LRAT proof directly (linearly checkable)\n");
     printf("  --binary-lrat             Use binary LRAT format (with --lrat)\n");
 #ifdef BSAT_BLOCK_DIAGNOSTICS
+    printf("  --preserve-wide-singletons  Skip BVE when a polarity occurs once in a long clause\n");
     printf("  --no-startup-bve           Skip startup variable elimination (non-LRAT)\n");
     printf("  --no-periodic-bve          Skip periodic variable elimination (non-LRAT)\n");
 #endif
@@ -653,6 +654,7 @@ static struct option long_options[] = {
     {"ls-noise",        required_argument, 0, 0},
     {"proof",           required_argument, 0, 0},
 #ifdef BSAT_BLOCK_DIAGNOSTICS
+    {"preserve-wide-singletons", no_argument, 0, 0},
     {"no-startup-bve", no_argument, 0, 0},
     {"no-periodic-bve", no_argument, 0, 0},
 #endif
@@ -1162,6 +1164,8 @@ int main(int argc, char** argv) {
                     opts.skip_periodic_bve = true;
                 } else if (strcmp(long_options[option_index].name, "no-startup-bve") == 0) {
                     opts.skip_startup_bve = true;
+                } else if (strcmp(long_options[option_index].name, "preserve-wide-singletons") == 0) {
+                    opts.preserve_wide_singletons = true;
 #endif
                 } else if (strcmp(long_options[option_index].name, "accounting") == 0) {
                     opts.accounting = true;

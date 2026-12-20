@@ -215,6 +215,7 @@ static void signed_binary_strengthening(void) {
 static void revisit_shrunk_block(void) {
     enum { LAST = 90, OUTSIDE, DECISION, X, Z, ASSERTING };
     Solver *s = new_solver(ASSERTING);
+    s->opts.accounting = true;
     Lit reason[ASSERTING], source[ASSERTING];
     unsigned k = 0, n = 0;
     reason[k++] = mkLit(X, false);
@@ -238,6 +239,11 @@ static void revisit_shrunk_block(void) {
     for (unsigned i = 0; i < s->num_vars; ++i) s->minimize_touched[i] = 0;
     unsigned original = n;
     assert(solver_shrink_clause(s, source, &n) == original - 4);
+#ifdef BSAT_BLOCK_DIAGNOSTICS
+    /* OUTSIDE is a decision. Failing its check prevents the 3-to-1 collapse. */
+    assert(s->accounting.lower_blocked == 2);
+    assert(s->accounting.lower_no_reason == 2);
+#endif
     assert(n == 4 && source[0] == mkLit(ASSERTING, false));
     assert(source[1] == mkLit(Z, true) && source[2] == mkLit(DECISION, true));
     assert(source[3] == mkLit(1, true));

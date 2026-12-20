@@ -275,6 +275,33 @@ class CompetitionEvidenceTests(unittest.TestCase):
             self.assertEqual(r["solver"], rows[0]["solver"])
             self.assertEqual(r["eliminated"], 0)
 
+    def test_selective_elimination(self):
+        base = self.root / "cdcl"
+        original = block_diagnostics.read(base / "block-diagnostics.jsonl.gz")
+        previous = {(r["group"], r["mode"], r["seed"]): r["proof"] for r in original}
+        rows = block_diagnostics.read(base / "block-detail.jsonl.gz", detail=True)
+        transfer = block_diagnostics.read(base / "block-transfer.jsonl.gz", transfer=True)
+        self.assertEqual(len({r["solver"] for r in rows + transfer}), 1)
+        off = {(r["index"], r["seed"]): r["proof"] for r in rows if r["mode"] == "both-off"}
+        matches = 0
+        for r in rows:
+            key = r["group"], r["mode"], r["seed"]
+            if key in previous:
+                self.assertEqual(r["proof"], previous[key])
+                matches += 1
+            if r["mode"] == "preserve":
+                self.assertGreater(r["bve_skipped"], 0)
+                self.assertEqual(r["proof"], off[r["index"], r["seed"]])
+        self.assertEqual(matches, 18)
+        self.assertTrue(any(r["bve_skipped"] and r["eliminated"] for r in transfer))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.gz"
+            with gzip.open(path, "wt") as fp:
+                for r in rows:
+                    print(json.dumps(dict(r, lower_cached=r["lower_cached"] + 1)), file=fp)
+            with self.assertRaisesRegex(ValueError, "rejection counters"):
+                block_diagnostics.read(path, detail=True)
+
     def test_clause_quality(self):
         base = self.root / "cdcl"
         traces = {(r["index"], r["seed"]): r["proof"] for r in proof_gap.read(

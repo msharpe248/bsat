@@ -1283,6 +1283,11 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.accounting) {
         printf("c Analyzed clauses : %llu\n", (unsigned long long)s->stats.analyzed_clauses);
 #ifdef BSAT_BLOCK_DIAGNOSTICS
+        printf("c lower_cached : %llu\n", (unsigned long long)s->accounting.lower_cached);
+        printf("c lower_no_reason : %llu\n", (unsigned long long)s->accounting.lower_no_reason);
+        printf("c lower_level_absent : %llu\n", (unsigned long long)s->accounting.lower_level_absent);
+        printf("c lower_traversal : %llu\n", (unsigned long long)s->accounting.lower_traversal);
+        printf("c bve_skipped : %llu\n", (unsigned long long)s->accounting.bve_skipped);
         printf("c block_capacity : %llu\n", (unsigned long long)s->accounting.block_capacity);
         printf("c lower_blocked : %llu\n", (unsigned long long)s->accounting.lower_blocked);
         printf("c startup_bve_calls : %llu\n", (unsigned long long)s->accounting.startup_bve_calls);

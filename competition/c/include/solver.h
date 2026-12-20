@@ -255,7 +255,7 @@ typedef struct SolverOpts {
     uint32_t seed;
     bool reuse_learnts;         // Opt-in safe repeated-call fast path
 #ifdef BSAT_BLOCK_DIAGNOSTICS
-    bool skip_periodic_bve, skip_startup_bve;
+    bool skip_periodic_bve, skip_startup_bve, preserve_wide_singletons;
 #endif
     bool accounting;           // Opt-in intrusive phase CPU diagnostics
     // Output options
@@ -352,6 +352,7 @@ typedef struct SolverAccounting {
     uint64_t learned_reason_uses, learned_reason_lbd_sum;
     uint64_t reduced_candidates, deleted_without_analysis_use;
 #ifdef BSAT_BLOCK_DIAGNOSTICS
+    uint64_t lower_cached, lower_no_reason, lower_level_absent, lower_traversal, bve_skipped;
     uint64_t block_capacity, lower_blocked, periodic_bve_calls, startup_bve_calls;
 #endif
 #ifdef BSAT_SEARCH_DIAGNOSTICS

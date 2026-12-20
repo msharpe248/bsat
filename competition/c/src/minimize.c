@@ -424,7 +424,16 @@ static bool shrink_block(Solver *s, const Lit *block, uint32_t k, Level L,
                 if (st == MIN_POISON ||
                     !dfs_redundant(s, u, abstract_levels, 1, remaining, touched, &aborted)) {
 #ifdef BSAT_BLOCK_DIAGNOSTICS
-                    if (s->opts.accounting && !aborted) s->accounting.lower_blocked += k - 1;
+                    if (s->opts.accounting && !aborted) {
+                        /* Classify the first rejected lower antecedent,
+                         * weighted by the attempted block's capacity. */
+                        s->accounting.lower_blocked += k - 1;
+                        if (st == MIN_POISON) s->accounting.lower_cached += k - 1;
+                        else if (!has_reason(s, u)) s->accounting.lower_no_reason += k - 1;
+                        else if (!(abstract_levels & level_bit(ul)))
+                            s->accounting.lower_level_absent += k - 1;
+                        else s->accounting.lower_traversal += k - 1;
+                    }
 #endif
                     ok = false; break;
                 }
