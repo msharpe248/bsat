@@ -328,7 +328,7 @@ precedence in either argument order.
 ### Adaptive competition profile
 
 The sequential wrapper uses `--profile competition-adaptive`. It
-inherits the guarded packing settings and adds two search choices.
+inherits the guarded packing settings and uses the following rules.
 
 * A disjoint direct walk can use tabu search when every neighboring
   pair of rows forbids exactly one matching of the choices. The rows
@@ -338,11 +338,27 @@ inherits the guarded packing settings and adds two search choices.
   64 rows get the larger work budget. Use `--no-tabu-walk` to
   disable the automatic choice. Explicit `--tabu-walk` uses the
   original uniform-row trial with its ordinary budget.
-* The timetable check can inspect up to 500,000 variables, still
-  subject to the ten million entry cap. It selects deeper stable
-  restarts and ordinary backjumps together. All other routes retain
-  the 250,000 variable limit. The [entry guide](ENTRY.md#adaptive-source-package)
-  lists the clause ratios and the measured tradeoffs.
+* For 65,536–500,000 variables and at most 12 million input entries,
+  the profile enables local watch cleanup. A reduction that drops
+  fewer clauses than variables can sweep the two watched literals
+  per deletion, visiting each affected list once. After garbage
+  collection the watches are already rebuilt. The usual full sweep
+  remains available with `--no-local-watches`.
+* The timetable scan uses the same extended limits. It requires at
+  least twice as many clauses as variables, a unit, a clause of width
+  at least 16 and a strict majority of mixed signs among binaries.
+  With a third to half binaries and at least half ternaries it keeps
+  deeper stable restarts. With a sixth to a quarter binaries and at
+  least two thirds ternaries it disables restart prefix reuse and
+  enables the existing stall-triggered queue burst. Both policies use
+  ordinary backjumps. Explicit chronology and restart policies take
+  precedence. On the second route, `--reuse-trail` skips the change
+  and `--no-diversify` disables only the burst.
+* Other routes keep the 250,000 variable and ten million entry limits.
+  The factored scheduling route switches off mode alternation to use
+  VSIDS throughout. Explicit branch selection, `--alternating`,
+  `--random-bursts`, `--diversify` or `--no-factor` prevent this
+  change. See the [entry guide](ENTRY.md) for the measured tradeoffs.
 
 Use `--show-profile --features` to inspect the selector. A printed
 `graph-tabu=1` requests the additional check. Only `--stats` after

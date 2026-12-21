@@ -229,17 +229,21 @@ def check_competition_packing(solver, directory, checker):
 def check_adaptive_restarts(solver, directory):
     inp = directory/'adaptive.cnf'
 
-    def schedule(n, width=16, binary="-1 2 0"):
-        # One unit, one long clause, 40% implications and 60% ternaries
-        # (up to rounding). Exercise the scan beyond the old variable cap.
-        body = (binary + "\n") * n + "1 -2 3 0\n" * (3*n//2)
+    def schedule(n, width=16, binary="-1 2 0", sparse=False):
+        # Exercise the 20% and 40% binary regimes and the old variable cap.
+        triples = 4*n if sparse else 3*n//2
+        body = (binary + "\n") * n + "1 -2 3 0\n" * triples
         tail = " ".join(map(str, range(4, width+3)))
-        inp.write_text(f"p cnf {n} {n + 3*n//2 + 2}\n{n} 0\n{body}{tail} {n} 0\n")
+        inp.write_text(f"p cnf {n} {n + triples + 2}\n{n} 0\n{body}{tail} {n} 0\n")
 
-    def settings(*options):
+    def inspect(*options):
         r = subprocess.run([solver, "--features", "--show-profile", *options, str(inp)],
                            text=True, capture_output=True, check=True, timeout=10)
-        return "deep-restarts=1" in r.stdout, "chrono=0" in r.stdout
+        return [line for line in r.stdout.splitlines() if line.startswith(("c profile ", "c search "))]
+
+    def settings(*options):
+        text = " ".join(inspect(*options))
+        return "deep-restarts=1" in text, "chrono=0" in text
 
     trial = ["--profile", "competition-adaptive"]
     schedule(250001)
@@ -255,6 +259,32 @@ def check_adaptive_restarts(solver, directory):
     for args in ((65535,), (65536, 15), (65536, 16, "-1 -2 0")):
         schedule(*args)
         assert settings(*trial) == (False, False)
+    schedule(65536, sparse=True)
+    profile = inspect(*trial)[0]
+    assert "local-watches=1" in profile and "reuse-trail=0" in profile
+    assert "diversify=1" in profile
+    assert "diversify=1" not in inspect(*trial, "--no-diversify")[0]
+    assert "reuse-trail=0" in inspect("--no-diversify", *trial)[0]
+    assert settings(*trial) == (False, True)
+    for flag in ("--reuse-trail", "--chrono", "--no-restarts", "--no-alternating",
+                 "--random-bursts", "--vmtf", "--preprocess-budget=0"):
+        assert inspect(flag, *trial) == inspect(*trial, flag)
+        assert "reuse-trail=0" not in inspect(flag, *trial)[0]
+        assert settings(flag, *trial) == (False, False)
+    assert "local-watches=1" not in inspect(*trial, "--no-local-watches")[0]
+    assert "local-watches=1" not in inspect("--profile", "competition-packing")[0]
+    assert "diversify=1" not in inspect("--profile", "diversify", "--no-diversify")[0]
+
+    # The factored route needs paired transitions and negative triples.
+    rows = [[1, 2, 3, 4], [-1, -2], [-1, 2, 3], [1, -2, -3], [5]]
+    rows += [[-1, -2, -v] for v in range(3, 8)] + [[-2, -3, -4], [-2, -3, -5]]
+    inp.write_text(cnf_text(7, rows))
+    assert "factored alternating=0" in inspect(*trial)[0]
+    for flag in ("--alternating", "--no-factor", "--vmtf", "--lrb", "--random-bursts"):
+        assert inspect(flag, *trial) == inspect(*trial, flag)
+        assert "factored alternating=1" in inspect(*trial, flag)[0]
+    inp.write_text(cnf_text(7, rows + [[1, 2, -4]]))
+    assert "factored" not in inspect(*trial)[0]
 
 
 def check_cli(solver, directory):
@@ -375,6 +405,8 @@ def main():
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
     configs += [['--profile', 'competition-packing'], ['--profile', 'competition-packing', '--binary-proof']]
     configs += [['--profile', 'competition-adaptive', '--binary-proof']]
+    configs += [['--profile', 'competition-adaptive', '--diversify', '--no-chrono',
+                 '--no-reuse-trail', '--local-watches', '--binary-proof']]
     configs += [['--profile', 'direct-walk', '--tabu-walk', '--binary-proof'],
                 ['--tabu-walk', '--profile', 'competition-packing']]
     configs += [['--profile', 'competition-auto'], ['--profile', 'competition-auto', '--binary-proof'],

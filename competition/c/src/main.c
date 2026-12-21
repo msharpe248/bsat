@@ -210,6 +210,8 @@ static void print_usage(const char* program) {
     printf("  --[no-]adaptive-walk      Extend rephase walks on stalled search\n");
     printf("  --[no-]compact-watches    Smaller watch lists and bulk conflict-tail moves\n");
     printf("  --[no-]watch-cache        Prefetch pending watch lists\n");
+    printf("  --[no-]local-watches      Clean only watch lists affected by clause deletion\n");
+    printf("  --[no-]diversify          Try a short queue burst on stalled focused restarts\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]general-phase      Distilled initial polarity guidance\n");
     printf("  --[no-]general-order      Distilled initial priority guidance\n");
@@ -451,6 +453,10 @@ static struct option long_options[] = {
     {"backbone-target", no_argument, 0, 0},
     {"watch-cache", no_argument, 0, 0},
     {"no-watch-cache", no_argument, 0, 0},
+    {"local-watches", no_argument, 0, 0},
+    {"no-local-watches", no_argument, 0, 0},
+    {"diversify", no_argument, 0, 0},
+    {"no-diversify", no_argument, 0, 0},
     {"ai-partial", no_argument, 0, 0},
     {"no-ai-partial", no_argument, 0, 0},
     {"ai-phase", no_argument, 0, 0},
@@ -816,6 +822,7 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "probing")) overrides.probing = true;
                 if (!strcmp(key, "factor")) overrides.factor = true;
                 if (!strcmp(key, "chrono")) overrides.chronological = true;
+                if (!strcmp(key, "reuse-trail")) overrides.reuse_trail = true;
                 if (strstr(key, "restart") || !strcmp(key, "luby-unit"))
                     overrides.restart_policy = true;
                 if (!strcmp(key, "mirror-choices")) overrides.mirror = true;
@@ -869,6 +876,14 @@ int main(int argc, char** argv) {
                     opts.compact_watches = on;
                 }
                 else if (!strcmp(key, "backbone-target")) opts.backbone_target = true;
+                else if (!strcmp(key, "local-watches")) {
+                    overrides.local_watches = true;
+                    opts.local_watches = on;
+                }
+                else if (!strcmp(key, "diversify")) {
+                    overrides.diversify = true;
+                    opts.diversify = on;
+                }
                 else if (!strcmp(key, "watch-cache")) {
                     overrides.watch_cache = true;
                     opts.watch_cache = on;

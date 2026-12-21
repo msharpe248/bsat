@@ -30,10 +30,13 @@ packing VSIDS fallback. It keeps grid recovery and changes the search
 settings only for recognized packing layouts on the `packing-sweep` route. See the
 [paired packing experiments](docs/CONVENTIONAL.md#automatic-placement-with-two-search-settings).
 The sequential wrapper selects `competition-adaptive`. It keeps the
-packing rules and adds two input-dependent choices. On wider graph
-coloring encodings it tries tabu search after checking the exclusion
-pattern. On large timetable encodings with many binary implications
-it delays deep stable restarts and takes ordinary backjumps. Inspect
+packing rules, checks the exclusion pattern before graph coloring
+search, and selects fixed VSIDS for the factored scheduling route.
+Large timetable encodings can use either deeper stable restarts or
+focused restarts from the root with a short burst after a stall.
+Use `--[no-]diversify` to control these bursts. The separate
+`--[no-]local-watches` switch limits cleanup to watch lists touched
+by learned-clause deletion when the deleted set is small. Inspect
 the settings with `--show-profile --features` and actual use with
 `--stats`. See the [entry measurements](docs/ENTRY.md). The ordinary
 CLI default and earlier competition profiles remain available.

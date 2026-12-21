@@ -138,6 +138,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             if (!set.stable) o->stable_conflicts = true;
             break;
         case DIVERSIFY:
+            if (set.diversify) break;
             o->diversify = o->alternating && !set.branching && !set.bursts &&
                            o->restart_first != UINT32_MAX;
             break;
@@ -152,7 +153,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
             o->mode_tiers = o->protect_used && o->glue_lbd == 2;
             break;
         case WATCH_LOCAL:
-            o->local_watches = true;
+            if (!set.local_watches) o->local_watches = true;
             if (!set.watch_cache) o->watch_cache = true;
             break;
         case WATCH_TIGHT:
@@ -342,13 +343,19 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
     bool row_search = selector == ROW_SEARCH || selector == ROW_MIXED || selector == RELATIONS;
     if (entry && (s->opts.max_conflicts || s->opts.max_decisions || s->opts.reuse_learnts))
         return PROFILE_DEFAULT;
-    if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
-        s->lrat || s->opts.lrat_path || s->num_vars > 500000) return PROFILE_DEFAULT;
-    bool timetable = selector == COMPETITION_ADAPTIVE && s->num_vars >= 65536 &&
+    bool large = selector == COMPETITION_ADAPTIVE && s->num_vars >= 65536;
+    if (!s->input_size || s->input_size > (large ? 12000000u : 10000000u) ||
+        !s->opts.preprocess_budget || s->lrat || s->opts.lrat_path ||
+        s->num_vars > 500000) return PROFILE_DEFAULT;
+    /* Avoid sweeping the whole watch table for a small reduction.
+       This does not enable speculative prefetch on the propagation path. */
+    if (large && !set.local_watches) s->opts.local_watches = true;
+    bool timetable = large &&
                      s->input_clauses >= 2*s->num_vars && !set.chronological &&
                      !set.chrono && !set.restart_policy && !set.stable &&
                      s->opts.alternating && !s->opts.stable_conflicts;
-    if (s->num_vars > 250000 && !timetable) return PROFILE_DEFAULT;
+    bool extended = s->num_vars > 250000 || s->input_size > 10000000;
+    if (extended && !timetable) return PROFILE_DEFAULT;
     unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
     unsigned triples[4] = {0}, binaries = 0, quads = 0, signed_quads = 0;
     bool uniform = true, signed_long = false;
@@ -378,16 +385,25 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
             ++rows;
         }
     }
-    /* On large timetables with many binary implications, retain deep
-       stable trails longer and jump directly to the asserting level. */
-    if (timetable && units && longest >= 16 && 2*links > binaries &&
-        3*binaries >= s->input_clauses && 2*binaries <= s->input_clauses &&
-        2*(triples[0]+triples[1]+triples[2]+triples[3]) >= s->input_clauses) {
-        s->opts.deep_restarts = true;
-        s->opts.chrono = false;
+    if (timetable && units && longest >= 16 && 2*links > binaries) {
+        unsigned clauses = s->input_clauses;
+        unsigned ternary = triples[0] + triples[1] + triples[2] + triples[3];
+        if (3*binaries >= clauses && 2*binaries <= clauses && 2*ternary >= clauses) {
+            /* Implication-rich timetables benefit from deep stable trails. */
+            s->opts.deep_restarts = true;
+            s->opts.chrono = false;
+        } else if (6*binaries >= clauses && 4*binaries <= clauses &&
+                   3*ternary >= 2*clauses && !set.reuse_trail &&
+                   !set.branching && !set.bursts) {
+            /* Discard the focused restart prefix. Allow the existing
+               bounded queue burst only when trail progress stalls. */
+            s->opts.reuse_trail = false;
+            s->opts.chrono = false;
+            profile_apply(DIVERSIFY, &s->opts, set);
+        }
     }
     /* All other selectors retain the original scan limit. */
-    if (s->num_vars > 250000) return PROFILE_DEFAULT;
+    if (extended) return PROFILE_DEFAULT;
     /* The private trial checks the additive sequence and its model. */
     bool selective = selector == COMPETITION_SELECTIVE;
     bool search = selective || selector == COMPETITION_SEARCH;
@@ -463,8 +479,14 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
     if (!exclusions || !rows) return fallback;
     /* Scheduling choices plus paired ternary transitions and forbidden triples. */
     if (units && !links && triples[1] && triples[1] == triples[2] &&
-        triples[3] >= triples[1] && triples[3] >= s->num_vars)
+        triples[3] >= triples[1] && triples[3] >= s->num_vars) {
+        /* Keep activity-based branching throughout the factored search.
+           An explicit branch policy or disabling factoring takes priority. */
+        if (selector == COMPETITION_ADAPTIVE && !set.alternating && !set.branching &&
+            !set.bursts && !s->opts.diversify && (!set.factor || s->opts.factor))
+            s->opts.alternating = false;
         return FACTORED;
+    }
     if (!uniform || width < 4 || triples[0] || triples[1] || triples[2] || triples[3])
         return fallback;
     if (links && rows <= 128 && rows * width == s->num_vars &&
@@ -507,6 +529,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->paired_modes) printf(" paired-modes=1");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
+    if (!o->reuse_trail) printf(" reuse-trail=0");
     if (o->binary_closure) printf(" binary-closure=1");
     if (o->binary_closure && o->selective_closure) printf(" selective-closure=1");
     if (o->binary_cover) printf(" binary-cover=1");
