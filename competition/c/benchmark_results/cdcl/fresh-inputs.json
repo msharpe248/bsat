@@ -1,0 +1,98 @@
+[
+  {
+    "name": "grid-pbl-0100.shuffled-as.sat05-1337.shuffled-as.sat05-1337.cnf.xz",
+    "family": "grid",
+    "size": 179872,
+    "panel": "fresh",
+    "gbd": "1eaf726460f8391351498eb122e19619",
+    "sha256": "64c753e8e703a57b0671a94ce3b0e1beacbd28e00c700093cb80effcf16d1848"
+  },
+  {
+    "name": "SC22_Timetable_C_451_E_50_Cl_30_S_28.cnf.xz",
+    "family": "SC22_Timetable",
+    "size": 2441600,
+    "panel": "fresh",
+    "gbd": "d1a4dc04e54d4fa58dfbbf61bd2415b4",
+    "sha256": "5bd4d93f350df763add741cd9d4680e1b6c59967d5b59b7d3dcc9e797b1e5670"
+  },
+  {
+    "name": "VanDerWaerden_pd_2-3-23_505.cnf.xz",
+    "family": "VanDerWaerden",
+    "size": 55140,
+    "panel": "fresh",
+    "gbd": "ccc66f699505f84d67d7b4eaa78e5bd5",
+    "sha256": "ca6e881e5d51b621320fa9e2458912163c267e40b96451430be60954874150bf"
+  },
+  {
+    "name": "rook-52-0-1.cnf.xz",
+    "family": "rook",
+    "size": 965436,
+    "panel": "fresh",
+    "gbd": "3c0db78733bb05b9d1e9d7627b2e8f38",
+    "sha256": "7f40f0ee1385a302830dc14efdc358e51f08cfb98ed2cf3108d526517619b854"
+  },
+  {
+    "name": "sortnet-7-ipc5-h15-unsat.cnf.xz",
+    "family": "sortnet",
+    "size": 896160,
+    "panel": "fresh",
+    "gbd": "1257f3a4242cc2439eeea548b387c9f5",
+    "sha256": "ab1f802aca99def2c4d88f3b307baadfae8a2e7c04171eb6f94d0996c4721179"
+  },
+  {
+    "name": "sokoban-sequential-p145-microban-sequential.040-NOTKNOWN.cnf.xz",
+    "family": "sokoban",
+    "size": 2653272,
+    "panel": "fresh",
+    "gbd": "91a2200bf9ee50eff911bd822d949580",
+    "sha256": "c83c46b450c8028080109ced67e02c2872623e669d98558be5deb24cee471375"
+  },
+  {
+    "name": "j3037_9_mdd_bm1.cnf.xz",
+    "family": "j30",
+    "size": 188500,
+    "panel": "fresh",
+    "gbd": "cc30e4eedbcf9c3bc110894d08781246",
+    "sha256": "89641c50982bd69ab1362da472eab43174b572639c55008c2b0d7cdbc5051dc9"
+  },
+  {
+    "name": "SC21_Timetable_C_542_E_71_Cl_36_S_35.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 3641560,
+    "panel": "fresh",
+    "gbd": "0240f5bddc39ad2f0a786c811fc434a8",
+    "sha256": "f4e986f5828eae899edab919e945820887dc12f47f7ac5d04acaa3f799ac4beb"
+  },
+  {
+    "name": "rphp_p30_r30.cnf.xz",
+    "family": "rphp",
+    "size": 24776,
+    "panel": "fresh",
+    "gbd": "54ab5a53d2fdfcda16ec74768b29f901",
+    "sha256": "2f025a29cb172609679e611f3c39f8da087cd8155f2988c828cf0a9f9a7ed575"
+  },
+  {
+    "name": "mrpp_4x4#4_4.cnf.xz",
+    "family": "mrpp",
+    "size": 9280,
+    "panel": "fresh",
+    "gbd": "6077e9ca9382b71a639b9edd23bc198f",
+    "sha256": "ec3f80e254f808103b93063a82fed9630f0727937f7eaae56e86327629e5a644"
+  },
+  {
+    "name": "magicSquare-8_glb.cnf.xz",
+    "family": "magicSquare",
+    "size": 116536,
+    "panel": "fresh",
+    "gbd": "7586d7569f2b20dead0a25013318f93b",
+    "sha256": "dcd37d9382902eecf44d278ee01e7ec6dd19bf424f415aeb2500c8a36b3bac7c"
+  },
+  {
+    "name": "battleship-13-13-unsat.cnf.xz",
+    "family": "battleship",
+    "size": 3316,
+    "panel": "fresh",
+    "gbd": "d88c6afc13cdad0e2c8371a879692b39",
+    "sha256": "90c76e7471c9e58bf13d7058d96dbe957b396e9e77bf103643234dafa46d8918"
+  }
+]
