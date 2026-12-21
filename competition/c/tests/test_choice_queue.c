@@ -30,8 +30,39 @@ static void check_choices(bool eligible) {
     solver_free(s);
 }
 
+/* A conflicting pair of implications visits a choice and an auxiliary.
+   Both earn activity, only the choice moves in the filtered queue. */
+static void check_promotions(bool filter) {
+    SolverOpts opts = default_opts();
+    opts.alternating = true;
+    opts.phase_saving = false;
+    Solver *s = solver_new_with_opts(&opts);
+    assert(s);
+    for (Var v = 1; v <= 3; ++v) assert(solver_new_var(s) == v);
+    Lit left[] = {mkLit(1, true), mkLit(2, false)};
+    Lit right[] = {mkLit(1, true), mkLit(2, true)};
+    assert(solver_add_clause(s, left, 2) && solver_add_clause(s, right, 2));
+    solver_vmtf_bump(s, 1);
+    s->vmtf.choices = filter;
+    s->vars[1].choice = true;
+    uint64_t old = s->vmtf.nodes[2].stamp;
+    assert(solver_decide(s));
+    CRef conflict = solver_propagate(s);
+    assert(conflict == BINARY_CONFLICT);
+    Lit learned[3];
+    uint32_t size;
+    Level level;
+    solver_analyze(s, conflict, learned, &size, &level);
+    assert(size == 1 && learned[0] == mkLit(1, true));
+    assert(s->vars[1].activity > 0 && s->vars[2].activity > 0);
+    assert((s->vmtf.nodes[2].stamp == old) == filter);
+    solver_free(s);
+}
+
 int main(void) {
     check_choices(true);
     check_choices(false);
+    check_promotions(true);
+    check_promotions(false);
     return 0;
 }

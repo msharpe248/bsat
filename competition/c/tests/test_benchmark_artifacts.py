@@ -624,6 +624,78 @@ class CompetitionEvidenceTests(unittest.TestCase):
                             <= float(row["stats"]["CPU time"]))
         self.assertFalse(expected)
 
+    def test_choice_queue_trials(self):
+        folder = self.root / "cdcl"
+        verdicts = {"priority": {}, "transfer": {}}
+        for host in ("ai01", "ai02"):
+            with gzip.open(folder / f"scheduling-fresh-{host}.json.gz", "rt") as fp:
+                base = json.load(fp)["hashes"]
+            builds = set()
+            for panel in ("priority", "transfer"):
+                with gzip.open(folder / f"queue-{panel}-{host}.json.gz", "rt") as fp:
+                    data = json.load(fp)
+                builds.add((data["source"], data["trial"]))
+                self.assertEqual(data["host"], host)
+                for key in ("entry", "checker"):
+                    self.assertEqual(data[key], base[key])
+                if panel == "priority":
+                    cases = scheduling_panel.inputs("fresh")
+                    jobs = [(k, (1, 7)[k % 2], k // 2 if host == "ai01" else 6 - k // 2)
+                            for k in range(14)]
+                    limit = 120
+                else:
+                    cases = scheduling_panel.inputs("older")
+                    jobs = []
+                    for i in range(8):
+                        order = (0, 2, 5)
+                        j = (i + int(host[-1])) % 3
+                        jobs.extend((i, i, mode) for mode in order[j:] + order[:j])
+                    limit = 60
+                self.assertEqual(data["limit"], limit)
+                self.assertEqual(len(data["rows"]), len(jobs))
+                for row, (core, i, mode) in zip(data["rows"], jobs):
+                    self.assertEqual((row["core"], row["index"], row["solver"]), (core, i, str(mode)))
+                    entry_panel.validate_result(row, cases[i], limit, verdicts[panel])
+            self.assertEqual(len(builds), 1)
+
+    def test_choice_queue_screen(self):
+        with gzip.open(self.root / "cdcl/queue-screen-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(self.root / "cdcl/scheduling-screen-macos.json.gz", "rt") as fp:
+            self.assertEqual(data["hashes"]["entry"], json.load(fp)["entry"])
+        self.assertEqual(data["limit"], 60)
+        cases = scheduling_panel.inputs("fresh")
+        verdicts = {}
+        for name in ("paired", "walk", "boost", "priority"):
+            modes = {r["solver"] for r in data[name]}
+            seeds = (2172, 2173) if name == "priority" else (None,)
+            self.assertEqual(len(modes), 2 if name == "priority" else 6)
+            expected = {(i, m, seed) for i in (1, 7) for m in modes for seed in seeds}
+            for row in data[name]:
+                expected.remove((row["index"], row["solver"], row.get("seed")))
+                entry_panel.validate_result(row, cases[row["index"]], 60, verdicts)
+            self.assertFalse(expected)
+        expected = {(group, i, c["name"]) for group in ("older", "fresh", "queue")
+                    for i, c in enumerate(scheduling_panel.inputs(group))
+                    if group != "queue" or i < 11}
+        for group, i, name, active in data["audit"]:
+            expected.remove((group, i, name))
+            self.assertIsInstance(active, bool)
+        self.assertFalse(expected)
+        expected = {(case, seed, mode) for seed in (2175, 2176)
+                    for case in ("fresh1", "fresh7", "older0", "older2", "older6", "older7")
+                    for mode in ("--choice-queue", "--no-choice-queue")}
+        for row in data["workload"]:
+            expected.remove((row["case"], row["seed"], row["mode"]))
+            self.assertEqual(row["Conflicts"], 5000)
+            for key in ("Decisions", "Propagations", "Literal inspections", "CPU time"):
+                self.assertGreater(row[key], 0)
+        self.assertFalse(expected)
+        for i in (1, 7):
+            for mode in ("entry", "stable-conflicts", "deep-restarts"):
+                samples = data["samples"][f"{i}-{mode}"]
+                self.assertEqual([round(float(s["cpu"])) for s in samples], [5, 30])
+
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
             with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:

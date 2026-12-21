@@ -21,11 +21,14 @@ OLDER = (("holdout", 2), ("holdout", 3), ("holdout", 6), ("holdout", 7),
          ("separate", 1), ("separate", 2), ("separate", 5), ("separate", 6))
 TRIALS = {"pilot": (60, ("base", "trial")),
           "older": (60, ("trial", "diversify")),
-          "fresh": (120, ("base", "entry", "kissat"))}
+          "fresh": (120, ("base", "entry", "kissat")),
+          "queue": (120, ("base", "entry", "kissat")),
+          "mixed-queue": (120, ("entry", "kissat"))}
 
 
 def source(key):
-    path = (RESULTS / f"{key}-inputs.json" if key in ("holdout", "separate", "fresh")
+    local = ("holdout", "separate", "fresh", "queue", "mixed-queue")
+    path = (RESULTS / f"{key}-inputs.json" if key in local
             else BASE / f"ai/results/study-{key}.json")
     return json.loads(path.read_text())
 
@@ -35,6 +38,9 @@ def inputs(panel):
         return [source(key)[i] for key, i in PILOT]
     if panel == "older":
         return [source(key)[i] for key, i in OLDER]
+    if panel == "queue":
+        development = source("fresh")
+        return source(panel) + [development[i] for i in (1, 7)]
     return source(panel)
 
 
@@ -51,7 +57,7 @@ def collect(root, host, panel):
     paths = {"checker": root / "checker"}
     commands = {}
     for mode in ("base", "entry", "kissat"):
-        if mode != "base" and mode not in modes:
+        if mode not in modes and not (mode == "base" and "trial" in modes):
             continue
         if mode == "kissat":
             paths[mode] = root / "kissat"
@@ -98,8 +104,11 @@ def validate(data):
     host, panel = data["host"], data["panel"]
     if host not in ("ai01", "ai02") or panel not in TRIALS or data["limit"] != TRIALS[panel][0]:
         raise ValueError("wrong panel")
-    files = {"base", "base_wrapper", "base_archive", "checker"}
-    if panel == "fresh":
+    files = {"checker"}
+    modes = TRIALS[panel][1]
+    if "base" in modes or "trial" in modes:
+        files.update(("base", "base_wrapper", "base_archive"))
+    if "entry" in modes:
         files.update(("entry", "entry_wrapper", "entry_archive", "kissat"))
     if (set(data["hashes"]) != files or
             not all(re.fullmatch("[0-9a-f]{64}", h) for h in data["hashes"].values())):
@@ -178,7 +187,13 @@ if __name__ == "__main__":
         with gzip.open(args.file, "rt") as fp:
             data = json.load(fp)
         validate(data)
-    for mode in TRIALS[data["panel"]][1]:
-        rows = [row for row in data["rows"] if row["solver"] == mode]
-        print(data["host"], mode, sum(r["verified"] for r in rows), "solves",
-              round(mean(r["par2"] for r in rows), 3), "mean PAR-2")
+    groups = [(data["panel"], data["rows"])]
+    if data["panel"] == "queue":
+        split = len(source("queue"))
+        groups = [("new", [r for r in data["rows"] if r["index"] < split]),
+                  ("development", [r for r in data["rows"] if r["index"] >= split])]
+    for label, group in groups:
+        for mode in TRIALS[data["panel"]][1]:
+            rows = [row for row in group if row["solver"] == mode]
+            print(data["host"], label, mode, sum(r["verified"] for r in rows), "solves",
+                  round(mean(r["par2"] for r in rows), 3), "mean PAR-2")
