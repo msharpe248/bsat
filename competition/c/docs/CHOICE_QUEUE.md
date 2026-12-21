@@ -159,6 +159,30 @@ found a model for GracefulGraph and produced a checked UNSAT proof
 for rphp on both machines. The new queue activated only on
 TimetableCNFEncoding, a shared timeout. All verified verdicts agreed.
 
+## Regression on 74 earlier inputs
+
+We reran the wrapper at 60 seconds on the earlier 24 development,
+26 mixed and 24 holdout cases. The previous BSAT and Kissat columns
+reuse earlier runs on the same machines. The comparisons match
+input identities, checker, CPU assignments and solver limits. Timing
+variation is possible across runs. These panels include tuning data.
+
+| Host | Previous BSAT | Choice queue | Earlier Kissat |
+|---|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/queue-recheck-ai01.json.gz) | 40/74, 58.552 | 44/74, 53.095 | 39/74, 61.840 |
+| [ai02](../benchmark_results/cdcl/queue-recheck-ai02.json.gz) | 45/74, 52.349 | 47/74, 48.756 | 42/74, 57.622 |
+
+Every solve from the previous BSAT run was retained on each host.
+Both gained Timetable and TimetableCNFEncoding at mixed indices 5
+and 6. On ai01 the candidate also gained SC21 at holdout index 2
+and magicSquare at holdout index 16. The queue changed settings on
+seven of 74 inputs, all timetables. The 55.34-second magicSquare
+solve is close to the limit and cannot be attributed to the policy.
+Mean PAR-2 was 14.1% and 15.4% below the earlier Kissat runs.
+
+Kissat still had five exclusive solves on ai01 and two on ai02.
+GracefulGraph-K05-P02 and knight_16 were the two shared gaps.
+
 ## Sensitivity to the seed
 
 The [macOS follow-up](../benchmark_results/cdcl/queue-followup-macos.json.gz)
@@ -207,6 +231,7 @@ for host in ai01 ai02; do
     for sample in evaluation mixed; do
         python3 -B scripts/scheduling_panel.py "benchmark_results/cdcl/queue-$sample-$host.json.gz"
     done
+    python3 -B scripts/scheduling_panel.py benchmark_results/cdcl --regression "$host" --panel queue
 done
 ```
 

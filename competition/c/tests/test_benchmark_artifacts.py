@@ -793,6 +793,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
             self.assertIsInstance(active, bool)
         self.assertFalse(expected)
 
+    def test_choice_queue_regression(self):
+        verdicts = {}
+        for host in ("ai01", "ai02"):
+            runs = scheduling_panel.regression(self.root / "cdcl", host, queue=True)
+            self.assertEqual(set(runs), {"entry", "base", "kissat"})
+            for rows in runs.values():
+                self.assertEqual(len(rows), 74)
+                for key, r in rows.items():
+                    if r["verified"]:
+                        self.assertEqual(verdicts.setdefault(key, r["status"]), r["status"])
+            changes = set()
+            for key, old in runs["base"].items():
+                current = runs["entry"][key]
+                if old["verified"]:
+                    self.assertEqual(current["status"], old["status"])
+                elif current["verified"]:
+                    changes.add(key)
+            expected = {("mixed", 5), ("mixed", 6)}
+            if host == "ai01":
+                expected.update({("holdout", 2), ("holdout", 16)})
+            self.assertEqual(changes, expected)
+
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
             with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:
