@@ -30,6 +30,7 @@ import proof_gap
 import clause_quality
 import block_diagnostics
 import entry_panel
+import entry_recheck
 import separate_panel
 import packing_fallback
 import timetable_panel
@@ -286,6 +287,125 @@ class CompetitionEvidenceTests(unittest.TestCase):
                        for a, b in zip(before["rows"], after["rows"])
                        if a["solver"] == "entry" and a["status"] != b["status"]]
             self.assertEqual(changes, [(3, "UNKNOWN", "SAT")])
+
+    def test_adaptive_holdout(self):
+        verdicts = {}
+        for host, solves in (("ai01", 9), ("ai02", 10)):
+            with gzip.open(self.root / f"cdcl/separate-holdout-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            with gzip.open(self.root / f"cdcl/adaptive-60-{host}.json.gz", "rt") as fp:
+                development = json.load(fp)
+            self.assertEqual((data["host"], data["panel"]), (host, "holdout"))
+            self.assertEqual(development["hashes"],
+                             {k: v for k, v in data["hashes"].items() if k != "manifest"})
+            for index, status in separate_panel.validate(data).items():
+                self.assertEqual(verdicts.setdefault(index, status), status)
+            for mode, n in (("entry", solves), ("kissat", 12)):
+                rows = [r for r in data["rows"] if r["solver"] == mode]
+                self.assertEqual(sum(r["verified"] for r in rows), n)
+
+    def test_linux_graph_budget(self):
+        with gzip.open(self.root / "cdcl/adaptive-wide-macos.json.gz", "rt") as fp:
+            mac = json.load(fp)
+        graphs = {Path(r["path"]).name: r["sha256"] for r in mac["results"]["trial"]
+                  if r["family"] == "gcp-large"}
+        self.assertEqual(len(graphs), 4)
+        for host in ("ai01", "ai02"):
+            with gzip.open(self.root / f"cdcl/adaptive-graphs-{host}.json.gz", "rt") as fp:
+                panel = json.load(fp)
+            with gzip.open(self.root / f"cdcl/adaptive-60-{host}.json.gz", "rt") as fp:
+                prior = json.load(fp)["hashes"]
+            self.assertEqual((panel["host"], panel["limit"]), (host, 5))
+            self.assertEqual(panel["hashes"]["archive"], mac["hashes"]["archive"])
+            self.assertEqual(panel["hashes"]["base"], prior["entry"])
+            for key in ("checker", "kissat", "wrapper"):
+                self.assertEqual(panel["hashes"][key], prior[key])
+            jobs = set()
+            for i, name in enumerate(sorted(graphs)):
+                order = ["base", "entry", "kissat"]
+                offset = (i + int(host[-1])) % 3
+                for pos, mode in enumerate(order[offset:] + order[:offset]):
+                    jobs.add((i, pos, mode, name))
+            for row in panel["rows"]:
+                name, mode = row["path"], row["solver"]
+                jobs.remove((row["core"], row["position"], mode, name))
+                self.assertEqual(graphs[name], row["sha256"])
+                case = dict(name=name, family="gcp-large")
+                entry_panel.validate_result(dict(row, index=row["core"]), case, 5, {})
+                solved = mode == "entry" or (mode == "base" and name in ("g125.18.cnf", "g250.15.cnf"))
+                self.assertEqual(row["status"], "SAT" if solved else "UNKNOWN")
+            self.assertFalse(jobs)
+
+    def test_wide_budget_recheck(self):
+        directory = self.root / "cdcl"
+        verdicts = {}
+        for host in ("ai01", "ai02"):
+            with gzip.open(directory / f"adaptive-recheck-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            with gzip.open(directory / f"adaptive-graphs-{host}.json.gz", "rt") as fp:
+                builds = json.load(fp)["hashes"]
+            self.assertEqual(data["host"], host)
+            self.assertEqual(data["hashes"], {k: builds[k] for k in ("entry", "archive", "wrapper", "checker")})
+            self.assertEqual(len(data["rows"]), 74)
+            changes = entry_recheck.compare(data, directory)
+            packing = [("blockpuzzle_5x12_s6_free3.cnf.xz", "UNSAT", "UNKNOWN")]
+            self.assertEqual(changes, {"development": packing if host == "ai01" else [],
+                                       "mixed": [], "holdout": []})
+            for row in data["rows"]:
+                if row["verified"]:
+                    key = row["panel"], row["index"]
+                    self.assertEqual(verdicts.setdefault(key, row["status"]), row["status"])
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                entry_recheck.validate(dict(data, rows=data["rows"][1:]))
+            with self.assertRaisesRegex(ValueError, "unexpected"):
+                entry_recheck.validate(dict(data, rows=data["rows"] + data["rows"][:1]))
+            with self.assertRaisesRegex(ValueError, "incompatible reference"):
+                entry_recheck.compare(dict(data, hashes=dict(data["hashes"], checker="0"*64)), directory)
+
+    def test_packing_timeout_repeat(self):
+        with gzip.open(self.root / "cdcl/adaptive-packing-ai01.json.gz", "rt") as fp:
+            repeat = json.load(fp)
+        with gzip.open(self.root / "cdcl/adaptive-graphs-ai01.json.gz", "rt") as fp:
+            builds = json.load(fp)["hashes"]
+        self.assertEqual((repeat["host"], repeat["limit"], repeat["checker"]),
+                         ("ai01", 90, builds["checker"]))
+        self.assertEqual(len(repeat["rows"]), 2)
+        case = entry_panel.inputs()[7]
+        for i, row in enumerate(repeat["rows"]):
+            mode = ("base", "entry")[i]
+            self.assertEqual((row["index"], row["solver"], row["core"]), (7, mode, i))
+            self.assertEqual(row["entry"], builds[mode])
+            entry_panel.validate_result(row, case, 90, {7: "UNSAT"})
+            self.assertTrue(row["proof_checked"])
+            self.assertEqual(row["proof_bytes"], 91402900)
+
+    def test_post_evaluation_trials(self):
+        with gzip.open(self.root / "cdcl/adaptive-followup-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(self.root / "cdcl/adaptive-wide-macos.json.gz", "rt") as fp:
+            hashes = json.load(fp)["hashes"]
+        self.assertEqual((data["entry"], data["archive"]), (hashes["entry"], hashes["archive"]))
+        choices = ["--no-alternating --vsids", "--no-alternating --vmtf",
+                   "--random-bursts --reason-bump=both", "--stable-conflicts --no-chrono --reuse-rank",
+                   "--no-reuse-trail --no-chrono"]
+        expected = {("misses", panel, i, 1, mode)
+                    for panel, indices in (("holdout", (0, 2, 6, 16)), ("mixed", (5, 17)))
+                    for i in indices for mode in choices}
+        expected.update(("grace", "holdout", 0, seed, mode)
+                        for seed in (1, 2159, 2160, 2161) for mode in ("entry", choices[1]))
+        expected.update(("older", panel, i, 1, mode)
+                        for panel, indices in (("holdout", (2, 6, 7)), ("mixed", (1, 5, 6)))
+                        for i in indices for mode in ("entry", choices[-1]))
+        cases = {"mixed": self.load("cdcl/separate-inputs.json"),
+                 "holdout": self.load("cdcl/holdout-inputs.json")}
+        verdicts = {panel: {} for panel in cases}
+        for row in data["rows"]:
+            trial, panel, i = row["trial"], row["panel"], row["index"]
+            expected.remove((trial, panel, i, row["seed"], row["solver"]))
+            self.assertEqual(row["limit"], 48 if trial == "misses" else 60)
+            self.assertEqual(row["workers"], 3 if trial == "grace" else 6)
+            entry_panel.validate_result(row, cases[panel][i], row["limit"], verdicts[panel])
+        self.assertFalse(expected)
 
     def test_pcmax_branching(self):
         with gzip.open(self.root / "cdcl/adaptive-pcmax-macos.json.gz", "rt") as fp:

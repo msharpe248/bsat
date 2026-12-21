@@ -325,6 +325,29 @@ terminators. The fast reader remains enabled even on the default
 route. Use `--no-fast-input` to disable it. Explicit switches take
 precedence in either argument order.
 
+### Adaptive competition profile
+
+The sequential wrapper uses `--profile competition-adaptive`. It
+inherits the guarded packing settings and adds two search choices.
+
+* A disjoint direct walk can use tabu search when every neighboring
+  pair of rows forbids exactly one matching of the choices. The rows
+  must cover every variable and have uniform width at least four.
+  This check uses the actual exclusions and permits a different
+  permutation on each edge. Widths of eight or more with at least
+  64 rows get the larger work budget. Use `--no-tabu-walk` to
+  disable the automatic choice. Explicit `--tabu-walk` uses the
+  original uniform-row trial with its ordinary budget.
+* The timetable check can inspect up to 500,000 variables, still
+  subject to the ten million entry cap. It selects deeper stable
+  restarts and ordinary backjumps together. All other routes retain
+  the 250,000 variable limit. The [entry guide](ENTRY.md#adaptive-source-package)
+  lists the clause ratios and the measured tradeoffs.
+
+Use `--show-profile --features` to inspect the selector. A printed
+`graph-tabu=1` requests the additional check. Only `--stats` after
+solving reports whether the walk actually entered tabu search.
+
 ### Competition reflection profile
 
 `--profile competition-reflect` applies only the first rule in the table

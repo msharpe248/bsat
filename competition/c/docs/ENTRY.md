@@ -1,5 +1,11 @@
 # Sequential competition candidate
 
+The [latest package](#wider-graph-budget) uses the adaptive profile
+with a larger work limit on verified graph encodings. Its source is
+reproducible from `3220291`. See the [paired historical runs](#adaptive-source-package)
+and the [additional evaluation sample](#additional-evaluation-sample)
+for the strengths and remaining gaps against Kissat.
+
 The entry follows the [2026 sequential interface](https://satcompetition.github.io/2026/nhr.html).
 Check the target year's requirements before entering. The competition
 runner supplies time and memory limits. Use a fresh output directory
@@ -377,6 +383,20 @@ new instances within a limited mix of families. It contains four
 older timetable encodings and no SC23 case. Collect with
 `scripts/separate_panel.py` using `--panel holdout` at 60 seconds.
 
+| Host | BSAT solved | Kissat solved | BSAT mean PAR-2 (s) | Kissat mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/separate-holdout-ai01.json.gz) | 9/24 | 12/24 | 75.726 | 66.993 |
+| [ai02](../benchmark_results/cdcl/separate-holdout-ai02.json.gz) | 10/24 | 12/24 | 72.554 | 64.990 |
+
+Kissat alone solved GracefulGraph, SC21_Timetable and Timetable on
+both hosts, plus magicSquare on ai01. BSAT alone solved php on both.
+Across the 74 paired historical cases, the adaptive entry solved
+40 versus 39 on ai01 and 42 versus 42 on ai02. Mean PAR-2 was 58.49
+versus 61.84 and 55.59 versus 57.62 seconds respectively. BSAT verified
+12 UNSAT proofs per host and Kissat verified seven. These totals
+combine development cases and evaluation cases. The separate 24-case
+evaluation above is the better guide to transfer.
+
 ## Wider graph budget
 
 SHA-256 `dddd5c8a56335289d14fa7de1472da4950e028d1ee7c9327636a791cc2af79c9`
@@ -393,11 +413,77 @@ verified 204/204 SAT models for the revised wrapper, 202/204 for
 g250.29. The wrapper passed 507 additional checks with seed 2157 and
 the solver passed 6,161 checks with seed 2158.
 
+The same source built on both Linux hosts. Each verified 263 models
+and 244 proofs in the wrapper checks. The four gcp-large inputs ran
+on cores 0–3 in filename order. For each input we rotated the earlier
+wrapper, revised wrapper and Kissat left by the sum of the zero-based
+index and host number modulo three. The five-second runs verified
+two models for the earlier wrapper and all four for the revised one.
+Kissat timed out on all four. The slowest revised solve took 0.329 s
+on [ai01](../benchmark_results/cdcl/adaptive-graphs-ai01.json.gz) and
+0.114 s on [ai02](../benchmark_results/cdcl/adaptive-graphs-ai02.json.gz).
+
 All historical timings above belong to the earlier archives. On
 macOS the two adaptive builds printed identical routes and settings
 on the 24 development, 26 mixed, nine scheduling and 24 additional
 instances. Only the two frb cases printed `graph-tabu=1`. Both
 rejected the matching check and reported `Tabu walk used` as zero.
+
+The revised archive then ran alone at the same 60-second limit on
+the 74 cases with paired Kissat measurements. All returned answers
+passed the model or proof checker. The table uses the revised
+wrapper times. The Kissat counts come from the earlier paired runs.
+Each host used the same core for each input as before, with up to
+eight simultaneous jobs across the three panels.
+
+| Host | Development | Mixed | Additional | BSAT total | Earlier Kissat total | BSAT mean PAR-2 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/adaptive-recheck-ai01.json.gz) | 16/24 | 14/26 | 9/24 | 39/74 | 39/74 | 59.653 |
+| [ai02](../benchmark_results/cdcl/adaptive-recheck-ai02.json.gz) | 17/24 | 15/26 | 10/24 | 42/74 | 42/74 | 55.596 |
+
+The only coverage change across the 148 runs was a timeout on
+blockpuzzle 7 on ai01. The earlier run finished in 51.76 seconds.
+The revised run wrote 89,968,640 bytes before reaching its limit.
+That partial trace does not establish UNSAT.
+In a [separate repeat](../benchmark_results/cdcl/adaptive-packing-ai01.json.gz)
+with a 90-second limit and only two workers, the earlier wrapper
+on core 0 finished in 39.25 seconds and the revised wrapper on core 1
+finished in 39.10 seconds. Both proofs passed DRAT-trim and measured
+91,402,900 bytes. This repeat leaves the original timeout in the score.
+
+Replay the wrapper recheck from `competition/c` with the paired
+archives beside the new runs. This validates the recorded coverage
+and reports any change in status by input.
+
+```sh
+for result in benchmark_results/cdcl/adaptive-recheck-*.json.gz; do
+    python3 -B scripts/entry_recheck.py "$result" --compare benchmark_results/cdcl
+done
+```
+
+To repeat the measurement, put the source archive in `wide.tar.gz`,
+the built extraction in `candidate/` and DRAT-trim in `checker`.
+Use `--collect ai01` or `--collect ai02` with a fresh output path.
+Set `--development`, `--mixed` and `--holdout` to directories holding
+the corresponding inputs under their GBD IDs with suffix `.cnf.xz`.
+
+### Search trials after evaluation
+
+We used the 24 additional cases for development only after recording
+the paired results. The [macOS follow-up](../benchmark_results/cdcl/adaptive-followup-macos.json.gz)
+screened five configurations on six inputs for 48 seconds each.
+For the two follow-ups the limit was 60 seconds. Each command used
+`--profile competition-adaptive --stats --binary-proof --proof FILE`.
+The archive records extra switches, seed, worker count and input for
+every run. These were local trials on the revised binary.
+
+* On GracefulGraph both ordinary search and `--no-alternating --vmtf`
+  solved three of four seeds. They timed out on different seeds.
+  The fixed queue improved seed 1 from 49.07 to 12.37 seconds but
+  slowed seed 2159 from 16.60 to 50.65 seconds.
+* On six older timetables `--no-reuse-trail --no-chrono` solved
+  one SC21 instance in 36.58 seconds. The ordinary settings timed
+  out on all six. Neither trial changed the packaged settings.
 
 ## Performance work to follow
 
