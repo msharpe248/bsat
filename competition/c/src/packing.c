@@ -19,7 +19,6 @@ typedef struct {
 } Placement;
 
 typedef struct {
-    struct { Mask todo, used; } failed[CACHE];
     Solver *solver;
     unsigned rows, visits, limit, stride;
     unsigned width[SIDE], row[OPTIONS+1], column[OPTIONS+1];
@@ -27,6 +26,8 @@ typedef struct {
     Placement placement[OPTIONS+1];
     Var choices[SIDE][SIDE];
     bool model[OPTIONS+1];
+    /* Profile inspection checks the layout without a search cache. */
+    struct { Mask todo, used; } failed[];
 } Packing;
 
 static Var find_root(Var *parent, Var x) {
@@ -105,7 +106,7 @@ static void order_cells(Packing *p, const Mask *edge) {
         p->row[v] = rank[p->row[v]-1]+1;
 }
 
-static bool recognize(Packing *p) {
+static bool recognize(Packing *p, bool inspect) {
     Solver *s = p->solver;
     for (Var v = 1; v <= s->num_vars; ++v)
         p->parts[v] = p->resources[v] = v;
@@ -114,7 +115,7 @@ static bool recognize(Packing *p) {
     for (size_t i = 0; i < s->input_size;) {
         size_t begin = i;
         if (i >= check) {
-            if (solver_budget_exhausted_now(s)) return false;
+            if (!inspect && solver_budget_exhausted_now(s)) return false;
             check = i+4096;
         }
         while (s->input[i]) if (++i-begin > SIDE) return false;
@@ -142,7 +143,7 @@ static bool recognize(Packing *p) {
     check = 0;
     for (size_t i = 0; i < s->input_size;) {
         if (i >= check) {
-            if (solver_budget_exhausted_now(s)) return false;
+            if (!inspect && solver_budget_exhausted_now(s)) return false;
             check = i+4096;
         }
         Lit a = s->input[i++], b = s->input[i];
@@ -163,6 +164,7 @@ static bool recognize(Packing *p) {
             if (columns == SIDE) return false;
             p->column[key] = ++columns;
         }
+        if (inspect) continue;
         Placement *t = p->placement+root;
         Mask row = (Mask)1 << (p->row[v]-1), col = (Mask)1 << (p->column[key]-1);
         if ((t->cells & row) || (t->resources & col) || s->values[v] == FALSE)
@@ -189,7 +191,7 @@ static void choices(Packing *p, unsigned axis) {
         rank[i] = axis & 4 ? y+h*x : x+w*y;
     }
     if (axis) {
-        memset(p->failed, 0, sizeof p->failed);
+        memset(p->failed, 0, CACHE * sizeof *p->failed);
         memset(p->width, 0, sizeof p->width);
         for (Var v = 1; v <= s->num_vars; ++v) p->placement[v].cells = 0;
         for (Var v = 1; v <= s->num_vars; ++v)
@@ -303,14 +305,31 @@ static bool search(Packing *p) {
     return false;
 }
 
-bool solver_packing(Solver *s) {
+static Packing *prepare(Solver *s, bool inspect) {
     if (!s->num_vars || s->num_vars > OPTIONS || !s->input_size ||
-        s->input_size > 10000000 || solver_budget_exhausted_now(s)) return false;
-    Packing *p = calloc(1, sizeof *p);
-    if (!p) return false;
+        s->input_size > 10000000 || (!inspect && solver_budget_exhausted_now(s))) return NULL;
+    Packing *p = calloc(1, sizeof *p + (inspect ? 0 : CACHE * sizeof *p->failed));
+    if (!p) return NULL;
     p->solver = s;
+    if (recognize(p, inspect)) return p;
+    free(p);
+    return NULL;
+}
+
+bool solver_recognizes_packing(Solver *s) {
+    /* Called before a query starts. Do not poll its clock or termination
+       callback, alter its options, or start a placement search. */
+    Packing *p = prepare(s, true);
+    if (!p) return false;
+    free(p);
+    return true;
+}
+
+bool solver_packing(Solver *s) {
+    Packing *p = prepare(s, false);
+    if (!p) return false;
     bool found = false;
-    if (recognize(p) && search(p)) {
+    if (search(p)) {
         for (Var v = 1; v <= s->num_vars; ++v)
             p->model[v] = p->placement[find_root(p->parts, v)].selected;
         found = solver_try_model(s, p->model);

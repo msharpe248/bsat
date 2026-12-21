@@ -194,6 +194,18 @@ def check_competition_packing(solver, directory, checker):
     overrides = ["--inprocess", "--alternating", "--phase-saving", "--var-decay=.95"]
     assert profile(overrides + trial) == profile(trial + overrides) == profile(auto)
     assert profile(trial + ["--preprocess-budget=0"]) == profile(auto + ["--preprocess-budget=0"])
+    # Equal row sizes and clause counts alone do not establish a packing
+    # instance. Repeating variable 1 also leaves variable 5 without a cell.
+    overlap = [rows[0], [1, 6, 7, 8]] + clauses[2:]
+    inp.write_text(cnf_text(8, overlap))
+    assert "packing-sweep" in profile(auto)
+    assert profile(trial) == profile(auto)
+    # The same coarse route can exceed the mask size for resource columns.
+    many = [list(range(i, i+4)) for i in range(1, 137, 4)]
+    exclusions = [[-a, -b] for row in many for a in row for b in row if a < b]
+    inp.write_text(cnf_text(136, many + exclusions + [[-1, 5]]))
+    assert "packing-sweep" in profile(auto)
+    assert profile(trial) == profile(auto)
     for formula in (clauses, impossible):
         for extra in ([], ["--binary-proof"]):
             failure = run_case(solver, 8, formula, trial + extra, directory, checker)

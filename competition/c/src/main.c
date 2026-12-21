@@ -1447,7 +1447,7 @@ int main(int argc, char** argv) {
         /* Grid recovery is common to all competition profiles. Only
            the packing trial changes the fallback search settings. */
         if (competition && profile == PACKING_SWEEP) {
-            if (selector == COMPETITION_PACKING)
+            if (selector == COMPETITION_PACKING && solver_recognizes_packing(solver))
                 profile_apply(PACKING_SWEEP, &solver->opts, overrides);
             solver->opts.packing = true;
             solver->opts.packing_sweep = true;

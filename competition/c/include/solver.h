@@ -745,6 +745,7 @@ void solver_pair_resolution(Solver *s);
 bool solver_group_cover(Solver *s);
 bool solver_timetable(Solver *s);
 bool solver_packing(Solver *s);
+bool solver_recognizes_packing(Solver *s);
 bool solver_assignment_walk(Solver *s);
 bool solver_try_exact_cover(Solver *s);
 bool solver_try_mirror(Solver *s);

@@ -27,7 +27,7 @@ bin/bsat --profile competition-auto --binary-proof --proof proof.out input.cnf
 
 Use `--profile competition-packing` to test automatic routing with the
 packing VSIDS fallback. It keeps grid recovery and changes the search
-settings only on the `packing-sweep` route. See the
+settings only for recognized packing layouts on the `packing-sweep` route. See the
 [paired packing experiments](docs/CONVENTIONAL.md#automatic-placement-with-two-search-settings).
 The sequential wrapper still selects `competition-auto`.
 

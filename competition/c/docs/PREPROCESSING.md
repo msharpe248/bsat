@@ -307,8 +307,13 @@ same routing and grid recovery. For inputs routed to `packing-sweep`,
 it applies the standalone sweep's fallback settings. This disables
 inprocessing, alternation and phase saving, sets variable decay to
 0.70 and enables equivalence substitution with a work budget of
-20 million. Explicit overrides take priority. The settings are
-selected before placement, so they also apply if recognition fails.
+20 million. Explicit overrides take priority. The opt-in profile
+checks the layout before changing search settings. The clause counts
+can match even when a variable belongs to two cells or there are too
+many resource columns to fit the masks. If recognition fails, the
+solver keeps the ordinary settings. Profile inspection skips the
+placement search and its cache. Reconstructing a rectangle affects
+placement order only and is optional for a valid layout.
 Each pass checks its own preconditions, and every model search
 validates the assignment before returning SAT.
 
