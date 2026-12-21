@@ -602,6 +602,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 self.assertLessEqual(float(r["propagation"]), float(r["cpu"]))
                 self.assertLessEqual(int(r["stable_restarts"]), int(r["restarts"]))
 
+    def test_scheduling_watch_writes(self):
+        with gzip.open(self.root / "cdcl/scheduling-writes-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(self.root / "cdcl/scheduling-screen-macos.json.gz", "rt") as fp:
+            self.assertEqual(data["entry"], json.load(fp)["entry"])
+        self.assertNotEqual(data["entry"], data["no_swap"])
+        caps = {1: 18000, 7: 18000, 3: 24000, 5: 24000, 6: 24000,
+                14: 80000, 17: 12000, 20: 80000}
+        expected = {(i, seed, mode) for i in caps for seed in (2170, 2171)
+                    for mode in ("entry", "no_swap")}
+        digests = {}
+        for row in data["rows"]:
+            i = row["index"]
+            expected.remove((i, row["seed"], row["mode"]))
+            self.assertEqual(row["panel"], "fresh" if i in (1, 7) else "separate")
+            self.assertEqual(digests.setdefault(i, row["sha256"]), row["sha256"])
+            self.assertEqual(row["cap"], caps[i])
+            self.assertEqual(int(row["stats"]["Conflicts"]), caps[i])
+            self.assertTrue(0 < float(row["stats"]["Inclusive phase propagate"])
+                            <= float(row["stats"]["CPU time"]))
+        self.assertFalse(expected)
+
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
             with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:

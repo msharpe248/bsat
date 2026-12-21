@@ -170,6 +170,24 @@ seconds in propagation and made 4,106 stable restarts out of 4,992.
 Instrumentation adds overhead. These samples identify where to
 profile further, without establishing that fewer restarts would help.
 
+### Avoiding writes to satisfied clauses
+
+In a [separate macOS experiment](../benchmark_results/cdcl/scheduling-writes-macos.json.gz)
+we delayed writing the first watched literal until after its value
+test and omitted both literal writes when it was true. Four workers
+ran seeds 2170 and 2171 in opposite orders with explicit
+`--no-chrono --no-reuse-trail --diversify --local-watches --fast-input
+--accounting --stats`. We used the six conflict limits from the
+earlier CPU screen and 18,000 conflicts on each fresh timetable.
+The archived digests here cover the uncompressed files.
+
+Total CPU fell from 77.236 to 76.993 seconds and the inclusive
+propagation timer from 29.609 to 29.399 seconds. Leaving the two
+literals in their original order changed the propagation count in
+12 of 16 pairs and the decision count in four. The small timing
+difference therefore includes changes in search work. We dropped
+the experimental change.
+
 ## Reproduction
 
 Run these commands from `competition/c`.
