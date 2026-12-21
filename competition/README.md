@@ -25,8 +25,10 @@ matrix, verification evidence, and release gates.
 ## Sequential competition entry
 
 The repository root contains [build.sh](../build.sh) and [run.sh](../run.sh).
-See [the candidate guide](c/docs/ENTRY.md) for the standalone source
-package, validation commands, measured results and remaining checks.
+The [sequential baseline](c/docs/ENTRY.md) is tagged
+`competition-baseline-aa772dee`. Use it as the control for future
+solver changes. The [benchmark report](c/docs/CHOICE_QUEUE.md) records
+the comparisons with Kissat and the previous entry.
 
 ## Quick Start
 

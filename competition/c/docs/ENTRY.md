@@ -1,6 +1,27 @@
-# Sequential competition candidate
+# Sequential competition baseline
 
-The [latest package](CHOICE_QUEUE.md) is reproducible from `99699da`.
+Use `competition-baseline-aa772dee` as the control for future sequential
+solver comparisons. The tag includes the [benchmark report](CHOICE_QUEUE.md)
+and reproduces the tested package from `99699da` with SHA-256
+`aa772dee5c9b0ea7d487520534351e0d897cc70f1d3c1a46a8240d3a66a1c9c3`.
+
+To build the baseline archive from the repository root without changing
+the current checkout, run
+
+```sh
+work=$(mktemp -d)
+git archive competition-baseline-aa772dee build.sh run.sh LICENSE competition/c | tar -xf - -C "$work"
+python3 "$work/competition/c/scripts/competition_package.py" "$work/bsat.tar.gz"
+```
+
+Compare future entries against this archive with the same inputs,
+limits and checker. The [74-case regression](CHOICE_QUEUE.md#regression-on-74-earlier-inputs)
+recorded 44 solves on ai01 and 47 on ai02. Keep previously measured
+cases separate from new evaluation samples.
+
+## Baseline performance
+
+The baseline uses the `competition-adaptive` profile.
 It prioritizes variables from choice clauses in focused search on
 older timetable encodings. On eleven new timetables, it solved four
 on each Linux host, compared with two for Kissat and one for the
