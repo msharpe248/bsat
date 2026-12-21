@@ -17,6 +17,9 @@ python3 scripts/suite_runner.py --corpus synthetic-hard --timeout 15 --workers 2
 [fetch_corpora.py](../scripts/fetch_corpora.py) caches inputs under
 `dataset/corpora/` at the repository root. [suite_runner.py](../scripts/suite_runner.py) checks SAT
 assignments against the input and compares results with available labels.
+The model check requires a DIMACS CNF header, in-range variables,
+terminated clauses and the declared number of clauses. A SAT answer on
+truncated input fails verification. Clauses may span lines or share a line.
 `--workers` controls concurrent jobs. `-j` controls threads inside one BSAT
 process. Avoid oversubscribing the host.
 
@@ -31,6 +34,28 @@ python3 scripts/suite_runner.py --corpus synthetic-hard --timeout 15 \
 Use [benchmark.py](../tests/benchmark.py) for serial, hash-pinned workloads.
 `--retain-unverified DIR` saves failed verification artifacts for diagnosis.
 Keep the original outcome when retrying with a higher checker limit.
+
+### Sequential entry on SATLIB
+
+The [native macOS results](../benchmark_results/cdcl/entry-satlib.json.gz)
+use package `4d3c7723`, four workers, five seconds per input, and
+DRAT-trim with a separate 90-second timeout. We checked all 343 SAT
+models and 164 UNSAT proofs. Four cases timed out, all in `gcp-large`.
+The archive records 511 distinct SHA-256 input hashes and paths
+relative to `dataset/corpora/`.
+
+| Sample | SAT | UNSAT | Timeout |
+|---|---:|---:|---:|
+| satlib-core selection | 271 | 141 | 0 |
+| satlib-hard selection | 40 | 10 | 4 |
+| satlib-scale selection | 32 | 13 | 0 |
+
+The core selection includes all instances of aim, blocksworld,
+flat100-239, hanoi, logistics, pigeon-hole, qg, uf150-645 and
+uuf150-645. For each family of the other two corpora, sort manifest
+entries by the SHA-256 digest of their UTF-8 relative path and take
+the first five or all if fewer. Run the two selections with
+`--solver "entry=../../run.sh {input} {proof_dir}" --timeout 5 --workers 4 --checker /path/to/drat-trim --check-timeout 90`.
 
 ## Historical competition archive
 

@@ -115,23 +115,42 @@ def verify_model_streaming(cnf_path: Path, output: str):
     clause_idx = 0
     clause_sat = False
     clause_len = 0
-    in_body = False
+    variables = expected = None
     with cnf_path.open("rb") as f:
-        for raw_line in f:
+        for line_number, raw_line in enumerate(f, 1):
             line = raw_line.strip()
             if not line or line.startswith(b"c"):
                 continue
             if line.startswith(b"%"):
                 break
             if line.startswith(b"p"):
-                in_body = True
+                if variables is not None:
+                    return False, "duplicate DIMACS header"
+                fields = line.split()
+                if (len(fields) != 4 or fields[:2] != [b"p", b"cnf"]
+                        or not all(t.isdigit() for t in fields[2:])):
+                    return False, "invalid DIMACS header"
+                try:
+                    variables, expected = map(int, fields[2:])
+                except ValueError:
+                    return False, "invalid DIMACS counts"
+                if any(v > variables for v in assign):
+                    return False, "model variable exceeds declared variable count"
                 continue
-            if not in_body:
-                continue
+            if variables is None:
+                return False, "data before DIMACS header"
+            # Python's int() accepts digit separators that DIMACS does not.
+            if b"_" in line:
+                return False, f"invalid literal on line {line_number}"
             for tok in line.split():
-                val = int(tok)
+                try:
+                    val = int(tok)
+                except ValueError:
+                    return False, f"invalid literal on line {line_number}"
                 if val == 0:
                     clause_idx += 1
+                    if clause_idx > expected:
+                        return False, "too many clauses for DIMACS header"
                     if not clause_sat:
                         return False, f"clause #{clause_idx} (len={clause_len}) unsatisfied by model"
                     clause_sat = False
@@ -139,16 +158,18 @@ def verify_model_streaming(cnf_path: Path, output: str):
                 else:
                     clause_len += 1
                     v = abs(val)
-                    # Unmentioned variables can take any truth value; if assigned, check polarity.
-                    if v in assign:
-                        if assign[v] == (val > 0):
-                            clause_sat = True
-                    else:
-                        # Treat missing variable strictly as FALSE unless explicitly assigned!
-                        # BSAT always emits all 1..num_vars, so missing vars indicate truncation.
+                    if v > variables:
+                        return False, f"literal outside declared range on line {line_number}"
+                    if v not in assign:
                         return False, f"variable {v} missing from model"
-    if clause_len > 0 and not clause_sat:
-        return False, "trailing unterminated clause unsatisfied"
+                    if assign[v] == (val > 0):
+                        clause_sat = True
+    if variables is None:
+        return False, "missing DIMACS header"
+    if clause_len:
+        return False, "unterminated final clause"
+    if clause_idx != expected:
+        return False, f"expected {expected} clauses, found {clause_idx}"
     return True, ""
 
 

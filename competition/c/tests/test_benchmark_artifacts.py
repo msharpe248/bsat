@@ -104,6 +104,28 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected schedule"):
                 packing_fallback.validate(data)
 
+    def test_satlib_entry_checks(self):
+        with gzip.open(self.root / "cdcl" / "entry-satlib.json.gz", "rt") as fp:
+            data = json.load(fp)
+        self.assertEqual(data["package"],
+                         "4d3c7723a4468c98982f61230f282fa4022ac46c63e8832163e62b13ef8ce3a9")
+        rows = data["runs"]
+        self.assertEqual(len(rows), 511)
+        self.assertEqual(len({r["sha256"] for r in rows}), len(rows))
+        self.assertEqual(len({r["path"] for r in rows}), len(rows))
+        self.assertEqual(sum(r["verified"] for r in rows), 507)
+        self.assertEqual(sum(r["proof_checked"] for r in rows), 164)
+        for r in rows:
+            self.assertRegex(r["sha256"], r"^[0-9a-f]{64}$")
+            self.assertFalse(Path(r["path"]).is_absolute())
+            self.assertIn(r["status"], ("SAT", "UNSAT", "UNKNOWN"))
+            self.assertEqual(r["verified"], r["status"] != "UNKNOWN")
+            self.assertEqual(r["proof_checked"], r["status"] == "UNSAT")
+            self.assertEqual(r["timed_out"], not r["verified"])
+            self.assertEqual(r["par2"], r["seconds"] if r["verified"] else 10)
+            if not r["verified"]:
+                self.assertEqual(r["family"], "gcp-large")
+
     def test_matched_automatic_profiles(self):
         verdicts = {}
         for host, binary in (
@@ -1582,6 +1604,33 @@ class ArtifactTests(unittest.TestCase):
             (pack / case['path']).write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
                 fetch_corpora.fetch_frozen_competition()
+
+    def test_streamed_verification_requires_complete_dimacs(self):
+        output = "s SATISFIABLE\nv 1 -2 0\n"
+        for text in ("", "-1 0\n", "-1 0\np cnf 2 0\n",
+                     "p cnf 2 1\np cnf 2 1\n1 0\n", "p cnf 2 1\n1\n",
+                     "p cnf 2 2\n1 0\n%\n", "p cnf 2 0\n1 0\n",
+                     "p cnf 1 1\n1 0\n", "p cnf 2 1\n1 -3 0\n",
+                     "p cnf x 1\n1 0\n", "p wcnf 2 1\n1 0\n",
+                     "p cnf 2 1\n1 bad 0\n", "p cnf 2 1\n1_0 0\n"):
+            with self.subTest(text=text):
+                self.input.write_text(text)
+                valid, diagnostic = suite_runner.verify_model_streaming(self.input, output)
+                self.assertFalse(valid)
+                self.assertTrue(diagnostic)
+        self.input.write_text("c input\np cnf 2 2\n1\nc continue\n2 0 -2 0\n%\n0\n")
+        self.assertEqual(suite_runner.verify_model_streaming(self.input, output), (True, ""))
+        self.input.write_text("p cnf 0 0\n")
+        self.assertEqual(suite_runner.verify_model_streaming(self.input, "v 0\n"), (True, ""))
+
+    def test_wide_runner_does_not_score_truncated_sat_input(self):
+        self.input.write_text("p cnf 1 2\n1 0\n")
+        case = dict(abs_path=str(self.input), rel_path=self.input.name, family="trivial")
+        command = [sys.executable, "-c", "print('s SATISFIABLE\\nv 1 0');raise SystemExit(10)"]
+        row = run_one("test", command, case, 5)
+        self.assertEqual(row["status"], "INVALID_MODEL")
+        self.assertFalse(row["verified"])
+        self.assertEqual(row["par2"], 10)
 
     def test_wide_runner_rejects_conflicting_answers_and_trailing_model_data(self):
         self.input.write_text("p cnf 1 1\n1 0\n")
