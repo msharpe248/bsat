@@ -32,16 +32,16 @@ typedef struct {
     Choice *rows;
     Candidate *options;
     Var *peers;
-    unsigned count, capacity, used, work, poll;
+    unsigned count, capacity, used, work, poll, limit;
     uint32_t rng;
 } Assignment;
 
 static inline bool assignment_exhausted(Assignment *a) {
-    if (a->work >= WORK_LIMIT) return true;
+    if (a->work >= a->limit) return true;
     if (a->work < a->poll) return false;
     a->poll = a->work + 16384;
     if (!solver_budget_exhausted_now(a->s)) return false;
-    a->work = WORK_LIMIT;
+    a->work = a->limit;
     return true;
 }
 

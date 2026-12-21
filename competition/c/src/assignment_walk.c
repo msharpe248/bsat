@@ -276,7 +276,7 @@ bool solver_assignment_walk(Solver *s) {
         !s->input_size || s->input_size > (s->opts.direct_walk ? DIRECT_WALK_LIMIT : 3500000) ||
         solver_budget_exhausted_now(s))
         return false;
-    Assignment a = {.s = s, .rng = s->opts.seed};
+    Assignment a = {.s = s, .rng = s->opts.seed, .limit = WORK_LIMIT};
     unsigned literals = 2*(s->num_vars+1);
     a.head = calloc(literals, sizeof *a.head);
     a.seen = calloc(literals, sizeof *a.seen);
@@ -302,6 +302,12 @@ bool solver_assignment_walk(Solver *s) {
     }
     if (s->opts.direct_walk && (s->opts.tabu_walk || s->opts.graph_tabu)
         && uniform_choices(&a) && (s->opts.tabu_walk || matching_exclusions(&a))) {
+        /* Dense coloring moves charge all conflicting rows and both
+           incident edge lists. Allow more moves on wide matched graphs
+           only. Keep polling termination on the original cadence. */
+        if (s->opts.graph_tabu && !s->opts.tabu_walk && a.count >= 64 &&
+            a.rows[1].end - a.rows[1].start >= 8)
+            a.limit = 16u * WORK_LIMIT;
         s->stats.tabu_used = true;
         found = tabu_walk(&a);
         goto done;

@@ -331,6 +331,38 @@ and retained every previous solve. Kissat's ai01 run on
 TimetableCNFEncoding changed from a 59.31 second solve to a timeout.
 The change in this reference result also narrowed the gap on ai01.
 
+On the original 24-family development sample the same adaptive archive
+retained the 16 packing solves. Both hosts also solved SC23_Timetable
+115, taking 35.05 and 29.62 seconds. BSAT solved every case Kissat
+solved on this sample. Replay the 60-second runs with `scripts/entry_panel.py`.
+
+| Host | BSAT solved | Kissat solved | BSAT mean PAR-2 (s) | Kissat mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/adaptive-60-ai01.json.gz) | 17/24 | 12/24 | 42.176 | 62.537 |
+| [ai02](../benchmark_results/cdcl/adaptive-60-ai02.json.gz) | 17/24 | 13/24 | 40.412 | 59.250 |
+
+### PCMAX branching trial
+
+We tried `--no-alternating --vsids` on top of the adaptive profile
+after a local screen. The [macOS runs](../benchmark_results/cdcl/adaptive-pcmax-macos.json.gz)
+used `--stats --binary-proof --proof FILE` with a 60-second limit.
+Six workers tested the default seed on baseline 72–77, wide 22–23
+and separate 20. Four workers repeated wide 22 and separate 20 with
+seeds 2154 and 2155. All eight completed proofs passed DRAT-trim.
+
+| Instance | Seed | Adaptive (s) | Fixed VSIDS (s) |
+|---|---:|---:|---:|
+| Wide 22 | 1 | 23.24 | 13.94 |
+| Wide 22 | 2154 | 26.85 | 18.12 |
+| Wide 22 | 2155 | 27.22 | 17.44 |
+| Separate 20 | 1 | Timeout | 36.70 |
+| Separate 20 | 2154 | Timeout | Timeout |
+| Separate 20 | 2155 | Timeout | 41.62 |
+
+Both configurations timed out on the other seven inputs. The wrapper
+keeps alternating modes. The two improvements are worth checking on
+more instances and on Linux before changing the factoring route.
+
 ### Additional evaluation sample
 
 After freezing the adaptive source archive we reserved
@@ -344,6 +376,28 @@ manifests at `b37a8ae` and the 35 separate inputs. This is a test of
 new instances within a limited mix of families. It contains four
 older timetable encodings and no SC23 case. Collect with
 `scripts/separate_panel.py` using `--panel holdout` at 60 seconds.
+
+## Wider graph budget
+
+SHA-256 `dddd5c8a56335289d14fa7de1472da4950e028d1ee7c9327636a791cc2af79c9`
+identifies the revised source package. The automatic graph walk can
+spend up to 512 million work units after verifying a matching with at
+least 64 rows of width eight or more. The other walks retain the
+32 million limit. Termination checks use the same interval. A K9
+regression checks cancellation after the earlier budget runs out.
+
+With five seconds per solve and four workers on macOS, the
+[repeated coloring panel](../benchmark_results/cdcl/adaptive-wide-macos.json.gz)
+verified 204/204 SAT models for the revised wrapper, 202/204 for
+`d18cea3c` and 200/204 for Kissat. The new solves were g125.17 and
+g250.29. The wrapper passed 507 additional checks with seed 2157 and
+the solver passed 6,161 checks with seed 2158.
+
+All historical timings above belong to the earlier archives. On
+macOS the two adaptive builds printed identical routes and settings
+on the 24 development, 26 mixed, nine scheduling and 24 additional
+instances. Only the two frb cases printed `graph-tabu=1`. Both
+rejected the matching check and reported `Tabu walk used` as zero.
 
 ## Performance work to follow
 

@@ -220,6 +220,39 @@ static Solver *direct_cycle(unsigned n, unsigned seed) {
     return s;
 }
 
+static int stop_long_walk(void *state) {
+    return ((Solver *)state)->stats.assignment_moves >= 400000;
+}
+
+static void test_graph_budget(void) {
+    /* K9 cannot use eight colors. The other rows lift the row count
+       above the extended budget threshold. Each move charges at least
+       65 rows and 16 incident edges, so 400k moves exceed 32M work. */
+    for (unsigned automatic = 0; automatic < 2; ++automatic) {
+        Solver *s = solver_new();
+        assert(s);
+        s->opts.assignment_walk = s->opts.direct_walk = true;
+        s->opts.graph_tabu = automatic;
+        s->opts.tabu_walk = !automatic;
+        for (unsigned i = 1; i <= 65*8; ++i) assert(solver_new_var(s) == i);
+        for (int i = 0; i < 65; ++i) {
+            Lit row[8];
+            for (int j = 0; j < 8; ++j) {
+                int v = 8*i+j+1;
+                row[j] = mkLit(v, false);
+                if (i < 9)
+                    for (int k = 0; k < i; ++k) pair(s, -v, -(8*k+j+1));
+            }
+            assert(solver_add_clause(s, row, 8));
+        }
+        solver_set_terminate(s, s, stop_long_walk);
+        assert(!solver_assignment_walk(s) && s->stats.tabu_used);
+        assert(s->cancelled == automatic && stop_long_walk(s) == (int)automatic);
+        assert(!s->base_unsat && !s->trail_size && !s->stats.assignment_found);
+        solver_free(s);
+    }
+}
+
 static void test_matching_exclusions(void) {
     /* A cycle with permuted edge labels, then three near misses. */
     for (unsigned variant = 0; variant < 4; ++variant) {
@@ -267,6 +300,7 @@ static void test_tabu_walk(void) {
 }
 
 int main(void) {
+    test_graph_budget();
     test_matching_exclusions();
     test_tabu_walk();
     test_cover();

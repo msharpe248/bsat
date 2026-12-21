@@ -257,11 +257,24 @@ class CompetitionEvidenceTests(unittest.TestCase):
 
     def test_adaptive_mixed_panel(self):
         for host in ("ai01", "ai02"):
+            with gzip.open(self.root / f"cdcl/adaptive-60-{host}.json.gz", "rt") as fp:
+                development = json.load(fp)
+            with gzip.open(self.root / f"cdcl/selected-60-{host}.json.gz", "rt") as fp:
+                packing = json.load(fp)
+            self.assertEqual((development["host"], development["limit"]), (host, 60))
+            entry_panel.validate(development)
+            selected = {(r["index"], r["solver"]): r["status"] for r in packing["rows"]}
+            self.assertEqual(selected[115, "entry"], "UNKNOWN")
+            selected[115, "entry"] = "SAT"
+            self.assertEqual({(r["index"], r["solver"]): r["status"]
+                              for r in development["rows"]}, selected)
             with gzip.open(self.root / f"cdcl/separate-mixed-{host}.json.gz", "rt") as fp:
                 before = json.load(fp)
             with gzip.open(self.root / f"cdcl/separate-adaptive-{host}.json.gz", "rt") as fp:
                 after = json.load(fp)
             self.assertEqual((after["host"], after["panel"]), (host, "mixed"))
+            self.assertEqual(development["hashes"],
+                             {k: v for k, v in after["hashes"].items() if k != "manifest"})
             self.assertEqual(after["hashes"]["archive"],
                              "d18cea3ca0a9da653eb4158d5e57cbf98082c2bf6a132086928f805178327955")
             for key in ("kissat", "checker", "manifest"):
@@ -274,11 +287,50 @@ class CompetitionEvidenceTests(unittest.TestCase):
                        if a["solver"] == "entry" and a["status"] != b["status"]]
             self.assertEqual(changes, [(3, "UNKNOWN", "SAT")])
 
+    def test_pcmax_branching(self):
+        with gzip.open(self.root / "cdcl/adaptive-pcmax-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        cases = {"baseline": range(72, 78), "wide": (22, 23), "separate": (20,)}
+        expected = set()
+        for source, indices in cases.items():
+            for i in indices:
+                for seed in ((1, 2154, 2155) if i in (20, 22) else (1,)):
+                    for solver in ("entry", "vsids"):
+                        expected.add((source, i, seed, solver))
+        manifests = {"separate": self.load("cdcl/separate-inputs.json")}
+        for key in ("wide", "baseline"):
+            manifests[key] = json.loads((self.root.parent / f"ai/results/study-{key}.json").read_text())
+        for row in data["rows"]:
+            src, i = row["source"], row["index"]
+            expected.remove((src, i, row["seed"], row["solver"]))
+            entry_panel.validate_result(row, manifests[src][i], 60, {})
+            solved = i == 22 or (i == 20 and row["seed"] != 2154 and row["solver"] == "vsids")
+            self.assertEqual(row["status"], "UNSAT" if solved else "UNKNOWN")
+        self.assertFalse(expected)
+
     def test_adaptive_color_panel(self):
         with gzip.open(self.root / "cdcl/adaptive-color-macos.json.gz", "rt") as fp:
             data = json.load(fp)
+        with gzip.open(self.root / "cdcl/adaptive-wide-macos.json.gz", "rt") as fp:
+            wide = json.load(fp)
         self.assertEqual(data["hashes"]["archive"],
                          "d18cea3ca0a9da653eb4158d5e57cbf98082c2bf6a132086928f805178327955")
+        self.assertEqual(wide["hashes"]["archive"],
+                         "dddd5c8a56335289d14fa7de1472da4950e028d1ee7c9327636a791cc2af79c9")
+        self.assertEqual(wide["hashes"]["base"], data["hashes"]["entry"])
+        self.assertEqual(wide["hashes"]["kissat"], data["hashes"]["kissat"])
+        inputs, solved = self.check_color_panel(data)
+        other, revised = self.check_color_panel(wide)
+        self.assertEqual(other, inputs)
+        self.assertEqual(len(solved["base"]), 200)
+        self.assertEqual(solved["base"], solved["kissat"])
+        self.assertEqual(solved["trial"], solved["base"] | {
+            "satlib-hard/gcp-large/g125.18.cnf", "satlib-hard/gcp-large/g250.15.cnf"})
+        self.assertEqual(revised["kissat"], solved["kissat"])
+        self.assertEqual(revised["base"], solved["trial"])
+        self.assertEqual(revised["trial"], set(inputs))
+
+    def check_color_panel(self, data):
         self.assertEqual((data["workers"], data["timeout"]), (4, 5))
         self.assertEqual(set(data["results"]), {"base", "trial", "kissat"})
         inputs = {}
@@ -298,10 +350,7 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 if row["verified"]:
                     solved[name].add(path)
         self.assertEqual(len(inputs), 204)
-        self.assertEqual(len(solved["base"]), 200)
-        self.assertEqual(solved["base"], solved["kissat"])
-        self.assertEqual(solved["trial"], solved["base"] | {
-            "satlib-hard/gcp-large/g125.18.cnf", "satlib-hard/gcp-large/g250.15.cnf"})
+        return inputs, solved
 
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
