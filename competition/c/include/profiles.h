@@ -19,6 +19,7 @@ typedef struct {
     unsigned general;
     bool saving, decay, rounding, inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
     bool mirror, chronological, tabu, restart_policy, reuse_trail, local_watches, diversify;
+    bool choice_queue;
     bool fast_input, wide_matching, auto_symmetry, order_reduction, isolate_colors, adaptive_choice_walk;
     bool support_model, closure, binary_cover, branching, reuse, reuse_rank, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;

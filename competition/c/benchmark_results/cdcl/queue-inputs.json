@@ -1,0 +1,90 @@
+[
+  {
+    "name": "SC21_Timetable_C_140_E_29_Cl_10_S_15.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 628028,
+    "panel": "transfer",
+    "gbd": "01135f7a79d555bd0406f00fac22cbe2",
+    "sha256": "6ad88369c64667ea94a5f248a569dcde72e9e18c592018e0ab6de0c2f31784f3"
+  },
+  {
+    "name": "SC21_Timetable_C_136_E_36_Cl_9_S_15.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 582204,
+    "panel": "transfer",
+    "gbd": "5c34b6844ed6a3fc57dccfc414af2851",
+    "sha256": "f1fdf5d427394a98bbaf2271404f8569fdee40aad215827b0320eff541d0dd00"
+  },
+  {
+    "name": "SC21_Timetable_C_241_E_34_Cl_16_S_13.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 1012336,
+    "panel": "transfer",
+    "gbd": "afaee41956622725cf3bb98db6ff9bbb",
+    "sha256": "90e1054440673b667409b0caf9ae6ce431114cd649004dfcddfa2f3430d0f727"
+  },
+  {
+    "name": "SC21_Timetable_C_466_E_62_Cl_31_S_30.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 2836940,
+    "panel": "transfer",
+    "gbd": "8226a866770c4e3da127e54ca0dbd496",
+    "sha256": "ad45d5c638c8d9159300ed582cd56ed138c8fdb48935b9bb2cfc67012edba44c"
+  },
+  {
+    "name": "SC22_Timetable_C_436_E_41_Cl_29_S_27.cnf.xz",
+    "family": "SC22_Timetable",
+    "size": 2336376,
+    "panel": "transfer",
+    "gbd": "6e3ba15d8b33f40738f7e7d7355799a5",
+    "sha256": "d7b33e6c5ce7443ca130cbd5661f029a860a5f2408cdf33ba58b5d9092513791"
+  },
+  {
+    "name": "SC22_Timetable_C_451_E_43_Cl_30_S_27.cnf.xz",
+    "family": "SC22_Timetable",
+    "size": 2342544,
+    "panel": "transfer",
+    "gbd": "5237a944490aeead04c7a4539e6b44d2",
+    "sha256": "a4e2671b9816ecebcd7794505ff0488eaa4201e2e545d45c051e99994074e09c"
+  },
+  {
+    "name": "SC22_Timetable_C_436_E_40_Cl_29_S_27.cnf.xz",
+    "family": "SC22_Timetable",
+    "size": 2326832,
+    "panel": "transfer",
+    "gbd": "90add18e4ee4facb4f37737a9a2602cc",
+    "sha256": "20d975d5faf6005555c675744d5c70760c6f8b3055cdfcd33e7c445df45cd29d"
+  },
+  {
+    "name": "SC22_Timetable_C_451_E_45_Cl_30_S_27.cnf.xz",
+    "family": "SC22_Timetable",
+    "size": 2419624,
+    "panel": "transfer",
+    "gbd": "55add9c1c8ad002a0faa34ecf47919a1",
+    "sha256": "ddcf450dc129f078ce944dbc53b7054b3c6e629331aa368632cfd6fafd050470"
+  },
+  {
+    "name": "Timetable_C_466_E_50_Cl_31_S_28.cnf.xz",
+    "family": "Timetable",
+    "size": 2541436,
+    "panel": "transfer",
+    "gbd": "85eef885042cc63551c8938d4f6ab02e",
+    "sha256": "0c656a44c91a09378311b5f03849fe9d1577ec918e86dc99fb0918e3c41d8923"
+  },
+  {
+    "name": "Timetable_C_392_E_50_Cl_26_S_28.cnf.xz",
+    "family": "Timetable",
+    "size": 2111236,
+    "panel": "transfer",
+    "gbd": "b01346439155f2e815fe3754eccdc76c",
+    "sha256": "fa8c98e2f59d5bd605c7102bd0523679e30300a243ee897672b6ac3e5943252f"
+  },
+  {
+    "name": "Timetable_C_497_E_62_Cl_33_S_30.cnf.xz",
+    "family": "Timetable",
+    "size": 3078316,
+    "panel": "transfer",
+    "gbd": "bd39f27a6ff74a059b318d302c9ba2ee",
+    "sha256": "234da1ba227bcf058963b2e3bfc2ba0f92b6347dd36ec5da50536f59e5e0ab7e"
+  }
+]

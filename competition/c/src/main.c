@@ -212,6 +212,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]watch-cache        Prefetch pending watch lists\n");
     printf("  --[no-]local-watches      Clean only watch lists affected by clause deletion\n");
     printf("  --[no-]diversify          Try a short queue burst on stalled focused restarts\n");
+    printf("  --[no-]choice-queue       Promote choice variables in focused search\n");
     printf("  --[no-]ai-partial         Predict phases after 128 learned clauses\n");
     printf("  --[no-]general-phase      Distilled initial polarity guidance\n");
     printf("  --[no-]general-order      Distilled initial priority guidance\n");
@@ -457,6 +458,8 @@ static struct option long_options[] = {
     {"no-local-watches", no_argument, 0, 0},
     {"diversify", no_argument, 0, 0},
     {"no-diversify", no_argument, 0, 0},
+    {"choice-queue", no_argument, 0, 0},
+    {"no-choice-queue", no_argument, 0, 0},
     {"ai-partial", no_argument, 0, 0},
     {"no-ai-partial", no_argument, 0, 0},
     {"ai-phase", no_argument, 0, 0},
@@ -883,6 +886,10 @@ int main(int argc, char** argv) {
                 else if (!strcmp(key, "diversify")) {
                     overrides.diversify = true;
                     opts.diversify = on;
+                }
+                else if (!strcmp(key, "choice-queue")) {
+                    overrides.choice_queue = true;
+                    opts.choice_queue = on;
                 }
                 else if (!strcmp(key, "watch-cache")) {
                     overrides.watch_cache = true;

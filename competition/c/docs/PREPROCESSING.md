@@ -354,6 +354,21 @@ inherits the guarded packing settings and uses the following rules.
   ordinary backjumps. Explicit chronology and restart policies take
   precedence. On the second route, `--reuse-trail` skips the change
   and `--no-diversify` disables only the burst.
+* The second route also enables `--choice-queue`. After preprocessing,
+  it scans the original clauses in input order. A positive clause with
+  at least two literals qualifies, as does a clause with one negative
+  literal and at least four positive literals. Every occurrence in a
+  qualifying clause, including a negative guard, seeds the variable's
+  queue position and adds one to its initial activity. During conflict
+  analysis only these variables move to the front of the queue. All
+  variables remain eligible for decisions and VSIDS updates.
+  `--no-choice-queue` disables this preference independently.
+
+  The explicit switch requires alternating search with the default
+  branching methods and skips assumptions, retained learned clauses,
+  LRAT and proof journals. It uses the same 500,000-variable and
+  twelve-million-entry limits. It skips clauses longer than 192 literals.
+  With no qualifying clauses the ordinary queue stays active.
 * Other routes keep the 250,000 variable and ten million entry limits.
   The factored scheduling route switches off mode alternation to use
   VSIDS throughout. Explicit branch selection, `--alternating`,

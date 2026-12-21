@@ -399,6 +399,7 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
                bounded queue burst only when trail progress stalls. */
             s->opts.reuse_trail = false;
             s->opts.chrono = false;
+            if (!set.choice_queue) s->opts.choice_queue = true;
             profile_apply(DIVERSIFY, &s->opts, set);
         }
     }
@@ -529,6 +530,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->paired_modes) printf(" paired-modes=1");
     if (o->focused_averages) printf(" focused-averages=1");
     if (o->diversify) printf(" diversify=1");
+    if (o->choice_queue) printf(" choice-queue=1");
     if (!o->reuse_trail) printf(" reuse-trail=0");
     if (o->binary_closure) printf(" binary-closure=1");
     if (o->binary_closure && o->selective_closure) printf(" selective-closure=1");

@@ -34,7 +34,10 @@ packing rules, checks the exclusion pattern before graph coloring
 search, and selects fixed VSIDS for the factored scheduling route.
 Large timetable encodings can use either deeper stable restarts or
 focused restarts from the root with a short burst after a stall.
-Use `--[no-]diversify` to control these bursts. The separate
+Use `--[no-]diversify` to control these bursts. The second route
+also uses `--choice-queue` to favor variables from positive and guarded
+choices in focused search. Disable this with `--no-choice-queue`.
+The separate
 `--[no-]local-watches` switch limits cleanup to watch lists touched
 by learned-clause deletion when the deleted set is small. Inspect
 the settings with `--show-profile --features` and actual use with

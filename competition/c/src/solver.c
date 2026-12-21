@@ -430,7 +430,7 @@ static void bump_numeric_activity(Solver *s, Var v, double inc) {
 
 static void bump_var_activity(Solver* s, Var v, double inc) {
     /* Keep the queue current even when the active sample uses VSIDS. */
-    if (track_vmtf(s)) {
+    if (track_vmtf(s) && (!s->vmtf.choices || s->vars[v].choice)) {
         ASSERT(s->vmtf.pending < s->num_vars);
         s->analyze_stack[s->vmtf.pending++] = v;
         if (s->opts.vmtf) return; /* Pure VMTF mode ignores numeric scores. */
@@ -444,6 +444,33 @@ void solver_seed_priority(Solver *s, Var v, float priority) {
     s->vars[v].activity += priority;
     if (s->vars[v].heap_pos != UINT32_MAX)
         heap_percolate_up(s, s->vars[v].heap_pos);
+}
+
+/* Use the original input because simplification can erase whole choice
+   rows. A single negative guard also participates in the decision.
+   Only move-to-front promotions are filtered. All variables remain
+   available in the queue and receive ordinary VSIDS activity bumps. */
+static void seed_choice_queue(Solver *s) {
+    if (!s->input_size || s->num_vars > 500000 || s->input_size > 12000000) return;
+    for (Var v = 1; v <= s->num_vars; ++v) s->vars[v].choice = false;
+    for (size_t start = 0, i = 0; i < s->input_size; ++i) {
+        if (!(i & 4095) && solver_budget_exhausted(s)) return;
+        if (s->input[i]) continue;
+        const Lit *row = s->input + start;
+        size_t n = i - start;
+        start = i + 1;
+        if (n < 2 || n > 192) continue;
+        unsigned negative = 0;
+        for (size_t j = 0; j < n; ++j) negative += sign(row[j]);
+        if (negative && (negative != 1 || n < 5)) continue;
+        for (size_t j = 0; j < n; ++j) {
+            Var v = var(row[j]);
+            solver_seed_priority(s, v, 1.0f);
+            if (s->error || s->interrupted) return;
+            s->vars[v].choice = true;
+            s->vmtf.choices = true;
+        }
+    }
 }
 
 static void bump_learned_clause_activity(Solver *s, CRef cr) {
@@ -3951,6 +3978,11 @@ static lbool solve_internal_account_impl(Solver *s, const Lit *assumps, uint32_t
         ai_guide(s);
         if (s->error || s->interrupted) return UNDEF;
     }
+    if (s->opts.choice_queue && s->opts.alternating && !s->opts.vmtf && !s->opts.lrb &&
+        !n_assumps && !s->opts.reuse_learnts && !s->lrat && !s->proof_journal) {
+        seed_choice_queue(s);
+        if (s->error || s->interrupted) return UNDEF;
+    }
     Lit *learnt = malloc((s->num_vars+1)*sizeof *learnt);
     if (!learnt) { s->error=true; return UNDEF; }
     lbool result=UNDEF;
@@ -4642,6 +4674,7 @@ static lbool solve_internal(Solver *s, const Lit *assumps, uint32_t n_assumps) {
      * queries. Early answers before the main loop are all startup. */
     const uint64_t before = s->work;
     lbool result = solve_internal_account_impl(s, assumps, n_assumps);
+    s->vmtf.choices = false;
     s->stats.startup_work = s->work - before - s->stats.search_work - s->stats.periodic_work;
     s->opts.preprocess_budget = budget;
     if (s->opts.continuation) {

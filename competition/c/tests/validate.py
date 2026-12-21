@@ -263,6 +263,10 @@ def check_adaptive_restarts(solver, directory):
     profile = inspect(*trial)[0]
     assert "local-watches=1" in profile and "reuse-trail=0" in profile
     assert "diversify=1" in profile
+    assert "choice-queue=1" in profile
+    for args in ((*trial, "--no-choice-queue"), ("--no-choice-queue", *trial)):
+        assert "choice-queue=1" not in inspect(*args)[0]
+        assert "diversify=1" in inspect(*args)[0]
     assert "diversify=1" not in inspect(*trial, "--no-diversify")[0]
     assert "reuse-trail=0" in inspect("--no-diversify", *trial)[0]
     assert settings(*trial) == (False, True)
@@ -270,6 +274,7 @@ def check_adaptive_restarts(solver, directory):
                  "--random-bursts", "--vmtf", "--preprocess-budget=0"):
         assert inspect(flag, *trial) == inspect(*trial, flag)
         assert "reuse-trail=0" not in inspect(flag, *trial)[0]
+        assert "choice-queue=1" not in inspect(flag, *trial)[0]
         assert settings(flag, *trial) == (False, False)
     assert "local-watches=1" not in inspect(*trial, "--no-local-watches")[0]
     assert "local-watches=1" not in inspect("--profile", "competition-packing")[0]
@@ -405,6 +410,7 @@ def main():
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
     configs += [['--profile', 'competition-packing'], ['--profile', 'competition-packing', '--binary-proof']]
     configs += [['--profile', 'competition-adaptive', '--binary-proof']]
+    configs += [['--choice-queue', '--binary-proof'], ['--choice-queue', '--no-chrono']]
     configs += [['--profile', 'competition-adaptive', '--diversify', '--no-chrono',
                  '--no-reuse-trail', '--local-watches', '--binary-proof']]
     configs += [['--profile', 'direct-walk', '--tabu-walk', '--binary-proof'],
