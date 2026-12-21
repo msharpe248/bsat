@@ -56,6 +56,14 @@ def main():
             assert p.returncode == 2 and not p.stdout
         cases = [(40, [[1], [-40]], True), (0, [], True), (1, [[1], [-1]], False),
                  (2, [[1, 2], [1, -2], [-1, 2], [-1, -2]], False)]
+        rows = [[1, 2, 3, 4], [5, 6, 7, 8]]
+        links = [[-a, a+4] for a in rows[0]]
+        negatives = [[-a, -b] for row in rows for a in row for b in row if a < b]
+        board = rows + negatives + links
+        # Exercise placement, an UNSAT fallback, and a rejected overlapping layout.
+        cases.extend([(8, board, None),
+                      (8, board + [[-a, -a-4] for a in rows[0]], None),
+                      (8, [rows[0], [1, 6, 7, 8]] + negatives + links, None)])
         for _ in range(args.cases):
             n = rng.randint(3, 9)
             clauses = [[v if rng.getrandbits(1) else -v for v in rng.sample(range(1, n+1), rng.randint(2, 3))]

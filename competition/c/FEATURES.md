@@ -29,7 +29,8 @@ Use `--profile competition-packing` to test automatic routing with the
 packing VSIDS fallback. It keeps grid recovery and changes the search
 settings only for recognized packing layouts on the `packing-sweep` route. See the
 [paired packing experiments](docs/CONVENTIONAL.md#automatic-placement-with-two-search-settings).
-The sequential wrapper still selects `competition-auto`.
+The sequential wrapper selects `competition-packing`. The ordinary
+CLI default and the `competition-auto` profile remain available.
 
 Use `--profile competition-reflect` to add only the reflected model trial
 to automatic routing. It keeps the usual backtracking and factoring settings.

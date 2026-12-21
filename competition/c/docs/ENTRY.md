@@ -16,7 +16,7 @@ out=$(mktemp -d)
 
 The build uses a separate object directory, a portable CPU target,
 C11, POSIX, pthreads and `-O3 -DNDEBUG`. The wrapper selects the
-single-threaded `competition-auto` profile without diagnostics or
+single-threaded `competition-packing` profile without diagnostics or
 experimental BVE switches. It forwards the solver's exit code and
 stdout, including SAT models. Exit 10 requires a checked model. Exit
 20 requires checking binary DRAT in `$out/proof.out` against the
@@ -140,7 +140,7 @@ before launch and records the executable, archive and wrapper hashes.
 Run `python3 -B /path/to/competition/c/scripts/entry_panel.py new.json.gz --collect ai01 --limit 10`
 on the named host. A failed model or proof check rejects the panel.
 
-## Opt-in packing profile
+## Packing profile comparison
 
 The follow-up archive has SHA-256
 `9d3f4fe0fef530b7b2fb59c72fd799be444190a4327a3a4ec5b89ca6af6c1ac1`.
@@ -181,17 +181,57 @@ restricted to CPUs 0–3, a 90-second limit, and
 The times exclude verification. The four cases were selected after
 seeing the earlier gains.
 
+Both Linux hosts then repeated the 24-case comparison on that archive
+with the same executable, default seed, 60-second wall limit, binary
+proofs and opposite launch orders. The only changed verdict was
+baseline 7, the 5×12 block puzzle. The packing profile solved it on
+both hosts and DRAT-trim verified each 91,402,900-byte proof.
+
+| Host | Auto solved | Packing solved | Auto mean PAR-2 | Packing mean PAR-2 | Puzzle 7 (s) |
+|---|---:|---:|---:|---:|---:|
+| ai01 | 15 | 16 | 48.440 | 45.372 | 50.60 |
+| ai02 | 15 | 16 | 47.584 | 44.240 | 38.54 |
+
+Replay `benchmark_results/cdcl/profiles-60-ai01.json.gz` and its
+ai02 counterpart with `scripts/entry_panel.py`. To collect new data
+use `--profiles --limit 60 --collect ai01` with the archive as
+`profile.tar.gz` and its compiled extraction under `trial/`.
+
+The follow-up in `74cadac` preserves ordinary settings for inputs
+that match the clause counts but fail packing recognition. This
+includes overlapping cells and too many resource columns. The same
+19 packing cases and 138 controls passed the profile comparison
+after this change. Based on both panels, the current wrapper selects
+the guarded profile. The default CLI settings are unchanged.
+
+## Current source package
+
+SHA-256 `4d3c7723a4468c98982f61230f282fa4022ac46c63e8832163e62b13ef8ce3a9`
+identifies the archive with guarded packing enabled in `run.sh`.
+Its 507 wrapper checks include a valid packing board, an impossible
+board and two overlapping rows. Each machine built from the same
+archive and verified all returned models and UNSAT proofs.
+
+| Machine | Seed | SAT | UNSAT | 5×12 puzzle (s) |
+|---|---:|---:|---:|---:|
+| macOS | 2143 | 247 | 260 | — |
+| ai01 | 2144 | 269 | 238 | 41.70 |
+| ai02 | 2145 | 260 | 247 | 35.72 |
+
+The Linux runs also used the packaged wrapper on baseline inputs
+1, 7, 19, 61 and 97 and focus inputs 3, 9 and 12. Both hosts verified
+two models and six proofs each. Four workers shared CPUs 0–3 at a
+90-second limit. The puzzle 7 proof was 91,402,900 bytes on both
+machines. These eight selected cases confirm the entry interface.
+The full 24-input comparison above used the earlier build.
+
 ## Performance work to follow
 
-1. Compare `competition-packing` against `competition-auto` in matched
-   mixed runs, including formulas outside the
-   [packing trials](CONVENTIONAL.md#automatic-placement-with-two-search-settings).
-   Check any inputs that enter the packing route but fail board recognition.
-   Keep the wrapper unchanged until the comparison supports a switch.
-2. Investigate school timetable index 115 with a control on indices
-   114–119. Earlier [restart experiments](CONVENTIONAL.md#battleship-and-school-timetables)
-   gained some cases and lost others. The solver's `timetable` profile
-   targets a different encoding.
+1. Check the packaged wrapper on new packing encodings beyond the
+   [development cases](CONVENTIONAL.md#automatic-placement-with-two-search-settings).
+2. Check how the [timetable results](CONVENTIONAL.md#school-timetables-with-ordinary-backjumps)
+   transfer to other encodings. The trial recovered 115 but slowed
+   down 116 on both Linux machines. The switches remain experimental.
 3. Preserve an independent set of mixed formulas for evaluating a new
    candidate after tuning. Record both regressions and gains against
    this archive. Keep inputs used for development out of that evaluation.

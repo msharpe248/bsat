@@ -2523,6 +2523,64 @@ All eight Schur runs timed out for each of default, `--row-phases`,
 `--random-phase`, `--profile diversify` and Kissat. These runs cannot
 distinguish the phase policies.
 
+### School timetables with ordinary backjumps
+
+The 24-family [Linux comparison](ENTRY.md#paired-linux-regression)
+identified baseline 115 as a repeatable miss for the entry. On macOS
+we held the input, profile and seed 1 fixed, ran four unpinned workers
+in parallel and varied two switches. The limit was 90 seconds. All
+completed models passed clause checks. The binary trace sizes below
+measure output cost even on SAT inputs and timeouts.
+
+| Extra flags on competition-auto | Seconds | Conflicts | Trace MB |
+|---|---:|---:|---:|
+| None | 78.37 | 1,352,919 | 1,518.1 |
+| `--deep-restarts` | Timeout | — | 1,723.0 |
+| `--no-chrono` | 26.39 | 483,334 | 306.7 |
+| Both | 15.83 | 283,758 | 144.9 |
+
+For the follow-up we ran the six baseline school inputs on both
+Linux machines. Six pinned workers ran the control and both flags on
+each input on the same CPU. The order alternated by index and reversed
+between hosts. The 60-second wall budget included binary proof output.
+Seeds were 2141 on ai01 and 2142 on ai02.
+
+| Index | ai01 control | ai01 both | ai02 control | ai02 both |
+|---|---:|---:|---:|---:|
+| 114 | Timeout | 48.02 | Timeout | 38.45 |
+| 115 | Timeout | 33.27 | Timeout | 33.05 |
+| 116 | 40.22 | 54.56 | 40.19 | 46.73 |
+| 117 | Timeout | Timeout | Timeout | Timeout |
+| 118 | Timeout | Timeout | Timeout | Timeout |
+| 119 | 49.47 | 11.03 | 45.12 | 12.03 |
+
+Each host gained two solves while retaining both control solves. Mean
+PAR-2 fell from 94.95 to 64.48 seconds on ai01 and from 94.22 to
+61.71 on ai02. The paired gains include the case that motivated the
+experiment. Index 116 slowed down on each machine. Both machines
+reported the same conflict counts for corresponding completed runs
+despite different seeds.
+
+Two other timetables from the wide pack ran on macOS in their
+original order with seed 2146, four concurrent workers and 90 seconds
+per job. Both settings solved 36. Solve time fell from 45.77 to 15.53
+seconds, and conflicts from 879,272 to 295,400. Neither solved 37.
+These eight timetables share an encoding. Keep the switches outside
+the general profile until a structural selection rule has been checked
+against unrelated formulas.
+
+Replay the archived runs from `competition/c`.
+
+```sh
+for panel in screen ai01 ai02 wide; do
+    python3 -B scripts/timetable_panel.py "$panel" "benchmark_results/cdcl/timetable-$panel.json.gz"
+done
+```
+
+To repeat the runs, use a fresh output path and append
+`--collect INPUTS SOLVER DRAT_TRIM`, where INPUTS contains GBD-named
+compressed inputs from the corresponding baseline or wide pack.
+
 ### Reuse ranking and timetables
 
 The eight-second panel covered every fresh, final and wide entry, split

@@ -31,6 +31,7 @@ import clause_quality
 import block_diagnostics
 import entry_panel
 import packing_fallback
+import timetable_panel
 import unsat_search
 import matrix_work
 import entry_work
@@ -102,6 +103,39 @@ class CompetitionEvidenceTests(unittest.TestCase):
             data["rows"].reverse()
             with self.assertRaisesRegex(ValueError, "unexpected schedule"):
                 packing_fallback.validate(data)
+
+    def test_matched_automatic_profiles(self):
+        verdicts = {}
+        for host, binary in (
+            ("ai01", "ab0e6dbe851188cb3c95d7dc4278ae1b493404436ebe311c5b20c774b90b5936"),
+            ("ai02", "8b81c5ef420314b317ec7e3cf7a6ca8454c070ce7de728ffec9d3c6aa8cc9eed"),
+        ):
+            with gzip.open(self.root / "cdcl" / f"profiles-60-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            self.assertEqual((data["host"], data["limit"], data["profiles"]), (host, 60, True))
+            self.assertEqual(data["hashes"]["archive"],
+                             "9d3f4fe0fef530b7b2fb59c72fd799be444190a4327a3a4ec5b89ca6af6c1ac1")
+            self.assertEqual(data["hashes"]["entry"], binary)
+            for i, status in entry_panel.validate(data).items():
+                self.assertEqual(verdicts.setdefault(i, status), status)
+            with self.assertRaisesRegex(ValueError, "build hashes"):
+                entry_panel.validate(dict(data, profiles=False))
+            data["rows"][0]["position"] ^= 1
+            with self.assertRaisesRegex(ValueError, "wrong core or order"):
+                entry_panel.validate(data)
+
+    def test_timetable_controls(self):
+        for host in ("screen", "ai01", "ai02", "wide"):
+            with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            verdicts = timetable_panel.validate(data, host)
+            self.assertTrue(all(s == "SAT" for s in verdicts.values()))
+            with self.assertRaisesRegex(ValueError, "wrong timetable jobs"):
+                timetable_panel.validate(dict(data, rows=data["rows"][1:]), host)
+            if host in ("ai01", "ai02"):
+                data["rows"][0]["core"] = 8
+                with self.assertRaisesRegex(ValueError, "wrong timetable jobs"):
+                    timetable_panel.validate(data, host)
 
     def test_disjoint_and_balanced(self):
         seen = set()
