@@ -30,6 +30,7 @@ import proof_gap
 import clause_quality
 import block_diagnostics
 import entry_panel
+import separate_panel
 import packing_fallback
 import timetable_panel
 import unsat_search
@@ -204,6 +205,34 @@ class CompetitionEvidenceTests(unittest.TestCase):
             self.assertEqual(before["entry", 7], "UNKNOWN")
             before["entry", 7] = "UNSAT"
             self.assertEqual(after, before)
+
+    def test_separate_panels(self):
+        base = self.root / "cdcl"
+        manifest = self.load("cdcl/separate-inputs.json")
+        self.assertEqual(self.sha("cdcl/separate-inputs.json"),
+                         "c7f66200dd0160d8f0d9f42de198c21b22ad247eabb0c9a547126bece6d91e77")
+        for key in ("name", "gbd", "sha256"):
+            self.assertEqual(len({case[key] for case in manifest}), 35)
+        verdicts = {}
+        for host in ("ai01", "ai02"):
+            with gzip.open(base / f"selected-60-{host}.json.gz", "rt") as fp:
+                reference = json.load(fp)["hashes"]
+            for name, count in (("mixed", 26), ("restart", 9)):
+                with gzip.open(base / f"separate-{name}-{host}.json.gz", "rt") as fp:
+                    data = json.load(fp)
+                self.assertEqual((data["host"], data["panel"], data["limit"]), (host, name, 60))
+                self.assertEqual(len(data["rows"]), 2*count)
+                for key, value in reference.items():
+                    if key != "kissat" or name == "mixed":
+                        self.assertEqual(data["hashes"][key], value)
+                for index, status in separate_panel.validate(data).items():
+                    self.assertEqual(verdicts.setdefault(index, status), status)
+                with self.assertRaisesRegex(ValueError, "incomplete panel"):
+                    separate_panel.validate(dict(data, rows=data["rows"][:-1]))
+                with self.assertRaisesRegex(ValueError, "unexpected job"):
+                    separate_panel.validate(dict(data, host="ai01" if host == "ai02" else "ai02"))
+                with self.assertRaisesRegex(ValueError, "wrong inputs"):
+                    separate_panel.validate(dict(data, hashes=dict(data["hashes"], checker="")))
 
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):

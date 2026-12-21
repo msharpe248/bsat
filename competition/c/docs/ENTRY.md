@@ -241,13 +241,56 @@ and [ai02](../benchmark_results/cdcl/selected-60-ai02.json.gz)
 archives with `scripts/entry_panel.py`. This sample was used to
 choose the packing configuration and remains a development set.
 
+## Separate historical panels
+
+We froze [35 inputs](../benchmark_results/cdcl/separate-inputs.json)
+before measuring the packing entry above. We excluded member names
+already in the study manifests and compressed files above 4,000,000
+bytes from the 2002–2024 archive. Within each of the 26 family
+prefixes in the manifest we took the first member by ascending SHA-256
+of its UTF-8 name. The longer TimetableCNFEncoding prefix takes
+precedence over Timetable. The next five SC23 and two each of SC21
+and SC22 form a separate scheduling test. All 35 have distinct GBD
+IDs and file digests. Related encodings can still share structure.
+These are now development data.
+
+Each pair ran sequentially on core `index % 8`, with the order
+reversed across hosts. Both solvers had 60 seconds, including proof
+writing. Model validation and DRAT-trim ran outside the limit. The
+mixed comparison used the exact packing and Kissat binaries above.
+The scheduling comparison ran the same BSAT executable with
+`--deep-restarts --no-chrono` added to the wrapper's options.
+
+| Panel | Host | Packing solved | Other solved | Packing mean PAR-2 (s) | Other mean PAR-2 (s) |
+|---|---|---:|---:|---:|---:|
+| Mixed vs Kissat | ai01 | 13/26 | 16/26 | 61.584 | 53.949 |
+| Mixed vs Kissat | ai02 | 14/26 | 17/26 | 58.046 | 49.270 |
+| Scheduling vs restart trial | ai01 | 0/9 | 5/9 | 120.000 | 73.523 |
+| Scheduling vs restart trial | ai02 | 2/9 | 5/9 | 105.272 | 68.750 |
+
+On both machines BSAT alone solved mchess and rphp. Kissat alone
+solved SC23_Timetable, Timetable, TimetableCNFEncoding, knight and
+pcmax. On ai01 BSAT also gained j30 and lost frb. The restart trial
+solved all five SC23 cases on both hosts. Both configurations timed
+out on the four older timetables on both hosts.
+
+Replay from `competition/c`. To collect, use the same layout as
+`entry_panel.py` with the compressed files in the working directory.
+Append `--collect ai01 --panel mixed` or `--collect ai02 --panel restart`
+to the script command with a fresh result path on the named host.
+
+```sh
+for panel in benchmark_results/cdcl/separate-*.json.gz; do
+    python3 -B scripts/separate_panel.py "$panel"
+done
+```
+
 ## Performance work to follow
 
 1. Check the packaged wrapper on new packing encodings beyond the
    [development cases](CONVENTIONAL.md#automatic-placement-with-two-search-settings).
-2. Check how the [timetable results](CONVENTIONAL.md#school-timetables-with-ordinary-backjumps)
-   transfer to other encodings. The trial recovered 115 but slowed
-   down 116 on both Linux machines. The switches remain experimental.
+2. Check the older timetable encodings separately. The SC23 restart
+   trial left them unresolved on both machines.
 3. Preserve an independent set of mixed formulas for evaluating a new
    candidate after tuning. Record both regressions and gains against
    this archive. Keep inputs used for development out of that evaluation.
