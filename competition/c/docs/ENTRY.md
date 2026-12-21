@@ -223,7 +223,23 @@ The Linux runs also used the packaged wrapper on baseline inputs
 two models and six proofs each. Four workers shared CPUs 0–3 at a
 90-second limit. The puzzle 7 proof was 91,402,900 bytes on both
 machines. These eight selected cases confirm the entry interface.
-The full 24-input comparison above used the earlier build.
+
+The final wrapper also ran the 24-family regression at 60 seconds
+against the same reference executable on each host. This repeat used
+the stricter streamed DIMACS model checks. Each host verified the
+same 11 SAT models and five UNSAT answers for BSAT. The sole change
+in coverage from the original entry was the additional packing solve.
+The reference still solved that puzzle faster on both machines.
+
+| Host | BSAT solved | Kissat solved | BSAT mean PAR-2 (s) | Kissat mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| ai01 | 16 | 12 | 45.715 | 62.528 |
+| ai02 | 16 | 13 | 44.155 | 59.213 |
+
+Replay the [ai01](../benchmark_results/cdcl/selected-60-ai01.json.gz)
+and [ai02](../benchmark_results/cdcl/selected-60-ai02.json.gz)
+archives with `scripts/entry_panel.py`. This sample was used to
+choose the packing configuration and remains a development set.
 
 ## Performance work to follow
 

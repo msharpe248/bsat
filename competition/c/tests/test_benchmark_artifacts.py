@@ -146,6 +146,25 @@ class CompetitionEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "wrong core or order"):
                 entry_panel.validate(data)
 
+    def test_selected_entry_matches_profile_gains(self):
+        base = self.root / "cdcl"
+        for host in ("ai01", "ai02"):
+            with gzip.open(base / f"package-60-{host}.json.gz", "rt") as fp:
+                original = json.load(fp)
+            with gzip.open(base / f"selected-60-{host}.json.gz", "rt") as fp:
+                selected = json.load(fp)
+            self.assertEqual((selected["host"], selected["limit"]), (host, 60))
+            self.assertEqual(selected["hashes"]["archive"],
+                             "4d3c7723a4468c98982f61230f282fa4022ac46c63e8832163e62b13ef8ce3a9")
+            for key in ("checker", "kissat"):
+                self.assertEqual(selected["hashes"][key], original["hashes"][key])
+            entry_panel.validate(selected)
+            before = {(r["solver"], r["index"]): r["status"] for r in original["rows"]}
+            after = {(r["solver"], r["index"]): r["status"] for r in selected["rows"]}
+            self.assertEqual(before["entry", 7], "UNKNOWN")
+            before["entry", 7] = "UNSAT"
+            self.assertEqual(after, before)
+
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
             with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:
