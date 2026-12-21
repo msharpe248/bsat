@@ -125,7 +125,7 @@ def validate(data):
     return verdicts
 
 
-def regression(directory, host):
+def regression(directory, host, queue=False):
     """Compare two wrapper reruns and the earlier reference on the same inputs."""
     def read(prefix):
         with gzip.open(directory / f"{prefix}-{host}.json.gz", "rt") as fp:
@@ -134,11 +134,15 @@ def regression(directory, host):
             raise ValueError("wrong host")
         return data
 
-    fresh = read("scheduling-fresh")
-    validate(fresh)
-    hashes = fresh["hashes"]
+    comparison = read("queue-evaluation" if queue else "scheduling-fresh")
+    validate(comparison)
+    if comparison["panel"] != ("queue" if queue else "fresh"):
+        raise ValueError("wrong comparison")
+    hashes = comparison["hashes"]
     records = {}
-    for mode, prefix in (("base", "adaptive-recheck"), ("entry", "scheduling-recheck")):
+    prefixes = (("scheduling-recheck", "queue-recheck") if queue else
+                ("adaptive-recheck", "scheduling-recheck"))
+    for mode, prefix in zip(("base", "entry"), prefixes):
         run = read(prefix)
         if run["hashes"] != dict(entry=hashes[mode], archive=hashes[mode + "_archive"],
                                  wrapper=hashes[mode + "_wrapper"], checker=hashes["checker"]):
@@ -169,7 +173,7 @@ if __name__ == "__main__":
                         help="Read the 74-case results from the supplied directory")
     args = parser.parse_args()
     if args.regression:
-        records = regression(args.file, args.regression)
+        records = regression(args.file, args.regression, queue=args.panel == "queue")
         for mode, rows in records.items():
             print(mode, sum(r["verified"] for r in rows.values()), "solves",
                   round(mean(r["par2"] for r in rows.values()), 3), "mean PAR-2")

@@ -5,6 +5,14 @@ Commit `99699da` builds the sequential source archive with SHA-256
 The control is the [previous scheduling package](SCHEDULING.md) from
 `6d58d6e`. Both use the same single-threaded adaptive wrapper.
 
+On both Linux hosts BSAT solved every case Kissat solved on the
+[new timetable](#new-timetables) and [mixed](#mixed-evaluation)
+samples, plus two extra cases per sample. Mean PAR-2 improved by
+more than 10% on each sample and host. These are small historical
+samples with short limits. The mixed wins came from existing solver
+capabilities. Only the timetable comparison included the previous
+package as a control.
+
 The new [queue policy](PREPROCESSING.md#adaptive-competition-profile)
 seeds both branching orders from positive clauses and wide choices
 with one negative guard. It limits conflict-driven promotions in the
@@ -83,3 +91,132 @@ The replayed model passed independent verification.
 These runs reached different conflicts. They measure the cost of
 reaching the cap, including startup. They do not measure the speed of
 an individual propagation or predict time to a solution.
+
+## New timetables
+
+We excluded the earlier study, separate, holdout and fresh inputs
+from the historical archive. Within each of the prefixes
+`SC21_Timetable_`, `SC22_Timetable_` and `Timetable_` we sorted
+the remaining files of at most four million bytes by SHA-256 of the
+UTF-8 name and took the first four or all if fewer. The resulting
+[eleven cases](../benchmark_results/cdcl/queue-inputs.json) have
+distinct names, GBD IDs and file digests. We froze the sample and
+the candidate archive before timing them.
+
+On each machine all three solvers ran serially on one CPU per input,
+rotating the order by host and input index. The hosts ran different
+inputs concurrently. The 120-second limit includes proof generation.
+Models and UNSAT proofs are checked outside the timer. A timeout
+contributes 240 seconds to mean PAR-2. The table gives verified
+solves and mean PAR-2 in seconds.
+
+| Host | Previous BSAT | Choice queue | Kissat |
+|---|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/queue-evaluation-ai01.json.gz) | 1/11, 228.336 | 4/11, 173.121 | 2/11, 207.258 |
+| [ai02](../benchmark_results/cdcl/queue-evaluation-ai02.json.gz) | 1/11, 223.890 | 4/11, 166.294 | 2/11, 202.816 |
+
+Both hosts solved the same cases. All three solvers solved index 9.
+The candidate and Kissat solved index 3. Only the candidate solved
+8 and 10. All four were SAT. The candidate lowered mean PAR-2 by
+16.5% on ai01 and 18.0% on ai02 relative to Kissat. These results
+cover only this family and a single seed per input.
+
+The same jobs appended the two development cases at indices 11 and
+12. Those results are excluded above. On ai01 the candidate solved
+them in 44.02 and 30.07 seconds, compared with 43.29 and 68.23 for
+Kissat. On ai02 the times were 29.80 and 24.09 seconds for BSAT and
+25.59 and 61.00 seconds for Kissat. The old wrapper timed out on both
+machines on both inputs.
+
+The adaptive profile selected the new queue on eight of the eleven
+new inputs, seven of eight older cases and both development misses.
+The other ten inputs in the previous twelve-case panel were unchanged.
+On all 31 cases `--no-choice-queue` restored the control profile
+settings. We measured this with `--show-profile --features`.
+
+## Mixed evaluation
+
+The [mixed sample](../benchmark_results/cdcl/mixed-queue-inputs.json)
+uses the same historical archive, four-million-byte limit and filename
+ordering. We excluded all previous panels including the eleven new
+timetables. Of the eighteen prefixes from the
+[preceding study](SCHEDULING.md#fresh-historical-comparison), fifteen
+still had eligible cases. We took the first case from each. Names,
+GBD IDs and SHA-256 digests are disjoint from the earlier manifests.
+
+The same package and pinned Kissat ran on one CPU per case under the
+same 120-second limit, reversing solver order by host and index. The
+table gives verified solves and mean PAR-2 in seconds.
+
+| Host | BSAT | Kissat | BSAT reduction in mean PAR-2 |
+|---|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/queue-mixed-ai01.json.gz) | 8/15, 122.930 | 6/15, 153.089 | 19.7% |
+| [ai02](../benchmark_results/cdcl/queue-mixed-ai02.json.gz) | 8/15, 119.624 | 6/15, 151.324 | 20.9% |
+
+Both solvers solved battleship, driverlog, ferry, grid, mrpp and
+sortnet. Kissat was faster on grid and BSAT on sortnet. BSAT also
+found a model for GracefulGraph and produced a checked UNSAT proof
+for rphp on both machines. The new queue activated only on
+TimetableCNFEncoding, a shared timeout. All verified verdicts agreed.
+
+## Sensitivity to the seed
+
+The [macOS follow-up](../benchmark_results/cdcl/queue-followup-macos.json.gz)
+used the packaged executable with the adaptive profile, binary proofs,
+statistics and explicit seeds. Each solved run passed the corresponding
+model or proof check.
+
+* At 120 seconds, GracefulGraph solved seven of eight seeds (2185–2192).
+  The successful runs ranged from 13.67 to 111.10 seconds with median
+  56.40. Seed 2190 timed out. The rphp proof verified at all eight
+  seeds, with median solver time 0.016 seconds. These checks used
+  four workers. They test repeatability of the two mixed wins on a
+  different machine and do not constitute another paired comparison.
+* At 60 seconds, both original timetable misses solved at all eight
+  seeds (2177–2184) with and without diversification. Disabling it
+  gave identical decision and conflict counts across seeds on each
+  input. With it enabled the counts varied. The sweep provides no
+  evidence of a solve-count gain from changing diversification.
+* All seven new timetable cases missed by both solvers became
+  development cases after evaluation. On indices 0–2 we ran the
+  package settings, forced the queue and then also enabled the
+  older timetable restart settings. On indices 4–7 we tried the
+  package settings, chronological search with prefix reuse, deeper
+  restarts and stable restarts counted in conflicts. All 25 runs
+  timed out at 60 seconds. We kept the existing thresholds.
+
+## Validation
+
+All 94 C test programs passed. The focused queue and VMTF tests also
+passed with address and undefined behavior sanitizers. On macOS the
+unpacked archive passed 10,670 truth-table, model and proof checks
+with seed 20260906. The same wrapper passed 507 cases with seed 2174
+on each of macOS, ai01 and ai02, including 251 SAT answers and 256
+UNSAT certificates. The wrapper also solved all 204 SATLIB coloring
+inputs on macOS with model verification and a five-second limit.
+The archive rebuilt byte-for-byte from the committed source.
+
+## Reproduction
+
+From `competition/c`, validate and summarize the packaged runs using
+the following commands. The timetable report prints the two development
+cases separately.
+
+```sh
+for host in ai01 ai02; do
+    for sample in evaluation mixed; do
+        python3 -B scripts/scheduling_panel.py "benchmark_results/cdcl/queue-$sample-$host.json.gz"
+    done
+done
+```
+
+To collect a new comparison, use the directory layout in
+[the scheduling guide](SCHEDULING.md#reproduction). Use the package
+from `99699da` for `entry` and the package from `6d58d6e` for `base`.
+Supply the input files by GBD ID. With `--panel queue` include the
+eleven new inputs and indices 1 and 7 of `fresh-inputs.json`. With
+`--panel mixed-queue` supply the fifteen mixed inputs and omit the
+control. Run `scripts/scheduling_panel.py` by absolute path from the
+working directory, with a new output filename and `--collect ai01`
+or `--collect ai02`. Reserve CPUs 0 through 12 for the former panel
+and 0 through 14 for the latter.

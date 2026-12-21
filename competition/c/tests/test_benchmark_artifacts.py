@@ -658,6 +658,65 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     entry_panel.validate_result(row, cases[i], limit, verdicts[panel])
             self.assertEqual(len(builds), 1)
 
+    def test_choice_queue_selection(self):
+        previous = [c for k in ("separate", "holdout", "fresh") for c in scheduling_panel.source(k)]
+        for path in (self.root.parent / "ai/results").glob("study-*.json"):
+            study = json.loads(path.read_text())
+            if isinstance(study, list):
+                previous.extend(r for r in study if isinstance(r, dict))
+        for name, count, digest in (
+                ("queue", 11, "7e730d6f0211b835c19c3f7935fba9a9b64e64c6d8692b4f37efd7588714e38f"),
+                ("mixed-queue", 15, "6a5d9d2e3fd5fe4cd41dca831f41091433966b15866acb415a5a250fbf00069c")):
+            self.assertEqual(self.sha(f"cdcl/{name}-inputs.json"), digest)
+            cases = scheduling_panel.source(name)
+            self.assertEqual(len(cases), count)
+            for key in ("name", "gbd", "sha256"):
+                values = {r[key] for r in cases}
+                self.assertEqual(len(values), count)
+                self.assertTrue(values.isdisjoint(c.get(key) for c in previous))
+            previous.extend(cases)
+        self.assertEqual(len({c["family"] for c in cases}), 15)
+        self.assertEqual(scheduling_panel.inputs("queue")[11:],
+                         [scheduling_panel.inputs("fresh")[i] for i in (1, 7)])
+
+    def test_choice_queue_evaluation(self):
+        folder = self.root / "cdcl"
+        verdicts = {}
+        with gzip.open(folder / "queue-screen-macos.json.gz", "rt") as fp:
+            archive = json.load(fp)["hashes"]["archive"]
+        self.assertEqual(archive, "aa772dee5c9b0ea7d487520534351e0d897cc70f1d3c1a46a8240d3a66a1c9c3")
+        for host in ("ai01", "ai02"):
+            with gzip.open(folder / f"scheduling-fresh-{host}.json.gz", "rt") as fp:
+                prior = json.load(fp)["hashes"]
+            with gzip.open(folder / f"queue-evaluation-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            self.assertEqual((data["host"], data["panel"]), (host, "queue"))
+            hashes = data["hashes"]
+            self.assertEqual(hashes["entry_archive"], archive)
+            self.assertNotEqual(hashes["entry"], prior["entry"])
+            for key in ("checker", "kissat", "entry_wrapper"):
+                self.assertEqual(hashes[key], prior[key])
+            for suffix in ("", "_archive", "_wrapper"):
+                self.assertEqual(hashes["base" + suffix], prior["entry" + suffix])
+            scheduling_panel.validate(data)
+            for row in data["rows"]:
+                if row["verified"]:
+                    self.assertEqual(verdicts.setdefault(row["sha256"], row["status"]), row["status"])
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                scheduling_panel.validate(dict(data, rows=data["rows"][:33]))
+            with gzip.open(folder / f"queue-mixed-{host}.json.gz", "rt") as fp:
+                mixed = json.load(fp)
+            self.assertEqual((mixed["host"], mixed["panel"]), (host, "mixed-queue"))
+            self.assertEqual(mixed["hashes"], {k: v for k, v in hashes.items()
+                                               if not k.startswith("base")})
+            scheduling_panel.validate(mixed)
+            for row in mixed["rows"]:
+                if row["verified"]:
+                    self.assertEqual(verdicts.setdefault(row["sha256"], row["status"]), row["status"])
+            wrong = dict(mixed, rows=[dict(mixed["rows"][0], sha256="0"*64), *mixed["rows"][1:]])
+            with self.assertRaisesRegex(ValueError, "unexpected job"):
+                scheduling_panel.validate(wrong)
+
     def test_choice_queue_screen(self):
         with gzip.open(self.root / "cdcl/queue-screen-macos.json.gz", "rt") as fp:
             data = json.load(fp)
@@ -695,6 +754,44 @@ class CompetitionEvidenceTests(unittest.TestCase):
             for mode in ("entry", "stable-conflicts", "deep-restarts"):
                 samples = data["samples"][f"{i}-{mode}"]
                 self.assertEqual([round(float(s["cpu"])) for s in samples], [5, 30])
+
+    def test_choice_queue_followup(self):
+        folder = self.root / "cdcl"
+        with gzip.open(folder / "queue-followup-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(folder / "queue-screen-macos.json.gz", "rt") as fp:
+            hashes = json.load(fp)["hashes"]
+        self.assertEqual((data["entry"], data["archive"]), (hashes["queue"], hashes["archive"]))
+        with gzip.open(folder / "scheduling-screen-macos.json.gz", "rt") as fp:
+            colors = set(json.load(fp)["coloring"]["trial"])
+        for r in data["graphs"]:
+            colors.remove(r["path"])
+            self.assertTrue(r["status"] == "SAT" and r["verified"] and 0 < r["seconds"] <= 5)
+        self.assertFalse(colors)
+        for key, panel, indices, count, seeds in (
+                ("extension", "queue", range(3), 3, (None,)),
+                ("guarded", "queue", range(4, 8), 4, (None,)),
+                ("variance", "fresh", (1, 7), 2, range(2177, 2185)),
+                ("mixedseed", "mixed-queue", (0, 12), 8, (None,))):
+            cases = scheduling_panel.inputs(panel)
+            limit = 120 if key == "mixedseed" else 60
+            modes = {r["solver"] for r in data[key]}
+            self.assertEqual(len(modes), count)
+            if key == "mixedseed":
+                self.assertEqual(modes, {f"--seed={i}" for i in range(2185, 2193)})
+            expected = {(i, mode, seed) for i in indices for seed in seeds for mode in modes}
+            verdicts = {}
+            for r in data[key]:
+                expected.remove((r["index"], r["solver"], r.get("seed")))
+                entry_panel.validate_result(r, cases[r["index"]], limit, verdicts)
+            self.assertFalse(expected)
+        expected = {(p, i, c["name"]) for p, i, _, c in entry_recheck.jobs("ai01")}
+        expected.update(("mixed-queue", i, c["name"])
+                        for i, c in enumerate(scheduling_panel.inputs("mixed-queue")))
+        for panel, i, name, active in data["reg-audit"] + data["mixed-audit"]:
+            expected.remove((panel, i, name))
+            self.assertIsInstance(active, bool)
+        self.assertFalse(expected)
 
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):

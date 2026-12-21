@@ -1,11 +1,12 @@
 # Sequential competition candidate
 
-The [latest package](SCHEDULING.md) is reproducible from `6d58d6e`.
-It adds fixed VSIDS on factored scheduling inputs, changes restart
-behavior on older timetables and limits watch cleanup on large inputs.
-The [wider graph package](#wider-graph-budget) from `3220291` is its
-control. On the [twelve fresh cases](SCHEDULING.md#fresh-historical-comparison)
-both packages solved four on each host. Kissat solved six.
+The [latest package](CHOICE_QUEUE.md) is reproducible from `99699da`.
+It prioritizes variables from choice clauses in focused search on
+older timetable encodings. On eleven new timetables, it solved four
+on each Linux host, compared with two for Kissat and one for the
+[previous package](SCHEDULING.md) from `6d58d6e`. On a separate
+[mixed sample](CHOICE_QUEUE.md#mixed-evaluation) BSAT solved eight
+of fifteen on each host and Kissat solved six.
 
 The entry follows the [2026 sequential interface](https://satcompetition.github.io/2026/nhr.html).
 Check the target year's requirements before entering. The competition
@@ -490,9 +491,8 @@ every run. These were local trials on the revised binary.
 
 1. Check the packaged wrapper on new packing encodings beyond the
    [development cases](CONVENTIONAL.md#automatic-placement-with-two-search-settings).
-2. Diagnose the SC21 and SC22 misses on the twelve-case panel. Check
-   the cost of propagation and progress between restarts on these inputs
-   before extending the timetable settings.
+2. Check the seven shared timeouts from the eleven-case timetable
+   comparison. Keep the four solved cases as regression tests.
 3. Preserve an independent set of mixed formulas for evaluating a new
    candidate after tuning. Record both regressions and gains against
    this archive. Keep inputs used for development out of that evaluation.

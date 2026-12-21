@@ -1,0 +1,122 @@
+[
+  {
+    "name": "GracefulGraph-K04-P04_c18.cnf.xz",
+    "family": "GracefulGraph",
+    "size": 234472,
+    "panel": "mixed-queue",
+    "gbd": "37d51818a1e24d2659c8a94a72da386b",
+    "sha256": "f7d90ee6cca907a2fb49919bd35c3714d64753a124f6e20592f5b30c83b565e6"
+  },
+  {
+    "name": "Kakuro-easy-041-ext.xml.hg_4.cnf.xz",
+    "family": "Kakuro",
+    "size": 2997740,
+    "panel": "mixed-queue",
+    "gbd": "e7b868b93a16feaa7c21bf075cda87f7",
+    "sha256": "ff9081007751bdffe0465d438fdd220b0062341afc9755d44446fc83d9e7f737"
+  },
+  {
+    "name": "SC21_Timetable_C_140_E_32_Cl_30_S_10.cnf.xz",
+    "family": "SC21_Timetable",
+    "size": 603600,
+    "panel": "mixed-queue",
+    "gbd": "df4aa7724f377245d82486ada37910de",
+    "sha256": "2957ac0b289f71151f99cc81c43fbec3aea9758ac35208774babbc3ac616d354"
+  },
+  {
+    "name": "TimetableCNFEncoding_4_UNKNOWN.cnf.xz",
+    "family": "TimetableCNFEncoding",
+    "size": 2372444,
+    "panel": "mixed-queue",
+    "gbd": "a62fb2367a024ba494c740420db4a622",
+    "sha256": "c510f5898321773e867df098d840d2554c8ba4931e6902db19f9aadeb7c25e16"
+  },
+  {
+    "name": "VanDerWaerden_pd_2-3-31_915.cnf.xz",
+    "family": "VanDerWaerden",
+    "size": 125108,
+    "panel": "mixed-queue",
+    "gbd": "e4cc0b4fb0efb76363cb55a50726a913",
+    "sha256": "963989a8bd596dc1d223d4f0d910937bd6fd3d68b8cfc4f6e1c8e2f0fb538ab8"
+  },
+  {
+    "name": "battleship-10-17-sat.cnf.xz",
+    "family": "battleship",
+    "size": 2140,
+    "panel": "mixed-queue",
+    "gbd": "83a1e1bb441806ee6112b1f2365456ca",
+    "sha256": "f9aa337e585c6d8e394c5d0e4635e062d5cbaf40b29da70d53eab7dcce651787"
+  },
+  {
+    "name": "driverlog6_ks99i.shuffled-as.sat05-4023.cnf.xz",
+    "family": "driverlog",
+    "size": 21276,
+    "panel": "mixed-queue",
+    "gbd": "5a0f1c50a905506a63594c927c566e11",
+    "sha256": "f9f0acd7d54fb711389cb1b8a4a701724548e47342950ab1e96abd34134f3d2a"
+  },
+  {
+    "name": "ferry6_v01i.shuffled-as.sat05-4066.cnf.xz",
+    "family": "ferry",
+    "size": 57532,
+    "panel": "mixed-queue",
+    "gbd": "bffb7ad751adc017acaf3bcce03c1111",
+    "sha256": "a85b60d968823d23eca8866bf12de78e83b71334aafddd62ff46b99815d75739"
+  },
+  {
+    "name": "grid-strips-grid-y-4.025-NOTKNOWN.cnf.xz",
+    "family": "grid",
+    "size": 3244128,
+    "panel": "mixed-queue",
+    "gbd": "3d9a4a300b2121b2c36d93b20fa61b91",
+    "sha256": "073a8b457e3c734deb20db8f0a8d85f012392911748d80088165bb1d65d143c8"
+  },
+  {
+    "name": "j3045_4_mdd_bm1.cnf.xz",
+    "family": "j30",
+    "size": 118904,
+    "panel": "mixed-queue",
+    "gbd": "fae08ac5b6d7eeb4f56f1cfac6c51703",
+    "sha256": "09c63682302180a4af3a5eaaa6733d9bd753944235cbbd4e6d0ea1dfa50e822d"
+  },
+  {
+    "name": "mrpp_8x8#24_12.cnf.xz",
+    "family": "mrpp",
+    "size": 158720,
+    "panel": "mixed-queue",
+    "gbd": "261227751e41065551cbeebe9b11ee40",
+    "sha256": "138c10bb4b469c6c96869f2096f6e9adc1fe6230cb248349e1825fe65c713a5b"
+  },
+  {
+    "name": "rook-51-0-0.cnf.xz",
+    "family": "rook",
+    "size": 930372,
+    "panel": "mixed-queue",
+    "gbd": "062f58e44eb73f9274b57af5092cad90",
+    "sha256": "8e716a262ce555f5d9d785844902e28a7c72992c54dc4942f82359c58d17054d"
+  },
+  {
+    "name": "rphp_p20_r20.cnf.xz",
+    "family": "rphp",
+    "size": 8140,
+    "panel": "mixed-queue",
+    "gbd": "189e5991b041a89700513106988e720d",
+    "sha256": "1661bad0611744ea3a3acd68c974346c6ddda1cabf0fdffd8d07235b6e9f9a4e"
+  },
+  {
+    "name": "sokoban-sequential-p145-microban-sequential.060-NOTKNOWN.cnf.xz",
+    "family": "sokoban",
+    "size": 3894880,
+    "panel": "mixed-queue",
+    "gbd": "c572eb6c8c0fdbaca952b43d5582cc07",
+    "sha256": "f6a6f62ef66fbb7762a33f9bfd6bd77b335ea0cc91f6af3d20a8a6d6850a3f72"
+  },
+  {
+    "name": "sortnet-7-ipc5-h16-sat.cnf.xz",
+    "family": "sortnet",
+    "size": 974104,
+    "panel": "mixed-queue",
+    "gbd": "fa7bfa59f0f8463f8249f162ebd3489a",
+    "sha256": "6f258b11224948339eac45c99bc1363784242ac21666f8ed00ef7d51862e8fcd"
+  }
+]
