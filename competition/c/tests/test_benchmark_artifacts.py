@@ -32,6 +32,7 @@ import block_diagnostics
 import entry_panel
 import entry_recheck
 import separate_panel
+import scheduling_panel
 import packing_fallback
 import timetable_panel
 import unsat_search
@@ -471,6 +472,135 @@ class CompetitionEvidenceTests(unittest.TestCase):
                     solved[name].add(path)
         self.assertEqual(len(inputs), 204)
         return inputs, solved
+
+    def test_fresh_scheduling_selection(self):
+        cases = scheduling_panel.inputs("fresh")
+        self.assertEqual(self.sha("cdcl/fresh-inputs.json"),
+                         "ce1d41181e8013585b58ca72c60e2f124727e3b1629bcbd8fe483b95b49f1fcd")
+        self.assertEqual(len(cases), 12)
+        self.assertEqual(len({c["family"] for c in cases}), 12)
+        past = scheduling_panel.source("separate") + scheduling_panel.source("holdout")
+        for f in (self.root.parent / "ai/results").glob("study-*.json"):
+            study = json.loads(f.read_text())
+            if isinstance(study, list):
+                past.extend(r for r in study if isinstance(r, dict))
+        for key in ("name", "gbd", "sha256"):
+            values = {r[key] for r in cases}
+            self.assertEqual(len(values), 12)
+            self.assertFalse(values.intersection(c.get(key) for c in past))
+
+    def test_scheduling_trials(self):
+        directory = self.root / "cdcl"
+        verdicts = {}
+        for host in ("ai01", "ai02"):
+            with gzip.open(directory / f"adaptive-recheck-{host}.json.gz", "rt") as fp:
+                base = json.load(fp)["hashes"]
+            for name in ("pilot", "older", "fresh"):
+                with gzip.open(directory / f"scheduling-{name}-{host}.json.gz", "rt") as fp:
+                    data = json.load(fp)
+                self.assertEqual((data["host"], data["panel"]), (host, name))
+                hashes = dict(checker=base["checker"], base=base["entry"],
+                              base_archive=base["archive"], base_wrapper=base["wrapper"])
+                if name == "fresh":
+                    with gzip.open(directory / f"adaptive-graphs-{host}.json.gz", "rt") as fp:
+                        kissat = json.load(fp)["hashes"]["kissat"]
+                    hashes.update(kissat=kissat, entry_wrapper=base["wrapper"],
+                                  entry=data["hashes"]["entry"],
+                                  entry_archive="90fc2d128c613c50962982000700a4d178db29432001a06f92ba882bc332d985")
+                    self.assertNotEqual(hashes["entry"], hashes["base"])
+                    self.assertEqual(len(data["rows"]), 36)
+                self.assertEqual(data["hashes"], hashes)
+                scheduling_panel.validate(data)
+                for row in data["rows"]:
+                    if row["verified"]:
+                        self.assertEqual(verdicts.setdefault(row["sha256"], row["status"]), row["status"])
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    scheduling_panel.validate(dict(data, rows=data["rows"][:-1]))
+                with self.assertRaisesRegex(ValueError, "unexpected job"):
+                    scheduling_panel.validate(dict(data, rows=list(reversed(data["rows"]))))
+                with self.assertRaisesRegex(ValueError, "invalid build"):
+                    scheduling_panel.validate(dict(data, hashes={}))
+
+    def test_scheduling_screen(self):
+        with gzip.open(self.root / "cdcl/scheduling-screen-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(self.root / "cdcl/adaptive-wide-macos.json.gz", "rt") as fp:
+            previous = json.load(fp)
+        self.assertEqual(data["base"], previous["hashes"]["entry"])
+        colors = {Path(r["path"]).name for r in previous["results"]["trial"]}
+        for mode in ("base", "trial"):
+            self.assertEqual(set(data["coloring"][mode]), colors)
+            self.assertTrue(all(0 < t <= 5 for t in data["coloring"][mode].values()))
+        expected = {(i, seed, mode) for i in (3, 5, 6, 14, 17, 20) for seed in (2162, 2163)
+                    for mode in ("base", "local", "ternary", "both")}
+        counters = {}
+        for row in data["micro"]:
+            key = row["case"], row["seed"]
+            expected.remove((*key, row["mode"]))
+            values = tuple(row[c] for c in ("Propagations", "Conflicts", "Decisions",
+                                              "Restarts", "Deleted clauses", "Reused levels"))
+            self.assertEqual(counters.setdefault(key, values), values)
+            self.assertGreater(row["CPU time"], 0)
+        self.assertFalse(expected)
+        old = scheduling_panel.inputs("older")
+        expected = {(i, "--fast-input " + flags) for i in (0, 2, 3, 4, 6, 7)
+                    for flags in ("--profile diversify --no-chrono --no-reuse-trail",
+                                  "--no-reuse-trail --no-chrono", "--profile diversify --no-chrono")}
+        verdicts = {}
+        for row in data["diversity"]:
+            expected.remove((row["index"], row["solver"]))
+            entry_panel.validate_result(row, old[row["index"]], 60, verdicts)
+        self.assertFalse(expected)
+
+    def test_scheduling_seed_trials(self):
+        with gzip.open(self.root / "cdcl/scheduling-screen-macos.json.gz", "rt") as fp:
+            screen = json.load(fp)
+        with gzip.open(self.root / "cdcl/scheduling-seeds-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        for key in ("base", "entry"):
+            self.assertEqual(data[key], screen[key])
+        self.assertEqual(data["limit"], 60)
+        cases = scheduling_panel.inputs("older")
+        expected = {(i, seed, mode) for i in (0, 2, 6, 7) for seed in (2167, 2168)
+                    for mode in ("base", "entry", "fixed")}
+        verdicts = {}
+        for row in data["rows"]:
+            expected.remove((row["index"], row["seed"], row["solver"]))
+            entry_panel.validate_result(row, cases[row["index"]], 60, verdicts)
+        self.assertFalse(expected)
+
+    def test_scheduling_regression(self):
+        verdicts = {}
+        for host in ("ai01", "ai02"):
+            results = scheduling_panel.regression(self.root / "cdcl", host)
+            self.assertEqual(set(results), {"base", "entry", "kissat"})
+            for rows in results.values():
+                self.assertEqual(len(rows), 74)
+                for key, row in rows.items():
+                    if row["verified"]:
+                        self.assertEqual(verdicts.setdefault(key, row["status"]), row["status"])
+
+    def test_scheduling_followup(self):
+        with gzip.open(self.root / "cdcl/scheduling-followup-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        with gzip.open(self.root / "cdcl/scheduling-screen-macos.json.gz", "rt") as fp:
+            self.assertEqual(data["entry"], json.load(fp)["entry"])
+        self.assertEqual(data["limit"], 60)
+        cases = scheduling_panel.inputs("fresh")
+        modes = {row["solver"] for row in data["rows"]}
+        self.assertEqual(len(modes), 17)
+        expected = {(i, mode) for i in (1, 7) for mode in modes}
+        verdicts = {}
+        for row in data["rows"]:
+            expected.remove((row["index"], row["solver"]))
+            entry_panel.validate_result(row, cases[row["index"]], 60, verdicts)
+        self.assertFalse(expected)
+        for i in ("1", "7"):
+            samples = data["samples"][i]
+            self.assertEqual([round(float(r["cpu"])) for r in samples], [5, 30, 60])
+            for r in samples:
+                self.assertLessEqual(float(r["propagation"]), float(r["cpu"]))
+                self.assertLessEqual(int(r["stable_restarts"]), int(r["restarts"]))
 
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
