@@ -65,10 +65,19 @@ def open_cnf_stream(path: Path):
 
 
 def decompress_to_temp(src: Path, tmp_dir: Path) -> Path:
-    """Return an uncompressed .cnf path (either src directly or extracted into tmp_dir)."""
+    """Give the solver and checker the same run-local DIMACS input."""
     low = src.name.lower()
     if low.endswith(".cnf"):
-        return src
+        # A corpus refresh between solve and verification must not change
+        # the formula beneath the checker. Snapshot before starting the timer.
+        out = tmp_dir / src.name
+        before = src.stat()
+        shutil.copyfile(src, out)
+        after = src.stat()
+        if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
+                or before.st_size != after.st_size or out.stat().st_size != before.st_size):
+            raise OSError("input changed during copy")
+        return out
     out = tmp_dir / "input.cnf"
     if low.endswith(".zst"):
         subprocess.run(["zstd", "-dc", str(src)], stdout=out.open("wb"), check=True)
@@ -371,7 +380,8 @@ def run_one(solver_name: str, cmd_template: list, instance: dict,
         if save_failures and status in ("WRONG_ANSWER", "INVALID_MODEL", "PROOF_FAIL", "ERROR"):
             fdir = save_failures / f"{solver_name}_{src_path.stem}_{status}"
             fdir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_path, fdir / src_path.name)
+            evidence = cnf_path if src_path.suffix.lower() == ".cnf" else src_path
+            shutil.copy2(evidence, fdir / src_path.name)
             (fdir / "stdout.txt").write_text(stdout)
             (fdir / "stderr.txt").write_text(stderr)
             if proof_path.exists():

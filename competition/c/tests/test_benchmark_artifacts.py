@@ -1949,6 +1949,22 @@ class ArtifactTests(unittest.TestCase):
         self.input.write_text("p cnf 0 0\n")
         self.assertEqual(suite_runner.verify_model_streaming(self.input, "v 0\n"), (True, ""))
 
+    def test_wide_runner_input_is_stable_through_verification(self):
+        original = "p cnf 1 1\n1 0\n"
+        case = dict(abs_path=str(self.input), rel_path=self.input.name, family="snapshot")
+        for literal in ("1", "-1"):
+            self.input.write_text(original)
+            program = ("import sys\nfrom pathlib import Path\n"
+                       "assert Path(sys.argv[1]).read_text() == " + repr(original) + "\n"
+                       "Path(sys.argv[2]).write_text('p cnf 1 1\\n-1 0\\n')\n"
+                       "print('s SATISFIABLE\\nv ' + sys.argv[3] + ' 0')\nraise SystemExit(10)")
+            row = run_one("test", [sys.executable, "-c", program, "{input}", str(self.input), literal],
+                          case, 5, save_failures=self.root)
+            self.assertEqual(row["status"], "SAT" if literal == "1" else "INVALID_MODEL")
+            if literal == "-1":
+                saved = self.root / f"test_{self.input.stem}_INVALID_MODEL" / self.input.name
+                self.assertEqual(saved.read_text(), original)
+
     def test_wide_runner_does_not_score_truncated_sat_input(self):
         self.input.write_text("p cnf 1 2\n1 0\n")
         case = dict(abs_path=str(self.input), rel_path=self.input.name, family="trivial")
