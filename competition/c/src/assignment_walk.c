@@ -197,6 +197,33 @@ static bool uniform_choices(const Assignment *a) {
     return true;
 }
 
+/* For every pair of adjacent rows the exclusions must form a matching
+   covering both rows. No assumption about literal or color order is needed.
+   After exclusions(), seen is available as a per-neighbor timestamp. */
+static bool matching_exclusions(Assignment *a) {
+    if (!a->used || a->rows[1].end - a->rows[1].start < 4) return false;
+    memset(a->seen, 0, (a->count + 1) * sizeof *a->seen);
+    for (unsigned r = 1; r <= a->count; ++r) {
+        const Choice *row = a->rows + r;
+        const Candidate *first = a->options + a->choices[row->start];
+        unsigned degree = first->end - first->first;
+        if (degree >= a->count) return false;
+        for (unsigned k = row->start; k < row->end; ++k) {
+            const Candidate *c = a->options + a->choices[k];
+            if (c->end - c->first != degree) return false;
+            a->work += degree + 1;
+            if (assignment_exhausted(a)) return false;
+            for (unsigned j = c->first; j < c->end; ++j) {
+                unsigned neighbor = a->options[a->peers[j]].row;
+                if (a->seen[neighbor] == k+1) return false;
+                if (k != row->start && a->seen[neighbor] != k) return false;
+                a->seen[neighbor] = k+1;
+            }
+        }
+    }
+    return true;
+}
+
 /* Tabucol-style search. Each selected pair contributes to both endpoint
    costs. Only conflict-free states go to complete() for a full CNF check. */
 static bool tabu_walk(Assignment *a) {
@@ -273,7 +300,9 @@ bool solver_assignment_walk(Solver *s) {
         if (assignment_exhausted(&a)) goto done;
         choose_option(&a, &a.rows[r], 0);
     }
-    if (s->opts.direct_walk && s->opts.tabu_walk && uniform_choices(&a)) {
+    if (s->opts.direct_walk && (s->opts.tabu_walk || s->opts.graph_tabu)
+        && uniform_choices(&a) && (s->opts.tabu_walk || matching_exclusions(&a))) {
+        s->stats.tabu_used = true;
         found = tabu_walk(&a);
         goto done;
     }

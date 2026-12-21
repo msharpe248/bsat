@@ -12,13 +12,13 @@ typedef enum {
     DECISION_LINEAR, DECISION_NET, DECISION_REPEAT,
     PHASE_TRANSIENT, PHASE_SPARSE, WATCH_TIGHT, WATCH_LOCAL, MODE_TIERS, EAGER_PREP, GROUP_COVER, PACKING_STATIC, FUSED_STABLE, DIVERSIFY, PACKING_VSIDS,
     PACKING_SWEEP, FACTORED, SPECIALISTS, FOCUSED_AVERAGES, PAIR_RESOLUTION, SEARCH_CLOCK, PAIRED_MODES, BINARY_COVER, MIXED, PROJECT_SCHEDULING, TIMETABLE_SEARCH, ROW_SEARCH, DIRECT_WALK, ROW_MIXED, RELATIONS, COMPETITION_AUTO, COMPETITION_SEARCH, COMPETITION_REFLECT,
-    COMPETITION_SELECTIVE, COMPETITION_PACKING, ALL_PROFILES
+    COMPETITION_SELECTIVE, COMPETITION_PACKING, COMPETITION_ADAPTIVE, ALL_PROFILES
 } Profile;
 
 typedef struct {
     unsigned general;
     bool saving, decay, rounding, inprocess, factor_limit, equiv_budget, compact, watch_cache, chrono, alternating, sym, bursts, probing, stable, factor, phase, order, bandit;
-    bool mirror, chronological;
+    bool mirror, chronological, tabu, restart_policy;
     bool fast_input, wide_matching, auto_symmetry, order_reduction, isolate_colors, adaptive_choice_walk;
     bool support_model, closure, binary_cover, branching, reuse, reuse_rank, assignment_cover, assignment_walk, partial, adaptive_walk;
 } Overrides;
@@ -26,7 +26,7 @@ typedef struct {
 static inline bool competition_profile(Profile p) {
     return p == COMPETITION_AUTO || p == COMPETITION_SEARCH ||
            p == COMPETITION_REFLECT || p == COMPETITION_SELECTIVE ||
-           p == COMPETITION_PACKING;
+           p == COMPETITION_PACKING || p == COMPETITION_ADAPTIVE;
 }
 
 int profile_find(const char *name);

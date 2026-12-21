@@ -55,6 +55,7 @@ static const char *names[ALL_PROFILES] = {
     [BINARY_COVER] = "binary-cover",
     [COMPETITION_AUTO] = "competition-auto",
     [COMPETITION_PACKING] = "competition-packing",
+    [COMPETITION_ADAPTIVE] = "competition-adaptive",
     [COMPETITION_SELECTIVE] = "competition-selective",
     [COMPETITION_REFLECT] = "competition-reflect",
     [COMPETITION_SEARCH] = "competition-search",
@@ -106,6 +107,7 @@ void profile_apply(Profile p, SolverOpts *o, Overrides set) {
         case COMPETITION_REFLECT:
         case COMPETITION_SEARCH:
         case COMPETITION_PACKING:
+        case COMPETITION_ADAPTIVE:
         case COMPETITION_AUTO:
             if (!set.fast_input) o->fast_input = true;
             break;
@@ -341,7 +343,12 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
     if (entry && (s->opts.max_conflicts || s->opts.max_decisions || s->opts.reuse_learnts))
         return PROFILE_DEFAULT;
     if (!s->input_size || s->input_size > 10000000 || !s->opts.preprocess_budget ||
-        s->lrat || s->opts.lrat_path || s->num_vars > 250000) return PROFILE_DEFAULT;
+        s->lrat || s->opts.lrat_path || s->num_vars > 500000) return PROFILE_DEFAULT;
+    bool timetable = selector == COMPETITION_ADAPTIVE && s->num_vars >= 65536 &&
+                     s->input_clauses >= 2*s->num_vars && !set.chronological &&
+                     !set.chrono && !set.restart_policy && !set.stable &&
+                     s->opts.alternating && !s->opts.stable_conflicts;
+    if (s->num_vars > 250000 && !timetable) return PROFILE_DEFAULT;
     unsigned units = 0, exclusions = 0, links = 0, rows = 0, width = 0;
     unsigned triples[4] = {0}, binaries = 0, quads = 0, signed_quads = 0;
     bool uniform = true, signed_long = false;
@@ -371,6 +378,16 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
             ++rows;
         }
     }
+    /* On large timetables with many binary implications, retain deep
+       stable trails longer and jump directly to the asserting level. */
+    if (timetable && units && longest >= 16 && 2*links > binaries &&
+        3*binaries >= s->input_clauses && 2*binaries <= s->input_clauses &&
+        2*(triples[0]+triples[1]+triples[2]+triples[3]) >= s->input_clauses) {
+        s->opts.deep_restarts = true;
+        s->opts.chrono = false;
+    }
+    /* All other selectors retain the original scan limit. */
+    if (s->num_vars > 250000) return PROFILE_DEFAULT;
     /* The private trial checks the additive sequence and its model. */
     bool selective = selector == COMPETITION_SELECTIVE;
     bool search = selective || selector == COMPETITION_SEARCH;
@@ -433,8 +450,14 @@ Profile profile_specialist(Solver *s, Profile selector, Overrides set) {
     if (entry && cover && rows * width > s->num_vars) return GROUP_COVER;
     if (row_search || entry) {
         if (positive_rows && choices >= 2 && s->input_size <= DIRECT_WALK_LIMIT &&
-            (units || choices > 64 || s->num_vars > 4096 || s->input_size > 400000))
+            (units || choices > 64 || s->num_vars > 4096 || s->input_size > 400000)) {
+            /* The walk checks disjointness and the actual conflict pattern. */
+            if (selector == COMPETITION_ADAPTIVE && !set.tabu && !units &&
+                (!set.assignment_walk || s->opts.assignment_walk) &&
+                !triples[0] && uniform && width >= 4 && rows * width == s->num_vars)
+                s->opts.graph_tabu = true;
             return DIRECT_WALK;
+        }
         if (row_search) return PROFILE_DEFAULT;
     }
     if (!exclusions || !rows) return fallback;
@@ -546,6 +569,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->direct_walk) printf(" direct-walk=1");
     if (o->direct_walk && o->tabu_walk) printf(" tabu-walk=1");
+    if (o->direct_walk && o->graph_tabu) printf(" graph-tabu=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
     if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));
     putchar('\n');

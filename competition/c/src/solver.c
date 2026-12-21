@@ -1235,6 +1235,8 @@ void solver_print_stats(const Solver* s) {
     if (s->opts.assignment_walk && !s->stats.assignment_cover_found)
         printf("c Assignment walk    : %llu moves, %s\n", (unsigned long long)s->stats.assignment_moves,
                s->stats.assignment_found ? "solved" : "fallback");
+    if (s->opts.graph_tabu || s->opts.tabu_walk)
+        printf("c Tabu walk used     : %u\n", (unsigned)s->stats.tabu_used);
     if (s->opts.mirror_choices || s->opts.partial_mirror || s->opts.relaxed_mirror) {
         printf("c Mirror pairs       : %llu\n", (unsigned long long)s->stats.mirror_pairs);
         printf("c Mirror conflicts   : %llu\n", (unsigned long long)s->stats.mirror_conflicts);

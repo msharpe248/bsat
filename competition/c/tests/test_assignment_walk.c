@@ -220,6 +220,31 @@ static Solver *direct_cycle(unsigned n, unsigned seed) {
     return s;
 }
 
+static void test_matching_exclusions(void) {
+    /* A cycle with permuted edge labels, then three near misses. */
+    for (unsigned variant = 0; variant < 4; ++variant) {
+        Solver *s = solver_new();
+        assert(s && !s->opts.graph_tabu);
+        s->opts.assignment_walk = s->opts.direct_walk = s->opts.graph_tabu = true;
+        for (unsigned i = 1; i <= 24; ++i) assert(solver_new_var(s) == i);
+        for (int i = 0; i < 6; ++i) {
+            Lit row[4];
+            for (int j = 0; j < 4; ++j) row[j] = mkLit(4*i+j+1, false);
+            assert(solver_add_clause(s, row, 4));
+            for (int j = 0; j < 4; ++j) {
+                if (variant == 1 && !i && !j) continue; /* Missing edge */
+                int other = (i+1)%6;
+                if (variant == 2 && !i && !j) other = 5; /* Two peers in one row */
+                if (variant == 3 && !i && j == 1) other = 3; /* Different neighbors */
+                pair(s, -(4*i+j+1), -(4*other+(j+1)%4+1));
+            }
+        }
+        assert(solver_solve(s) == TRUE && solver_check_model(s));
+        assert(s->stats.assignment_found && s->stats.tabu_used == (variant == 0));
+        solver_free(s);
+    }
+}
+
 static void test_tabu_walk(void) {
     bool moved = false;
     for (unsigned seed = 1; seed <= 8; ++seed) {
@@ -242,6 +267,7 @@ static void test_tabu_walk(void) {
 }
 
 int main(void) {
+    test_matching_exclusions();
     test_tabu_walk();
     test_cover();
     test_overlap();

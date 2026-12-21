@@ -16,7 +16,7 @@ out=$(mktemp -d)
 
 The build uses a separate object directory, a portable CPU target,
 C11, POSIX, pthreads and `-O3 -DNDEBUG`. The wrapper selects the
-single-threaded `competition-packing` profile without diagnostics or
+single-threaded `competition-adaptive` profile without diagnostics or
 experimental BVE switches. It forwards the solver's exit code and
 stdout, including SAT models. Exit 10 requires a checked model. Exit
 20 requires checking binary DRAT in `$out/proof.out` against the
@@ -201,10 +201,10 @@ The follow-up in `74cadac` preserves ordinary settings for inputs
 that match the clause counts but fail packing recognition. This
 includes overlapping cells and too many resource columns. The same
 19 packing cases and 138 controls passed the profile comparison
-after this change. Based on both panels, the current wrapper selects
-the guarded profile. The default CLI settings are unchanged.
+after this change. The packing release selected the guarded profile.
+The default CLI settings are unchanged.
 
-## Current source package
+## Packing source package
 
 SHA-256 `4d3c7723a4468c98982f61230f282fa4022ac46c63e8832163e62b13ef8ce3a9`
 identifies the archive with guarded packing enabled in `run.sh`.
@@ -284,6 +284,52 @@ for panel in benchmark_results/cdcl/separate-*.json.gz; do
     python3 -B scripts/separate_panel.py "$panel"
 done
 ```
+
+## Adaptive source package
+
+SHA-256 `d18cea3ca0a9da653eb4158d5e57cbf98082c2bf6a132086928f805178327955`
+identifies the package with `competition-adaptive` in the wrapper.
+It preserves the packing rules and adds two decisions based on the
+original clauses. No filenames or benchmark IDs enter either decision.
+
+* On the direct walk route the solver considers disjoint positive rows
+  of equal width at least four covering every variable, with no units
+  or wider negative clauses. Each pair of neighboring rows must have
+  a perfect matching of exclusions. This check allows permuted colors.
+  The graph check shares the walk budget. Only a full checked model
+  can return SAT. Use `--no-tabu-walk` to keep the original walk.
+* At 65,536–500,000 variables, the timetable rule requires at least two
+  clauses per variable, a unit, a clause of width at least 16, between
+  one third and half binary clauses, and at least half ternaries.
+  A majority of binaries must have mixed signs. This selects
+  `--deep-restarts --no-chrono` together. Explicit chronology or
+  restart policy settings suppress the pair. Above 250,000 variables
+  other routes retain their original cutoff.
+
+On macOS the unpacked wrapper passed 507 cases with seed 2152. We ran
+the same binary under `competition-packing`, the new wrapper, and
+Kissat with the 204 SATLIB inputs from flat100-239, flat200-479 and
+gcp-large. Four workers used five seconds per solve. All three solved
+the 200 flat instances. Only the wrapper solved g125.18 and g250.15.
+All returned models passed validation. The other two large graphs
+timed out for all three solvers. The [individual runs](../benchmark_results/cdcl/adaptive-color-macos.json.gz)
+include the input and executable hashes. This set was used to choose
+the width cutoff.
+
+GCC on ai01 and Clang on ai02 built the same archive. Both verified
+266 SAT models and 241 UNSAT proofs in the wrapper checks with seed
+2152. Repeating the separate mixed panel with the new wrapper yielded
+the following results at 60 seconds.
+
+| Host | BSAT solved | Kissat solved | BSAT mean PAR-2 (s) | Kissat mean PAR-2 (s) |
+|---|---:|---:|---:|---:|
+| [ai01](../benchmark_results/cdcl/separate-adaptive-ai01.json.gz) | 14/26 | 15/26 | 57.638 | 56.440 |
+| [ai02](../benchmark_results/cdcl/separate-adaptive-ai02.json.gz) | 15/26 | 17/26 | 53.934 | 49.317 |
+
+BSAT gained SC23_Timetable on both hosts in 18.01 and 13.20 seconds
+and retained every previous solve. Kissat's ai01 run on
+TimetableCNFEncoding changed from a 59.31 second solve to a timeout.
+The change in this reference result also narrowed the gap on ai01.
 
 ## Performance work to follow
 

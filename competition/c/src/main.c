@@ -142,6 +142,7 @@ static void print_usage(const char* program) {
     printf("  --profile competition-search  Automatic routing with reflection, jump and factoring rules\n");
     printf("  --profile competition-auto Select search from the input clauses after fast parsing\n");
     printf("  --profile competition-packing  Automatic routing with packing VSIDS after grid placement\n");
+    printf("  --profile competition-adaptive  Packing defaults with coloring and timetable search\n");
     printf("  --profile NAME            Apply defaults from a named profile\n");
     printf("  --backbone-target         Also seed stable targets in a backbone profile\n");
     printf("  --profile backbone        Seed phases from a signed graph network on CPU\n");
@@ -815,6 +816,8 @@ int main(int argc, char** argv) {
                 if (!strcmp(key, "probing")) overrides.probing = true;
                 if (!strcmp(key, "factor")) overrides.factor = true;
                 if (!strcmp(key, "chrono")) overrides.chronological = true;
+                if (strstr(key, "restart") || !strcmp(key, "luby-unit"))
+                    overrides.restart_policy = true;
                 if (!strcmp(key, "mirror-choices")) overrides.mirror = true;
                 if (!strcmp(key, "random-bursts")) overrides.bursts = true;
                 if (!strcmp(key, "inprocess")) overrides.inprocess = true;
@@ -885,7 +888,10 @@ int main(int argc, char** argv) {
                     overrides.assignment_walk = true;
                     opts.assignment_walk = on;
                 }
-                else if (!strcmp(key, "tabu-walk")) opts.tabu_walk = on;
+                else if (!strcmp(key, "tabu-walk")) {
+                    overrides.tabu = true;
+                    opts.tabu_walk = on;
+                }
                 else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
                 else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
                 else if (!strcmp(key, "ai-reuse")) opts.ai_reuse = on;
@@ -1448,10 +1454,10 @@ int main(int argc, char** argv) {
         }
         if (competition && profile == GROUP_COVER)
             solver->opts.cover_squares = true;
-        /* Grid recovery is common to all competition profiles. Only
-           the packing trial changes the fallback search settings. */
+        /* Grid recovery is common to all competition profiles. */
         if (competition && profile == PACKING_SWEEP) {
-            if (selector == COMPETITION_PACKING && solver_recognizes_packing(solver))
+            if ((selector == COMPETITION_PACKING || selector == COMPETITION_ADAPTIVE)
+                && solver_recognizes_packing(solver))
                 profile_apply(PACKING_SWEEP, &solver->opts, overrides);
             solver->opts.packing = true;
             solver->opts.packing_sweep = true;

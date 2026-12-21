@@ -189,11 +189,23 @@ def check_competition_packing(solver, directory, checker):
     vsids = ["--no-inprocess", "--no-alternating", "--no-phase-saving", "--var-decay=.70",
              "--equiv", "--equiv-budget=20000000"]
     selected = profile(trial)
+    adaptive = ["--profile", "competition-adaptive"]
+    assert selected == profile(adaptive)
     assert "packing-sweep" in selected and "packing-grid=1" in selected, selected
     assert selected == profile(auto + vsids) and selected != profile(auto)
     overrides = ["--inprocess", "--alternating", "--phase-saving", "--var-decay=.95"]
     assert profile(overrides + trial) == profile(trial + overrides) == profile(auto)
     assert profile(trial + ["--preprocess-budget=0"]) == profile(auto + ["--preprocess-budget=0"])
+    for width in (3, 4):
+        graph = [list(range(i, i+width)) for i in range(1, 65*width+1, width)]
+        edges = [[-a, -b] for i, row in enumerate(graph) for a, b in zip(row, graph[i-1])]
+        inp.write_text(cnf_text(65*width, graph + edges))
+        assert ("graph-tabu=1" in profile(adaptive)) == (width == 4)
+        for flag in ("--no-tabu-walk", "--no-assignment-walk", "--preprocess-budget=0"):
+            assert "graph-tabu" not in profile([flag] + adaptive)
+            assert profile(adaptive + [flag]) == profile([flag] + adaptive)
+        assert "tabu-walk=1" in profile(adaptive + ["--tabu-walk"])
+        assert "graph-tabu" not in profile(trial)
     # Equal row sizes and clause counts alone do not establish a packing
     # instance. Repeating variable 1 also leaves variable 5 without a cell.
     overlap = [rows[0], [1, 6, 7, 8]] + clauses[2:]
@@ -212,6 +224,37 @@ def check_competition_packing(solver, directory, checker):
             assert failure is None, failure
     inp.write_text(cnf_text(2, [[1, 2], [-1, 2]]))
     assert profile(trial) == profile(auto)
+
+
+def check_adaptive_restarts(solver, directory):
+    inp = directory/'adaptive.cnf'
+
+    def schedule(n, width=16, binary="-1 2 0"):
+        # One unit, one long clause, 40% implications and 60% ternaries
+        # (up to rounding). Exercise the scan beyond the old variable cap.
+        body = (binary + "\n") * n + "1 -2 3 0\n" * (3*n//2)
+        tail = " ".join(map(str, range(4, width+3)))
+        inp.write_text(f"p cnf {n} {n + 3*n//2 + 2}\n{n} 0\n{body}{tail} {n} 0\n")
+
+    def settings(*options):
+        r = subprocess.run([solver, "--features", "--show-profile", *options, str(inp)],
+                           text=True, capture_output=True, check=True, timeout=10)
+        return "deep-restarts=1" in r.stdout, "chrono=0" in r.stdout
+
+    trial = ["--profile", "competition-adaptive"]
+    schedule(250001)
+    assert settings(*trial) == (True, True)
+    schedule(65536)
+    assert settings(*trial) == (True, True)
+    assert settings("--profile", "competition-packing") == (False, False)
+    for flag in ("--chrono", "--chrono-mode=stable", "--chrono-levels=12",
+                 "--no-deep-restarts", "--adaptive-restarts", "--no-restarts",
+                 "--no-alternating", "--stable-conflicts", "--preprocess-budget=0"):
+        assert settings(flag, *trial) == settings(*trial, flag) == (False, False), flag
+    assert settings(*trial, "--no-chrono") == (False, True)
+    for args in ((65535,), (65536, 15), (65536, 16, "-1 -2 0")):
+        schedule(*args)
+        assert settings(*trial) == (False, False)
 
 
 def check_cli(solver, directory):
@@ -331,6 +374,7 @@ def main():
     configs += [['--profile', 'competition-reflect'], ['--profile', 'competition-reflect', '--binary-proof']]
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
     configs += [['--profile', 'competition-packing'], ['--profile', 'competition-packing', '--binary-proof']]
+    configs += [['--profile', 'competition-adaptive', '--binary-proof']]
     configs += [['--profile', 'direct-walk', '--tabu-walk', '--binary-proof'],
                 ['--tabu-walk', '--profile', 'competition-packing']]
     configs += [['--profile', 'competition-auto'], ['--profile', 'competition-auto', '--binary-proof'],
@@ -428,6 +472,7 @@ def main():
         directory = Path(tmp)
         check_cli(solver, directory)
         check_competition_packing(solver, directory, args.checker)
+        check_adaptive_restarts(solver, directory)
         total += 4
         # A partial third row makes 3x4 preferable to 2x5. Each column
         # is a pair of literals. Implications let the last clause force

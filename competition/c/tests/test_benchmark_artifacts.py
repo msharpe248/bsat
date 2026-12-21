@@ -234,6 +234,54 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "wrong inputs"):
                     separate_panel.validate(dict(data, hashes=dict(data["hashes"], checker="")))
 
+    def test_adaptive_mixed_panel(self):
+        for host in ("ai01", "ai02"):
+            with gzip.open(self.root / f"cdcl/separate-mixed-{host}.json.gz", "rt") as fp:
+                before = json.load(fp)
+            with gzip.open(self.root / f"cdcl/separate-adaptive-{host}.json.gz", "rt") as fp:
+                after = json.load(fp)
+            self.assertEqual((after["host"], after["panel"]), (host, "mixed"))
+            self.assertEqual(after["hashes"]["archive"],
+                             "d18cea3ca0a9da653eb4158d5e57cbf98082c2bf6a132086928f805178327955")
+            for key in ("kissat", "checker", "manifest"):
+                self.assertEqual(before["hashes"][key], after["hashes"][key])
+            verdicts = separate_panel.validate(before)
+            for index, status in separate_panel.validate(after).items():
+                self.assertEqual(verdicts.setdefault(index, status), status)
+            changes = [(a["index"], a["status"], b["status"])
+                       for a, b in zip(before["rows"], after["rows"])
+                       if a["solver"] == "entry" and a["status"] != b["status"]]
+            self.assertEqual(changes, [(3, "UNKNOWN", "SAT")])
+
+    def test_adaptive_color_panel(self):
+        with gzip.open(self.root / "cdcl/adaptive-color-macos.json.gz", "rt") as fp:
+            data = json.load(fp)
+        self.assertEqual(data["hashes"]["archive"],
+                         "d18cea3ca0a9da653eb4158d5e57cbf98082c2bf6a132086928f805178327955")
+        self.assertEqual((data["workers"], data["timeout"]), (4, 5))
+        self.assertEqual(set(data["results"]), {"base", "trial", "kissat"})
+        inputs = {}
+        solved = {}
+        for name, rows in data["results"].items():
+            self.assertEqual(len(rows), 204)
+            self.assertEqual(len({r["path"] for r in rows}), 204)
+            solved[name] = set()
+            for row in rows:
+                path = row["path"]
+                self.assertEqual(inputs.setdefault(path, row["sha256"]), row["sha256"])
+                self.assertEqual(row["solver"], name)
+                self.assertIn(row["status"], ("SAT", "UNKNOWN"))
+                self.assertEqual(row["verified"], row["status"] == "SAT")
+                self.assertEqual(row["timed_out"], not row["verified"])
+                self.assertEqual(row["par2"], row["seconds"] if row["verified"] else 10)
+                if row["verified"]:
+                    solved[name].add(path)
+        self.assertEqual(len(inputs), 204)
+        self.assertEqual(len(solved["base"]), 200)
+        self.assertEqual(solved["base"], solved["kissat"])
+        self.assertEqual(solved["trial"], solved["base"] | {
+            "satlib-hard/gcp-large/g125.18.cnf", "satlib-hard/gcp-large/g250.15.cnf"})
+
     def test_timetable_controls(self):
         for host in ("screen", "ai01", "ai02", "wide"):
             with gzip.open(self.root / "cdcl" / f"timetable-{host}.json.gz", "rt") as fp:

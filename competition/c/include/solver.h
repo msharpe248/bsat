@@ -228,6 +228,7 @@ typedef struct SolverOpts {
     bool packing;               // Search disjoint placements before CDCL
     bool direct_walk;           // Also allow pure binary exclusions in the assignment walk
     bool tabu_walk;             // Use tabu search on uniform direct-choice rows
+    bool graph_tabu;            // Require matching exclusions between neighboring rows
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool adaptive_choice_walk;  // Yield stalled dense tuple walks to CDCL
     bool choice_walk;           // Search disjoint choices with forbidden tuples
@@ -505,7 +506,7 @@ typedef struct Solver {
         bool timetable_found;
         uint64_t packing_nodes;
         bool packing_found;
-        bool assignment_found, assignment_cover_found;
+        bool assignment_found, assignment_cover_found, tabu_used;
         BranchOrder branch_order;
         uint64_t guarded_decisions, reuse_promotions;
         uint64_t branch_heap, branch_queue;
