@@ -234,6 +234,27 @@ class CompetitionEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "wrong inputs"):
                     separate_panel.validate(dict(data, hashes=dict(data["hashes"], checker="")))
 
+    def test_holdout_selection(self):
+        cases = self.load("cdcl/holdout-inputs.json")
+        self.assertEqual(self.sha("cdcl/holdout-inputs.json"),
+                         "ce6caa643bbc451bd335749b25a2d432d14ea4f7b8fc0a1a59749815500a634d")
+        self.assertEqual(len(cases), 24)
+        self.assertEqual(len({r["family"] for r in cases}), 24)
+        self.assertTrue(all(r["panel"] == "holdout" and r["size"] <= 4000000 for r in cases))
+        previous = self.load("cdcl/separate-inputs.json")
+        for path in (self.root.parent / "ai/results").glob("study-*.json"):
+            study = json.loads(path.read_text())
+            if isinstance(study, list):
+                previous.extend(r for r in study if isinstance(r, dict))
+        for key in ("name", "sha256", "gbd"):
+            values = {case[key] for case in cases}
+            self.assertEqual(len(values), 24)
+            self.assertFalse(values.intersection(r.get(key) for r in previous))
+        for host in ("ai01", "ai02"):
+            jobs = separate_panel.batches(host, "holdout")
+            self.assertEqual([len(batch) for batch in jobs], [6]*8)
+            self.assertEqual({i for batch in jobs for i, *_ in batch}, set(range(24)))
+
     def test_adaptive_mixed_panel(self):
         for host in ("ai01", "ai02"):
             with gzip.open(self.root / f"cdcl/separate-mixed-{host}.json.gz", "rt") as fp:

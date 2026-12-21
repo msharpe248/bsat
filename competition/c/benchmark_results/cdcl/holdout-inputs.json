@@ -1,0 +1,194 @@
+[
+  {
+    "name": "GracefulGraph-K05-P02_c18.cnf.xz",
+    "size": 77964,
+    "panel": "holdout",
+    "family": "GracefulGraph",
+    "gbd": "e6cdc2687fa53506021f05b60ad0c6a2",
+    "sha256": "24a12d73d5531fb8d624ea9d2c1c5bb80a3df6dddafc76dae3c33ad3f7cef335"
+  },
+  {
+    "name": "Kakuro-easy-045-ext.xml.hg_4.cnf.xz",
+    "size": 2833400,
+    "panel": "holdout",
+    "family": "Kakuro",
+    "gbd": "d765837689ffb1173943095f2fc42b96",
+    "sha256": "aebe33b41ce7e8a36fe2918ab50d97f966141d5771723db8c6a85550264716a0"
+  },
+  {
+    "name": "SC21_Timetable_C_527_E_71_Cl_35_S_35.cnf.xz",
+    "size": 3393572,
+    "panel": "holdout",
+    "family": "SC21_Timetable",
+    "gbd": "ac6256657058fe65dc7ddaf773ab83bf",
+    "sha256": "4cb19731bd13edcb70b678520443e378e5b658f833c27c05d51e2883098063ac"
+  },
+  {
+    "name": "SC22_Timetable_C_451_E_46_Cl_30_S_27.cnf.xz",
+    "size": 2401032,
+    "panel": "holdout",
+    "family": "SC22_Timetable",
+    "gbd": "47135a1fd4c86afbfec0c7879c45268b",
+    "sha256": "55673abd9b30740b46f1ae8ac71fbde09ebb4f6932e14a57b925fbcf5642d411"
+  },
+  {
+    "name": "Schur_161_5_d40.cnf.xz",
+    "size": 32416,
+    "panel": "holdout",
+    "family": "Schur",
+    "gbd": "71270454196ae092b28d0a74300a85e1",
+    "sha256": "dfaacd916aec644683c12053ec66132ab9b4e6154cca61b670563d69df780658"
+  },
+  {
+    "name": "SocialGolfers-6-6-7-cp_c18.cnf.xz",
+    "size": 510344,
+    "panel": "holdout",
+    "family": "SocialGolfers",
+    "gbd": "337ee3de87f824f99508e65faa6e1a0b",
+    "sha256": "1d53ab358e88fc59346e8c01f29d6ac6283d8a0758eac94224fd81656b47fe10"
+  },
+  {
+    "name": "Timetable_C_392_E_62_Cl_26_S_28.cnf.xz",
+    "size": 2207560,
+    "panel": "holdout",
+    "family": "Timetable",
+    "gbd": "2a15a30186afdad41a49c5c5366d01be",
+    "sha256": "5747ec0de067b2abe88447c9f06041ad886980cfbf38a6bdeee0f3eba0fce49e"
+  },
+  {
+    "name": "TimetableCNFEncoding_5_UNKNOWN.cnf.xz",
+    "size": 2292528,
+    "panel": "holdout",
+    "family": "TimetableCNFEncoding",
+    "gbd": "4b3ac9685ff0aacd16ca386ec920c0ca",
+    "sha256": "7e6da600d8122d91885bd71414dfb037f945ea25f402659d66c4e5fa302e91df"
+  },
+  {
+    "name": "VanDerWaerden_pd_2-3-19_337.cnf.xz",
+    "size": 30892,
+    "panel": "holdout",
+    "family": "VanDerWaerden",
+    "gbd": "f20400a0336eb218fb1e5da35224b737",
+    "sha256": "1ad0d43c6b5b62a31a8524fbd1e1792d064cda449ada2c53f2772ea82c6907e0"
+  },
+  {
+    "name": "battleship-14-26-sat.cnf.xz",
+    "size": 6460,
+    "panel": "holdout",
+    "family": "battleship",
+    "gbd": "7083b70c1976162e2693d7a493717ffd",
+    "sha256": "9b4e69e8d19cb867fc17223cbc45f0e53dc65e363178c523255d44991928081b"
+  },
+  {
+    "name": "clique_n2_k10.sanitized.cnf.xz",
+    "size": 4332,
+    "panel": "holdout",
+    "family": "clique",
+    "gbd": "cb2e8b7fada420c5046f587ea754d052",
+    "sha256": "aa2c2040549090a560a0f429dec6d6e64aeefe235966e477addccbc83bc1c0c5"
+  },
+  {
+    "name": "driverlog1_v01a.renamed-as.sat05-3959.cnf.xz",
+    "size": 1028,
+    "panel": "holdout",
+    "family": "driverlog",
+    "gbd": "de9bd34a5878463915cd46541d047461",
+    "sha256": "9ccbf22dd337039acbd2d3da30c5974fb9f385ddbc8cca14ce5e5b02d27063e0"
+  },
+  {
+    "name": "ferry11.shuffled-as.sat03-380.cnf.xz",
+    "size": 122316,
+    "panel": "holdout",
+    "family": "ferry",
+    "gbd": "ce9d0b1d7f0a92b9fee43fc0e0106fef",
+    "sha256": "792bb1c4fbc8c18d7b609b44e42b29dc8c249e6877a021ed876b465a6d239c7e"
+  },
+  {
+    "name": "frb80-14-1.used-as.sat04-879.cnf.xz",
+    "size": 70440,
+    "panel": "holdout",
+    "family": "frb",
+    "gbd": "72a033a7a86f1b89b1bdd8e28a97ecdf",
+    "sha256": "2c5cc0511ff55203e99fbed81c556045cad2c1c9cd59c48d55cb0308c2911ff0"
+  },
+  {
+    "name": "grid-strips-grid-y-3.035-NOTKNOWN.cnf.xz",
+    "size": 2604308,
+    "panel": "holdout",
+    "family": "grid",
+    "gbd": "3c3f1c67b5c43299bfa3b6eea8bedf33",
+    "sha256": "1b0db04509680afcabff88f8f7788e3d4c63a87dc0c95319167939df9e7f798c"
+  },
+  {
+    "name": "j3045_4_rggt_bm1.cnf.xz",
+    "size": 93412,
+    "panel": "holdout",
+    "family": "j30",
+    "gbd": "372021735d9e46002b862aa2a038a818",
+    "sha256": "a712907937c091a71a35079dbda38eabea78ecc1d89e96d46b8c7204b33c4fca"
+  },
+  {
+    "name": "magicSquare-9_glb.cnf.xz",
+    "size": 172612,
+    "panel": "holdout",
+    "family": "magicSquare",
+    "gbd": "360d0e76b0c7a3c333cb2ffc5fc1d20b",
+    "sha256": "20eb2340dd143e2ac9a1ca309b79c2c178fd7910fb596caf1e8e52f4c5ee6516"
+  },
+  {
+    "name": "mrpp_8x8#16_16.cnf.xz",
+    "size": 216528,
+    "panel": "holdout",
+    "family": "mrpp",
+    "gbd": "f260e7e79cc6aebd30f7dee11dc25836",
+    "sha256": "47c256e4efd3e4ded050cc83917ce5e5e34c80be38d28a2e0e5be4fa438db5da"
+  },
+  {
+    "name": "ortholatin-7.cnf.xz",
+    "size": 107252,
+    "panel": "holdout",
+    "family": "ortholatin",
+    "gbd": "00a62eb89afbf27e1addf8f5c437da9b",
+    "sha256": "240d43ea9d9dd00ab3e9c621d33037a293b9ebd71f367eccf37f9423eef08c5c"
+  },
+  {
+    "name": "php18-mixed-35percent-blocked.cnf.xz",
+    "size": 28700,
+    "panel": "holdout",
+    "family": "php",
+    "gbd": "578b5e6a2f0b295168cb6c5420810a72",
+    "sha256": "c5a03a3110bc73ced5c9854729a90a7c93919a951227669d47b105b942af1aeb"
+  },
+  {
+    "name": "rook-68-1-1.cnf.xz",
+    "size": 2297608,
+    "panel": "holdout",
+    "family": "rook",
+    "gbd": "88d7be29cf237b997580be3818ff202b",
+    "sha256": "40816fdfcd2276bcbace2d0656c9847f02ebc02332dadd899a376bbf05d90ec9"
+  },
+  {
+    "name": "rphp_p8_r250.cnf.xz",
+    "size": 168256,
+    "panel": "holdout",
+    "family": "rphp",
+    "gbd": "eaf2f0803dd2045f1b189ee834ef0c8f",
+    "sha256": "e10c0140c93a9d0642e7e59af82964af2f136849d4cf417ede42a19711923664"
+  },
+  {
+    "name": "sokoban-p17.sas.ex.11.cnf.xz",
+    "size": 2722176,
+    "panel": "holdout",
+    "family": "sokoban",
+    "gbd": "94ad97f750345300b7baf257cf91fc4c",
+    "sha256": "6727456db39ffebf982a7848cac5f57b8328b2172b81981d6f9dca3d309fba8a"
+  },
+  {
+    "name": "sortnet-8-ipc5-h18-unsat.cnf.xz",
+    "size": 2814924,
+    "panel": "holdout",
+    "family": "sortnet",
+    "gbd": "c3bf4f4f50426b38a736ed5364a8786e",
+    "sha256": "a0129825f906b41b6d75e7b8ee51698ec0c35a700552d0787363633841ab6ea7"
+  }
+]

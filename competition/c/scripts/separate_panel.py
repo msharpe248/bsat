@@ -12,7 +12,8 @@ from entry_panel import validate_result
 from suite_runner import run_one
 
 MANIFEST = Path(__file__).resolve().parents[1] / "benchmark_results/cdcl/separate-inputs.json"
-MODES = {"mixed": ("entry", "kissat"), "restart": ("entry", "restart")}
+MODES = {"mixed": ("entry", "kissat"), "restart": ("entry", "restart"),
+         "holdout": ("entry", "kissat")}
 WORKERS = 8
 LIMIT = 60
 
@@ -21,9 +22,13 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def manifest(panel):
+    return MANIFEST.with_name("holdout-inputs.json") if panel == "holdout" else MANIFEST
+
+
 def batches(host, panel):
     result = [[] for _ in range(WORKERS)]
-    cases = json.loads(MANIFEST.read_text())
+    cases = json.loads(manifest(panel).read_text())
     for index, case in enumerate(cases):
         if case["panel"] != panel:
             continue
@@ -40,7 +45,7 @@ def collect(root, host, panel):
     paths = {"entry": root / "candidate/competition/c/bin/competition/bsat",
              "wrapper": root / "candidate/run.sh", "archive": root / "entry.tar.gz",
              "checker": root / "checker"}
-    if panel == "mixed":
+    if "kissat" in MODES[panel]:
         paths["kissat"] = root / "kissat/build/kissat"
     commands = {"entry": [str(paths["wrapper"]), "{input}", "{proof_dir}"],
                 "restart": [str(paths["entry"]), "--profile", "competition-packing",
@@ -48,7 +53,7 @@ def collect(root, host, panel):
                             "--proof", "{proof}", "--", "{input}"],
                 "kissat": [str(root / "kissat/build/kissat"), "{input}", "{proof}"]}
     hashes = {k: digest(p) for k, p in paths.items()}
-    hashes["manifest"] = digest(MANIFEST)
+    hashes["manifest"] = digest(manifest(panel))
 
     def run(batch):
         rows = []
@@ -77,13 +82,13 @@ def validate(data):
     if host not in ("ai01", "ai02") or panel not in MODES or data["limit"] != LIMIT:
         raise ValueError("wrong panel")
     keys = {"entry", "wrapper", "archive", "checker", "manifest"}
-    if panel == "mixed":
+    if "kissat" in MODES[panel]:
         keys.add("kissat")
-    if (set(hashes) != keys or hashes["manifest"] != digest(MANIFEST)
+    if (set(hashes) != keys or hashes["manifest"] != digest(manifest(panel))
             or not all(re.fullmatch("[0-9a-f]{64}", h) for h in hashes.values())):
         raise ValueError("wrong inputs or executables")
     jobs = [job for batch in batches(host, panel) for job in batch]
-    if len(jobs) != len(data["rows"]):
+    if not jobs or len(jobs) != len(data["rows"]):
         raise ValueError("incomplete panel")
     verdicts = {}
     for row, (i, core, pos, mode, case) in zip(data["rows"], jobs):

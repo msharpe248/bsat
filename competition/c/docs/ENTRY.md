@@ -331,6 +331,20 @@ and retained every previous solve. Kissat's ai01 run on
 TimetableCNFEncoding changed from a 59.31 second solve to a timeout.
 The change in this reference result also narrowed the gap on ai01.
 
+### Additional evaluation sample
+
+After freezing the adaptive source archive we reserved
+[24 more historical inputs](../benchmark_results/cdcl/holdout-inputs.json).
+We used the same size and name ordering rules as for the separate
+panels, excluded all 35 inputs above and retained the next available
+case per family. We also included the first eligible GracefulGraph,
+Kakuro, SocialGolfers, clique, magicSquare, ortholatin and sortnet.
+All names, GBD IDs and file hashes are distinct from the 26 study
+manifests at `b37a8ae` and the 35 separate inputs. This is a test of
+new instances within a limited mix of families. It contains four
+older timetable encodings and no SC23 case. Collect with
+`scripts/separate_panel.py` using `--panel holdout` at 60 seconds.
+
 ## Performance work to follow
 
 1. Check the packaged wrapper on new packing encodings beyond the
