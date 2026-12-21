@@ -545,6 +545,7 @@ void profile_show(Profile p, const SolverOpts *o) {
     if (o->label_tables) printf(" label-tables=1");
     if (o->assignment_cover) printf(" assignment-cover=1");
     if (o->direct_walk) printf(" direct-walk=1");
+    if (o->direct_walk && o->tabu_walk) printf(" tabu-walk=1");
     if (o->assignment_walk) printf(" assignment-walk=1");
     if (o->continuation) printf(" continuation=%s", continuation_name(o->continuation));
     putchar('\n');

@@ -188,6 +188,62 @@ done:
     return found;
 }
 
+static bool uniform_choices(const Assignment *a) {
+    if (a->wider || !a->count) return false;
+    unsigned width = a->rows[1].end - a->rows[1].start;
+    if (width * a->count != a->s->num_vars) return false;
+    for (unsigned i = 2; i <= a->count; ++i)
+        if (a->rows[i].end - a->rows[i].start != width) return false;
+    return true;
+}
+
+/* Tabucol-style search. Each selected pair contributes to both endpoint
+   costs. Only conflict-free states go to complete() for a full CNF check. */
+static bool tabu_walk(Assignment *a) {
+    unsigned best = UINT_MAX;
+    for (unsigned step = 1; !assignment_exhausted(a); ++step) {
+        unsigned conflicts = 0, count = 0;
+        /* The implication queue is idle until model reconstruction. */
+        for (unsigned r = 1; r <= a->count; ++r) {
+            unsigned cost = a->options[a->rows[r].selected].cost;
+            if (!cost) continue;
+            conflicts += cost;
+            a->queue[count++] = r;
+        }
+        a->work += a->count;
+        if (!count) return complete(a);
+        conflicts /= 2;
+        best = MIN(best, conflicts);
+        Var target = 0;
+        unsigned ties = 0, score = UINT_MAX;
+        for (unsigned j = 0; j < count; ++j) {
+            if (assignment_exhausted(a)) return false;
+            const Choice *row = &a->rows[a->queue[j]];
+            unsigned old = a->options[row->selected].cost;
+            for (unsigned k = row->start; k < row->end; ++k) {
+                Var x = a->choices[k];
+                if (x == row->selected) continue;
+                const Candidate *c = &a->options[x];
+                unsigned next = conflicts - old + c->cost;
+                /* A new best score permits an otherwise tabu reversal. */
+                if (next > score || (c->tabu > step && next >= best)) continue;
+                if (next < score) { score = next; ties = 0; }
+                ++ties;
+                if (!(bsat_random(&a->rng) % ties)) target = x;
+            }
+            a->work += row->end - row->start;
+        }
+        if (!target) continue;
+        Choice *row = &a->rows[a->options[target].row];
+        charge(a, row->selected, false);
+        a->options[row->selected].tabu = step + 1 + bsat_random(&a->rng) % 10 + 3*conflicts/5;
+        row->selected = target;
+        charge(a, target, true);
+        ++a->s->stats.assignment_moves;
+    }
+    return false;
+}
+
 bool solver_assignment_walk(Solver *s) {
     if (s->decision_level || !s->num_vars || s->num_vars > 350000 ||
         !s->input_size || s->input_size > (s->opts.direct_walk ? DIRECT_WALK_LIMIT : 3500000) ||
@@ -216,6 +272,10 @@ bool solver_assignment_walk(Solver *s) {
     for (unsigned r = 1; r <= a.count; ++r) {
         if (assignment_exhausted(&a)) goto done;
         choose_option(&a, &a.rows[r], 0);
+    }
+    if (s->opts.direct_walk && s->opts.tabu_walk && uniform_choices(&a)) {
+        found = tabu_walk(&a);
+        goto done;
     }
     for (unsigned step = 1; step <= 50000 && !assignment_exhausted(&a); ++step) {
         unsigned r = 1 + bsat_random(&a.rng) % a.count;

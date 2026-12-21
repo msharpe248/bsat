@@ -331,6 +331,8 @@ def main():
     configs += [['--profile', 'competition-reflect'], ['--profile', 'competition-reflect', '--binary-proof']]
     configs += [['--profile', 'competition-search'], ['--profile', 'competition-search', '--binary-proof']]
     configs += [['--profile', 'competition-packing'], ['--profile', 'competition-packing', '--binary-proof']]
+    configs += [['--profile', 'direct-walk', '--tabu-walk', '--binary-proof'],
+                ['--tabu-walk', '--profile', 'competition-packing']]
     configs += [['--profile', 'competition-auto'], ['--profile', 'competition-auto', '--binary-proof'],
                 ['--profile', 'competition-auto', '--no-fast-input', '--preprocess-budget=0']]
     configs += [['--adaptive-choice-walk'], ['--fast-input'], ['--fast-input', '--binary-proof', '--profile', 'relations'],

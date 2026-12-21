@@ -383,6 +383,7 @@ static void print_usage(const char* program) {
     printf("  --[no-]label-tables       Probe and search all-different label relations\n");
     printf("  --[no-]assignment-cover   Try exact cover on binary-linked choices\n");
     printf("  --[no-]assignment-walk    Try min-conflicts on binary-linked choices\n");
+    printf("  --[no-]tabu-walk          Use tabu search when direct-walk selects uniform rows\n");
     printf("  --[no-]adaptive-choice-walk  End stalled dense choice walks early\n");
     printf("  --no-choice-walk          Skip the disjoint choice model search\n");
     printf("  --weighted-walk <n>       Sparse 3/4-CNF flips (default: 3000000 at 1024+ clauses)\n");
@@ -440,6 +441,8 @@ static struct option long_options[] = {
     {"no-assignment-cover", no_argument, 0, 0},
     {"assignment-walk", no_argument, 0, 0},
     {"no-assignment-walk", no_argument, 0, 0},
+    {"tabu-walk", no_argument, 0, 0},
+    {"no-tabu-walk", no_argument, 0, 0},
     {"adaptive-walk", no_argument, 0, 0},
     {"no-adaptive-walk", no_argument, 0, 0},
     {"compact-watches", no_argument, 0, 0},
@@ -882,6 +885,7 @@ int main(int argc, char** argv) {
                     overrides.assignment_walk = true;
                     opts.assignment_walk = on;
                 }
+                else if (!strcmp(key, "tabu-walk")) opts.tabu_walk = on;
                 else if (!strcmp(key, "ai-order")) { overrides.order = true; opts.ai_order = on; }
                 else if (!strcmp(key, "ai-rank")) opts.ai_rank = on;
                 else if (!strcmp(key, "ai-reuse")) opts.ai_reuse = on;

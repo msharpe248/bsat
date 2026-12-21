@@ -2523,6 +2523,48 @@ All eight Schur runs timed out for each of default, `--row-phases`,
 `--random-phase`, `--profile diversify` and Kissat. These runs cannot
 distinguish the phase policies.
 
+### Tabu search on direct choices
+
+The [SATLIB check](BENCHMARKING.md#sequential-entry-on-satlib) missed
+all four `gcp-large` inputs. An experimental build with source SHA-256
+`b5285ffa6c3c224e810df54619fe2a86d0b19163ea1e84090f296b2768d81408`
+adds `--tabu-walk`. The archived `4d3c7723` entry predates this option.
+
+After normal assignment initialization, the trial requires direct
+walk, uniform disjoint choice rows covering every variable, and no
+deferred wider constraints. For each conflicting row it evaluates the
+change in conflicting pairs from each alternative. It chooses a best
+allowed move, breaking ties with the solver seed. A recently abandoned
+choice can return early if it improves the best conflict count seen.
+The walk shares the existing work limit and termination checks.
+Only a complete model checked against the original CNF can end the
+solve. Otherwise ordinary search continues.
+
+The [ai01](../benchmark_results/cdcl/tabu-ai01.json.gz) and
+[ai02](../benchmark_results/cdcl/tabu-ai02.json.gz) comparisons used
+the same 28 formulas. Control and trial ran serially within each pair
+on one of four pinned cores at five seconds per job. Each row below
+reports per-host results. All SAT models passed original-clause checks.
+
+| Family | Inputs | Seeds | Control solved | Trial solved |
+|---|---:|---|---:|---:|
+| gcp-large | 4 | 1, 2149, 2150 | 0/12 | 8/12 |
+| flat100-239 | 12 | 2149 | 12/12 | 12/12 |
+| flat200-479 | 12 | 2149 | 12/12 | 12/12 |
+
+The trial solved g125.18 and g250.15 on every seed. It solved g125.17
+on 2149 and 2150. Neither configuration solved g250.29. The two
+machines reproduced the same outcomes, so these are repeated checks
+on four development cases. The option stays off by default.
+
+For the flat families, sort the SATLIB files by SHA-256 of the UTF-8
+basename and take the first 12 per family. Sort all 28 relative paths
+by family and filename. Run case index `i` on CPU `i % 4`, using
+`--profile competition-packing --seed=N --binary-proof --proof FILE`
+with `--no-tabu-walk` and `--tabu-walk`. Run the trial first if
+`i + N + host_number` is odd, with host numbers 1 and 2. Archived
+records contain the input, executable, checker and source hashes.
+
 ### School timetables with ordinary backjumps
 
 The 24-family [Linux comparison](ENTRY.md#paired-linux-regression)

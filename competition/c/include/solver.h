@@ -227,6 +227,7 @@ typedef struct SolverOpts {
     bool packing_sweep;         // Try both footprint orders within the packing budget
     bool packing;               // Search disjoint placements before CDCL
     bool direct_walk;           // Also allow pure binary exclusions in the assignment walk
+    bool tabu_walk;             // Use tabu search on uniform direct-choice rows
     bool assignment_walk;       // Min-conflicts over binary implication closures
     bool adaptive_choice_walk;  // Yield stalled dense tuple walks to CDCL
     bool choice_walk;           // Search disjoint choices with forbidden tuples

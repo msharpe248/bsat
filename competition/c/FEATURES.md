@@ -32,6 +32,13 @@ settings only for recognized packing layouts on the `packing-sweep` route. See t
 The sequential wrapper selects `competition-packing`. The ordinary
 CLI default and the `competition-auto` profile remain available.
 
+For a graph coloring trial use `--profile direct-walk --tabu-walk`.
+With `--profile competition-packing --tabu-walk`, the trial only
+runs when the selector chooses direct walk and the choice rows meet
+its preconditions. Use `--no-tabu-walk` to restore the standard walk.
+The [coloring trial](docs/CONVENTIONAL.md#tabu-search-on-direct-choices)
+is disabled by default.
+
 Use `--profile competition-reflect` to add only the reflected model trial
 to automatic routing. It keeps the usual backtracking and factoring settings.
 See the [53-family comparison](docs/CONVENTIONAL.md#reflection-across-53-families),

@@ -201,7 +201,48 @@ static int stop(void *state) {
     return ((Solver *)state)->stats.assignment_moves > 0;
 }
 
+static Solver *direct_cycle(unsigned n, unsigned seed) {
+    SolverOpts o = default_opts();
+    assert(!o.tabu_walk);
+    o.seed = seed;
+    o.assignment_walk = o.direct_walk = o.tabu_walk = true;
+    Solver *s = solver_new_with_opts(&o);
+    assert(s);
+    for (unsigned i = 1; i <= 2*n; ++i) assert(solver_new_var(s) == i);
+    /* Visit alternate vertices first so the initial choices can clash. */
+    for (unsigned side = 0; side < 2; ++side)
+        for (unsigned i = side; i < n; i += 2) pair(s, 2*i+1, 2*i+2);
+    for (unsigned i = 0; i < n; ++i) {
+        int x = 2*i+1, y = 2*((i+1)%n)+1;
+        pair(s, -x, -y);
+        pair(s, -x-1, -y-1);
+    }
+    return s;
+}
+
+static void test_tabu_walk(void) {
+    bool moved = false;
+    for (unsigned seed = 1; seed <= 8; ++seed) {
+        Solver *s = direct_cycle(12, seed);
+        assert(solver_solve(s) == TRUE && solver_check_model(s));
+        moved |= s->stats.assignment_found && s->stats.assignment_moves;
+        solver_free(s);
+    }
+    assert(moved);
+    Solver *s = direct_cycle(11, 1);
+    solver_set_terminate(s, s, stop);
+    assert(!solver_assignment_walk(s) && s->cancelled && s->stats.assignment_moves);
+    assert(!s->trail_size && !s->base_unsat);
+    for (Var v = 1; v <= s->num_vars; ++v) assert(s->values[v] == UNDEF);
+    solver_free(s);
+
+    s = direct_cycle(5, 1);
+    assert(solver_solve(s) == FALSE && !s->stats.assignment_found);
+    solver_free(s);
+}
+
 int main(void) {
+    test_tabu_walk();
     test_cover();
     test_overlap();
     test_deep();

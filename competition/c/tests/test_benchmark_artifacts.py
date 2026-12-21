@@ -126,6 +126,46 @@ class CompetitionEvidenceTests(unittest.TestCase):
             if not r["verified"]:
                 self.assertEqual(r["family"], "gcp-large")
 
+    def test_tabu_coloring_comparison(self):
+        hashes = {}
+        for host in ("ai01", "ai02"):
+            with gzip.open(self.root / "cdcl" / f"tabu-{host}.json.gz", "rt") as fp:
+                data = json.load(fp)
+            self.assertEqual((data["host"], data["limit"]), (host, 5))
+            self.assertEqual(data["archive"],
+                             "b5285ffa6c3c224e810df54619fe2a86d0b19163ea1e84090f296b2768d81408")
+            paths = sorted({r["path"] for r in data["rows"]})
+            self.assertEqual(len(paths), 28)
+            expected = set()
+            for i, path in enumerate(paths):
+                family = path.split("/")[0]
+                self.assertEqual(family, "flat100-239" if i < 12 else
+                                 "flat200-479" if i < 24 else "gcp-large")
+                for seed in ((1, 2149, 2150) if family == "gcp-large" else (2149,)):
+                    order = ("base", "tabu")
+                    if (i + seed + int(host[-1])) % 2:
+                        order = order[::-1]
+                    for pos, mode in enumerate(order):
+                        expected.add((path, seed, mode, pos, i % 4))
+            for row in data["rows"]:
+                path = row["path"]
+                self.assertEqual(row["family"], path.split("/")[0])
+                key = (path, row["seed"], row["solver"], row["position"], row["core"])
+                self.assertIn(key, expected)
+                expected.remove(key)
+                self.assertRegex(row["sha256"], r"^[0-9a-f]{64}$")
+                self.assertEqual(hashes.setdefault(path, row["sha256"]), row["sha256"])
+                self.assertIn(row["status"], ("SAT", "UNKNOWN"))
+                self.assertEqual(row["verified"], row["status"] == "SAT")
+                self.assertEqual(row["timed_out"], not row["verified"])
+                self.assertEqual(row["par2"], row["seconds"] if row["verified"] else 10)
+            self.assertFalse(expected)
+            for mode, solved in (("base", 24), ("tabu", 32)):
+                rows = [r for r in data["rows"] if r["solver"] == mode]
+                self.assertEqual(sum(r["verified"] for r in rows), solved)
+                self.assertTrue(all(r["verified"] for r in rows if r["family"] != "gcp-large"))
+        self.assertEqual(len(set(hashes.values())), 28)
+
     def test_matched_automatic_profiles(self):
         verdicts = {}
         for host, binary in (
