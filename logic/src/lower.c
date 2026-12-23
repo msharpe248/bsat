@@ -3,7 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+void bl_set_simplify(bl_context *ctx, bool enabled) {
+    if (ctx) ctx->simplify = enabled;
+}
+
+void bl_set_limits(bl_context *ctx, bl_limits limits) {
+    if (ctx) ctx->limits = limits;
+}
+
 void bl_release(bl_cnf *cnf) {
+    free(cnf->cache);
     bl_free_slots(cnf->slots, cnf->slot_count);
     free(cnf->bits);
     free(cnf->clauses);
@@ -25,25 +34,68 @@ static bool clause(bl_cnf *f, int x, int y, int z) {
     return true;
 }
 
-/* Every gate defines both directions. Signed literals are wires. Zero
-   denotes failure and is never used as a wire. */
+/* A collision only evicts a gate. Compare the full tuple before reuse.
+   Operands of AND and XOR commute. The zero third input marks a binary gate. */
+static bl_gate *lookup(bl_cnf *f, bl_op op, int x, int y, int z) {
+    if (!z && x > y) { int tmp = x; x = y; y = tmp; }
+    uint32_t h = (uint32_t)x * 2654435761u ^ (uint32_t)y * 2246822519u ^
+                 (uint32_t)z * 3266489917u ^ (uint32_t)op;
+    bl_gate *g = &f->cache[(h ^ (h >> 16)) & f->mask];
+    if (g->op != op || g->x != x || g->y != y || g->z != z)
+        *g = (bl_gate){.op = op, .x = x, .y = y, .z = z};
+    return g;
+}
+
+/* Every emitted gate defines both directions. Wire 1 is fixed true, -1
+   is false. Never simplify away a zero signalling an earlier failure. */
 static int conjunction(bl_cnf *f, int x, int y) {
     if (!x || !y) return 0;
+    bl_gate *g = NULL;
+    if (f->cache) {
+        if (x == -1 || y == -1 || x == -y) return -1;
+        if (x == 1 || x == y) return y;
+        if (y == 1) return x;
+        g = lookup(f, AND, x, y, 0);
+        if (g->result) return g->result;
+    }
     int z = ++f->variables;
+    if (g) g->result = z;
     return clause(f, -z, x, 0) && clause(f, -z, y, 0) &&
            clause(f, z, -x, -y) ? z : 0;
 }
 
 static int parity(bl_cnf *f, int x, int y) {
     if (!x || !y) return 0;
+    bl_gate *g = NULL;
+    if (f->cache) {
+        if (x == y) return -1;
+        if (x == -y) return 1;
+        if (x == 1 || x == -1) return x == 1 ? -y : y;
+        if (y == 1 || y == -1) return y == 1 ? -x : x;
+        g = lookup(f, XOR, x, y, 0);
+        if (g->result) return g->result;
+    }
     int z = ++f->variables;
+    if (g) g->result = z;
     return clause(f, -z, x, y) && clause(f, -z, -x, -y) &&
            clause(f, z, -x, y) && clause(f, z, x, -y) ? z : 0;
 }
 
 static int choose(bl_cnf *f, int cond, int yes, int no) {
     if (!cond || !yes || !no) return 0;
+    bl_gate *g = NULL;
+    if (f->cache) {
+        if (cond == 1 || yes == no) return yes;
+        if (cond == -1) return no;
+        if (yes == 1) return -conjunction(f, -cond, -no);
+        if (yes == -1) return conjunction(f, -cond, no);
+        if (no == 1) return -conjunction(f, cond, -yes);
+        if (no == -1) return conjunction(f, cond, yes);
+        g = lookup(f, ITE, cond, yes, no);
+        if (g->result) return g->result;
+    }
     int z = ++f->variables;
+    if (g) g->result = z;
     return clause(f, -cond, -z, yes) && clause(f, -cond, z, -yes) &&
            clause(f, cond, -z, no) && clause(f, cond, z, -no) ? z : 0;
 }
@@ -121,6 +173,8 @@ static uint64_t product_variables(bl_expr t) {
    exact for modular multiplication. The first active row is a copy. */
 static bool product(bl_cnf *f, bl_expr t, int *out, const int *a, const int *b) {
     bool constant = t->a->op == CONSTANT || t->b->op == CONSTANT;
+    /* Preserve source order for two symbolic operands. Reordering rows
+       changes propagation even for mathematically identical products. */
     if (t->a->op == CONSTANT) {
         const int *tmp = a;
         a = b;
@@ -155,6 +209,23 @@ static bool product(bl_cnf *f, bl_expr t, int *out, const int *a, const int *b) 
    The shifted prefix always fits in n bits because at most n dividend
    bits have been consumed. Divisor zero succeeds on every trial. */
 static bool divider(bl_cnf *f, int *out, const int *a, const int *b, unsigned n) {
+    if (f->cache) {
+        /* For divisor 2^k, high bits give the quotient, low bits the
+           remainder. A zero divisor yields all ones and the dividend. */
+        unsigned k = n, i = 0;
+        for (; i < n; ++i) {
+            if (b[i] == -1) continue;
+            if (b[i] != 1 || k != n) break;
+            k = i;
+        }
+        if (i == n) {
+            for (i = 0; i < n; ++i) {
+                out[i] = i < k ? a[i] : -1;
+                out[n + i] = k == n ? 1 : i < n - k ? a[i + k] : -1;
+            }
+            return true;
+        }
+    }
     int *trial = malloc(n * sizeof(*trial));
     if (!trial) return false;
     for (unsigned i = 0; i < n; ++i) out[i] = -1;
@@ -287,10 +358,12 @@ static bool encode(bl_cnf *f, bl_expr t) {
 
 bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
     if (bl_error(ctx)) return false;
+    ctx->stopped = false;
     if (!root || root->owner != ctx || root->width) {
         bl_fail(ctx, "expected a Boolean root in this context");
         return false;
     }
+    if (cancelled(ctx)) return false;
     size_t count = root->id + 1;
     f->slots = calloc(count, sizeof(*f->slots));
     if (!f->slots) goto failed;
@@ -305,6 +378,12 @@ bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
         if (t->b) f->slots[t->b->id].used = true;
         if (t->c) f->slots[t->c->id].used = true;
         uint64_t extra = variable_count(t);
+        if ((ctx->limits.variables && (variables > ctx->limits.variables ||
+             extra > ctx->limits.variables - variables)) ||
+            (ctx->limits.wires && bit_count(t) > ctx->limits.wires - bits)) {
+            ctx->stopped = true;
+            return false;
+        }
         if (extra > INT_MAX - variables || bit_count(t) > SIZE_MAX / sizeof(int) - bits)
             goto failed;
         variables += extra;
@@ -313,16 +392,28 @@ bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
     }
     f->bits = malloc(bits * sizeof(int));
     if (!f->bits) goto failed;
+    if (ctx->simplify) {
+        size_t n = 16;
+        while (n < variables && n < 65536) n *= 2;
+        f->cache = calloc(n, sizeof(*f->cache));
+        if (!f->cache) goto failed;
+        f->mask = n - 1;
+    }
     f->variables = 1; /* A shared true wire, with -1 representing false. */
     if (!clause(f, 1, 0, 0)) goto failed;
     for (size_t i = 0; i < count; ++i) {
         if (!f->slots[i].used) continue;
+        if (cancelled(ctx)) return false;
         if (!encode(f, ctx->terms[i])) goto failed;
     }
-    if ((uint64_t)f->variables != variables) {
+    if ((uint64_t)f->variables > variables || (!f->cache && (uint64_t)f->variables != variables)) {
         bl_fail(ctx, "unexpected SAT variable count");
         return false;
     }
+    /* A folded comparison can leave the last input absent from every
+       clause. Introduce its ID so BSAT supplies a value for source replay. */
+    if (f->cache && f->variables > 1 &&
+        !clause(f, f->variables, -f->variables, 0)) goto failed;
     if (!clause(f, wires(f, root)[0], 0, 0)) goto failed;
     return true;
 failed:

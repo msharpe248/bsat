@@ -16,7 +16,7 @@ The QF_BV notes also list `ubv_to_int`, `sbv_to_int` and `int_to_bv`.
 The formal theory conditions these conversions on the presence of the
 integer theory. BSAT Logic does not support Int or these conversions.
 Operator coverage alone leaves syntax, session behavior, resource limits
-and conformance testing open. The [command table](05-sessions.md#supported-input)
+and conformance testing open. The [command audit](commands.md)
 tracks frontend support separately.
 
 Here B means Bool and W(n) means an n-bit word for positive n. A plus

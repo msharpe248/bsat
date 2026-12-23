@@ -6,19 +6,21 @@ becomes a SAT problem, and read back the counterexample. The current
 frontend handles the 43 word operations in our quantifier-free fixed-size
 bit-vector (QF_BV) inventory. Full script conformance remains open.
 
-[Learn SMT](docs/README.md) · [Operator coverage](docs/operators.md) · [Read the plan](PLAN.md) ·
+[Learn SMT](docs/README.md) · [Operator coverage](docs/operators.md) · [Command audit](docs/commands.md) · [Read the plan](PLAN.md) ·
 [Browse the C interface](include/bsat_logic.h) · [Reproduce the checks](docs/04-validation.md)
 
-The [first benchmark lesson](docs/09-benchmarks.md) follows 27 public
-verification scripts through parsing, translation and a one-second
-Linux comparison with Bitwuzla, cvc5 and Z3. All 27 translate to CNF.
+The [benchmark lesson](docs/09-benchmarks.md) follows 27 public scripts
+through parsing and translation. A [paired study](docs/11-simplification.md)
+adds 256 generated cases, checks models and compares two Linux machines.
+The [higher-level examples](docs/12-reductions.md) use a Python reference
+API to reduce functions, arrays and time differences to QF_BV.
 
 ## Run the first example
 
 From the repository root with GNU Make, a C11 compiler and an archiver on
 macOS or Linux, run the following commands. The build makes its own variant
 of the [BSAT shared library](../competition/c/include/bsat.h). The command-line
-tests use Python 3's standard library. The solver itself requires no Python.
+tests use Python 3.9 or later and its standard library. The solver itself requires no Python.
 
 ```sh
 make -C logic -j4
@@ -87,16 +89,16 @@ for the exact clauses and the distinction between the two interfaces.
 | Feature | Implemented in this prototype |
 |---|---|
 | Input | C API and a [subset of SMT-LIB](docs/05-sessions.md#supported-input). One context owns immutable, shared expressions. |
-| Sessions | Declarations, nonrecursive definitions, simultaneous `let`, assertions, `push`, `pop`, `check-sat`, `get-model` and `get-value`. |
+| Sessions | Declarations, definitions, simultaneous `let`, named assertions, scopes, temporary assumptions, resets, `get-model` and `get-value`. |
 | Sorts | Bool and multiword bit-vectors. Widths must fit in a positive C `unsigned`. Memory and SAT representation limits apply. No implicit coercion. |
 | Boolean operators | `bl_not`, `bl_and`, `bl_or`, `bl_xor`, `bl_implies`. Binary except for negation. |
 | Both sorts | Variables, constants, same-sort equality and if-then-else with Boolean condition and matching branches. |
 | Bit-vectors | Modular arithmetic, signed and unsigned order, division, remainders, modulus, overflow tests, shifts, bitwise logic, concatenation, extraction, repetition, extension and rotation. See [operator coverage](docs/operators.md). |
-| Queries | One Boolean root per fresh SAT solve. DIMACS export with symbol mapping for the same lowering. |
-| Results | SAT with replayed reachable terms, UNSAT from BSAT, UNKNOWN or ERROR. No proof checking yet. |
+| Queries | One Boolean root per check. Fresh solves by default. Optional `--incremental` reuses matching SAT clause prefixes. `--simplify` enables rewrites. |
+| Results | SAT with replayed reachable terms, UNSAT from BSAT, UNKNOWN or ERROR. Optional [binary DRAT export and independent checking](docs/10-assurance.md). |
+| Resource controls | `--max-wires`, `--sat-ms`, `--profile`. C callers can also set a variable ceiling and cooperative cancellation callback. |
 
-Still planned are broader SMT-LIB syntax and command support, a
-conformance audit, SAT state reuse, independently checked certificates
+Still planned are a full conformance audit, checked translation
 and additional theories. There is no SMT competition score or stable Logic
 ABI yet. See [the milestones and evaluation criteria](PLAN.md).
 

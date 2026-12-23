@@ -165,14 +165,13 @@ bool builtin_name(const char *name) {
     return !strcmp(name, "true") || !strcmp(name, "false") || lookup(name);
 }
 
-static bool call(session *s, token *t) {
-    token *head = t + 1;
+static bool call(session *s, token *t, token *head) {
     binding *b = find_function(s, head);
     if (!b) return false;
     if (t->arity - 1 != b->arity) return fail(s, head, "arity", "wrong number of arguments");
     bl_expr *args = calloc(b->arity, sizeof(*args));
     if (!args) return fail(s, head, "resource", "cannot allocate argument list");
-    token *arg = head + 1;
+    token *arg = after(t + 1);
     for (size_t i = 0; i < b->arity; ++i, arg = after(arg)) {
         args[i] = arg->term;
         if (s->ctx->terms[b->first + i]->width != args[i]->width) {
@@ -185,15 +184,14 @@ static bool call(session *s, token *t) {
     return constructed(s, t, result);
 }
 
-static bool apply_indexed(session *s, token *t) {
-    token *head = t + 1;
+static bool apply_indexed(session *s, token *t, token *head) {
     if (head->arity < 3 || !is(head+1, "_"))
         return fail(s, head, "unsupported", "unknown indexed operator");
     if (t->arity != 2) return fail(s, head, "arity", "indexed operator needs one word");
     token *op = head + 2;
     if (op->kind != ATOM) return fail(s, op, "syntax", "expected indexed operator");
     token *index = op + 1;
-    bl_expr a = after(head)->term;
+    bl_expr a = after(t + 1)->term;
     if (!a->width) return fail(s, head, "sort", "indexed operator requires a word");
     if (is(op, "extract")) {
         if (head->arity != 4) return fail(s, op, "arity", "extract needs high and low indices");
@@ -233,12 +231,12 @@ static bool apply_indexed(session *s, token *t) {
     return fail(s, op, "unsupported", "unknown indexed operator");
 }
 
-static bool apply(session *s, token *t) {
-    token *head = t + 1, *first = t + 2, *stop = end_of(t);
-    if (head->kind == OPEN) return apply_indexed(s, t);
+static bool apply(session *s, token *t, token *head) {
+    token *first = after(t + 1), *stop = end_of(t);
+    if (head->kind == OPEN) return apply_indexed(s, t, head);
     if (head->kind == STRING) return fail(s, head, "syntax", "expected operator");
     const builtin *entry = lookup(head->text);
-    if (!entry) return call(s, t);
+    if (!entry) return call(s, t, head);
     size_t n = t->arity - 1;
     if (entry->exact ? n != entry->exact : n < 2)
         return fail(s, head, "arity", "wrong operand count");
@@ -305,6 +303,24 @@ static bool apply(session *s, token *t) {
     return constructed(s, t, result);
 }
 
+/* (as id sort) selects a result sort. It never coerces between sorts. */
+static bool qualified(session *s, token *t, token *q) {
+    if (q->arity != 3) return fail(s, q, "arity", "expected (as identifier sort)");
+    token *id = q + 2;
+    unsigned width;
+    if (!parse_sort(s, after(id), &width)) return false;
+    if (id->kind == ATOM && *id->text == '#')
+        return fail(s, id, "syntax", "expected identifier");
+    if (t == q) {
+        if (id->kind == OPEN) {
+            if (!is(id+1, "_")) return fail(s, id, "syntax", "expected indexed identifier");
+            if (!indexed(s, id)) return false;
+        } else if (!leaf(s, id)) return false;
+        t->term = id->term;
+    } else if (!apply(s, t, id)) return false;
+    return t->term->width == width || fail(s, q, "sort", "qualified result sort differs");
+}
+
 /* An explicit stack supports deep input. For a let, evaluate every RHS
    in the old environment before installing any bindings for the body. */
 typedef struct {
@@ -326,6 +342,11 @@ static bool walk(session *s, token *root, frame *stack) {
         }
         if (!f->next) {
             if (!t->arity) return fail(s, t, "syntax", "empty term");
+            if (is(t+1, "as")) {
+                if (!qualified(s, t, t)) return false;
+                --depth;
+                continue;
+            }
             if (is(t+1, "_")) {
                 if (!indexed(s, t)) return false;
                 --depth;
@@ -355,7 +376,10 @@ static bool walk(session *s, token *root, frame *stack) {
             if (arg != body) arg += 2;
         } else {
             if (arg == end_of(t)) {
-                if (!apply(s, t)) return false;
+                token *head = t + 1;
+                if (head->kind == OPEN && is(head+1, "as")) {
+                    if (!qualified(s, t, head)) return false;
+                } else if (!apply(s, t, head)) return false;
                 --depth;
                 continue;
             }

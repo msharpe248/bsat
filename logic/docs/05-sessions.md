@@ -125,7 +125,7 @@ of that logic yet.
 | Input | Accepted forms and limits |
 |---|---|
 | Logic | One optional `set-logic` before declarations and queries. QF_BV is the default here. QF_UF allows only the Boolean subset. |
-| Options | `(set-option :produce-models true)` or false during initial setup. Default false. |
+| Options | `(set-option :produce-models true)` or false during initial setup. Default false. Read it using `(get-option :produce-models)`. |
 | Metadata | `set-info` with `:smt-lib-version` (2.6 or 2.7), `:status` (sat, unsat or unknown), or a string for `:source`, `:license`, `:category`, `:name` or `:notes`. Source also accepts a vertical-bar quoted symbol. |
 | Symbols | Simple symbols and vertical-bar quoted names, including spaces and parentheses. `x` and `\|x\|` denote the same name. Built-ins cannot be rebound. Semicolon comments run to the end of the line. |
 | Sorts | `Bool` or `(_ BitVec w)` for positive widths representable by C `unsigned`. See [resource limits](06-wide-words.md#practical-limits). |
@@ -133,8 +133,12 @@ of that logic yet.
 | Boolean terms | Unary `not`, two or more operands for `and`, `or`, `xor` and right-associative `=>`. |
 | Both sorts | Equality chains adjacent operands. `distinct` compares every pair. Both take at least two same-sort arguments. `ite` needs a Boolean condition and two same-sort branches. |
 | Bit-vectors | Signed and unsigned comparisons, arithmetic, overflow, shifts and bit manipulation. See [exact forms and arities](operators.md). |
-| Names | `declare-const`, nullary `declare-fun`, nonrecursive `define-fun` with typed parameters, simultaneous `let`. |
-| Commands | `assert`, `push n`, `pop n`, `check-sat`, `get-value`, `get-model`, `exit`. EOF between commands also ends the session. |
+| Names | `declare-const`, nullary `declare-fun`, `define-const`, nonrecursive `define-fun` with typed parameters, simultaneous `let`. |
+| Qualifications | `(as id sort)` checks the result sort of a constant or applied operator. No coercions. |
+| Assertions | `assert`, including `(assert (! term :named symbol))`. The fresh name denotes that Boolean term in the current scope. |
+| Checks | `check-sat`, `check-sat-assuming` with a list of Boolean terms, `get-value`, `get-model`. |
+| Scopes | `push n`, `pop n`. `reset-assertions` clears all declarations, definitions and assertions. `reset` also clears logic selection and SMT options. |
+| Other commands | `echo` with a string and `exit`. EOF between commands also ends the session. |
 
 Run the [metadata example](../examples/metadata.smt2). In a string,
 two consecutive double quotes represent one embedded quote. Parentheses
@@ -143,8 +147,12 @@ the input and leaves the supported language unchanged. The status is the
 author's prediction. Changing it to `unsat` still produces `sat` here.
 Metadata neither changes active assertions nor invalidates a model.
 
-Remaining work includes other attributes, term annotations, string
-terms, nonconstant uninterpreted functions and general theory support.
+The [session exercise](10-assurance.md) covers temporary assumptions
+and resets. The [command audit](commands.md) lists gaps in nested annotations,
+sort aliases, options, information queries, assertion lists, unsat
+cores and unsat assumptions. The reader accepts a subset of command
+sequences and stops on errors. String terms, general function declarations,
+user sorts and native theory combinations are outside this CLI.
 See [the plan](../PLAN.md).
 
 ## Diagnose a failed request
@@ -182,8 +190,8 @@ give status 2.
    instantiates definitions while sharing unchanged subexpressions.
 4. [main.c](../src/smt/main.c) keeps a Boolean expression for the
    conjunction of active assertions. An empty session starts with true.
-   A saved scope holds the previous expression and binding count. Every
-   ordinary check sends the entire active expression to a fresh SAT solver.
+   A saved scope holds the previous expression and binding count.
+   By default each check sends the active expression to a fresh SAT solver.
    [Counting clauses](09-benchmarks.md) stops before search.
 5. [solve.c](../src/solve.c) replays a witness before returning SAT.
    Model queries extend the assignment to additional terms without
@@ -194,7 +202,8 @@ The reader's buffers retain capacity for the largest command. The
 expression graph keeps allocated nodes until the session ends, even
 after pop. Distinctness can generate quadratically many comparisons,
 and expanding nested functions can create many terms. We still need
-resource budgets, reclamation and SAT state reuse for long sessions.
+broader resource budgets and reclamation for long sessions. The
+[optional reuse mode](10-assurance.md) retains compatible SAT prefixes.
 
 ## Try it
 

@@ -13,6 +13,11 @@ static uint64_t value(bl_context *ctx, bl_expr t) {
 /* Pin every input. Demand the expected outputs, then ask whether any
    alternative outputs are possible with those same inputs. */
 static void check(bl_context *ctx, bl_expr inputs, bl_expr expected) {
+    bl_set_simplify(ctx, false);
+    assert(bl_check(ctx, bl_and(ctx, inputs, bl_not(ctx, expected))) == BL_UNSAT);
+    assert(bl_check(ctx, bl_and(ctx, inputs, expected)) == BL_SAT);
+    assert(value(ctx, inputs) == 1 && value(ctx, expected) == 1);
+    bl_set_simplify(ctx, true);
     assert(bl_check(ctx, bl_and(ctx, inputs, bl_not(ctx, expected))) == BL_UNSAT);
     assert(bl_check(ctx, bl_and(ctx, inputs, expected)) == BL_SAT);
     assert(value(ctx, inputs) == 1 && value(ctx, expected) == 1);
@@ -305,7 +310,37 @@ static void shared_division(void) {
     bl_destroy(c);
 }
 
+static int stop(void *data) {
+    return ++*(int *)data >= 2;
+}
+
+static void budgets_and_reuse(void) {
+    bl_context *c = bl_create();
+    bl_expr x = bl_bool_var(c, "x"), y = bl_bool_var(c, "y");
+    bl_expr root = bl_and(c, x, y);
+    bl_set_incremental(c, true);
+    assert(bl_check(c, x) == BL_SAT && value(c, x));
+    assert(bl_check(c, bl_not(c, x)) == BL_SAT && !value(c, x));
+    assert(bl_last_search(c).reused);
+    assert(bl_check(c, root) == BL_SAT && bl_last_search(c).reused);
+    assert(bl_check(c, x) == BL_SAT && !bl_last_search(c).reused);
+    uint64_t v;
+    bl_set_limits(c, (bl_limits){.wires = 2});
+    assert(bl_check(c, root) == BL_UNKNOWN && !bl_value(c, x, &v));
+    bl_set_limits(c, (bl_limits){.variables = 3});
+    assert(bl_check(c, root) == BL_UNKNOWN && !bl_error(c));
+    int calls = 0;
+    bl_set_limits(c, (bl_limits){.cancel = stop, .state = &calls});
+    assert(bl_check(c, root) == BL_UNKNOWN && calls == 2);
+    bl_set_limits(c, (bl_limits){.variables = 4, .wires = 3, .sat_ms = 1000});
+    assert(bl_check(c, root) == BL_SAT && value(c, x) && value(c, y));
+    bl_set_incremental(c, false);
+    assert(bl_check(c, root) == BL_SAT && !bl_last_search(c).reused);
+    bl_destroy(c);
+}
+
 int main(void) {
+    budgets_and_reuse();
     booleans();
     for (unsigned w = 1; w <= 4; ++w)
         for (unsigned a = 0; a < (1u << w); ++a)

@@ -5,7 +5,8 @@ are equal, can the results differ? You can answer without knowing how the
 function works. The interesting part is how to teach a SAT engine enough
 about functions to reach that answer.
 
-This lesson surveys future topics. The current [implementation](../README.md#current-contract)
+Try the [reference reductions](12-reductions.md) for three examples.
+The current [implementation](../README.md#current-contract)
 uses the eager method in lesson 2. For the general algorithms see
 [Barrett and Tinelli's SMT survey](https://theory.stanford.edu/~barrett/pubs/BT18.pdf).
 The [SMT-LIB theory catalogue](https://smt-lib.org/theories.shtml) defines

@@ -13,9 +13,12 @@ and [local validation record](docs/04-validation.md). The
 definitions and model queries. Step 3 has implementations of all 43
 [fixed-size word operators and predicates](docs/operators.md) in the
 current Boolean and word inventory. The first [development run](docs/09-benchmarks.md)
-covers 27 public scripts and the metadata they require. The language
-audit, in-process resource limits, independently checked proofs and
-competition comparisons remain open.
+covers 27 public scripts and the metadata they require. The first SMT
+development baseline is `beae690`. The [paired study](docs/11-simplification.md)
+adds 256 exhaustively labelled examples. [Step 4 experiments](docs/10-assurance.md)
+include query budgets, cancellation, prefix reuse and externally checked
+DRAT exports. [Reference reductions](docs/12-reductions.md) illustrate later
+theories. Full conformance, checked translation and competition readiness remain open.
 
 ## Scope and decisions
 
@@ -89,21 +92,22 @@ checked under assertions from terms evaluated only in a model.
 
 1. Keep [qfbv-dev-1](benchmarks/qfbv-dev-1.json) fixed. Its two source
    projects contain only UNSAT-labelled examples in our selection.
-   Build a separate revision with SAT instances from other generators,
-   validate their models and reserve distinct families for holdout runs.
+   Keep [the mixed generator](benchmarks/mixed.py) as a model-validation
+   regression. Add externally sourced SAT instances from other generators
+   and reserve distinct families for holdout runs.
    Preserve the input provenance, command inventory and outcome categories.
 2. Test the gaps in the command and term language. The first regression
-   covers [benchmark headers](examples/metadata.smt2). Next audit
-   annotations, qualified identifiers, symbol scope
-   and option handling. Keep negative cases for malformed input and
+   covers [benchmark headers](examples/metadata.smt2). Follow-up tests
+   cover qualifications, outer named assertions, assumptions and reset.
+   Next audit nested annotations, symbol scope and option handling.
+   Keep negative cases for malformed input and
    out-of-logic operators. Audit both the language rules and the operators
    against the recorded revisions. Integer conversions require a separate
    scope decision when integer arithmetic is added.
-3. Extend the `--cnf-stats` measurements of SAT variables, clauses and
-   peak memory before optimizing. Include repeated products, shared quotients and remainders,
-   variable shifts, and long sessions. Add caller-controlled budgets
-   before large evaluations. Keep the fresh-solve path for comparisons
-   when introducing reuse and certificates in step 4.
+3. Preserve source multiplier order after the [dot product study](docs/11-simplification.md).
+   Check independent families before promoting simplification. Measure retained memory and
+   latency in long sessions, bound model evaluation and keep fresh
+   solves for comparison. Extend proof checking beyond the 14 public solves.
 
 ### Architecture and trust
 

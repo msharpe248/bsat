@@ -6,6 +6,7 @@ import random
 import select
 import subprocess
 import sys
+import tempfile
 
 from wide_cases import check_words
 
@@ -27,6 +28,8 @@ def run(script, *args, error=None, output=None):
 
 def examples():
     for name, expected in (
+        ("assumptions", "sat\n((x #b0110) (even true))\nunsat\nsat\nsat\n((x true))\n"),
+        ("proof", "unsat\n"),
         ("metadata", "sat\n"),
         ("carry", f"sat\n((x #b{'1' * 64}) (carry #b1) (low #b{'0' * 64}))\nunsat\n"),
         ("shift", "sat\n((distance #b0001) (logical #b0100) (arithmetic #b1100))\nunsat\n"),
@@ -78,6 +81,36 @@ def interactive():
 
 
 def semantics():
+    run("(get-option :produce-models)(set-option :produce-models true)"
+        "(define-const x (_ BitVec 8) (bvadd #x01 #x02))(check-sat)"
+        "(get-option :produce-models)(get-value (x))(reset)(get-option :produce-models)",
+        output="false\nsat\ntrue\n((x #b00000011))\nfalse\n")
+    run('(echo "a""b")', output='"a""b"\n')
+    run("(declare-const x Bool)(assert (! x :named fact))(assert (not fact))(check-sat)",
+        output="unsat\n")
+    run("(define-fun f ((x Bool)) Bool (not x))(assert ((as f Bool) false))(check-sat)",
+        output="sat\n")
+    run("(assert (= ((as (_ extract 1 0) (_ BitVec 2)) #xf) (as (_ bv3 2) (_ BitVec 2))))"
+        "(check-sat)", output="sat\n")
+    run("(declare-const x Bool)(assert x)(check-sat)", "--max-wires", "1", output="unknown\n")
+    run("(check-sat)", "--sat-ms", "1000", output="sat\n")
+    for flags in ((), ("--simplify",), ("--incremental",), ("--simplify", "--incremental")):
+        run("(set-option :produce-models true)(declare-const x (_ BitVec 8))"
+            "(check-sat-assuming ((= x #x03)))(get-value (x))"
+            "(check-sat-assuming ((distinct x x)))(check-sat-assuming ())"
+            "(reset-assertions)(declare-const x Bool)(assert (as x Bool))(check-sat)"
+            "(get-value (x))(reset)(set-logic QF_UF)(assert false)(check-sat)",
+            *flags, output="sat\n((x #b00000011))\nunsat\nsat\nsat\n((x true))\nunsat\n")
+        run("(declare-const x (_ BitVec 65))(assert (= x x))(check-sat)", *flags, output="sat\n")
+    with tempfile.TemporaryDirectory() as folder:
+        cnf, drat = Path(folder) / "query.cnf", Path(folder) / "proof.drat"
+        run("(check-sat)", "--proof", cnf, drat, output="sat\n")
+        if cnf.exists() or drat.exists():
+            raise AssertionError("SAT should not export UNSAT artifacts")
+        run("(assert false)(check-sat)", "--proof", cnf, drat, output="unsat\n")
+        if "p cnf" not in cnf.read_text() or not drat.read_bytes():
+            raise AssertionError("missing proof artifacts")
+        run("(assert false)(check-sat)", "--proof", cnf, drat, error="export", output="")
     run("""
         (set-option :produce-models true)
         (push 1)
@@ -223,6 +256,16 @@ def invalid():
         ("(assert (let ((a true) (b a)) b))", "symbol"),
         ("(assert (let ((a true false)) a))", "syntax"), ("(assert (let () true))", "syntax"),
         ("(push 1)(pop 2)", "scope"), ("(push -1)", "syntax"),
+        ("(check-sat-assuming true)", "syntax"), ("(check-sat-assuming (#b1))", "sort"),
+        ("(define-const x Bool #x1)", "sort"), ("(define-const x Bool x)", "symbol"),
+        ("(get-option :other)", "unsupported"), ("(declare-const define-const Bool)", "syntax"),
+        ("(assert (! true :named a))(declare-const a Bool)", "symbol"),
+        ("(push 1)(assert (! true :named a))(pop 1)(assert a)", "symbol"),
+        ("(assert (! true :other a))", "unsupported"), ("(echo true)", "syntax"),
+        ("(assert (as true (_ BitVec 1)))", "sort"),
+        ("(assert ((as bvadd Bool) #x1 #x2))", "sort"),
+        ("(assert (as #x0 (_ BitVec 4)))", "syntax"),
+        ("(assert ((as not) true))", "arity"),
         ("(get-model)", "state"), ("(set-option :produce-models true)(get-value (x))", "state"),
     ]
     for script, kind in cases:
@@ -285,6 +328,8 @@ def histories():
     if set(expected) != {"sat\n", "unsat\n"}:
         raise AssertionError("history must exercise both outcomes")
     run("".join(history), output="".join(expected))
+    for flags in [("--incremental",), ("--simplify",), ("--incremental", "--simplify")]:
+        run("".join(history), *flags, output="".join(expected))
 
 
 if __name__ == "__main__":

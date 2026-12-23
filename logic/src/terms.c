@@ -13,6 +13,7 @@ void bl_free_slots(bl_slot *slots, size_t count) {
 
 void bl_destroy(bl_context *ctx) {
     if (!ctx) return;
+    bl_set_incremental(ctx, false);
     for (size_t i = 0; i < ctx->count; ++i) {
         free(ctx->terms[i]->number.wide);
         free(ctx->terms[i]);

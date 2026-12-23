@@ -53,7 +53,26 @@ struct bl_context {
     const char *error;
     bl_slot *model;
     size_t model_size;
+    bool simplify;
+    bool incremental;
+    struct bsat *retained;
+    int (*prefix)[3];
+    size_t prefix_count;
+    int introduced;
+    bl_limits limits;
+    bl_search_stats search;
+    bool stopped;
 };
+
+static inline bool cancelled(bl_context *ctx) {
+    if (ctx->limits.cancel && ctx->limits.cancel(ctx->limits.state)) ctx->stopped = true;
+    return ctx->stopped;
+}
+
+typedef struct {
+    int x, y, z, result;
+    bl_op op;
+} bl_gate;
 
 typedef struct {
     bl_slot *slots;
@@ -62,6 +81,8 @@ typedef struct {
     int (*clauses)[3]; /* Zero padding after the last literal. */
     size_t count, capacity;
     int variables;
+    bl_gate *cache;
+    size_t mask;
 } bl_cnf;
 
 static inline unsigned bit_count(bl_expr t) { return t->width ? t->width : 1; }

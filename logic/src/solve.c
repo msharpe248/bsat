@@ -247,18 +247,61 @@ static bool replay(bl_context *ctx, bl_expr root, bl_cnf *f, const bsat *solver)
     return f->slots[root->id].value.small == 1;
 }
 
-bl_result bl_check(bl_context *ctx, bl_expr root) {
+void bl_set_incremental(bl_context *ctx, bool enabled) {
+    if (!ctx) return;
+    ctx->incremental = enabled;
+    if (!enabled) {
+        bsat_destroy(ctx->retained);
+        ctx->retained = NULL;
+        free(ctx->prefix);
+        ctx->prefix = NULL;
+        ctx->prefix_count = 0;
+        ctx->introduced = 0;
+    }
+}
+
+static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const char *drat) {
     if (bl_error(ctx)) return BL_ERROR;
+    ctx->search = (bl_search_stats){0};
     bl_free_slots(ctx->model, ctx->model_size);
     ctx->model = NULL;
     ctx->model_size = 0;
     bl_cnf f = {0};
     bsat *solver = NULL;
     bl_result answer = BL_ERROR;
-    if (!bl_lower(ctx, root, &f)) goto done;
-    solver = bsat_create(BSAT_ABI_VERSION, 0);
+    bool incremental = ctx->incremental && !cnf;
+    size_t count = 0, start = 0;
+    if (!bl_lower(ctx, root, &f)) {
+        if (ctx->stopped) answer = BL_UNKNOWN;
+        goto done;
+    }
+    /* Only definitions are permanent. The final unit becomes the sole
+       assumption. Ignore the optional variable-introduction tautology
+       when testing for prefix compatibility. No SAT ID may change its
+       meaning under the previously submitted clauses. */
+    count = f.count;
+    if (incremental) {
+        count -= 1 + (f.cache && f.variables > 1);
+        if (ctx->retained && (ctx->prefix_count > count ||
+            memcmp(ctx->prefix, f.clauses, ctx->prefix_count * sizeof(*f.clauses)))) {
+            bl_set_incremental(ctx, false);
+            ctx->incremental = true;
+        }
+        start = ctx->prefix_count;
+        solver = ctx->retained;
+        ctx->retained = NULL;
+    }
+    if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+        cnf ? BSAT_CERTIFICATES : incremental ? BSAT_REUSE_LEARNTS : 0);
     if (!solver) { bl_fail(ctx, "SAT backend creation failed"); goto done; }
-    for (size_t i = 0; i < f.count; ++i) {
+    if ((ctx->limits.sat_ms || incremental) &&
+        !bsat_set_query_limits(solver, ctx->limits.sat_ms / 1000.0, 0, 0)) {
+        bl_fail(ctx, "SAT limit configuration failed");
+        goto done;
+    }
+    if (ctx->limits.cancel) bsat_set_terminate(solver, ctx->limits.state, ctx->limits.cancel);
+    for (size_t i = start; i < count; ++i) {
+        if (!(i % 1024) && cancelled(ctx)) { answer = BL_UNKNOWN; goto done; }
         const int *row = f.clauses[i];
         size_t n = row[2] ? 3 : row[1] ? 2 : 1;
         if (!bsat_add_clause(solver, row, n)) {
@@ -266,7 +309,20 @@ bl_result bl_check(bl_context *ctx, bl_expr root) {
             goto done;
         }
     }
-    int status = bsat_solve(solver, NULL, 0);
+    if (incremental && f.variables > ctx->introduced) {
+        int intro[] = {f.variables, -f.variables};
+        if (!bsat_add_clause(solver, intro, 2)) {
+            bl_fail(ctx, "SAT variable introduction failed");
+            goto done;
+        }
+        ctx->introduced = f.variables;
+    }
+    int status = incremental ? bsat_solve(solver, f.clauses[f.count - 1], 1)
+                             : bsat_solve(solver, NULL, 0);
+    bsat_stats_v1 stats;
+    if (bsat_get_stats(solver, &stats, sizeof stats))
+        ctx->search = (bl_search_stats){stats.cpu_seconds, stats.conflicts,
+                                       stats.decisions, stats.propagations, start != 0};
     if (bsat_error(solver)) bl_fail(ctx, "SAT backend failure");
     else if (status == BSAT_SAT) {
         if (!replay(ctx, root, &f, solver)) {
@@ -277,13 +333,45 @@ bl_result bl_check(bl_context *ctx, bl_expr root) {
         ctx->model_size = root->id + 1;
         f.slots = NULL;
         answer = BL_SAT;
-    } else if (status == BSAT_UNSAT) answer = BL_UNSAT;
-    else if (status == BSAT_UNKNOWN) answer = BL_UNKNOWN;
+    } else if (status == BSAT_UNSAT) {
+        if (cnf && !bsat_export_query(solver, cnf, drat))
+            bl_fail(ctx, "SAT proof export failed");
+        else answer = BL_UNSAT;
+    } else if (status == BSAT_UNKNOWN) answer = BL_UNKNOWN;
     else bl_fail(ctx, "unexpected SAT backend status");
 done:
+    if (incremental && solver && answer != BL_ERROR && !ctx->stopped) {
+        bsat_set_terminate(solver, NULL, NULL);
+        ctx->retained = solver;
+        solver = NULL;
+        free(ctx->prefix);
+        ctx->prefix = f.clauses;
+        ctx->prefix_count = count;
+        f.clauses = NULL;
+    } else if (incremental && solver) {
+        /* Abandoned part-way through an extension. Rebuild on retry. */
+        bl_set_incremental(ctx, false);
+        ctx->incremental = true;
+    }
     bsat_destroy(solver);
     bl_release(&f);
     return answer;
+}
+
+bl_search_stats bl_last_search(const bl_context *ctx) {
+    return ctx ? ctx->search : (bl_search_stats){0};
+}
+
+bl_result bl_check(bl_context *ctx, bl_expr root) {
+    return check(ctx, root, NULL, NULL);
+}
+
+bl_result bl_check_proof(bl_context *ctx, bl_expr root, const char *cnf, const char *drat) {
+    if (!cnf || !drat || !*cnf || !*drat || !strcmp(cnf, drat)) {
+        bl_fail(ctx, "expected distinct CNF and DRAT paths");
+        return BL_ERROR;
+    }
+    return check(ctx, root, cnf, drat);
 }
 
 bool bl_value_words(const bl_context *ctx, bl_expr t, uint64_t *out, size_t count) {

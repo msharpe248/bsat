@@ -17,6 +17,32 @@ typedef enum { BL_ERROR = -1, BL_UNKNOWN = 0, BL_SAT = 10, BL_UNSAT = 20 } bl_re
 
 bl_context *bl_create(void);
 void bl_destroy(bl_context *ctx);
+/* Optional simplification during translation. Leaves source terms intact.
+   Defaults to false. Applies to both checking and DIMACS export. */
+void bl_set_simplify(bl_context *ctx, bool enabled);
+/* Reuse an exact prefix of permanent gate definitions across checks.
+   Disabled by default. Disabling releases all retained solver state. */
+void bl_set_incremental(bl_context *ctx, bool enabled);
+/* Zero disables a limit. Wire slots count reachable source bits. The
+   variable ceiling uses the conservative unsimplified gate estimate.
+   CPU milliseconds apply to SAT search. The borrowed callback must not
+   reenter the context. A stopped check returns UNKNOWN and can be retried. */
+typedef struct {
+    size_t wires;
+    uint64_t variables;
+    uint32_t sat_ms;
+    int (*cancel)(void *);
+    void *state;
+} bl_limits;
+void bl_set_limits(bl_context *ctx, bl_limits limits);
+/* SAT search portion of the last check. Zero before a search or if the
+   backend cannot provide a snapshot. */
+typedef struct {
+    double cpu_seconds;
+    uint64_t conflicts, decisions, propagations;
+    bool reused;
+} bl_search_stats;
+bl_search_stats bl_last_search(const bl_context *ctx);
 /* NULL on success. The first error persists until destruction. */
 const char *bl_error(const bl_context *ctx);
 
@@ -96,6 +122,10 @@ bl_expr bl_rotate_right(bl_context *ctx, bl_expr a, unsigned distance);
 /* Each check replaces the previous query. Only a Boolean root is valid.
    SAT includes a successful source-level replay. UNSAT is uncertified. */
 bl_result bl_check(bl_context *ctx, bl_expr root);
+/* A conclusive UNSAT check exports the exact SAT query and binary DRAT
+   to two new files for independent checking. Export errors are sticky
+   and may leave partial files. SAT and UNKNOWN write nothing. */
+bl_result bl_check_proof(bl_context *ctx, bl_expr root, const char *cnf, const char *drat);
 /* Returns false without modifying *out if the term is outside the last
    SAT query, there is no model or the arguments are invalid. Bool is 0/1.
    bl_value rejects widths above 64 even when the result fits. */

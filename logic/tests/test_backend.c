@@ -6,7 +6,28 @@
 
 struct bsat { int live; };
 static bsat backend;
+int bsat_get_stats(const bsat *s, bsat_stats_v1 *stats, size_t bytes) {
+    (void)s; (void)stats; (void)bytes;
+    return 0;
+}
 static enum { NORMAL, NO_SOLVER, REJECT, ERROR, UNKNOWN, BAD_STATUS, NO_VALUE, BAD_VALUE } mode;
+
+int bsat_set_query_limits(bsat *s, double time, uint32_t conflicts, uint32_t decisions) {
+    (void)s; (void)time; (void)conflicts; (void)decisions;
+    assert(0);
+    return 0;
+}
+
+void bsat_set_terminate(bsat *s, void *state, int (*callback)(void *)) {
+    (void)s; (void)state; (void)callback;
+    assert(0);
+}
+
+int bsat_export_query(bsat *s, const char *cnf, const char *drat) {
+    (void)s; (void)cnf; (void)drat;
+    assert(0);
+    return 0;
+}
 
 bsat *bsat_create(uint32_t abi, uint32_t flags) {
     assert(abi == BSAT_ABI_VERSION && !flags && !backend.live);

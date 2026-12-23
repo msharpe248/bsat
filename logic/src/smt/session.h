@@ -27,7 +27,9 @@ typedef struct {
     scope *stack;
     size_t depth, stack_space;
     bl_expr assertions;
-    bool logic_set, boolean_only, started, models, has_model, done, cnf_stats;
+    bool logic_set, boolean_only, started, models, has_model, done;
+    bool cnf_stats, proof_used, profile;
+    const char *cnf, *drat;
 } session;
 
 static inline bool is(token *t, const char *s) {

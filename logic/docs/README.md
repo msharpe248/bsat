@@ -15,6 +15,9 @@ one question throughout, so that you can follow each change of notation.
 | [7. Signed words, overflow and shifts](07-signed-arithmetic.md) | Read two's-complement words, detect overflow and build a circuit for an unknown shift distance. |
 | [8. Products, quotients and remainders](08-division.md) | Work through long division, distinguish signed remainder from modulus and predict exceptional results. |
 | [9. Measuring a solver](09-benchmarks.md) | Distinguish translation from search, reproduce a Linux comparison and interpret a timeout. |
+| [10. Assumptions and evidence](10-assurance.md) | Separate temporary constraints from permanent gates, retry stopped queries and check a proof. |
+| [11. Simplifying circuits](11-simplification.md) | Explain safe gate sharing and identify a regression hidden by a smaller formula. |
+| [12. Higher-level reductions](12-reductions.md) | Encode ground functions, array updates and difference constraints with words. |
 
 Each lesson ends with a question and a worked answer. Lesson 3 is a map of
 the wider field. Only the operators in the [support table](../README.md#current-contract)

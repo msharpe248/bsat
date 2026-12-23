@@ -160,4 +160,4 @@ third file. Which has lower mean PAR-2 with this deadline?
 0.673 seconds because the unanswered query costs two seconds. Averaging
 only the successful calls would reward skipping difficult cases.
 
-[Previous](08-division.md) · [Contents](README.md) · [Evaluation plan](../PLAN.md#how-we-will-judge-competitiveness)
+[Previous](08-division.md) · [Contents](README.md) · [Next, assumptions and evidence](10-assurance.md)

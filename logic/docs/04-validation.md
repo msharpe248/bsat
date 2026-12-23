@@ -28,8 +28,8 @@ assertions. It may include unnecessary assertions. A **proof** supplies
 checkable steps deriving a contradiction. A SAT proof checked against the
 exact clauses would establish Boolean UNSAT. Relating that conclusion to
 the original question also requires a correct encoding, including every
-rewrite and assumption. The current Logic library accepts the backend's
-UNSAT answer without exporting or checking a certificate. The
+rewrite and assumption. Default checks trust the backend. See the [proof exercise](10-assurance.md)
+for optional binary DRAT export and independent verification. The
 [assurance milestone](../PLAN.md#architecture-and-trust) covers both levels.
 
 ## Reproduce the native checks
@@ -123,7 +123,7 @@ agreed with the Python oracle on the 196 word pairs, with each other
 on the scoped example and on all 512 generated answers
 (385 SAT and 127 UNSAT). A [separate Linux comparison](09-benchmarks.md)
 exercises unmodified public scripts. General SMT-LIB conformance,
-performance on held-out families and independent UNSAT verification remain open.
+performance on held-out families and end-to-end proof checking remain open.
 For a proposed controlled evaluation see [the benchmark plan](../PLAN.md#how-we-will-judge-competitiveness).
 
 ## Try it

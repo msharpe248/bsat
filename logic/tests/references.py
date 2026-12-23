@@ -12,11 +12,15 @@ from wide_cases import WIDTHS, check_words
 LOGIC = Path(__file__).resolve().parents[1]
 
 
-def run_bsat(script):
+def run_bsat(script, *flags):
     return subprocess.run(
-        [LOGIC / "build/release/bsat-smt"], input=script, text=True, check=True,
+        [LOGIC / "build/release/bsat-smt", *flags], input=script, text=True, check=True,
         capture_output=True, timeout=20
     ).stdout
+
+
+def run_incremental(script):
+    return run_bsat(script, "--simplify", "--incremental")
 
 
 def run_cvc5(script):
@@ -102,7 +106,7 @@ def main():
     count = 256
     scripts = [generated_queries(count), generated_queries(count, arithmetic=True)]
     reference = None
-    for run in (run_z3, run_cvc5, run_bsat):
+    for run in (run_z3, run_cvc5, run_bsat, run_incremental):
         pairs = check_words(run)
         widths = list(range(1, 65)) + [w for w in WIDTHS if w > 64]
         for width in widths:

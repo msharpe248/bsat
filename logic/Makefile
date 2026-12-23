@@ -56,6 +56,8 @@ test: $(BUILD)/test_logic $(BUILD)/test_backend $(BUILD)/overflow $(BUILD)/bsat-
 	$(BUILD)/overflow
 	$(PYTHON) tests/test_smt.py $(BUILD)/bsat-smt
 	$(PYTHON) benchmarks/test_report.py
+	$(PYTHON) benchmarks/test_mixed.py $(BUILD)/bsat-smt
+	$(PYTHON) reference/test_reductions.py $(BUILD)/bsat-smt
 
 sanitize:
 	UBSAN_OPTIONS=halt_on_error=1 $(MAKE) MODE=sanitize test

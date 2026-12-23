@@ -1,0 +1,312 @@
+{
+  "input": "dot_product.4_bit.smt2",
+  "sha256": "d5f3ec744581b686f643e1a3dd130d9fb4bb443979fea238a2374cfa0e3778e1",
+  "sources": "c4d533c2f3f6a63abdd8cdfa2b8430a71e7b0da9acccec316ba919a5142bae96",
+  "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+  "kernel": "7.0.0-48-generic",
+  "core": 2,
+  "limit_s": 3,
+  "script": "a86b5c30a01ffdf1689141528ea67333981f527cb2269cdac1c637eaaf8ccf09",
+  "rows": {
+    "original": {
+      "cnf": "variables 725 clauses 2506",
+      "runs": [
+        {
+          "wall_s": 0.490905165,
+          "cpu_s": 0.490811,
+          "rss_kib": 6344,
+          "exit": 0,
+          "search_s": 0.489071,
+          "conflicts": 35502,
+          "decisions": 45829,
+          "propagations": 1520625,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.490637715,
+          "cpu_s": 0.490557,
+          "rss_kib": 6356,
+          "exit": 0,
+          "search_s": 0.488599,
+          "conflicts": 35502,
+          "decisions": 45829,
+          "propagations": 1520625,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.491420926,
+          "cpu_s": 0.491174,
+          "rss_kib": 6268,
+          "exit": 0,
+          "search_s": 0.489383,
+          "conflicts": 35502,
+          "decisions": 45829,
+          "propagations": 1520625,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.491098762,
+          "cpu_s": 0.490842,
+          "rss_kib": 6324,
+          "exit": 0,
+          "search_s": 0.488913,
+          "conflicts": 35502,
+          "decisions": 45829,
+          "propagations": 1520625,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.492710368,
+          "cpu_s": 0.492455,
+          "rss_kib": 6360,
+          "exit": 0,
+          "search_s": 0.490476,
+          "conflicts": 35502,
+          "decisions": 45829,
+          "propagations": 1520625,
+          "reply": "unsat"
+        }
+      ]
+    },
+    "without-reordering": {
+      "cnf": "variables 358 clauses 1111",
+      "runs": [
+        {
+          "wall_s": 0.354566279,
+          "cpu_s": 0.35449,
+          "rss_kib": 5236,
+          "exit": 0,
+          "search_s": 0.352823,
+          "conflicts": 24921,
+          "decisions": 39942,
+          "propagations": 1140574,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.353146675,
+          "cpu_s": 0.353082,
+          "rss_kib": 5280,
+          "exit": 0,
+          "search_s": 0.351511,
+          "conflicts": 24921,
+          "decisions": 39942,
+          "propagations": 1140574,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.354350856,
+          "cpu_s": 0.354283,
+          "rss_kib": 5296,
+          "exit": 0,
+          "search_s": 0.352706,
+          "conflicts": 24921,
+          "decisions": 39942,
+          "propagations": 1140574,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.353996101,
+          "cpu_s": 0.353917,
+          "rss_kib": 5300,
+          "exit": 0,
+          "search_s": 0.352195,
+          "conflicts": 24921,
+          "decisions": 39942,
+          "propagations": 1140574,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.354518041,
+          "cpu_s": 0.354445,
+          "rss_kib": 5236,
+          "exit": 0,
+          "search_s": 0.35288,
+          "conflicts": 24921,
+          "decisions": 39942,
+          "propagations": 1140574,
+          "reply": "unsat"
+        }
+      ]
+    },
+    "all": {
+      "cnf": "variables 361 clauses 1120",
+      "runs": [
+        {
+          "wall_s": 0.617725584,
+          "cpu_s": 0.61742,
+          "rss_kib": 6088,
+          "exit": 0,
+          "search_s": 0.615548,
+          "conflicts": 41001,
+          "decisions": 58314,
+          "propagations": 1886555,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.618642276,
+          "cpu_s": 0.61837,
+          "rss_kib": 6112,
+          "exit": 0,
+          "search_s": 0.616682,
+          "conflicts": 41001,
+          "decisions": 58314,
+          "propagations": 1886555,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.617799926,
+          "cpu_s": 0.617539,
+          "rss_kib": 6124,
+          "exit": 0,
+          "search_s": 0.615911,
+          "conflicts": 41001,
+          "decisions": 58314,
+          "propagations": 1886555,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.618480796,
+          "cpu_s": 0.618394,
+          "rss_kib": 6124,
+          "exit": 0,
+          "search_s": 0.616755,
+          "conflicts": 41001,
+          "decisions": 58314,
+          "propagations": 1886555,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.616557176,
+          "cpu_s": 0.616446,
+          "rss_kib": 6124,
+          "exit": 0,
+          "search_s": 0.614602,
+          "conflicts": 41001,
+          "decisions": 58314,
+          "propagations": 1886555,
+          "reply": "unsat"
+        }
+      ]
+    },
+    "without-sharing": {
+      "cnf": "variables 386 clauses 1195",
+      "runs": [
+        {
+          "wall_s": 0.447833405,
+          "cpu_s": 0.447767,
+          "rss_kib": 6148,
+          "exit": 0,
+          "search_s": 0.446156,
+          "conflicts": 31751,
+          "decisions": 43370,
+          "propagations": 1404907,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.448695372,
+          "cpu_s": 0.448616,
+          "rss_kib": 6128,
+          "exit": 0,
+          "search_s": 0.446994,
+          "conflicts": 31751,
+          "decisions": 43370,
+          "propagations": 1404907,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.449619588,
+          "cpu_s": 0.449539,
+          "rss_kib": 6128,
+          "exit": 0,
+          "search_s": 0.447891,
+          "conflicts": 31751,
+          "decisions": 43370,
+          "propagations": 1404907,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.449123788,
+          "cpu_s": 0.449042,
+          "rss_kib": 6120,
+          "exit": 0,
+          "search_s": 0.447417,
+          "conflicts": 31751,
+          "decisions": 43370,
+          "propagations": 1404907,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.449324547,
+          "cpu_s": 0.449251,
+          "rss_kib": 6044,
+          "exit": 0,
+          "search_s": 0.447489,
+          "conflicts": 31751,
+          "decisions": 43370,
+          "propagations": 1404907,
+          "reply": "unsat"
+        }
+      ]
+    },
+    "without-folding": {
+      "cnf": "variables 678 clauses 2362",
+      "runs": [
+        {
+          "wall_s": 0.642659169,
+          "cpu_s": 0.642498,
+          "rss_kib": 7144,
+          "exit": 0,
+          "search_s": 0.640474,
+          "conflicts": 44436,
+          "decisions": 57584,
+          "propagations": 1928971,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.641198879,
+          "cpu_s": 0.641095,
+          "rss_kib": 7016,
+          "exit": 0,
+          "search_s": 0.639255,
+          "conflicts": 44436,
+          "decisions": 57584,
+          "propagations": 1928971,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.641900767,
+          "cpu_s": 0.641822,
+          "rss_kib": 7028,
+          "exit": 0,
+          "search_s": 0.640024,
+          "conflicts": 44436,
+          "decisions": 57584,
+          "propagations": 1928971,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.639413669,
+          "cpu_s": 0.639342,
+          "rss_kib": 7020,
+          "exit": 0,
+          "search_s": 0.637521,
+          "conflicts": 44436,
+          "decisions": 57584,
+          "propagations": 1928971,
+          "reply": "unsat"
+        },
+        {
+          "wall_s": 0.643043233,
+          "cpu_s": 0.642966,
+          "rss_kib": 7004,
+          "exit": 0,
+          "search_s": 0.641153,
+          "conflicts": 44436,
+          "decisions": 57584,
+          "propagations": 1928971,
+          "reply": "unsat"
+        }
+      ]
+    }
+  }
+}
