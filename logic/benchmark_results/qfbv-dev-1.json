@@ -1,0 +1,1200 @@
+{
+  "started": "2026-12-22T23:00:54.154173+00:00",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11700KF @ 3.60GHz",
+  "core": 2,
+  "kernel": "7.0.0-48-generic",
+  "python": "3.13.15",
+  "compiler": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "limit_s": 1.0,
+  "address_space_bytes": 1073741824,
+  "manifest_sha256": "ef1f3404346741feb16f3b686af077b526bc9e396212095c09166246a3ec78c0",
+  "references_sha256": "37ce8a5f97200607fea82ae6862156316df8c7f1738ef506a20252aac5149bc7",
+  "runner_sha256": "eeae4a8c74467296c37f455bae97768289e3e9e4773d1b51dd4cde4d5de529ea",
+  "measurement_sha256": "56beba6d33de13b132e2df132d006fd00bef8b46a7f8ee6ec91d37bc63b6912d",
+  "sources_sha256": "758b0772e8e5f10802377ac02f98b3b887157be59fcba2dee0f29f1e5cca0c5f",
+  "backend_sha256": "9f8c4e2f8daa8e80eb5b9c2f16cdaee44c5e40ffd99ecf47dded90e74bd6abac",
+  "executables": {
+    "bsat": "2acbeb0840f28d1ad987aa5a8dfa83fadc8c1aec21a61a7fcc858a111d014840",
+    "bitwuzla": "050b8eaa325a867150b0f0a357aa8c18f38e6dc379862bcc9c05e1aa53cc7e33",
+    "cvc5": "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "control_sha256": "08ce626f32a890429fc14350f284958fc32b2220ea4ebf739622926f6eab32cd",
+  "sat_control": {
+    "bsat": {
+      "wall_s": 0.000500559,
+      "cpu_s": 0.000455,
+      "rss_kib": 2740,
+      "exit": 0,
+      "outcome": "match",
+      "stdout": "sat"
+    },
+    "bitwuzla": {
+      "wall_s": 0.002063249,
+      "cpu_s": 0.002019,
+      "rss_kib": 18076,
+      "exit": 0,
+      "outcome": "match",
+      "stdout": "sat"
+    },
+    "cvc5": {
+      "wall_s": 0.002689518,
+      "cpu_s": 0.002645,
+      "rss_kib": 21012,
+      "exit": 0,
+      "outcome": "match",
+      "stdout": "sat"
+    },
+    "z3": {
+      "wall_s": 0.013303278,
+      "cpu_s": 0.013244,
+      "rss_kib": 46628,
+      "exit": 0,
+      "outcome": "match",
+      "stdout": "sat"
+    }
+  },
+  "rows": [
+    {
+      "file": "add_three.12_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 585,
+        "clauses": 1958
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 0.011877588,
+          "cpu_s": 0.011832,
+          "rss_kib": 4012,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.014284456,
+          "cpu_s": 0.014246,
+          "rss_kib": 20364,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.030555225,
+          "cpu_s": 0.030488,
+          "rss_kib": 25240,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.033732632,
+          "cpu_s": 0.033681,
+          "rss_kib": 47360,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "add_three.4_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 168,
+        "clauses": 561
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.003313246,
+          "cpu_s": 0.003251,
+          "rss_kib": 20360,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.005007907,
+          "cpu_s": 0.004963,
+          "rss_kib": 21264,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.015343967,
+          "cpu_s": 0.015297,
+          "rss_kib": 46884,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.0029723,
+          "cpu_s": 0.002929,
+          "rss_kib": 3416,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "add_three.8_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 362,
+        "clauses": 1210
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.008789336,
+          "cpu_s": 0.008748,
+          "rss_kib": 21264,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.020776345,
+          "cpu_s": 0.020721,
+          "rss_kib": 47240,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.010657678,
+          "cpu_s": 0.010586,
+          "rss_kib": 3752,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.00776657,
+          "cpu_s": 0.007727,
+          "rss_kib": 20312,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "blend.12_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 8269,
+        "clauses": 29265
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 1.002442178,
+          "cpu_s": 1.002313,
+          "rss_kib": 49740,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.00107177,
+          "cpu_s": 1.000948,
+          "rss_kib": 19152,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.000864975,
+          "cpu_s": 1.000713,
+          "rss_kib": 28308,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001252189,
+          "cpu_s": 1.00111,
+          "rss_kib": 45712,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "blend.4_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 831,
+        "clauses": 2899
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 0.121255828,
+          "cpu_s": 0.121212,
+          "rss_kib": 5096,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.112935597,
+          "cpu_s": 0.112885,
+          "rss_kib": 22524,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.119067041,
+          "cpu_s": 0.119008,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.135928201,
+          "cpu_s": 0.135855,
+          "rss_kib": 47216,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "blend.8_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 3441,
+        "clauses": 12136
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 1.001382941,
+          "cpu_s": 1.001265,
+          "rss_kib": 24472,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001284888,
+          "cpu_s": 1.001136,
+          "rss_kib": 33428,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001793333,
+          "cpu_s": 1.001672,
+          "rss_kib": 48248,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.00098296,
+          "cpu_s": 1.000844,
+          "rss_kib": 10600,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "dot_product.12_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 7947,
+        "clauses": 28087
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 1.001581956,
+          "cpu_s": 1.001457,
+          "rss_kib": 43620,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.002840927,
+          "cpu_s": 1.002684,
+          "rss_kib": 49460,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000805907,
+          "cpu_s": 1.000686,
+          "rss_kib": 17868,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.001056445,
+          "cpu_s": 1.000932,
+          "rss_kib": 29888,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "dot_product.4_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 725,
+        "clauses": 2506
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 1.001408424,
+          "cpu_s": 1.0013,
+          "rss_kib": 47012,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 0.521603949,
+          "cpu_s": 0.521499,
+          "rss_kib": 6400,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.503293584,
+          "cpu_s": 0.503231,
+          "rss_kib": 20408,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 1.001145354,
+          "cpu_s": 1.001026,
+          "rss_kib": 26220,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "dot_product.8_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 3164,
+        "clauses": 11129
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 1.001359521,
+          "cpu_s": 1.001203,
+          "rss_kib": 10988,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.001240165,
+          "cpu_s": 1.001105,
+          "rss_kib": 22160,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.00122629,
+          "cpu_s": 1.001067,
+          "rss_kib": 32912,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001402539,
+          "cpu_s": 1.001277,
+          "rss_kib": 48024,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fma.12_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 4255,
+        "clauses": 14990
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 1.001470828,
+          "cpu_s": 1.001305,
+          "rss_kib": 24668,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001406041,
+          "cpu_s": 1.001274,
+          "rss_kib": 35240,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001574183,
+          "cpu_s": 1.001414,
+          "rss_kib": 48568,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000990894,
+          "cpu_s": 1.000876,
+          "rss_kib": 11832,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fma.4_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 439,
+        "clauses": 1509
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.019677314,
+          "cpu_s": 0.019633,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.027214655,
+          "cpu_s": 0.027154,
+          "rss_kib": 46884,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.013261459,
+          "cpu_s": 0.01322,
+          "rss_kib": 3684,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.010900361,
+          "cpu_s": 0.010862,
+          "rss_kib": 20100,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "fma.8_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 1764,
+        "clauses": 6175
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 1.001423044,
+          "cpu_s": 1.001276,
+          "rss_kib": 47572,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000983132,
+          "cpu_s": 1.000888,
+          "rss_kib": 8676,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.000618936,
+          "cpu_s": 1.000489,
+          "rss_kib": 22464,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001299252,
+          "cpu_s": 1.001181,
+          "rss_kib": 30392,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fma_share.12_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 5251,
+        "clauses": 18411
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 1.001369091,
+          "cpu_s": 1.001214,
+          "rss_kib": 13376,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.001296684,
+          "cpu_s": 1.001189,
+          "rss_kib": 26588,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001141178,
+          "cpu_s": 1.000991,
+          "rss_kib": 36176,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001459545,
+          "cpu_s": 1.001328,
+          "rss_kib": 49076,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fma_share.4_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 608,
+        "clauses": 2089
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.015008164,
+          "cpu_s": 0.014966,
+          "rss_kib": 20444,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.029809913,
+          "cpu_s": 0.029769,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.035460034,
+          "cpu_s": 0.035397,
+          "rss_kib": 47088,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.016053293,
+          "cpu_s": 0.016007,
+          "rss_kib": 3976,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "fma_share.8_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 2258,
+        "clauses": 7869
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 1.000721322,
+          "cpu_s": 1.000547,
+          "rss_kib": 31080,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001389585,
+          "cpu_s": 1.001261,
+          "rss_kib": 48036,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.001105919,
+          "cpu_s": 1.000955,
+          "rss_kib": 9296,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.001593626,
+          "cpu_s": 1.001473,
+          "rss_kib": 22520,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fmaa.12_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 7068,
+        "clauses": 25081
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 1.002624999,
+          "cpu_s": 1.002451,
+          "rss_kib": 48788,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000956673,
+          "cpu_s": 1.000822,
+          "rss_kib": 17132,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.000927031,
+          "cpu_s": 1.000757,
+          "rss_kib": 28448,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001750543,
+          "cpu_s": 1.001614,
+          "rss_kib": 41444,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "fmaa.4_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 1053,
+        "clauses": 3648
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 0.125934741,
+          "cpu_s": 0.125886,
+          "rss_kib": 5324,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.155000587,
+          "cpu_s": 0.154955,
+          "rss_kib": 22456,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.282171329,
+          "cpu_s": 0.28206,
+          "rss_kib": 27416,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.275066623,
+          "cpu_s": 0.274992,
+          "rss_kib": 47344,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "fmaa.8_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 3864,
+        "clauses": 13592
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 1.001475548,
+          "cpu_s": 1.001369,
+          "rss_kib": 24464,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001267752,
+          "cpu_s": 1.001113,
+          "rss_kib": 36260,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.001523042,
+          "cpu_s": 1.001403,
+          "rss_kib": 48124,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000897073,
+          "cpu_s": 1.000776,
+          "rss_kib": 11868,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_add_16.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 637,
+        "clauses": 1906
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.025258072,
+          "cpu_s": 0.025212,
+          "rss_kib": 23320,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.020051376,
+          "cpu_s": 0.020004,
+          "rss_kib": 46628,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.010818128,
+          "cpu_s": 0.010779,
+          "rss_kib": 3672,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.013444523,
+          "cpu_s": 0.013406,
+          "rss_kib": 20164,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_add_32.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 1277,
+        "clauses": 3826
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 0.030450189,
+          "cpu_s": 0.030377,
+          "rss_kib": 46720,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.02736607,
+          "cpu_s": 0.027326,
+          "rss_kib": 4168,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.052994769,
+          "cpu_s": 0.052956,
+          "rss_kib": 20352,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.060284104,
+          "cpu_s": 0.060241,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_add_4.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 157,
+        "clauses": 466
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 0.001969878,
+          "cpu_s": 0.001932,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002534138,
+          "cpu_s": 0.002497,
+          "rss_kib": 18292,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.004608448,
+          "cpu_s": 0.004557,
+          "rss_kib": 21260,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.013977197,
+          "cpu_s": 0.013933,
+          "rss_kib": 46708,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_add_64.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 2557,
+        "clauses": 7666
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.15135877,
+          "cpu_s": 0.151319,
+          "rss_kib": 20216,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.126138169,
+          "cpu_s": 0.126083,
+          "rss_kib": 27416,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.047580651,
+          "cpu_s": 0.047529,
+          "rss_kib": 46628,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.070835615,
+          "cpu_s": 0.070794,
+          "rss_kib": 5328,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_add_8.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 317,
+        "clauses": 946
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.007955773,
+          "cpu_s": 0.007913,
+          "rss_kib": 21260,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.015516946,
+          "cpu_s": 0.015452,
+          "rss_kib": 46628,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.004458819,
+          "cpu_s": 0.00442,
+          "rss_kib": 3308,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004652128,
+          "cpu_s": 0.004592,
+          "rss_kib": 18076,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_mul_16.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 4342,
+        "clauses": 15706
+      },
+      "runs": {
+        "z3": {
+          "wall_s": 1.001917477,
+          "cpu_s": 1.001654,
+          "rss_kib": 48368,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.00026576,
+          "cpu_s": 1.000145,
+          "rss_kib": 8976,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.000411492,
+          "cpu_s": 1.000281,
+          "rss_kib": 22160,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001640012,
+          "cpu_s": 1.001493,
+          "rss_kib": 39204,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_mul_32.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 16870,
+        "clauses": 62106
+      },
+      "runs": {
+        "bsat": {
+          "wall_s": 1.001871355,
+          "cpu_s": 1.001696,
+          "rss_kib": 24436,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.00073348,
+          "cpu_s": 1.000591,
+          "rss_kib": 40740,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "cvc5": {
+          "wall_s": 1.001305291,
+          "cpu_s": 1.001092,
+          "rss_kib": 80368,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.003162146,
+          "cpu_s": 1.003022,
+          "rss_kib": 58372,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_mul_4.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 322,
+        "clauses": 1066
+      },
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.004762572,
+          "cpu_s": 0.004724,
+          "rss_kib": 20540,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "cvc5": {
+          "wall_s": 0.011570314,
+          "cpu_s": 0.011493,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "z3": {
+          "wall_s": 0.016276351,
+          "cpu_s": 0.016226,
+          "rss_kib": 46884,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        },
+        "bsat": {
+          "wall_s": 0.005155599,
+          "cpu_s": 0.00511,
+          "rss_kib": 3480,
+          "exit": 0,
+          "outcome": "match",
+          "stdout": "unsat"
+        }
+      }
+    },
+    {
+      "file": "tnum_correct_mul_8.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "cnf": {
+        "variables": 1150,
+        "clauses": 4026
+      },
+      "runs": {
+        "cvc5": {
+          "wall_s": 1.000795749,
+          "cpu_s": 1.000635,
+          "rss_kib": 29296,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "z3": {
+          "wall_s": 1.00122744,
+          "cpu_s": 1.001102,
+          "rss_kib": 47488,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bsat": {
+          "wall_s": 1.000238931,
+          "cpu_s": 1.000131,
+          "rss_kib": 6372,
+          "exit": -9,
+          "outcome": "timeout"
+        },
+        "bitwuzla": {
+          "wall_s": 1.000657874,
+          "cpu_s": 1.000549,
+          "rss_kib": 20052,
+          "exit": -9,
+          "outcome": "timeout"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "bsat": {
+      "counts": {
+        "match": 14,
+        "timeout": 13
+      },
+      "mean_par2_s": 0.997934,
+      "max_rss_kib": 24436
+    },
+    "bitwuzla": {
+      "counts": {
+        "match": 14,
+        "timeout": 13
+      },
+      "mean_par2_s": 1.001935,
+      "max_rss_kib": 40740
+    },
+    "cvc5": {
+      "counts": {
+        "match": 13,
+        "timeout": 14
+      },
+      "mean_par2_s": 1.064107,
+      "max_rss_kib": 80368
+    },
+    "z3": {
+      "counts": {
+        "match": 13,
+        "timeout": 14
+      },
+      "mean_par2_s": 1.062495,
+      "max_rss_kib": 58372
+    }
+  }
+}

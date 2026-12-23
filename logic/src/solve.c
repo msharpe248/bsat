@@ -1,0 +1,298 @@
+#include "internal.h"
+#include "bsat.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* Arithmetic replay operates on whole limbs, independently of the SAT
+   circuit. The second addition may itself wrap when carry is one. */
+static void add_words(uint64_t *out, const uint64_t *a, const uint64_t *b, unsigned width) {
+    size_t n = limbs(width);
+    uint64_t carry = 0;
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t sum = a[i] + b[i];
+        out[i] = sum + carry;
+        carry = (sum < a[i]) || (out[i] < sum);
+    }
+    out[n - 1] &= high_mask(width);
+}
+
+/* Direct unsigned borrow, including the case of an incoming borrow on
+   equal limbs. A missing minuend represents zero for unary negation. */
+static void subtract_words(uint64_t *out, const uint64_t *a, const uint64_t *b, unsigned width) {
+    size_t n = limbs(width);
+    uint64_t borrow = 0;
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t x = a ? a[i] : 0;
+        out[i] = x - b[i] - borrow;
+        borrow = x < b[i] || (x == b[i] && borrow);
+    }
+    out[n - 1] &= high_mask(width);
+}
+
+/* Schoolbook multiplication in base 2^32. One digit product, the old
+   digit and a carry fit in 64 bits even when all three are maximal. */
+static uint64_t digit32(const uint64_t *words, size_t index) {
+    return (words[index / 2] >> (32 * (index % 2))) & UINT32_MAX;
+}
+
+static void multiply_words(uint64_t *out, const uint64_t *a, const uint64_t *b, unsigned width) {
+    size_t n = (width - 1) / 32 + 1;
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t x = digit32(a, i), carry = 0;
+        if (!x) continue;
+        for (size_t j = 0; j < n - i; ++j) {
+            size_t k = i + j;
+            uint64_t sum = x * digit32(b, j) + digit32(out, k) + carry;
+            unsigned shift = 32 * (unsigned)(k % 2);
+            out[k / 2] &= ~((uint64_t)UINT32_MAX << shift);
+            out[k / 2] |= (sum & UINT32_MAX) << shift;
+            carry = sum >> 32;
+        }
+    }
+    out[limbs(width) - 1] &= high_mask(width);
+}
+
+static bool less_than(bl_expr t, const uint64_t *a, const uint64_t *b) {
+    unsigned width = t->a->width;
+    if (t->op == SLT && bit_at(a, width - 1) != bit_at(b, width - 1))
+        return bit_at(a, width - 1);
+    size_t n = limbs(width);
+    while (n-- > 0) {
+        if (a[n] != b[n]) return a[n] < b[n];
+    }
+    return false;
+}
+
+/* The distance is unsigned, even for arithmetic right shift. Clamp it
+   before converting to a host index. Whole limbs move before residual bits. */
+static void shift_words(bl_expr t, uint64_t *out, const uint64_t *a, const uint64_t *b) {
+    size_t n = limbs(t->width);
+    unsigned d = b[0] < t->width ? (unsigned)b[0] : t->width;
+    for (size_t i = 1; i < n; ++i)
+        if (b[i]) { d = t->width; break; }
+    size_t whole = d / 64;
+    unsigned bits = d % 64;
+    for (size_t i = whole; i < n; ++i) {
+        if (t->op == SHL) {
+            out[i] = a[i - whole] << bits;
+            if (bits && i > whole) out[i] |= a[i - whole - 1] >> (64 - bits);
+        } else {
+            out[i - whole] = a[i] >> bits;
+            if (bits && i + 1 < n) out[i - whole] |= a[i + 1] << (64 - bits);
+        }
+    }
+    if (t->op == ASHR && d && bit_at(a, t->width - 1)) {
+        unsigned first = t->width - d;
+        out[first / 64] |= UINT64_MAX << (first % 64);
+        for (size_t i = first / 64 + 1; i < n; ++i) out[i] = UINT64_MAX;
+    }
+    out[n - 1] &= high_mask(t->width);
+}
+
+/* Shift whole limbs plus the residual bits. The separate zero-shift
+   branch avoids shifting a 64-bit C value by exactly 64. */
+static void concatenate(bl_expr t, uint64_t *out, const uint64_t *high, const uint64_t *low) {
+    size_t offset = t->b->width / 64, n = limbs(t->width);
+    unsigned shift = t->b->width % 64;
+    memcpy(out, low, limbs(t->b->width) * sizeof(*low));
+    for (size_t i = 0; i < limbs(t->a->width); ++i) {
+        out[offset + i] |= high[i] << shift;
+        if (shift && offset + i + 1 < n) out[offset + i + 1] = high[i] >> (64 - shift);
+    }
+}
+
+/* Native unsigned division checks small words. Wider words use a limb
+   comparison before subtracting, independent of the circuit's carry. */
+static bool divide_words(bl_expr t, uint64_t *out, const uint64_t *a, const uint64_t *b) {
+    unsigned width = t->a->width;
+    if (width <= 64) {
+        uint64_t q = *b ? *a / *b : high_mask(width);
+        uint64_t r = *b ? *a % *b : *a;
+        concatenate(t, out, &q, &r);
+        return true;
+    }
+    size_t n = limbs(width);
+    uint64_t *r = calloc(n, 2 * sizeof(*r));
+    if (!r) return false;
+    uint64_t *q = r + n;
+    for (unsigned j = width; j-- > 0;) {
+        uint64_t carry = bit_at(a, j);
+        for (size_t i = 0; i < n; ++i) {
+            uint64_t next = r[i] >> 63;
+            r[i] = (r[i] << 1) | carry;
+            carry = next;
+        }
+        if (!less_than(t, r, b)) {
+            subtract_words(r, r, b, width);
+            q[j / 64] |= UINT64_C(1) << (j % 64);
+        }
+    }
+    concatenate(t, out, q, r);
+    free(r);
+    return true;
+}
+
+static void extract(bl_expr t, uint64_t *out, const uint64_t *a) {
+    size_t offset = (size_t)t->number.small / 64, n = limbs(t->width);
+    unsigned shift = (unsigned)(t->number.small % 64);
+    for (size_t i = 0; i < n; ++i) {
+        out[i] = a[offset + i] >> shift;
+        if (shift && offset + i + 1 < limbs(t->a->width))
+            out[i] |= a[offset + i + 1] << (64 - shift);
+    }
+    out[n - 1] &= high_mask(t->width);
+}
+
+static bool evaluate(bl_expr t, bl_slot *slots) {
+    bl_slot *slot = &slots[t->id];
+    if (slot->ready) return true;
+    size_t n = limbs(t->width);
+    uint64_t *out = &slot->value.small;
+    if (n > 1) {
+        slot->value.wide = calloc(n, sizeof(uint64_t));
+        if (!slot->value.wide) return false;
+        out = slot->value.wide;
+    }
+    const uint64_t *a = t->a ? digits(&slots[t->a->id].value) : NULL;
+    const uint64_t *b = t->b ? digits(&slots[t->b->id].value) : NULL;
+    switch (t->op) {
+    case VAR: break; /* Zero until assigned by the SAT model. */
+    case CONSTANT: memcpy(out, digits(&t->number), n * sizeof(*out)); break;
+    case NOT: *out = !*a; break;
+    case AND: *out = *a && *b; break;
+    case OR: *out = *a || *b; break;
+    case IMPLIES: *out = !*a || *b; break;
+    case XOR: *out = *a != *b; break;
+    case EQ: *out = !memcmp(a, b, limbs(t->a->width) * sizeof(*a)); break;
+    case ITE: memcpy(out, *a ? b : digits(&slots[t->c->id].value), n * sizeof(*out)); break;
+    case ADD: add_words(out, a, b, t->width); break;
+    case MUL: multiply_words(out, a, b, t->width); break;
+    case DIVREM:
+        if (!divide_words(t, out, a, b)) return false;
+        break;
+    case SUB: subtract_words(out, a, b, t->width); break;
+    case BVNEG: subtract_words(out, NULL, a, t->width); break;
+    case ULT: case SLT: *out = less_than(t, a, b); break;
+    case SHL: case LSHR: case ASHR: shift_words(t, out, a, b); break;
+    case BVNOT:
+        for (size_t i = 0; i < n; ++i) out[i] = ~a[i];
+        out[n - 1] &= high_mask(t->width);
+        break;
+    case BVAND:
+        for (size_t i = 0; i < n; ++i) out[i] = a[i] & b[i];
+        break;
+    case BVOR:
+        for (size_t i = 0; i < n; ++i) out[i] = a[i] | b[i];
+        break;
+    case BVXOR:
+        for (size_t i = 0; i < n; ++i) out[i] = a[i] ^ b[i];
+        break;
+    case CONCAT: concatenate(t, out, a, b); break;
+    case EXTRACT: extract(t, out, a); break;
+    }
+    slot->ready = true;
+    return true;
+}
+
+bool bl_complete_model(bl_context *ctx, const bl_expr *targets, size_t count) {
+    if (bl_error(ctx) || !ctx->model) return false;
+    size_t limit = 0;
+    for (size_t i = 0; i < count; ++i)
+        if (targets[i]->id >= limit) limit = targets[i]->id + 1;
+    if (limit > SIZE_MAX / sizeof(bl_slot)) return false;
+    if (limit > ctx->model_size) {
+        bl_slot *p = realloc(ctx->model, limit * sizeof(bl_slot));
+        if (!p) return false;
+        ctx->model = p;
+        for (size_t i = ctx->model_size; i < limit; ++i) p[i] = (bl_slot){0};
+        ctx->model_size = limit;
+    }
+    /* Only requested terms need storage. In particular, a large definition
+       from a popped scope must not be evaluated by an unrelated get-value. */
+    for (size_t i = 0; i < count; ++i) ctx->model[targets[i]->id].needed = true;
+    for (size_t i = limit; i-- > 0;) {
+        if (!ctx->model[i].needed || ctx->model[i].ready) continue;
+        bl_expr t = ctx->terms[i];
+        if (t->a) ctx->model[t->a->id].needed = true;
+        if (t->b) ctx->model[t->b->id].needed = true;
+        if (t->c) ctx->model[t->c->id].needed = true;
+    }
+    /* A variable absent from the assertions can be assigned zero. Terms
+       created by get-value then follow from that same fixed assignment. */
+    for (size_t i = 0; i < limit; ++i)
+        if (ctx->model[i].needed && !evaluate(ctx->terms[i], ctx->model)) return false;
+    return true;
+}
+
+static bool replay(bl_context *ctx, bl_expr root, bl_cnf *f, const bsat *solver) {
+    for (size_t i = 0; i <= root->id; ++i) {
+        bl_slot *s = &f->slots[i];
+        if (!s->used) continue;
+        bl_expr t = ctx->terms[i];
+        if (!evaluate(t, f->slots)) {
+            bl_fail(ctx, "model allocation failed");
+            return false;
+        }
+        uint64_t *value = s->value.wide ? s->value.wide : &s->value.small;
+        for (unsigned j = 0; j < bit_count(t); ++j) {
+            int lit = f->bits[s->offset + j];
+            int result = bsat_value(solver, lit);
+            if (result != lit && result != -lit) return false;
+            bool bit = result == lit;
+            if (t->op == VAR) {
+                if (bit) value[j / 64] |= UINT64_C(1) << (j % 64);
+            } else if (bit != bit_at(value, j)) return false;
+        }
+    }
+    return f->slots[root->id].value.small == 1;
+}
+
+bl_result bl_check(bl_context *ctx, bl_expr root) {
+    if (bl_error(ctx)) return BL_ERROR;
+    bl_free_slots(ctx->model, ctx->model_size);
+    ctx->model = NULL;
+    ctx->model_size = 0;
+    bl_cnf f = {0};
+    bsat *solver = NULL;
+    bl_result answer = BL_ERROR;
+    if (!bl_lower(ctx, root, &f)) goto done;
+    solver = bsat_create(BSAT_ABI_VERSION, 0);
+    if (!solver) { bl_fail(ctx, "SAT backend creation failed"); goto done; }
+    for (size_t i = 0; i < f.count; ++i) {
+        const int *row = f.clauses[i];
+        size_t n = row[2] ? 3 : row[1] ? 2 : 1;
+        if (!bsat_add_clause(solver, row, n)) {
+            bl_fail(ctx, "SAT clause submission failed");
+            goto done;
+        }
+    }
+    int status = bsat_solve(solver, NULL, 0);
+    if (bsat_error(solver)) bl_fail(ctx, "SAT backend failure");
+    else if (status == BSAT_SAT) {
+        if (!replay(ctx, root, &f, solver)) {
+            bl_fail(ctx, "model failed source replay");
+            goto done;
+        }
+        ctx->model = f.slots;
+        ctx->model_size = root->id + 1;
+        f.slots = NULL;
+        answer = BL_SAT;
+    } else if (status == BSAT_UNSAT) answer = BL_UNSAT;
+    else if (status == BSAT_UNKNOWN) answer = BL_UNKNOWN;
+    else bl_fail(ctx, "unexpected SAT backend status");
+done:
+    bsat_destroy(solver);
+    bl_release(&f);
+    return answer;
+}
+
+bool bl_value_words(const bl_context *ctx, bl_expr t, uint64_t *out, size_t count) {
+    if (bl_error(ctx) || !t || t->owner != ctx || !out || t->id >= ctx->model_size ||
+        !ctx->model[t->id].used || count != limbs(t->width)) return false;
+    memcpy(out, digits(&ctx->model[t->id].value), count * sizeof(*out));
+    return true;
+}
+
+bool bl_value(const bl_context *ctx, bl_expr t, uint64_t *out) {
+    return bl_value_words(ctx, t, out, 1);
+}

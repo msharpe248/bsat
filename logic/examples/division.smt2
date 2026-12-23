@@ -1,0 +1,16 @@
+; Find a signed four-bit dividend with quotient -2 and remainder -1.
+(set-logic QF_BV)
+(set-option :produce-models true)
+(declare-const x (_ BitVec 4))
+(define-fun y () (_ BitVec 4) #x3)
+(define-fun q () (_ BitVec 4) (bvsdiv x y))
+(define-fun r () (_ BitVec 4) (bvsrem x y))
+(define-fun m () (_ BitVec 4) (bvsmod x y))
+(assert (= q #xe))
+(assert (= r #xf))
+(check-sat)
+(get-value (x q r m))
+; Can the chosen quotient and remainder fail to reconstruct x?
+(assert (distinct (bvadd (bvmul q y) r) x))
+(check-sat)
+(exit)

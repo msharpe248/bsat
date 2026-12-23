@@ -1,0 +1,61 @@
+BACKEND = ../competition/c
+PYTHON ?= python3
+MODE ?= release
+BUILD = build/$(MODE)
+ARCHIVE = $(BUILD)/libbsat_logic.a
+OBJECTS = $(addprefix $(BUILD)/,terms.o lower.o solve.o)
+SMT_OBJECTS = $(addprefix $(BUILD)/smt/,main.o reader.o names.o compile.o)
+CPPFLAGS += -Iinclude -I$(BACKEND)/include
+CFLAGS += -std=c11 -Wall -Wextra -Wpedantic
+ifeq ($(MODE),sanitize)
+    SAT_MODE = logic-san
+    SAT_FLAGS = -O1 -g -DDEBUG -fsanitize=address,undefined -fno-omit-frame-pointer
+    CFLAGS += $(SAT_FLAGS)
+else
+    SAT_MODE = logic
+    SAT_FLAGS = -O3 -DNDEBUG
+    CFLAGS += -O2
+endif
+LDLIBS += -L$(BACKEND)/bin -lbsat_$(SAT_MODE) -Wl,-rpath,"$(CURDIR)/$(BACKEND)/bin" -lm -pthread
+
+.PHONY: all backend demo test sanitize smt
+all: $(BUILD)/overflow smt
+smt: $(BUILD)/bsat-smt
+
+backend:
+	$(MAKE) -C $(BACKEND) MODE=$(SAT_MODE) OPTFLAGS="$(SAT_FLAGS)" shared
+
+$(BUILD)/%.o: src/%.c src/internal.h include/bsat_logic.h Makefile
+	mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/solve.o: $(BACKEND)/include/bsat.h
+$(SMT_OBJECTS): src/smt/reader.h src/smt/session.h
+
+$(BUILD)/bsat-smt: $(SMT_OBJECTS) $(ARCHIVE) | backend
+	$(CC) $(CFLAGS) $^ $(LDLIBS) -o $@
+
+$(ARCHIVE): $(OBJECTS)
+	$(AR) rcs $@ $^
+
+$(BUILD)/overflow: examples/overflow.c $(ARCHIVE) | backend
+	$(CC) $(CPPFLAGS) $(CFLAGS) $^ $(LDLIBS) -o $@
+
+$(BUILD)/test_logic: tests/test_logic.c $(ARCHIVE) | backend
+	$(CC) $(CPPFLAGS) $(CFLAGS) -UNDEBUG $^ $(LDLIBS) -o $@
+
+$(BUILD)/test_backend: tests/test_backend.c $(ARCHIVE)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -UNDEBUG $^ -o $@
+
+demo: $(BUILD)/overflow
+	$(BUILD)/overflow
+
+test: $(BUILD)/test_logic $(BUILD)/test_backend $(BUILD)/overflow $(BUILD)/bsat-smt
+	$(BUILD)/test_logic
+	$(BUILD)/test_backend
+	$(BUILD)/overflow
+	$(PYTHON) tests/test_smt.py $(BUILD)/bsat-smt
+	$(PYTHON) benchmarks/test_report.py
+
+sanitize:
+	UBSAN_OPTIONS=halt_on_error=1 $(MAKE) MODE=sanitize test

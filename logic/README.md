@@ -1,0 +1,139 @@
+# BSAT Logic
+
+**Can adding one make a number smaller?** For an eight-bit unsigned counter,
+yes. This experimental C11 library and CLI let you pose the question, inspect how it
+becomes a SAT problem, and read back the counterexample. The current
+frontend handles the 43 word operations in our quantifier-free fixed-size
+bit-vector (QF_BV) inventory. Full script conformance remains open.
+
+[Learn SMT](docs/README.md) · [Operator coverage](docs/operators.md) · [Read the plan](PLAN.md) ·
+[Browse the C interface](include/bsat_logic.h) · [Reproduce the checks](docs/04-validation.md)
+
+The [first benchmark lesson](docs/09-benchmarks.md) follows 27 public
+verification scripts through parsing, translation and a one-second
+Linux comparison with Bitwuzla, cvc5 and Z3. All 27 translate to CNF.
+
+## Run the first example
+
+From the repository root with GNU Make, a C11 compiler and an archiver on
+macOS or Linux, run the following commands. The build makes its own variant
+of the [BSAT shared library](../competition/c/include/bsat.h). The command-line
+tests use Python 3's standard library. The solver itself requires no Python.
+
+```sh
+make -C logic -j4
+logic/build/release/bsat-smt logic/examples/overflow.smt2
+```
+
+```text
+sat
+((x #b11111111) ((bvadd x #x01) #b00000000))
+unsat
+```
+
+The first answer gives the input 255 and the sum zero in binary. The
+second excludes 255 and finds no solution. Omit the filename to read
+commands from stdin. See [the SMT-LIB lesson](docs/05-sessions.md) for
+the supported language, scope rules, model queries and error messages.
+
+For a wider calculation, run
+`logic/build/release/bsat-smt logic/examples/carry.smt2`.
+[Keeping the carry](docs/06-wide-words.md) shows how to preserve the
+extra bit when incrementing a full 64-bit register.
+
+Two [arithmetic](docs/07-signed-arithmetic.md) and
+[division](docs/08-division.md) examples ask the solver to find an
+unknown shift distance and a signed dividend.
+
+```sh
+logic/build/release/bsat-smt logic/examples/shift.smt2
+logic/build/release/bsat-smt logic/examples/division.smt2
+```
+
+### Compare the C API
+
+```sh
+make -C logic -j4 demo
+make -C logic test
+logic/build/release/overflow --dimacs > logic/build/release/overflow.cnf
+```
+
+The [example](examples/overflow.c) checks two queries and prints
+
+```text
+sat   x = 255, x + 1 = 0
+unsat when x != 255
+```
+
+Here is the first query in C. The complete example checks the result, reads
+both values and destroys the context.
+
+```c
+bl_context *ctx = bl_create();
+bl_expr x = bl_bv_var(ctx, "x", 8);
+bl_expr next = bl_bvadd(ctx, x, bl_bv(ctx, 8, 1));
+bl_expr wraps = bl_bvult(ctx, next, x);
+bl_result result = bl_check(ctx, wraps);
+```
+
+The second query asks for `wraps AND x != 255`. Each call to `bl_check`
+supplies the entire query. Compare the equivalent
+[SMT-LIB script](examples/overflow.smt2), where
+assertions accumulate. See [the walkthrough](docs/02-bit-blasting.md)
+for the exact clauses and the distinction between the two interfaces.
+
+## Current contract
+
+| Feature | Implemented in this prototype |
+|---|---|
+| Input | C API and a [subset of SMT-LIB](docs/05-sessions.md#supported-input). One context owns immutable, shared expressions. |
+| Sessions | Declarations, nonrecursive definitions, simultaneous `let`, assertions, `push`, `pop`, `check-sat`, `get-model` and `get-value`. |
+| Sorts | Bool and multiword bit-vectors. Widths must fit in a positive C `unsigned`. Memory and SAT representation limits apply. No implicit coercion. |
+| Boolean operators | `bl_not`, `bl_and`, `bl_or`, `bl_xor`, `bl_implies`. Binary except for negation. |
+| Both sorts | Variables, constants, same-sort equality and if-then-else with Boolean condition and matching branches. |
+| Bit-vectors | Modular arithmetic, signed and unsigned order, division, remainders, modulus, overflow tests, shifts, bitwise logic, concatenation, extraction, repetition, extension and rotation. See [operator coverage](docs/operators.md). |
+| Queries | One Boolean root per fresh SAT solve. DIMACS export with symbol mapping for the same lowering. |
+| Results | SAT with replayed reachable terms, UNSAT from BSAT, UNKNOWN or ERROR. No proof checking yet. |
+
+Still planned are broader SMT-LIB syntax and command support, a
+conformance audit, SAT state reuse, independently checked certificates
+and additional theories. There is no SMT competition score or stable Logic
+ABI yet. See [the milestones and evaluation criteria](PLAN.md).
+
+### C API ownership and errors
+
+* Serialize access to a context. Keep terms within their creating context.
+  Destroying it frees all its terms and the last model. Reuse a symbol name
+  only at its original sort. Equality of handles indicates structural sharing.
+  Use `bl_eq` to ask about equality of values.
+* A failed constructor returns NULL. The first error sticks until destruction.
+  Check `bl_error(ctx)` for the diagnostic. An invalid query or failed model
+  replay returns `BL_ERROR`. Only `BL_UNSAT` asserts impossibility.
+* `bl_value` reads a term reachable from the most recent `BL_SAT` query.
+  A Boolean is returned as 0 or 1. Failure leaves the output untouched.
+  A new check invalidates the model even on UNKNOWN. Constructing additional
+  terms or successfully exporting DIMACS preserves it. An error disables it.
+* Use `bl_bv_words` and `bl_value_words` for full-width [multiword
+  values](docs/06-wide-words.md). Supply 64-bit limbs least significant
+  first. `bl_bv` zero-extends a narrow input to the requested width.
+  `bl_value` fails for any term wider than 64 bits without truncating it.
+* `bl_dimacs` flushes the supplied stream. The caller must close it and
+  discard partial output on failure.
+
+### Where to change things
+
+| Start here | Responsibility |
+|---|---|
+| [terms.c](src/terms.c) | Sort checks, symbol identity, structural sharing and memory ownership |
+| [internal.h](src/internal.h) | Node, query and model layouts |
+| [lower.c](src/lower.c) | Reachability, Boolean gates, bit-blasting and DIMACS output |
+| [solve.c](src/solve.c) | The only production caller of the public BSAT API, plus source-level evaluation |
+| [SMT-LIB frontend](src/smt/) | Command reader, symbol table, term compilation and session state |
+| [Development benchmarks](benchmarks/) | Pinned inputs, reference tools, resource limits and report checks |
+| [test_smt.py](tests/test_smt.py) and [references.py](tests/references.py) | CLI regressions and optional independent solver comparisons |
+| [test_logic.c](tests/test_logic.c) and [test_backend.c](tests/test_backend.c) | Semantic checks and simulated backend failures |
+| [wide_cases.py](tests/wide_cases.py) | Independent Python arithmetic and cross-solver queries |
+
+The build places the Logic archive and programs under `logic/build/`.
+The SAT library variants use `logic` and `logic-san` as their build modes in
+`competition/c/`. The competition executable and its release mode stay separate.

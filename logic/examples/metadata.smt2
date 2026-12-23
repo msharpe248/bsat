@@ -1,0 +1,11 @@
+(set-info :smt-lib-version 2.6)
+(set-logic QF_BV)
+(set-info :source |BSAT Logic tutorial
+Find a counterexample to (x + 1) > x.|)
+(set-info :category "crafted")
+(set-info :notes "The word ""larger"" means unsigned here.")
+(set-info :status sat)
+(declare-const x (_ BitVec 4))
+(assert (not (bvugt (bvadd x #x1) x)))
+(check-sat)
+(exit)

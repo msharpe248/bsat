@@ -435,6 +435,13 @@ if is_c_solver_available():
 
 Everything else about it, including features, usage, benchmarks, and the embedding API, is documented in [competition/c/README.md](competition/c/README.md). [competition/README.md](competition/README.md) gives an overview of the directory.
 
+### Learning SMT (`logic/`)
+
+[BSAT Logic](logic/README.md) is an experimental C11 library that translates
+typed expressions into SAT. Its [SMT lessons](logic/docs/README.md) trace
+an eight-bit counter from a question about overflow to clauses and a checked
+model. The [roadmap](logic/PLAN.md) covers the wider solver project.
+
 ## Repository Layout
 
 ```
@@ -445,6 +452,7 @@ tests/                 Unit tests
 visualization_server/  Browser-based algorithm visualizer
 research/              Experimental research solvers
 competition/           Standalone C competition solver
+logic/                 SMT lessons and experimental C11 expression library
 dataset/               Benchmark instances
 ```
 

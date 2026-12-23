@@ -1,0 +1,162 @@
+# BSAT Logic implementation plan
+
+The goal is a competitive, well documented SMT solver. A new reader should
+be able to explain each transformation, reproduce an answer, then change an
+implementation and check that the answer still means the same thing.
+[Start with the lessons](docs/README.md). [Check current support](README.md#current-contract)
+before relying on a feature. This plan describes targets, including research
+directions that may take years.
+
+**Current checkpoint.** Steps 0 through 2 have an initial implementation
+and [local validation record](docs/04-validation.md). The
+[SMT-LIB frontend](docs/05-sessions.md) supports scoped assertions,
+definitions and model queries. Step 3 has implementations of all 43
+[fixed-size word operators and predicates](docs/operators.md) in the
+current Boolean and word inventory. The first [development run](docs/09-benchmarks.md)
+covers 27 public scripts and the metadata they require. The language
+audit, in-process resource limits, independently checked proofs and
+competition comparisons remain open.
+
+## Scope and decisions
+
+* Start in C11 in `logic/`, on the public [BSAT ABI](../competition/c/include/bsat.h).
+  Keep the competition solver independently buildable. The starting SAT
+  reference is [competition-baseline-aa772dee](../competition/c/docs/ENTRY.md)
+  at `2cd7eda`. Its SAT scores tell us nothing yet about SMT performance.
+* The first complete target is **QF_BV**, Boolean logic and fixed-size
+  bit-vectors without quantifiers. The [operator matrix](docs/operators.md)
+  records the SMT-LIB 2.7 language, logic and theory revisions used to
+  inventory the operators. Archive the reviewed source versions with
+  checksums before declaring conformance.
+  Keep a separate matrix for the command language. A solver can cover the
+  theory yet implement only a subset of interactive commands.
+* Complete means all well-sorted terms in the declared logic have an exact
+  decision procedure given sufficient resources. For QF_BV that includes
+  all positive widths, indexed and derived operators, overflow predicates
+  and all specified corner cases. Widths currently use C `unsigned` and
+  solver resources bound each actual run.
+  Unsupported input, an exhausted budget, a malformed term and UNSAT are
+  four different outcomes. No silent approximation, truncation or fallback
+  to unconstrained variables.
+* General SMT spans multiple theories. Some fragments are undecidable.
+  State the completeness envelope of each release. Document algorithms
+  beyond that envelope as lessons or research. Defer commercial packaging,
+  hosted services, licensing decisions and learned policies.
+
+## Dependency order and exit criteria
+
+Each milestone needs a lesson, runnable example, supported-feature table,
+tests, performance evidence where meaningful, and a list of limitations.
+Land changes in small, reviewable parts. Never retire an oracle merely
+because a faster implementation usually agrees with it.
+
+| Step | Deliverable | Evidence required to move on |
+|---|---|---|
+| 0. Establish a reference | Record the checkout, SAT ABI, reproducible build, tool versions and public test results. Keep the competition archive unchanged. | Fresh build works independently. No SAT source dependency on Logic. |
+| 1. First vertical slice | Named Bool and bounded BV terms, shared typed nodes, explicit gates, full Tseitin definitions, SAT calls, decoded values and a source evaluator. | Check all small truth tables, compare both truth polarities with a separate oracle, dump inspectable CNF, test invalid terms and model lifetime. |
+| 2. Input and sessions | Streaming SMT-LIB lexer with locations, iterative S-expression parser, typed name resolution, simultaneous `let`, definitions, assertions, scopes and model printing. Start with the step 1 operators. | Round trips and negative tests for names, comments, shadowing, numerals, malformed scripts, stack underflow and unsupported commands. Check each query against a fresh context. |
+| 3. Complete QF_BV | Replace host-word storage with arbitrary-width values. Add every operator in the pinned logic in reviewed groups below. | One conformance row per operator. Compare small widths exhaustively, random large widths including 65/127/128/129, and independent reference solvers. No unsupported in-scope operator. |
+| 4. Assurance and reuse | Incremental solving with activation literals, push/pop, check-sat-assuming, reset, model/core lifetimes, source locations, cancellation, allocation errors and budgets. | Differential query histories, proof replay for exact exported CNF and assumptions, source-model replay, versioned evidence and recovery tests. |
+| 5. Competitive QF_BV release | Profile parser, memory, rewrites, bit-blasting, SAT and reconstruction. Test constant folding, shared gates, slicing and preprocessing individually. | Publish the comparison below on a new frozen evaluation set. Keep baseline and optimized paths testable. |
+| 6. More theories | Begin with ground uninterpreted functions and equality (QF_UF), then arrays with BV indices and values (QF_ABV), then combinations such as QF_AUFBV. | For each, define model construction, witness generation, termination and scope of explanations. Require the same correctness and performance gates as above. |
+| 7. Arithmetic and beyond | Difference constraints, exact linear real arithmetic, linear integer arithmetic and theory combination. Evaluate floating point, strings, datatypes, nonlinear arithmetic and quantifiers as distinct projects. | Publish supported fragments and counterexamples to unsound shortcuts. Do not promise termination for unrestricted quantified or nonlinear integer inputs. |
+
+### Documentation alongside implementation
+
+Keep two reading paths. The lessons introduce ideas in the order a reader
+needs them. The implementation notes follow the data structures, invariants
+and test cases a contributor will change. Link both paths from the support
+table. A feature is ready to advertise when a newcomer can reproduce its
+example from a clean checkout and a contributor can find its regression test.
+
+| Step | Next reader exercise | Implementation note to publish |
+|---|---|---|
+| 2 | Predict the value of a shadowed name inside a simultaneous `let`. | Token positions, scope diagrams, error recovery and supported commands |
+| 3 | Compare signed and unsigned division at widths one and four. | One row per operator with specification link, input sorts, result, limits, lowering, evaluator and tests |
+| 4 | Retract an assertion and explain which model and core are still valid. | Session states, assumptions, proof format, checker instructions and failure paths |
+| 5 | Reproduce a performance regression on one family. | Dataset manifest, timing method, raw results and a worked PAR-2 calculation |
+| 6 | Derive a conflict from equal function arguments and then from an array read. | Consistency lemmas, equality explanations, witnesses and backtracking |
+| 7 | Find a rational solution and explain why no integer solution exists. | Exact arithmetic, branching, shared sorts, completeness conditions and UNKNOWN |
+
+### Step 3 progress and next changes
+
+The C library stores narrow values inline and wider values as arrays
+of 64-bit limbs. The [operator matrix](docs/operators.md) links each
+implemented word operation to tests. The [signed arithmetic](docs/07-signed-arithmetic.md)
+and [division](docs/08-division.md) lessons explain exceptional results.
+The [validation record](docs/04-validation.md) distinguishes circuits
+checked under assertions from terms evaluated only in a model.
+
+1. Keep [qfbv-dev-1](benchmarks/qfbv-dev-1.json) fixed. Its two source
+   projects contain only UNSAT-labelled examples in our selection.
+   Build a separate revision with SAT instances from other generators,
+   validate their models and reserve distinct families for holdout runs.
+   Preserve the input provenance, command inventory and outcome categories.
+2. Test the gaps in the command and term language. The first regression
+   covers [benchmark headers](examples/metadata.smt2). Next audit
+   annotations, qualified identifiers, symbol scope
+   and option handling. Keep negative cases for malformed input and
+   out-of-logic operators. Audit both the language rules and the operators
+   against the recorded revisions. Integer conversions require a separate
+   scope decision when integer arithmetic is added.
+3. Extend the `--cnf-stats` measurements of SAT variables, clauses and
+   peak memory before optimizing. Include repeated products, shared quotients and remainders,
+   variable shifts, and long sessions. Add caller-controlled budgets
+   before large evaluations. Keep the fresh-solve path for comparisons
+   when introducing reuse and certificates in step 4.
+
+### Architecture and trust
+
+Frontends own declarations, environments and source locations. The typed
+DAG owns sort identities and shared terms. Maintain a many-to-one mapping
+from source occurrences to terms so sharing never loses an assertion name.
+Lower finite terms to Boolean circuits and then definitions in CNF. Keep
+the mapping from source symbols to bits separate from auxiliary variables.
+Use iterative passes with checked sizes and explicit limits. Re-evaluate
+SAT witnesses on the original terms before returning a model.
+
+For UNSAT, first support independently checkable Boolean certificates with
+the exact queried CNF. End-to-end assurance also needs a checked translation
+and justified rewrites. Record those assurance levels separately. Test a
+deliberately corrupted mapping, gate, proof and assumption list. Treat an
+unexpected disagreement as a release blocker and preserve a minimized input.
+
+For QF_UF, start with a finite reduction adding functional consistency
+constraints. Compare against a congruence-closure implementation before
+considering callbacks. For arrays, account for equal indices, read-over-write
+and extensionality witnesses. Introduce a theory interface only with
+explained deductions, explicit scope and backtracking tests. Maintain the
+ordinary SAT path. Any change inside the SAT engine gets a separate review.
+
+## How we will judge competitiveness
+
+1. Freeze a versioned manifest from [SMT-LIB benchmarks](https://smt-lib.org/benchmarks.shtml)
+   and independent generated tests. Record licenses, checksums, logic,
+   family, source project and expected status. Separate development and
+   held-out data by project and generator family. Deduplicate variants
+   before splitting. Retire a holdout after inspecting it for tuning.
+2. For QF_BV compare against pinned Z3, cvc5 and Bitwuzla versions.
+   Report the strongest fixed reference selected on development data,
+   all individual results, and the last released Logic build. Use the
+   same input, answer requirements, CPU allocation, memory and deadlines.
+   Rotate execution order. Predeclare seeds, repetitions and exclusions.
+3. Measure end-to-end wall time including parsing and model production,
+   solver CPU, peak RSS, verified solves, unique solves, timeouts, errors,
+   SAT and UNSAT separately, and PAR-2 (timeouts cost twice the limit).
+   Charge the same penalty for UNKNOWN, unsupported cases and failed runs
+   so skipping work cannot improve a score. Disqualify incorrect answers.
+   Report checker time separately. For sessions measure total work,
+   throughput and median and p95 latency.
+   Publish per-instance rows and per-family summaries, including losses.
+4. Freeze the performance bar before evaluation. The initial proposal
+   requires at least 95% of the chosen reference's solved count and
+   at most 110% of its mean PAR-2 on each of two Linux hosts. Require
+   zero known wrong answers and zero silently unsupported cases. Report
+   repeat variability and investigate family regressions even when
+   the aggregate passes.
+   We have no competitive results for the prototype yet.
+5. Require debug and optimized builds, ASan/UBSan, parser fuzzing,
+   deterministic seeds, replayable failure artifacts and regression tests.
+   Verify allocator failures, cancellation, stale handles and rejected
+   inputs. Run ordinary BSAT gates if the backend changes. Keep a short
+   tutorial test in routine development and expensive evaluations separate.

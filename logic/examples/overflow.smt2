@@ -1,0 +1,10 @@
+; Shared input for BSAT Logic, Z3 and cvc5.
+(set-logic QF_BV)
+(set-option :produce-models true)
+(declare-const x (_ BitVec 8))
+(assert (bvult (bvadd x #x01) x))
+(check-sat)
+(get-value (x (bvadd x #x01)))
+(assert (distinct x #xff))
+(check-sat)
+(exit)

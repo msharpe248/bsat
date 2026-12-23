@@ -1,0 +1,300 @@
+"""Black-box CLI tests. Only the Python standard library is required."""
+
+import os
+from pathlib import Path
+import random
+import select
+import subprocess
+import sys
+
+from wide_cases import check_words
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def run(script, *args, error=None, output=None):
+    result = subprocess.run(
+        [PROGRAM, *args], input=script, text=True, capture_output=True, timeout=20
+    )
+    if error is None:
+        ok = result.returncode == 0 and not result.stderr
+    else:
+        ok = result.returncode == 1 and error in result.stderr and result.stderr.count("\n") == 1
+    if not ok or (output is not None and output != result.stdout):
+        raise AssertionError((script[:400], args, result.returncode, result.stdout, result.stderr))
+    return result.stdout
+
+
+def examples():
+    for name, expected in (
+        ("metadata", "sat\n"),
+        ("carry", f"sat\n((x #b{'1' * 64}) (carry #b1) (low #b{'0' * 64}))\nunsat\n"),
+        ("shift", "sat\n((distance #b0001) (logical #b0100) (arithmetic #b1100))\nunsat\n"),
+        ("division", "sat\n((x #b1001) (q #b1110) (r #b1111) (m #b0010))\nunsat\n"),
+        ("overflow", "sat\n((x #b11111111) ((bvadd x #x01) #b00000000))\nunsat\n"),
+        ("scopes", "sat\n((local true) (remote false))\nunsat\nsat\n((local false) (remote true))\n"),
+    ):
+        path = EXAMPLES / (name + ".smt2")
+        run("", path, output=expected)
+        run(path.read_text(), "-", output=expected)
+    run("", EXAMPLES / "missing.smt2", error="missing.smt2", output="")
+    run("; empty script", output="")
+    run("(check-sat)(exit)(assert false)(check-sat)", output="sat\n")
+    run(r'''
+        (set-info :smt-lib-version 2.7)
+        (set-info :license "a\path ; () | ""quoted""")
+        (set-info :source "line one
+        line two")
+        (set-option :produce-models true)
+        (set-info :status unsat)(check-sat)
+        (set-info :status sat)(get-value (true))
+        (assert false)(check-sat)
+    ''', output="sat\n((true true))\nunsat\n")
+    run("(check-sat)(push 1)(assert false)(check-sat)(pop 1)(check-sat)", "--cnf-stats",
+        output="variables 1 clauses 2\nvariables 2 clauses 5\nvariables 1 clauses 2\n")
+    run("(set-option :produce-models true)(check-sat)(get-model)", "--cnf-stats",
+        output="variables 1 clauses 2\n", error="state")
+
+
+def interactive():
+    # Waiting for a newline or for a subsequent command here would deadlock a client.
+    child = subprocess.Popen([PROGRAM], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        for command, reply in [(b"(check-sat)", b"sat\n"), (b"(assert false)(check-sat)", b"unsat\n")]:
+            child.stdin.write(command)
+            child.stdin.flush()
+            if not select.select([child.stdout], [], [], 10)[0] or os.read(child.stdout.fileno(), 32) != reply:
+                raise AssertionError("missing interactive response")
+        child.stdin.write(b"(exit)")
+        child.stdin.flush()
+        if child.wait(timeout=10):
+            raise AssertionError("interactive exit failed")
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+        child.stdin.close()
+        child.stdout.close()
+
+
+def semantics():
+    run("""
+        (set-option :produce-models true)
+        (push 1)
+        (define-fun unused () (_ BitVec 16384) ((_ repeat 16384) #b1))
+        (pop 1)
+        (check-sat)
+        (get-model)
+        (get-value (((_ extract 64 63) (_ bv18446744073709551616 65))))
+        (get-value (((_ extract 64 63) (_ bv18446744073709551616 65))))
+    """, output="sat\n()\n" + "((((_ extract 64 63) (_ bv18446744073709551616 65)) #b10))\n" * 2)
+    run("""
+        (assert (= ((_ rotate_left 18446744073709551617) #x9) #x3))
+        (assert (= ((_ rotate_right 4) #x9) #x9))
+        (assert (= ((_ zero_extend 0) #b1) ((_ sign_extend 0) #b1) ((_ repeat 1) #b1)))
+        (check-sat)
+    """, output="sat\n")
+    run("""
+        (set-logic QF_BV)
+        (set-option :produce-models true)
+        (declare-const flag Bool)
+        (define-fun add ((x (_ BitVec 4)) (y (_ BitVec 4))) (_ BitVec 4) (bvadd x y))
+        (define-fun wraps ((a (_ BitVec 4))) Bool (and flag (bvult (add a #x1) a)))
+        (define-fun first ((a Bool) (b Bool)) Bool a)
+        (define-fun captured ((ignored Bool)) Bool flag)
+        (define-fun swap ((x Bool) (y Bool)) Bool (let ((x y) (y x)) (and x (not y))))
+        (assert (let ((flag false)) (wraps #xf)))
+        (assert (and (first true false) (captured false) (swap false true)))
+        (check-sat)
+        (get-value (flag (wraps #x1) (add #x8 #x9)))
+        (assert (wraps #x2))
+        (check-sat)
+    """, output="sat\n((flag true) ((wraps #x1) false) ((add #x8 #x9) #b0001))\nunsat\n")
+    run("""
+        (declare-const |a| Bool)
+        (assert a)
+        (assert (=> false true false)) ; right associative
+        (assert (= a true (xor true true true)))
+        (assert (not (distinct true false true)))
+        (assert (distinct #x1 #x2 #x3))
+        (assert (not (distinct #x1 #x2 #x1)))
+        (assert (= (bvadd #xF #b0001 (_ bv3 4)) #x3))
+        (assert (= (bvadd (_ bv18446744073709551615 64) (_ bv1 64)) (_ bv0 64)))
+        (assert (let ((a false) (b a)) (let ((a b) (b a)) (and a (not b)))))
+        (check-sat)
+        (assert (or false false false))
+        (check-sat)
+    """, output="sat\nunsat\n")
+    run("""
+        (set-option :produce-models true)
+        (declare-const |a ; (b)| Bool)
+        (declare-const z (_ BitVec 3))
+        (assert |a ; (b)|)
+        (check-sat)
+        (get-value (z (bvadd z #b001) (ite |a ; (b)| #b1 #b0)))
+        (get-value ((not |a ; (b)|) z))
+        (get-model)
+    """, output="""sat
+((z #b000) ((bvadd z #b001) #b001) ((ite |a ; (b)| #b1 #b0) #b1))
+(((not |a ; (b)|) false) (z #b000))
+(
+  (define-fun |a ; (b)| () Bool true)
+  (define-fun z () (_ BitVec 3) #b000))
+""")
+    run("""
+        (push 2)(declare-const x Bool)(assert x)(check-sat)
+        (pop 1)(declare-const x (_ BitVec 8))(assert (= x #x03))
+        (push 2)(assert false)(check-sat)(pop 2)(check-sat)
+        (pop 1)(declare-const x Bool)(assert (not x))(check-sat)
+    """, output="sat\nunsat\nsat\nsat\n")
+    # Replay printed model definitions as source in another process.
+    model = run("""(set-option :produce-models true)
+        (declare-const x (_ BitVec 8))
+        (assert (bvult (bvadd x #x01) x))(check-sat)(get-model)""")
+    definitions = model.split("\n", 1)[1].strip()[1:-1]
+    run(definitions + "(assert (distinct x #xff))(check-sat)", output="unsat\n")
+
+
+def invalid():
+    cases = [
+        (")", "syntax"), ("()", "syntax"), ("((assert) false)", "syntax"),
+        ("(assert true", "syntax"), ("(assert ())", "syntax"), ("(assert #b)", "syntax"),
+        ("(assert #b02)", "syntax"), ("(assert #xfg)", "syntax"),
+        ("(assert |broken)", "syntax"), ("(assert |a\\b|)", "syntax"),
+        ("(declare-const 2a Bool)", "syntax"), ("(declare-const let Bool)", "syntax"),
+        ("(assert a\x00b)", "syntax"), ("(assert (not))", "arity"),
+        ("(assert (and true))", "arity"), ("(assert (ite true true))", "arity"),
+        ("(check-sat true)", "arity"), ("(assert #b1)", "sort"),
+        ("(assert (and true #b1))", "sort"), ("(assert (= #x0 #b0))", "sort"),
+        ("(assert (ite #b1 true false))", "sort"), ("(assert (ite true true #b0))", "sort"),
+        ("(assert (bvult #x0 #b0))", "sort"), ("(assert (bvadd true true))", "sort"),
+        ("(declare-const a (_ BitVec 0))", "sort"), ("(declare-const a (_ BitVec 01))", "syntax"),
+        ("(declare-const a (_ BitVec (x)))", "syntax"),
+        ("(declare-const a (_ BitVec 4294967296))", "unsupported"),
+        ("(assert (_ bv16 4))", "sort"), ("(assert (_ bv01 4))", "syntax"),
+        ("(assert (_ bv18446744073709551616 64))", "sort"),
+        ("(assert (_ bv36893488147419103232 65))", "sort"),
+        ("(assert (= #x00000000000000000 (_ bv0 64)))", "sort"),
+        ("(assert (bvnot true))", "sort"), ("(assert (bvand #b1 #b10))", "sort"),
+        ("(assert (bvxnor #b0 #b0 #b0))", "arity"), ("(assert (bvcomp #b0 #b0))", "sort"),
+        ("(assert (concat true #b0))", "sort"),
+        ("(assert ((_ extract 1 0) #b1))", "sort"),
+        ("(assert ((_ extract 0 1) #b11))", "sort"),
+        ("(assert ((_ extract 0 0) #b1 #b0))", "arity"),
+        ("(assert ((_ extract (0) 0) #b1))", "syntax"),
+        ("(assert ((_ extract 0 0) true))", "sort"),
+        ("(assert (()))", "unsupported"),
+        ("(assert ((_ repeat 0) #b1))", "sort"),
+        ("(assert ((_ repeat 2147483648) #b11))", "unsupported"),
+        ("(assert ((_ sign_extend 4294967295) #b1))", "unsupported"),
+        ("(assert ((_ zero_extend 1 1) #b1))", "arity"),
+        ("(assert ((_ rotate_left 00) #x1))", "syntax"),
+        ("(assert ((_ rotate_right -1) #x1))", "syntax"),
+        ("(set-logic QF_LIA)", "unsupported"), ("(set-logic QF_UF)(assert #b1)", "logic"),
+        ("(set-logic QF_BV)(set-logic QF_BV)", "state"),
+        ("(set-option :bad true)", "unsupported"), ("(set-option :produce-models 1)", "syntax"),
+        ("(set-info :status)", "arity"), ("(set-info :source ())", "syntax"),
+        ('(set-info :status "sat")', "syntax"), ("(set-info :status maybe)", "syntax"),
+        ("(set-info :smt-lib-version 3.0)", "unsupported"),
+        ("(set-info :other x)", "unsupported"), ('(set-info :notes "oops)', "syntax"),
+        ('(assert "true")', "unsupported"), ('(declare-const "x" Bool)', "syntax"),
+        ('(assert ("not" false))', "syntax"), ('(set-info :notes "a\0b")', "syntax"),
+        ("(assert (bvsub #xff #x00))", "sort"), ("(unknown)", "unsupported"),
+        ("(assert (bvsub #b0 #b1 #b0))", "arity"), ("(assert (bvneg true))", "sort"),
+        ("(assert (bvslt #x1 #b1))", "sort"), ("(assert (bvuge #x0 #x1 #x2))", "arity"),
+        ("(assert (bvashr #x1 #b0))", "sort"), ("(assert (bvshl true true))", "sort"),
+        ("(assert (bvlshr #x1))", "arity"), ("(declare-const |bvsub| Bool)", "unsupported"),
+        ("(assert (bvmul #x1))", "arity"), ("(assert (bvnego #b0 #b1))", "arity"),
+        ("(assert (bvsmulo true true))", "sort"), ("(assert (bvsdivo #b1 #x1))", "sort"),
+        ("(assert (bvsdiv #x1 #x2 #x3))", "arity"), ("(assert (bvurem #b1 true))", "sort"),
+        ("(assert (bvsmod #b1 #x1))", "sort"),
+        ("(declare-fun a (Bool) Bool)", "unsupported"),
+        ("(assert x)", "symbol"), ("(declare-const x Bool)(declare-const |x| Bool)", "symbol"),
+        ("(push 1)(declare-const y Bool)(pop 1)(assert y)", "symbol"),
+        ("(define-fun a () Bool #x0)", "sort"), ("(define-fun a () Bool a)", "symbol"),
+        ("(define-fun f ((x Bool) (x Bool)) Bool x)", "symbol"),
+        ("(define-fun f ((x Bool)) Bool x)(assert f)", "arity"),
+        ("(define-fun f ((x Bool)) Bool x)(assert (f true false))", "arity"),
+        ("(define-fun f ((x Bool)) Bool x)(assert (f #b1))", "sort"),
+        ("(define-fun f ((x Bool)) Bool x)(assert x)", "symbol"),
+        ("(define-fun f ((x Bool)) Bool x)(assert (let ((f true)) (f false)))", "arity"),
+        ("(define-fun f ((x Bool)) Bool (f x))", "unsupported"),
+        ("(assert (let ((a true) (a false)) a))", "symbol"),
+        ("(assert (let ((a true) (b a)) b))", "symbol"),
+        ("(assert (let ((a true false)) a))", "syntax"), ("(assert (let () true))", "syntax"),
+        ("(push 1)(pop 2)", "scope"), ("(push -1)", "syntax"),
+        ("(get-model)", "state"), ("(set-option :produce-models true)(get-value (x))", "state"),
+    ]
+    for script, kind in cases:
+        run(script + "\n(check-sat)", error=f": {kind}:", output="")
+    run(";comment\r\n(assert\n  missing)", error="<stdin>:3:3: symbol:", output="")
+    pre = "(set-option :produce-models true)(check-sat)"
+    for change in ["(assert true)", "(push 1)", "(declare-const a Bool)", "(push 1)(pop 1)"]:
+        run(pre + change + "(get-model)", error=": state:", output="sat\n")
+    run(pre + "(get-value (true missing))", error=": symbol:", output="sat\n")
+    run(pre + "(assert false)(check-sat)(get-model)", error=": state:", output="sat\nunsat\n")
+    return len(cases) + 7
+
+
+def growth():
+    # Adding a second equality should share the product or divider.
+    script = (EXAMPLES / "growth.smt2").read_text()
+    for width in (4, 8, 16, 32, 64):
+        stats = run(script.replace("BitVec 8", f"BitVec {width}"), "--cnf-stats")
+        product, repeated, quotient, both, shift = [
+            tuple(map(int, line.split()[1::2])) for line in stats.splitlines()
+        ]
+        for first, second in [(product, repeated), (quotient, both)]:
+            if not (second[0] <= first[0] + 2 * width and second[1] <= first[1] + 7 * width):
+                raise AssertionError((width, first, second))
+        if shift[0] >= product[0]:
+            raise AssertionError((width, shift, product))
+    run("(assert " + "(not " * 20000 + "true" + ")" * 20001 + "(check-sat)", output="sat\n")
+    run("(assert " + "(not " * 20000, error="unclosed", output="")
+    bindings = " ".join(f"(x{i} false)" for i in range(512))
+    run("(declare-const x0 Bool)(assert x0)(assert (let (" + bindings +
+        ") (not x0)))(assert x0)(check-sat)", output="sat\n")
+    huge = "|" + "x" * 65536 + "|"
+    run(f"(declare-const {huge} Bool)(assert {huge})(check-sat)", output="sat\n")
+    # Repeated calls must preserve DAG sharing even during substitution.
+    defs = ["(define-fun f0 ((x Bool)) Bool (not x))"]
+    for i in range(1, 100):
+        defs.append(f"(define-fun f{i} ((x Bool)) Bool (or (f{i-1} x) (f{i-1} x)))")
+    run("".join(defs) + "(assert (f99 true))(check-sat)", output="unsat\n")
+
+
+def histories():
+    # Compare every answer in one incremental session to a new process with
+    # only the active constraints. Include conflicting and restored scopes.
+    rng = random.Random(1024)
+    declarations = "(declare-const x (_ BitVec 4))(declare-const a Bool)"
+    history, expected, active, marks = [declarations], [], [], []
+    for _ in range(48):
+        if marks and rng.randrange(3) == 0:
+            history.append("(pop 1)")
+            del active[marks.pop():]
+        else:
+            history.append("(push 1)")
+            marks.append(len(active))
+            term = rng.choice(["a", "(not a)", f"(bvult x #x{rng.randrange(16):x})",
+                               f"(= x #x{rng.randrange(16):x})", "(bvult (bvadd x #x2) x)"])
+            active.append(f"(assert {term})")
+            history.append(active[-1])
+        history.append("(check-sat)")
+        expected.append(run(declarations + "".join(active) + "(check-sat)"))
+    if set(expected) != {"sat\n", "unsat\n"}:
+        raise AssertionError("history must exercise both outcomes")
+    run("".join(history), output="".join(expected))
+
+
+if __name__ == "__main__":
+    PROGRAM = sys.argv[1]
+    examples()
+    interactive()
+    semantics()
+    count = invalid()
+    growth()
+    histories()
+    pairs = check_words(run)
+    print(f"PASS: {pairs} Python integer comparisons of words and slices")
+    print(f"PASS: SMT-LIB files, pipes, scopes, models, {count} errors, deep terms, 48 fresh comparisons")

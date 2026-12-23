@@ -1,0 +1,427 @@
+{
+  "name": "qfbv-dev-1",
+  "logic": "QF_BV",
+  "repository": "SMT-LIB/benchmark-submission",
+  "revision": "0a11c0ffd3e235b638bccbc715acbc6db3404211",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": {
+    "20250812-Circt": "Samuel Coward",
+    "20260613-cryptol-bv-math": "Langston Barrett"
+  },
+  "cases": [
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/add_three.12_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "bytes": 24547,
+      "sha256": "ea002ab918244a62cff128085fd379318a49c5051676e7444aafc7084c76ac66",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/add_three.4_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "bytes": 7143,
+      "sha256": "3e08c885d51aa2d119809597d98ea6d82577c2a9b295d0910ab6c5471b868a95",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/add_three.8_bit.smt2",
+      "family": "add_three",
+      "expected": "unsat",
+      "bytes": 15136,
+      "sha256": "380b317e24a2524d5168432da1a0fd93838ed436e198e00d6c998b1c890e7618",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/blend.12_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "bytes": 298394,
+      "sha256": "7821d117f0c888c6476d771bfaa26be64488c1264402acc3b1282c49ce3c8993",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/blend.4_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "bytes": 28097,
+      "sha256": "7edb5beabcce7d1ef26e7af6810d2f333517661aefb448cd1fc99963a887aaf2",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/blend.8_bit.smt2",
+      "family": "blend",
+      "expected": "unsat",
+      "bytes": 119741,
+      "sha256": "f4e01e68ac9f0efa225e36d75fba2d89dba6c48b91c3ac80d3d3cfd6f2a2837b",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/dot_product.12_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "bytes": 285120,
+      "sha256": "864e70f499e91063a260f64d183be34e691b5e8bc5ebeff56a6a864ebbc946c7",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/dot_product.4_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "bytes": 23944,
+      "sha256": "d5f3ec744581b686f643e1a3dd130d9fb4bb443979fea238a2374cfa0e3778e1",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/dot_product.8_bit.smt2",
+      "family": "dot_product",
+      "expected": "unsat",
+      "bytes": 107761,
+      "sha256": "5e638ca9283cd82abdae697917fa201f9ba30aa6911c48bfb98a30fb9f76d393",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma.12_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "bytes": 153391,
+      "sha256": "8d04704f5ab0665510b6a039cad87b15fbd3b43cd1bd159c72002924e0f930f3",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma.4_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "bytes": 15168,
+      "sha256": "a30dc6a6ac9f18f28f22f5a8c0faf2331d46fa1d2cb5d54e5f277ae3f9be1fc6",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma.8_bit.smt2",
+      "family": "fma",
+      "expected": "unsat",
+      "bytes": 60566,
+      "sha256": "4c68bf00a9eee21d08d1d35db71696ffaac0ee225fee0e50bc680ed78c87c41f",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 3,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma_share.12_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "bytes": 199426,
+      "sha256": "7d2d30f635ab2eb310b87c588af7805c57711a34b57d9c9d5151c506570b3075",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma_share.4_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "bytes": 22030,
+      "sha256": "f2232146ee9f214d23e43e083838b8f190c817b04b095a2934815980f9023e8b",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fma_share.8_bit.smt2",
+      "family": "fma_share",
+      "expected": "unsat",
+      "bytes": 82668,
+      "sha256": "c339f371c3369772075b99274535ca4dbf7c8358bc3cc66c87ef64977e42ae07",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fmaa.12_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "bytes": 209324,
+      "sha256": "87663412ab1c82db68313ae462ff2535314052c4aae1eed1e1e01da1adfdb404",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fmaa.4_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "bytes": 32630,
+      "sha256": "c2b2f4cd966472d4a2dea92d67c92331d298ee664fa3c36fc11af6807035ab2f",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20250812-Circt/fmaa.8_bit.smt2",
+      "family": "fmaa",
+      "expected": "unsat",
+      "bytes": 125192,
+      "sha256": "90a1d3678c8b5df48cdff5008eacc6879cf798c58124f1f95f47f80906c52c80",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-const": 4,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_add/tnum_correct_add_16.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "bytes": 6259,
+      "sha256": "460bd1c564679dbb6b066d4c59b55df59bf1a140375f7498932cf960b1d378a2",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 33,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_add/tnum_correct_add_32.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "bytes": 6263,
+      "sha256": "4206cb0fb816009c26fe34359b26a9d3bcc33ba6889f8404b7f35dc9c99ed25b",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 33,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_add/tnum_correct_add_4.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "bytes": 6229,
+      "sha256": "346fa853188b81799c3e939bb759b0a194d1b4f934f3be91b0f581d41619c904",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 33,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_add/tnum_correct_add_64.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "bytes": 6271,
+      "sha256": "b367b7963a81634282e440bc591095c4bee032c473a1eb687d528112545aee60",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 33,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_add/tnum_correct_add_8.smt2",
+      "family": "tnum_correct_add",
+      "expected": "unsat",
+      "bytes": 6230,
+      "sha256": "992ca13b98707465dad9007d5cde6647d91009ff93b4bd9403f506a47037590f",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 33,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_mul/tnum_correct_mul_16.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "bytes": 18581,
+      "sha256": "19cb48e5fff6fca43756fd50756e13af9d991df17b91b802020c843797a0ab65",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 279,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_mul/tnum_correct_mul_32.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "bytes": 31909,
+      "sha256": "bc9988c3d24583b6b4eea9f11742c7080f61048e54c7deeec75c64f06bd361f8",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 535,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_mul/tnum_correct_mul_4.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "bytes": 8650,
+      "sha256": "65849ebd4ba8b56e6634baeef04a4b2e29456fad30d6454ac1cbb20bbf8cd8e5",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 87,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    },
+    {
+      "path": "non-incremental/QF_BV/20260613-cryptol-bv-math/tnum_correct_mul/tnum_correct_mul_8.smt2",
+      "family": "tnum_correct_mul",
+      "expected": "unsat",
+      "bytes": 11861,
+      "sha256": "b29c38fcb78b4d49b4fc782ff37533d7ee2d92c5bbb0651f6d9031754e57a2cd",
+      "commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "define-fun": 151,
+        "declare-fun": 6,
+        "assert": 1,
+        "check-sat": 1,
+        "exit": 1
+      }
+    }
+  ]
+}
