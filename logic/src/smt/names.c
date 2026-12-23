@@ -38,6 +38,12 @@ static size_t find_name(session *s, const char *name) {
     return i;
 }
 
+binding *lookup_binding(session *s, token *name) {
+    if (name->kind != ATOM && name->kind != QUOTED) return NULL;
+    size_t i = find_name(s, name->text);
+    return i ? &s->names[i-1] : NULL;
+}
+
 static bool symbol(session *s, token *t) {
     static const char *const reserved[] = {
         "BINARY", "DECIMAL", "HEXADECIMAL", "NUMERAL", "STRING", "_", "!",
@@ -62,7 +68,8 @@ static bool symbol(session *s, token *t) {
 
 bool bind_name(session *s, token *t, bl_expr term, size_t mark, bool declared) {
     if (!symbol(s, t)) return false;
-    if (builtin_name(t->text)) return fail(s, t, "unsupported", "rebinding a built-in");
+    if (builtin_name(t->text) || (s->arrays && (!strcmp(t->text, "store") || !strcmp(t->text, "select"))))
+        return fail(s, t, "unsupported", "rebinding a built-in");
     if (find_name(s, t->text) > mark) return fail(s, t, "symbol", "duplicate name");
     if (s->count == s->capacity && !grow(s)) return fail(s, t, "resource", "name table full");
     char *copy = malloc(strlen(t->text) + 1);
@@ -79,6 +86,7 @@ bl_expr resolve_name(session *s, token *t) {
     size_t i = find_name(s, t->text);
     if (i) {
         binding *b = &s->names[i - 1];
+        if (b->sort_name) { fail(s, t, "sort", "sort used as a term"); return NULL; }
         if (!b->arity) return b->term;
         fail(s, t, "arity", "function requires arguments");
         return NULL;
@@ -100,6 +108,7 @@ void restore_names(session *s, size_t mark) {
     while (s->count > mark) {
         binding *b = &s->names[--s->count];
         s->buckets[bucket(b->name, s->capacity)] = b->previous;
+        free(b->signature);
         free(b->name);
     }
 }

@@ -35,7 +35,7 @@ def build(folder, name, source):
     exe = folder / name
     release = LOGIC / "build/release"
     subprocess.run(["cc", "-std=c11", "-O2", "-I", LOGIC / "src", "-I", LOGIC / "include",
-                    path, *(release / "smt" / (s + ".o") for s in ("main", "compile", "names", "reader")),
+                    "-I", BACKEND / "include", path, *(release / "smt" / (s + ".o") for s in ("main", "compile", "names", "reader", "theory", "model")),
                     release / "libbsat_logic.a", "-L", BACKEND / "bin", "-lbsat_logic",
                     "-Wl,-rpath," + str(BACKEND / "bin"), "-lm", "-pthread", "-o", exe], check=True)
     check_mixed(exe)

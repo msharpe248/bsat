@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "bsat.h"
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -233,6 +234,12 @@ static bool replay(bl_context *ctx, bl_expr root, bl_cnf *f, const bsat *solver)
             bl_fail(ctx, "model allocation failed");
             return false;
         }
+        /* A bypassed intermediate still has a source value. All inputs
+           and the root retain their SAT wires and must agree with replay. */
+        if (f->reduce_words && !s->needed) {
+            if (t->op == VAR || t == root) return false;
+            continue;
+        }
         uint64_t *value = s->value.wide ? s->value.wide : &s->value.small;
         for (unsigned j = 0; j < bit_count(t); ++j) {
             int lit = f->bits[s->offset + j];
@@ -260,12 +267,97 @@ void bl_set_incremental(bl_context *ctx, bool enabled) {
     }
 }
 
+/* Gate outputs increase strictly and each occurs in every clause of
+   its definition. After a complete matching prefix, the largest ID of
+   the next clause is the first extra output. If it exceeds all current
+   IDs, every current assignment extends through the leftover gates. */
+static bool compatible(bl_context *ctx, bl_cnf *f, size_t count) {
+    size_t common = count < ctx->prefix_count ? count : ctx->prefix_count;
+    if (memcmp(ctx->prefix, f->clauses, common * sizeof(*f->clauses))) return false;
+    if (count >= ctx->prefix_count) return true;
+    for (int i = 0; i < 3; ++i)
+        if (abs(ctx->prefix[count][i]) > f->variables) return true;
+    return false;
+}
+
+static bool wide_arithmetic(bl_expr t) {
+    /* DIVREM packs the quotient and remainder into twice the operand width. */
+    return (t->op == MUL && t->width >= 256) ||
+           (t->op == DIVREM && t->a->width >= 256);
+}
+
+/* Test a concrete assignment by evaluating every reachable term.
+   The second seed uses the largest number fitting in the low half of
+   each word. Its square can cross the signed overflow boundary. */
+static bool wide_seed(bl_context *ctx, bl_expr root, bool half) {
+    size_t n = root->id + 1, bits = 0;
+    bool wide = false;
+    bl_slot *slots = calloc(n, sizeof(*slots));
+    if (!slots) return false;
+    slots[n - 1].used = true;
+    for (size_t i = n; i-- > 0;) {
+        if (!slots[i].used) continue;
+        bl_expr t = ctx->terms[i];
+        if (t->width > 4096 || (bits += bit_count(t)) > 65536) goto miss;
+        if (wide_arithmetic(t)) wide = true;
+        if (t->a) slots[t->a->id].used = true;
+        if (t->b) slots[t->b->id].used = true;
+        if (t->c) slots[t->c->id].used = true;
+    }
+    if (!wide) goto miss;
+    for (size_t i = 0; i < n; ++i) {
+        if (!slots[i].used) continue;
+        bl_expr t = ctx->terms[i];
+        if (!evaluate(t, slots)) goto miss;
+        if (t->op == VAR) {
+            bl_word *v = &slots[i].value;
+            uint64_t *out = v->wide ? v->wide : &v->small;
+            if (half && t->width >= 2) {
+                unsigned low = t->width / 2;
+                for (unsigned j = 0; j < low / 64; ++j) out[j] = UINT64_MAX;
+                if (low % 64) out[low / 64] = high_mask(low);
+            } else out[0] = t->width >= 2 ? 2 : 1;
+        }
+    }
+    if (!slots[n - 1].value.small) goto miss;
+    ctx->model = slots;
+    ctx->model_size = n;
+    ctx->stopped = false;
+    return true;
+miss:
+    bl_free_slots(slots, n);
+    return false;
+}
+
+/* A miss proves nothing. Keep the search bounded and honor explicit
+   lowering limits even when a witness would be cheap. */
+static bool try_wide_model(bl_context *ctx, bl_expr root) {
+    if (!root || root->owner != ctx || root->width || root->id >= 16384 ||
+        ctx->limits.wires || ctx->limits.variables || ctx->limits.cancel) return false;
+    for (size_t i = 0; i <= root->id; ++i)
+        if (wide_arithmetic(ctx->terms[i]))
+            return wide_seed(ctx, root, false) || wide_seed(ctx, root, true);
+    return false;
+}
+
+/* The SAT ABI has a generic error flag. Some platforms also report
+   ENOMEM. Clear stale errors before the call and sample it immediately.
+   Never use errno to decide whether the operation succeeded. */
+static bool reported_oom(void) {
+#ifdef ENOMEM
+    return errno == ENOMEM;
+#else
+    return false;
+#endif
+}
+
 static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const char *drat) {
     if (bl_error(ctx)) return BL_ERROR;
     ctx->search = (bl_search_stats){0};
     bl_free_slots(ctx->model, ctx->model_size);
     ctx->model = NULL;
     ctx->model_size = 0;
+    if (ctx->simplify && !cnf && try_wide_model(ctx, root)) return BL_SAT;
     bl_cnf f = {0};
     bsat *solver = NULL;
     bl_result answer = BL_ERROR;
@@ -275,15 +367,20 @@ static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const cha
         if (ctx->stopped) answer = BL_UNKNOWN;
         goto done;
     }
+    /* Wire 1 is fixed true. A final unit -1 already contradicts it.
+       Keep the complete clause stream for proof export and prefix reuse. */
+    if (ctx->simplify && !cnf && !incremental && f.clauses[f.count - 1][0] == -1) {
+        answer = BL_UNSAT;
+        goto done;
+    }
     /* Only definitions are permanent. The final unit becomes the sole
        assumption. Ignore the optional variable-introduction tautology
        when testing for prefix compatibility. No SAT ID may change its
        meaning under the previously submitted clauses. */
     count = f.count;
     if (incremental) {
-        count -= 1 + (f.cache && f.variables > 1);
-        if (ctx->retained && (ctx->prefix_count > count ||
-            memcmp(ctx->prefix, f.clauses, ctx->prefix_count * sizeof(*f.clauses)))) {
+        count -= 1 + (ctx->simplify && f.variables > 1);
+        if (ctx->retained && !compatible(ctx, &f, count)) {
             bl_set_incremental(ctx, false);
             ctx->incremental = true;
         }
@@ -291,8 +388,11 @@ static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const cha
         solver = ctx->retained;
         ctx->retained = NULL;
     }
+    /* The reusable SAT configuration skips full-database inprocessing.
+       A large fresh query can use it without retaining the handle. */
+    bool lean = f.reduce_words && f.count >= 1000000;
     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
-        cnf ? BSAT_CERTIFICATES : incremental ? BSAT_REUSE_LEARNTS : 0);
+        cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
     if (!solver) { bl_fail(ctx, "SAT backend creation failed"); goto done; }
     if ((ctx->limits.sat_ms || incremental) &&
         !bsat_set_query_limits(solver, ctx->limits.sat_ms / 1000.0, 0, 0)) {
@@ -304,8 +404,10 @@ static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const cha
         if (!(i % 1024) && cancelled(ctx)) { answer = BL_UNKNOWN; goto done; }
         const int *row = f.clauses[i];
         size_t n = row[2] ? 3 : row[1] ? 2 : 1;
+        errno = 0;
         if (!bsat_add_clause(solver, row, n)) {
-            bl_fail(ctx, "SAT clause submission failed");
+            bl_fail(ctx, reported_oom() ? "SAT clause submission failed (out of memory)" :
+                                         "SAT clause submission failed");
             goto done;
         }
     }
@@ -317,13 +419,23 @@ static bl_result check(bl_context *ctx, bl_expr root, const char *cnf, const cha
         }
         ctx->introduced = f.variables;
     }
+    /* Only incremental queries need the original rows for prefix reuse.
+       The backend already owns its input, including proof queries. */
+    if (!incremental) {
+        free(f.clauses);
+        f.clauses = NULL;
+        f.capacity = 0;
+    }
+    errno = 0;
     int status = incremental ? bsat_solve(solver, f.clauses[f.count - 1], 1)
                              : bsat_solve(solver, NULL, 0);
+    bool oom = reported_oom();
     bsat_stats_v1 stats;
     if (bsat_get_stats(solver, &stats, sizeof stats))
         ctx->search = (bl_search_stats){stats.cpu_seconds, stats.conflicts,
                                        stats.decisions, stats.propagations, start != 0};
-    if (bsat_error(solver)) bl_fail(ctx, "SAT backend failure");
+    if (bsat_error(solver)) bl_fail(ctx, oom ? "SAT backend failure (out of memory)" :
+                                             "SAT backend failure");
     else if (status == BSAT_SAT) {
         if (!replay(ctx, root, &f, solver)) {
             bl_fail(ctx, "model failed source replay");
@@ -344,10 +456,13 @@ done:
         bsat_set_terminate(solver, NULL, NULL);
         ctx->retained = solver;
         solver = NULL;
-        free(ctx->prefix);
-        ctx->prefix = f.clauses;
-        ctx->prefix_count = count;
-        f.clauses = NULL;
+        if (count > ctx->prefix_count) {
+            free(ctx->prefix);
+            ctx->prefix = realloc(f.clauses, count * sizeof(*f.clauses));
+            if (!ctx->prefix) ctx->prefix = f.clauses;
+            ctx->prefix_count = count;
+            f.clauses = NULL;
+        }
     } else if (incremental && solver) {
         /* Abandoned part-way through an extension. Rebuild on retry. */
         bl_set_incremental(ctx, false);

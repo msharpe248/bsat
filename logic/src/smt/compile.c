@@ -117,7 +117,8 @@ static bool leaf(session *s, token *t) {
 
 typedef enum {
     OP_NOT, OP_BOOL, OP_IMPLIES, OP_EQ, OP_DISTINCT, OP_ITE,
-    OP_WORD, OP_BVNOT, OP_NEG, OP_NEGO, OP_COMPLEMENT, OP_COMP, OP_CONCAT
+    OP_WORD, OP_BVNOT, OP_NEG, OP_NEGO, OP_COMPLEMENT, OP_COMP, OP_CONCAT,
+    OP_BVITE, OP_REDUCE
 } operation;
 
 typedef struct {
@@ -154,7 +155,9 @@ static const builtin *lookup(const char *name) {
         {"bvand", OP_WORD, 0, bl_bvand}, {"bvor", OP_WORD, 0, bl_bvor},
         {"bvxor", OP_WORD, 0, bl_bvxor}, {"bvnand", OP_COMPLEMENT, 2, bl_bvand},
         {"bvnor", OP_COMPLEMENT, 2, bl_bvor}, {"bvxnor", OP_COMPLEMENT, 2, bl_bvxor},
-        {"bvcomp", OP_COMP, 2, NULL}, {"concat", OP_CONCAT, 2, NULL}
+        {"bvcomp", OP_COMP, 2, NULL}, {"concat", OP_CONCAT, 0, NULL},
+        {"bvite", OP_BVITE, 3, NULL}, {"bvredand", OP_REDUCE, 1, NULL},
+        {"bvredor", OP_REDUCE, 1, NULL}, {"bvredxor", OP_REDUCE, 1, NULL}
     };
     for (size_t i = 0; i < sizeof ops / sizeof *ops; ++i)
         if (!strcmp(name, ops[i].name)) return &ops[i];
@@ -169,12 +172,13 @@ static bool call(session *s, token *t, token *head) {
     binding *b = find_function(s, head);
     if (!b) return false;
     if (t->arity - 1 != b->arity) return fail(s, head, "arity", "wrong number of arguments");
+    if (b->signature) return theory_call(s, t, b);
     bl_expr *args = calloc(b->arity, sizeof(*args));
     if (!args) return fail(s, head, "resource", "cannot allocate argument list");
     token *arg = after(t + 1);
     for (size_t i = 0; i < b->arity; ++i, arg = after(arg)) {
         args[i] = arg->term;
-        if (s->ctx->terms[b->first + i]->width != args[i]->width) {
+        if (special_term(s, args[i]) || s->ctx->terms[b->first + i]->width != args[i]->width) {
             free(args);
             return fail(s, arg, "sort", "function argument has wrong sort");
         }
@@ -192,7 +196,7 @@ static bool apply_indexed(session *s, token *t, token *head) {
     if (op->kind != ATOM) return fail(s, op, "syntax", "expected indexed operator");
     token *index = op + 1;
     bl_expr a = after(t + 1)->term;
-    if (!a->width) return fail(s, head, "sort", "indexed operator requires a word");
+    if (!a->width || special_term(s, a)) return fail(s, head, "sort", "indexed operator requires a word");
     if (is(op, "extract")) {
         if (head->arity != 4) return fail(s, op, "arity", "extract needs high and low indices");
         uint64_t high, low;
@@ -235,25 +239,60 @@ static bool apply(session *s, token *t, token *head) {
     token *first = after(t + 1), *stop = end_of(t);
     if (head->kind == OPEN) return apply_indexed(s, t, head);
     if (head->kind == STRING) return fail(s, head, "syntax", "expected operator");
+    if (s->arrays && (!strcmp(head->text, "store") || !strcmp(head->text, "select")))
+        return theory_apply(s, t, head);
     const builtin *entry = lookup(head->text);
     if (!entry) return call(s, t, head);
     size_t n = t->arity - 1;
     if (entry->exact ? n != entry->exact : n < 2)
         return fail(s, head, "arity", "wrong operand count");
     operation op = entry->op;
+    if (s->extra) {
+        for (token *a = first; a < stop; a = after(a))
+            if (special_term(s, a->term)) return theory_apply(s, t, head);
+    }
     unsigned w = first->term->width;
-    if (op == OP_ITE) {
+    if (op == OP_ITE || op == OP_BVITE) {
         token *yes = after(first), *no = after(yes);
-        if (w) return fail(s, first, "sort", "ite condition must be Bool");
+        bl_expr condition = first->term;
+        if (op == OP_BVITE) {
+            if (w != 1 || !yes->term->width) return fail(s, first, "sort", "expected one-bit condition and word branches");
+            condition = bl_eq(s->ctx, condition, bl_bv(s->ctx, 1, 1));
+        } else if (w) return fail(s, first, "sort", "ite condition must be Bool");
         if (yes->term->width != no->term->width) return fail(s, no, "sort", "ite branches differ");
-        return constructed(s, t, bl_ite(s->ctx, first->term, yes->term, no->term));
+        return constructed(s, t, bl_ite(s->ctx, condition, yes->term, no->term));
     }
     bl_context *c = s->ctx;
     if (op == OP_CONCAT) {
-        bl_expr low = after(first)->term;
-        if (!w || !low->width) return fail(s, head, "sort", "concat requires words");
-        if (w > UINT_MAX - low->width) return fail(s, head, "unsupported", "concat width overflow");
-        return constructed(s, t, bl_concat(c, first->term, low));
+        bl_expr result = first->term;
+        for (token *p = after(first); p < stop; p = after(p)) {
+            if (!w || !p->term->width) return fail(s, head, "sort", "concat requires words");
+            if (w > UINT_MAX - p->term->width) return fail(s, head, "unsupported", "concat width overflow");
+            w += p->term->width;
+            result = bl_concat(c, result, p->term);
+            if (!result) return constructed(s, t, NULL);
+        }
+        return constructed(s, t, result);
+    }
+    if (op == OP_REDUCE) {
+        if (!w) return fail(s, first, "sort", "reduction requires a word");
+        if (!strcmp(head->text, "bvredxor")) {
+            /* Fold by halves. The extra high bit is carried through for odd widths. */
+            bl_expr result = first->term;
+            while (w > 1 && result) {
+                unsigned k = w / 2;
+                bl_expr low = bl_extract(c, result, k-1, 0);
+                bl_expr high = bl_extract(c, result, w-1, k);
+                if (w % 2) low = bl_zero_extend(c, low, 1);
+                result = bl_bvxor(c, low, high);
+                w -= k;
+            }
+            return constructed(s, t, result);
+        }
+        bl_expr zero = bl_bv(c, w, 0);
+        bl_expr bit = !strcmp(head->text, "bvredand") ? bl_eq(c, first->term, bl_bvnot(c, zero))
+                                                     : bl_not(c, bl_eq(c, first->term, zero));
+        return constructed(s, t, bl_ite(c, bit, bl_bv(c, 1, 1), bl_bv(c, 1, 0)));
     }
     bool words = op == OP_WORD || op == OP_NEG || op == OP_NEGO || op == OP_BVNOT ||
                  op == OP_COMPLEMENT || op == OP_COMP;
@@ -307,8 +346,8 @@ static bool apply(session *s, token *t, token *head) {
 static bool qualified(session *s, token *t, token *q) {
     if (q->arity != 3) return fail(s, q, "arity", "expected (as identifier sort)");
     token *id = q + 2;
-    unsigned width;
-    if (!parse_sort(s, after(id), &width)) return false;
+    smt_sort type;
+    if (!parse_type(s, after(id), &type)) return false;
     if (id->kind == ATOM && *id->text == '#')
         return fail(s, id, "syntax", "expected identifier");
     if (t == q) {
@@ -317,8 +356,10 @@ static bool qualified(session *s, token *t, token *q) {
             if (!indexed(s, id)) return false;
         } else if (!leaf(s, id)) return false;
         t->term = id->term;
+    } else if (type.index && is(id, "const")) {
+        return constant_array(s, t, type);
     } else if (!apply(s, t, id)) return false;
-    return t->term->width == width || fail(s, q, "sort", "qualified result sort differs");
+    return type_matches(s, t->term, type) || fail(s, q, "sort", "qualified result sort differs");
 }
 
 /* An explicit stack supports deep input. For a let, evaluate every RHS
@@ -326,10 +367,11 @@ static bool qualified(session *s, token *t, token *q) {
 typedef struct {
     token *expr, *next;
     size_t mark;
-    bool local;
+    bool local, named;
 } frame;
 
-static bool walk(session *s, token *root, frame *stack) {
+static bool walk(session *s, token *root, frame *stack, bool assertion) {
+    size_t locals = 0;
     size_t depth = 1;
     stack[0] = (frame){.expr = root};
     while (depth) {
@@ -352,12 +394,21 @@ static bool walk(session *s, token *root, frame *stack) {
                 --depth;
                 continue;
             }
+            f->named = is(t+1, "!");
+            if (f->named && (!assertion || locals || t->arity != 4 || !is(after(t+2), ":named")))
+                return fail(s, t, "unsupported", "expected (! term :named symbol) outside let in assert");
             f->local = is(t+1, "let");
+            if (f->local) ++locals;
             if (f->local && (t->arity != 3 || (t+2)->kind != OPEN || !(t+2)->arity))
                 return fail(s, t, "syntax", "expected (let ((name term) ...) body)");
             f->next = f->local ? t + 3 : after(t + 1);
         }
         token *arg = f->next;
+        if (f->named && arg != t+2) {
+            t->term = (t+2)->term;
+            --depth;
+            continue;
+        }
         if (f->local) {
             token *bindings = t + 2, *body = after(bindings);
             if (arg == end_of(bindings)) {
@@ -366,6 +417,7 @@ static bool walk(session *s, token *root, frame *stack) {
                     if (!bind_name(s, b+1, (b+2)->term, f->mark, false)) return false;
                 arg = body;
             } else if (arg == end_of(t)) {
+                --locals;
                 restore_names(s, f->mark);
                 t->term = body->term;
                 --depth;
@@ -390,12 +442,27 @@ static bool walk(session *s, token *root, frame *stack) {
     return true;
 }
 
-bool compile_term(session *s, token *root) {
+static bool compile(session *s, token *root, bool assertion) {
     if (root->kind != OPEN) return leaf(s, root);
     /* Each enclosing list consumes two parentheses. Allow one leaf. */
     frame *stack = calloc(root->span / 2 + 1, sizeof(frame));
     if (!stack) return fail(s, root, "resource", "cannot allocate traversal stack");
-    bool ok = walk(s, root, stack);
+    bool ok = walk(s, root, stack, assertion);
     free(stack);
     return ok;
+}
+
+bool compile_term(session *s, token *root) {
+    return compile(s, root, false);
+}
+
+bool compile_assertion(session *s, token *root) {
+    if (!compile(s, root, true)) return false;
+    /* Names become visible in subsequent commands. Never capture a
+       let-local or make a label visible to its siblings. */
+    for (token *t = root; t < after(root); ++t) {
+        if (t->kind == OPEN && t->term && is(t+1, "!") &&
+            !bind_name(s, after(t+2)+1, t->term, 0, false)) return false;
+    }
+    return true;
 }

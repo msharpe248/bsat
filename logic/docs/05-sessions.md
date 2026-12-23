@@ -102,7 +102,9 @@ to resolve a free name in the definition.
 ## Read a model while it is current
 
 Enable `:produce-models` before declarations and assertions. After a SAT
-reply, `get-model` prints definitions for active declared constants.
+reply, `get-model` prints definitions for active declared constants
+and functions. [Lesson 15](15-models.md) explains array defaults and
+abstract values.
 `get-value` asks for a nonempty list of expressions. A term can be new
 to the solver, as with `(inc x)` above. The evaluator uses the current
 assignment, including a consistent zero or false for declarations absent
@@ -124,19 +126,19 @@ of that logic yet.
 
 | Input | Accepted forms and limits |
 |---|---|
-| Logic | One optional `set-logic` before declarations and queries. QF_BV is the default here. QF_UF allows only the Boolean subset. |
+| Logic | One optional `set-logic` before declarations and queries. QF_BV is the default here. For QF_UF, QF_UFBV, QF_ABV and QF_AUFBV see the [native theory lesson](13-ground.md). |
 | Options | `(set-option :produce-models true)` or false during initial setup. Default false. Read it using `(get-option :produce-models)`. |
-| Metadata | `set-info` with `:smt-lib-version` (2.6 or 2.7), `:status` (sat, unsat or unknown), or a string for `:source`, `:license`, `:category`, `:name` or `:notes`. Source also accepts a vertical-bar quoted symbol. |
+| Metadata | `set-info` with `:smt-lib-version` (2.0, 2.5, 2.6 or 2.7), `:status` (sat, unsat or unknown), or a string for `:source`, `:license`, `:category`, `:name` or `:notes`. Source also accepts a vertical-bar quoted symbol. |
 | Symbols | Simple symbols and vertical-bar quoted names, including spaces and parentheses. `x` and `\|x\|` denote the same name. Built-ins cannot be rebound. Semicolon comments run to the end of the line. |
-| Sorts | `Bool` or `(_ BitVec w)` for positive widths representable by C `unsigned`. See [resource limits](06-wide-words.md#practical-limits). |
+| Sorts | `Bool` or `(_ BitVec w)` for positive widths representable by C `unsigned`. Nullary aliases use `define-sort`. UF modes add abstract sorts. Array modes add word-indexed arrays of words. See [resource limits](06-wide-words.md#practical-limits). |
 | Values | `true`, `false`, binary `#b0101`, hexadecimal `#x5`, indexed `(_ bv5 4)`. The latter three all denote the same four-bit value. Width and fit are checked. |
 | Boolean terms | Unary `not`, two or more operands for `and`, `or`, `xor` and right-associative `=>`. |
 | Both sorts | Equality chains adjacent operands. `distinct` compares every pair. Both take at least two same-sort arguments. `ite` needs a Boolean condition and two same-sort branches. |
 | Bit-vectors | Signed and unsigned comparisons, arithmetic, overflow, shifts and bit manipulation. See [exact forms and arities](operators.md). |
-| Names | `declare-const`, nullary `declare-fun`, `define-const`, nonrecursive `define-fun` with typed parameters, simultaneous `let`. |
+| Names | `declare-const`, `declare-fun` (nullary outside UF modes), `define-const`, nonrecursive `define-fun` with typed parameters, simultaneous `let`. |
 | Qualifications | `(as id sort)` checks the result sort of a constant or applied operator. No coercions. |
-| Assertions | `assert`, including `(assert (! term :named symbol))`. The fresh name denotes that Boolean term in the current scope. |
-| Checks | `check-sat`, `check-sat-assuming` with a list of Boolean terms, `get-value`, `get-model`. |
+| Assertions | `assert`, including `(assert (! term :named symbol))`. Named subterms outside a let are also accepted. Labels become visible after the assertion. |
+| Checks | `check-sat`, `check-sat-assuming` with a list of Boolean terms. Use `get-value` and `get-model` after SAT with models enabled. |
 | Scopes | `push n`, `pop n`. `reset-assertions` clears all declarations, definitions and assertions. `reset` also clears logic selection and SMT options. |
 | Other commands | `echo` with a string and `exit`. EOF between commands also ends the session. |
 
@@ -148,11 +150,11 @@ author's prediction. Changing it to `unsat` still produces `sat` here.
 Metadata neither changes active assertions nor invalidates a model.
 
 The [session exercise](10-assurance.md) covers temporary assumptions
-and resets. The [command audit](commands.md) lists gaps in nested annotations,
-sort aliases, options, information queries, assertion lists, unsat
+and resets. The [command audit](commands.md) lists gaps in annotations under binders,
+parameterized sorts, options, information queries, assertion lists, unsat
 cores and unsat assumptions. The reader accepts a subset of command
-sequences and stops on errors. String terms, general function declarations,
-user sorts and native theory combinations are outside this CLI.
+sequences and stops on errors. String terms, quantifiers, array-valued functions
+and general theory combinations remain outside this CLI.
 See [the plan](../PLAN.md).
 
 ## Diagnose a failed request
@@ -198,11 +200,12 @@ give status 2.
    searching again. [The tests](../tests/test_smt.py) compare a scoped
    history with fresh processes and replay printed model definitions.
 
-The reader's buffers retain capacity for the largest command. The
-expression graph keeps allocated nodes until the session ends, even
-after pop. Distinctness can generate quadratically many comparisons,
-and expanding nested functions can create many terms. We still need
-broader resource budgets and reclamation for long sessions. The
+The reader's buffers retain capacity for the largest command. The CLI
+[reclaims temporary expressions](15-models.md) after model requests,
+when retiring temporary assumptions and when popping a scope.
+Distinctness can generate quadratically many comparisons, and expanding
+nested functions can create many terms. Active assertions and definitions
+still consume memory until their scope ends or the session resets. The
 [optional reuse mode](10-assurance.md) retains compatible SAT prefixes.
 
 ## Try it

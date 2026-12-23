@@ -293,20 +293,76 @@ static void dimacs(void) {
     bl_destroy(c);
 }
 
-static void shared_division(void) {
-    bl_context *c = bl_create();
-    bl_expr x = bl_bv_var(c, "x", 4), y = bl_bv_var(c, "y", 4);
-    bl_expr q = bl_bvudiv(c, x, y), r = bl_bvurem(c, x, y);
+static int dimacs_variables(bl_context *c, bl_expr root) {
     FILE *file = tmpfile();
-    assert(file && bl_dimacs(c, bl_eq(c, q, r), file));
+    assert(file && bl_dimacs(c, root, file));
     rewind(file);
     char line[128];
     int variables = 0;
     while (fgets(line, sizeof line, file))
         if (sscanf(line, "p cnf %d", &variables) == 1) break;
-    /* True wire + inputs + one shared divider + equality. */
-    assert(variables == 1 + 8 + 4 * 4 * 4 + 7);
     fclose(file);
+    assert(variables > 0);
+    return variables;
+}
+
+static void borrow_circuit(void) {
+    bl_context *c = bl_create();
+    bl_expr x = bl_bv_var(c, "x", 4), y = bl_bv_var(c, "y", 4);
+    bl_expr lower = bl_bvult(c, x, y);
+    /* A parity and selector per bit become one borrow wire per bit. */
+    assert(dimacs_variables(c, lower) == 1 + 8 + 2 * 4);
+    bl_set_simplify(c, true);
+    assert(dimacs_variables(c, lower) == 1 + 8 + 4);
+    assert(dimacs_variables(c, bl_bvslt(c, x, y)) == 1 + 8 + 4);
+    /* The upper bound remains conservative even if gates can fold. */
+    bl_set_limits(c, (bl_limits){.variables = 1 + 8 + 4});
+    assert(bl_check(c, lower) == BL_UNKNOWN);
+    bl_set_limits(c, (bl_limits){.variables = 1 + 8 + 2 * 4});
+    assert(bl_check(c, lower) == BL_SAT && value(c, x) < value(c, y));
+    bl_destroy(c);
+}
+
+static void shared_division(void) {
+    bl_context *c = bl_create();
+    bl_expr x = bl_bv_var(c, "x", 4), y = bl_bv_var(c, "y", 4);
+    bl_expr q = bl_bvudiv(c, x, y), r = bl_bvurem(c, x, y);
+    /* True wire + inputs + one shared divider + equality. */
+    assert(dimacs_variables(c, bl_eq(c, q, r)) == 1 + 8 + 4 * 4 * 4 + 7);
+    bl_destroy(c);
+}
+
+/* A padded one-bit amount and a repeated mask implement the same shift.
+   The final unit should fold to false before any SAT search. */
+static void shared_shift(void) {
+    bl_context *c = bl_create();
+    bl_set_simplify(c, true);
+    bl_expr x = bl_bv_var(c, "x", 3), bit = bl_bv_var(c, "bit", 1);
+    bl_expr mask = bl_bv_var(c, "mask", 3);
+    bl_expr low = bl_and(c, bl_eq(c, bl_extract(c, mask, 0, 0), bit),
+                         bl_eq(c, bl_extract(c, mask, 1, 1), bit));
+    bl_expr high = bl_eq(c, bl_extract(c, mask, 2, 2), bit);
+    bl_expr moved = bl_concat(c, bl_extract(c, x, 1, 0), bl_bv(c, 1, 0));
+    bl_expr result = bl_bvor(c, bl_bvand(c, x, bl_bvnot(c, mask)), bl_bvand(c, moved, mask));
+    bl_expr native = bl_bvshl(c, x, bl_concat(c, bl_bv(c, 2, 0), bit));
+    bl_expr differs = bl_not(c, bl_eq(c, result, native));
+    bl_expr partial = bl_and(c, low, differs), full = bl_and(c, partial, high);
+    FILE *file = tmpfile();
+    assert(file && bl_dimacs(c, full, file));
+    rewind(file);
+    char line[128] = {0};
+    while (fgets(line, sizeof line, file)) {}
+    assert(!ferror(file) && !strcmp(line, "-1 0\n"));
+    fclose(file);
+
+    bl_set_incremental(c, true);
+    for (unsigned limit = 0; limit <= 100; limit += 100) {
+        bl_set_limits(c, (bl_limits){.variables = limit});
+        assert(bl_check(c, full) == BL_UNSAT);
+        assert(bl_check(c, partial) == BL_SAT);
+        assert(value(c, result) != value(c, native) && value(c, low));
+        assert(bl_check(c, full) == BL_UNSAT);
+    }
     bl_destroy(c);
 }
 
@@ -323,7 +379,16 @@ static void budgets_and_reuse(void) {
     assert(bl_check(c, bl_not(c, x)) == BL_SAT && !value(c, x));
     assert(bl_last_search(c).reused);
     assert(bl_check(c, root) == BL_SAT && bl_last_search(c).reused);
-    assert(bl_check(c, x) == BL_SAT && !bl_last_search(c).reused);
+    bl_expr z = bl_bool_var(c, "z"), extension = bl_and(c, root, z);
+    assert(bl_check(c, extension) == BL_SAT && bl_last_search(c).reused);
+    assert(bl_check(c, root) == BL_SAT && bl_last_search(c).reused);
+    assert(bl_check(c, extension) == BL_SAT && bl_last_search(c).reused);
+    assert(bl_check(c, x) == BL_SAT && bl_last_search(c).reused);
+    /* The old AND output #4 now denotes a free variable. Rebuild. */
+    bl_set_simplify(c, true);
+    bl_expr aliases = bl_and(c, bl_eq(c, x, x), bl_and(c, bl_eq(c, y, y), z));
+    assert(bl_check(c, aliases) == BL_SAT && !bl_last_search(c).reused);
+    bl_set_simplify(c, false);
     uint64_t v;
     bl_set_limits(c, (bl_limits){.wires = 2});
     assert(bl_check(c, root) == BL_UNKNOWN && !bl_value(c, x, &v));
@@ -339,7 +404,39 @@ static void budgets_and_reuse(void) {
     bl_destroy(c);
 }
 
+static void wide_division_model(void) {
+    bl_context *c = bl_create();
+    bl_set_simplify(c, true);
+    bl_set_incremental(c, true);
+    bl_expr x = bl_bv_var(c, "x", 1024), y = bl_bv_var(c, "y", 1024);
+    bl_expr q = bl_bvudiv(c, x, y), r = bl_bvurem(c, x, y);
+    bl_expr root = bl_and(c, bl_eq(c, q, bl_bv(c, 1024, 1)),
+                          bl_eq(c, r, bl_bv(c, 1024, 0)));
+    uint64_t words[16];
+    assert(bl_check(c, root) == BL_SAT);
+    assert(bl_last_search(c).decisions == 0);
+    assert(bl_value_words(c, q, words, 16) && words[0] == 1);
+    for (unsigned i = 1; i < 16; ++i) assert(!words[i]);
+    assert(bl_value_words(c, r, words, 16));
+    for (unsigned i = 0; i < 16; ++i) assert(!words[i]);
+    bl_set_limits(c, (bl_limits){.variables = 16});
+    assert(bl_check(c, root) == BL_UNKNOWN && !bl_error(c));
+    assert(!bl_value_words(c, x, words, 16));
+    bl_set_limits(c, (bl_limits){0});
+    /* A failed guess must fall through to SAT. Use a cheap divisor so
+       the test also checks a real UNSAT answer without a huge encoding. */
+    bl_expr one = bl_bv(c, 1024, 1);
+    bl_expr obtain = bl_eq(c, bl_bvudiv(c, x, one), one);
+    assert(bl_check(c, obtain) == BL_SAT && bl_value_words(c, x, words, 16));
+    assert(words[0] == 1);
+    assert(bl_check(c, bl_and(c, obtain, bl_not(c, bl_eq(c, x, one)))) == BL_UNSAT);
+    assert(!bl_value_words(c, x, words, 16));
+    assert(bl_check(c, root) == BL_SAT && value(c, root));
+    bl_destroy(c);
+}
+
 int main(void) {
+    wide_division_model();
     budgets_and_reuse();
     booleans();
     for (unsigned w = 1; w <= 4; ++w)
@@ -355,6 +452,8 @@ int main(void) {
     reject();
     dimacs();
     shared_division();
+    borrow_circuit();
+    shared_shift();
     puts("PASS: Boolean tables, 340 small word pairs, wide boundaries, overflow at widths 1-64");
     puts("PASS: lifetime, types, DIMACS");
 }

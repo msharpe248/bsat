@@ -1,10 +1,10 @@
-#include "session.h"
+#include "theory.h"
 #include <stdlib.h>
 #include <inttypes.h>
 
 /* Each declaration or formal parameter gets a fresh node. Popping a
    scope can make the same source spelling available at a different sort. */
-static bl_expr fresh(session *s, token *name, unsigned w) {
+bl_expr fresh(session *s, token *name, unsigned w) {
     if (s->serial == SIZE_MAX) {
         fail(s, name, "resource", "too many declarations");
         return NULL;
@@ -21,19 +21,46 @@ static bool define(session *s, token *name, token *params, token *body, unsigned
     for (token *p = params + 1; p < end_of(params); p = after(p)) {
         if (p->kind != OPEN || p->arity != 2 || !(p+1)->text)
             return fail(s, p, "syntax", "expected (name sort) parameter");
-        unsigned w;
-        if (!parse_sort(s, p+2, &w)) return false;
-        bl_expr param = fresh(s, p+1, w);
+        smt_sort type;
+        if (!parse_type(s, p+2, &type)) return false;
+        if (type.index || type.domain) return fail(s, p, "unsupported", "expected scalar parameter");
+        bl_expr param = fresh(s, p+1, type.width);
         if (!param || !bind_name(s, p+1, param, mark, false)) return false;
     }
     /* Compile before binding the function name. Recursion is unsupported. */
+    s->defining = true;
     if (!compile_term(s, body)) return false;
+    s->defining = false;
     restore_names(s, mark);
-    if (width != body->term->width) return fail(s, body, "sort", "definition has wrong result sort");
+    if (special_term(s, body->term) || width != body->term->width) return fail(s, body, "sort", "definition has wrong result sort");
     if (!bind_name(s, name, body->term, 0, false)) return false;
     binding *function = &s->names[s->count - 1];
     function->first = first;
     function->arity = params->arity;
+    return true;
+}
+
+static bool declare_sort(session *s, token *name, bool alias) {
+    if (!name->text) return fail(s, name, "syntax", "expected sort name");
+    if (!strcmp(name->text, "Bool") || !strcmp(name->text, "Array") || !strcmp(name->text, "BitVec"))
+        return fail(s, name, "unsupported", "rebinding built-in sort");
+    smt_sort type;
+    if (alias) {
+        if (name[1].kind != OPEN || name[1].arity)
+            return fail(s, name+1, "unsupported", "expected empty sort parameter list");
+        if (!parse_type(s, after(name+1), &type)) return false;
+    } else {
+        if (!s->functions || !is(name+1, "0"))
+            return fail(s, name, "unsupported", "expected nullary abstract sort in UF logic");
+        if (s->serial == SIZE_MAX) return fail(s, name, "resource", "too many declarations");
+        type = (smt_sort){.width = 32, .domain = ++s->serial};
+    }
+    if (!bind_name(s, name, NULL, 0, false)) return false;
+    binding *b = &s->names[s->count-1];
+    b->sort_name = true;
+    b->signature = malloc(sizeof(type));
+    if (!b->signature) return fail(s, name, "resource", "cannot allocate sort");
+    b->signature[0] = type;
     return true;
 }
 
@@ -42,21 +69,47 @@ static bool declare(session *s, token *head, token *name) {
     token *params = after(name), *sort = params;
     if (!is(head, "declare-const") && !is(head, "define-const")) {
         if (params->kind != OPEN) return fail(s, params, "syntax", "expected parameter list");
-        if (params->arity && is(head, "declare-fun"))
+        if (params->arity && is(head, "declare-fun") && !s->functions)
             return fail(s, params, "unsupported", "uninterpreted functions with parameters");
         sort = after(params);
     }
-    unsigned w;
-    if (!parse_sort(s, sort, &w)) return false;
-    if (is(head, "define-const")) {
+    smt_sort type;
+    if (!parse_type(s, sort, &type)) return false;
+    if (is(head, "define-const") || (is(head, "define-fun") && !params->arity)) {
         token *body = after(sort);
         if (!compile_term(s, body)) return false;
-        if (body->term->width != w) return fail(s, body, "sort", "definition has wrong result sort");
+        if (!type_matches(s, body->term, type)) return fail(s, body, "sort", "definition has wrong result sort");
         return bind_name(s, name, body->term, 0, false);
     }
-    if (is(head, "define-fun")) return define(s, name, params, after(sort), w);
-    bl_expr term = fresh(s, name, w);
-    return term && bind_name(s, name, term, 0, true);
+    if (is(head, "define-fun")) {
+        if (type.index || type.domain) return fail(s, sort, "unsupported", "expected scalar result");
+        return define(s, name, params, after(sort), type.width);
+    }
+    if (is(head, "declare-fun") && params->arity) {
+        if (type.index) return fail(s, sort, "unsupported", "array-valued function");
+        smt_sort *sig = calloc(params->arity + 1, sizeof(*sig));
+        if (!sig) return fail(s, params, "resource", "cannot allocate function signature");
+        sig[0] = type;
+        size_t i = 1;
+        for (token *p = params+1; p < end_of(params); p = after(p), ++i) {
+            if (!parse_type(s, p, &sig[i])) { free(sig); return false; }
+            if (sig[i].index) { free(sig); return fail(s, p, "unsupported", "array-valued argument"); }
+        }
+        bl_expr id = fresh(s, name, 0);
+        if (!id || !bind_name(s, name, id, 0, false)) { free(sig); return false; }
+        binding *b = &s->names[s->count-1];
+        b->arity = params->arity;
+        b->signature = sig;
+        return true;
+    }
+    bl_expr term = fresh(s, name, type.index ? 1 : type.width);
+    if (!mark_type(s, name, term, type)) return false;
+    if (type.index) {
+        bl_expr fallback = fresh(s, name, type.width);
+        if (!fallback) return false;
+        array_tag(s, term)->fallback = fallback;
+    }
+    return bind_name(s, name, term, 0, true);
 }
 
 static bool scopes(session *s, token *arg, bool push) {
@@ -75,13 +128,18 @@ static bool scopes(session *s, token *arg, bool push) {
             s->stack = p;
             s->stack_space = size;
         }
-        s->stack[s->depth++] = (scope){s->count, (size_t)n, s->assertions};
+        s->stack[s->depth++] = (scope){
+            .names = s->count, .levels = (size_t)n, .terms = s->ctx->count,
+            .assertions = s->assertions, .saved = s->extra ? *s->extra : (theory){0}
+        };
     } else {
         while (n) {
             if (!s->depth) return fail(s, arg, "scope", "pop exceeds pushed levels");
             scope *top = &s->stack[s->depth - 1];
             restore_names(s, top->names);
+            theory_restore(s, top->saved);
             s->assertions = top->assertions;
+            bl_rewind(s->ctx, top->terms);
             if (n < top->levels) {
                 top->levels -= (size_t)n;
                 break;
@@ -93,70 +151,6 @@ static bool scopes(session *s, token *arg, bool push) {
     return true;
 }
 
-static void print_sort(unsigned w) {
-    if (w) printf("(_ BitVec %u)", w);
-    else fputs("Bool", stdout);
-}
-
-static void print_value(session *s, bl_expr t) {
-    const uint64_t *value = digits(&s->ctx->model[t->id].value);
-    if (!t->width) fputs(*value ? "true" : "false", stdout);
-    else {
-        fputs("#b", stdout);
-        for (unsigned j = t->width; j-- > 0;) putchar(bit_at(value, j) ? '1' : '0');
-    }
-}
-
-static bool model(session *s, token *head, token *list) {
-    if (!s->models) return fail(s, head, "state", "enable :produce-models before solving");
-    if (!s->has_model) return fail(s, head, "state", "a current SAT result is required");
-    if (list) {
-        if (list->kind != OPEN || !list->arity)
-            return fail(s, list, "syntax", "expected a nonempty list of terms");
-        /* Check the whole request before printing even its first pair. */
-        for (token *p = list + 1; p < end_of(list); p = after(p))
-            if (!compile_term(s, p)) return false;
-    }
-    size_t capacity = list ? list->arity : s->count;
-    bl_expr *targets = calloc(capacity, sizeof(*targets));
-    if (capacity && !targets) return fail(s, head, "resource", "cannot allocate model request");
-    size_t count = 0;
-    if (list) {
-        for (token *p = list + 1; p < end_of(list); p = after(p))
-            targets[count++] = p->term;
-    } else {
-        for (size_t i = 0; i < s->count; ++i)
-            if (s->names[i].declared) targets[count++] = s->names[i].term;
-    }
-    bool ok = bl_complete_model(s->ctx, targets, count);
-    free(targets);
-    if (!ok) return fail(s, head, "resource", "cannot extend model");
-    putchar('(');
-    if (list) {
-        for (token *p = list + 1; p < end_of(list); p = after(p)) {
-            if (p != list + 1) putchar(' ');
-            putchar('(');
-            print_tokens(p);
-            putchar(' ');
-            print_value(s, p->term);
-            putchar(')');
-        }
-    } else {
-        for (size_t i = 0; i < s->count; ++i) {
-            const binding *b = &s->names[i];
-            if (!b->declared) continue;
-            const char *bar = b->quoted ? "|" : "";
-            printf("\n  (define-fun %s%s%s () ", bar, b->name, bar);
-            print_sort(b->term->width);
-            putchar(' ');
-            print_value(s, b->term);
-            putchar(')');
-        }
-    }
-    puts(")");
-    return true;
-}
-
 /* These headers describe the input. In particular :status must never
    supply an answer, change the formula or invalidate a model. */
 static bool metadata(session *s, token *key) {
@@ -165,8 +159,8 @@ static bool metadata(session *s, token *key) {
         return is(value, "sat") || is(value, "unsat") || is(value, "unknown") ||
                fail(s, value, "syntax", "expected sat, unsat or unknown");
     if (is(key, ":smt-lib-version"))
-        return is(value, "2.6") || is(value, "2.7") ||
-               fail(s, value, "unsupported", "expected version 2.6 or 2.7");
+        return is(value, "2.0") || is(value, "2.5") || is(value, "2.6") || is(value, "2.7") ||
+               fail(s, value, "unsupported", "unknown SMT-LIB version");
     if (is(key, ":source") && value->kind == QUOTED) return true;
     if (is(key, ":source") || is(key, ":license") || is(key, ":category") ||
         is(key, ":notes") || is(key, ":name"))
@@ -180,7 +174,7 @@ static bool command(session *s, token *cmd) {
         {"define-fun", 4}, {"assert", 1}, {"push", 1}, {"pop", 1}, {"check-sat", 0},
         {"get-value", 1}, {"get-model", 0}, {"set-info", 2}, {"exit", 0},
         {"check-sat-assuming", 1}, {"reset", 0}, {"reset-assertions", 0}, {"echo", 1},
-        {"define-const", 3}, {"get-option", 1}
+        {"define-const", 3}, {"get-option", 1}, {"define-sort", 3}, {"declare-sort", 2}
     };
     token *head = cmd + 1;
     if (head->kind != ATOM) return fail(s, head, "syntax", "expected command name");
@@ -202,9 +196,12 @@ static bool command(session *s, token *cmd) {
         bool simplify = s->ctx->simplify;
         bool incremental = s->ctx->incremental;
         restore_names(s, 0);
+        theory_free(s);
+        s->temporary = false;
         s->depth = s->serial = 0;
         s->has_model = false;
         if (is(head, "reset")) s->logic_set = s->boolean_only = s->started = s->models = false;
+        if (is(head, "reset")) s->functions = s->arrays = false;
         bl_destroy(s->ctx);
         s->ctx = bl_create();
         bl_set_simplify(s->ctx, simplify);
@@ -216,8 +213,10 @@ static bool command(session *s, token *cmd) {
     if (is(head, "set-info")) return metadata(s, arg);
     if (is(head, "set-logic")) {
         if (s->logic_set || s->started) return fail(s, head, "state", "logic already selected");
-        if (!is(arg, "QF_BV") && !is(arg, "QF_UF"))
-            return fail(s, arg, "unsupported", "expected QF_BV or the Boolean subset of QF_UF");
+        s->functions = is(arg, "QF_UF") || is(arg, "QF_UFBV") || is(arg, "QF_AUFBV");
+        s->arrays = is(arg, "QF_ABV") || is(arg, "QF_AUFBV");
+        if (!is(arg, "QF_BV") && !s->functions && !s->arrays)
+            return fail(s, arg, "unsupported", "unknown logic");
         s->logic_set = true;
         s->boolean_only = is(arg, "QF_UF");
         return true;
@@ -236,12 +235,22 @@ static bool command(session *s, token *cmd) {
         return true;
     }
     s->started = true;
-    if (is(head, "get-value")) return model(s, head, arg);
-    if (is(head, "get-model")) return model(s, head, NULL);
+    if (is(head, "get-value")) return model_request(s, head, arg);
+    if (is(head, "get-model")) return model_request(s, head, NULL);
+    /* Preserve calls and witness addresses from assumptions for model
+       inspection. They do not belong to the next query or scope. */
+    if (s->temporary) {
+        theory_restore(s, s->before_assumptions);
+        bl_rewind(s->ctx, s->assumption_mark);
+        s->temporary = false;
+    }
     s->has_model = false;
     if (is(head, "check-sat") || is(head, "check-sat-assuming")) {
         bl_expr root = s->assertions;
         if (is(head, "check-sat-assuming")) {
+            s->before_assumptions = s->extra ? *s->extra : (theory){0};
+            s->assumption_mark = s->ctx->count;
+            s->temporary = true;
             if (arg->kind != OPEN) return fail(s, arg, "syntax", "expected assumption list");
             for (token *a = arg+1; a < end_of(arg); a = after(a)) {
                 if (!compile_term(s, a)) return false;
@@ -250,6 +259,8 @@ static bool command(session *s, token *cmd) {
                 if (!root) return fail(s, a, "construction", bl_error(s->ctx));
             }
         }
+        root = theory_root(s, head, root);
+        if (!root) return false;
         if (s->cnf_stats) {
             bl_cnf f = {0};
             bool ok = bl_lower(s->ctx, root, &f);
@@ -275,19 +286,13 @@ static bool command(session *s, token *cmd) {
     }
     if (is(head, "push") || is(head, "pop")) return scopes(s, arg, is(head, "push"));
     if (is(head, "assert")) {
-        token *label = NULL;
-        if (arg->kind == OPEN && is(arg+1, "!")) {
-            if (arg->arity != 4 || !is(after(arg+2), ":named"))
-                return fail(s, arg, "unsupported", "expected (! term :named symbol)");
-            label = after(arg+2) + 1;
-            arg += 2;
-        }
-        if (!compile_term(s, arg)) return false;
-        if (label && !bind_name(s, label, arg->term, 0, false)) return false;
+        if (!compile_assertion(s, arg)) return false;
         if (arg->term->width) return fail(s, arg, "sort", "assert requires Bool");
         s->assertions = bl_and(s->ctx, s->assertions, arg->term);
         return s->assertions || fail(s, arg, "construction", bl_error(s->ctx));
     }
+    if (is(head, "declare-sort") || is(head, "define-sort"))
+        return declare_sort(s, arg, is(head, "define-sort"));
     return declare(s, head, arg);
 }
 
@@ -308,6 +313,7 @@ static int run(FILE *file, const char *path, session s, bool simplify, bool reus
             ok = fail(&s, NULL, "I/O", "cannot write reply");
     }
     restore_names(&s, 0);
+    theory_free(&s);
     free(s.names);
     free(s.buckets);
     free(s.stack);

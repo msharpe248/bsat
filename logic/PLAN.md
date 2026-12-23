@@ -17,8 +17,25 @@ covers 27 public scripts and the metadata they require. The first SMT
 development baseline is `beae690`. The [paired study](docs/11-simplification.md)
 adds 256 exhaustively labelled examples. [Step 4 experiments](docs/10-assurance.md)
 include query budgets, cancellation, prefix reuse and externally checked
-DRAT exports. [Reference reductions](docs/12-reductions.md) illustrate later
-theories. Full conformance, checked translation and competition readiness remain open.
+DRAT exports. The [external development study](docs/14-external.md)
+adds 512 scripts, model and proof checks, and two long-session workloads.
+Step 6 now includes [native ground functions and arrays](docs/13-ground.md)
+alongside the [reference reductions](docs/12-reductions.md). The CLI
+[prints and tests theory models](docs/15-models.md) and reclaims scoped
+expressions. [Word and array improvements](docs/16-rewrites.md) resolved
+all five development timeouts in simplified mode and enabled constant-array
+model replay. The [first holdout](docs/17-holdout.md) added 1,024 QF_BV
+scripts from 27 families. Both modes passed the fixed cvc5 comparison.
+Simplification gained 47 matches per host and still trailed Bitwuzla by
+71 and 72. The [targeted follow-up](docs/18-regressions.md) gained 13
+matches per host on 98 development cases. [Sharing gates across slices](docs/19-slices.md)
+added 23 more, reaching 69 on both hosts. [Carry and comparison
+encodings](docs/21-carries.md) recovered all three repeatable losses
+while keeping those 69 matches. [Reducing wide circuits](docs/22-memory.md)
+brought the six memory cases within 1 GiB in the measured runs. One
+additional checked model raised the score to 73. Keep simplification
+opt-in pending a fresh holdout. Full conformance, checked translation
+and competition readiness remain open.
 
 ## Scope and decisions
 
@@ -93,21 +110,27 @@ checked under assertions from terms evaluated only in a model.
 1. Keep [qfbv-dev-1](benchmarks/qfbv-dev-1.json) fixed. Its two source
    projects contain only UNSAT-labelled examples in our selection.
    Keep [the mixed generator](benchmarks/mixed.py) as a model-validation
-   regression. Add externally sourced SAT instances from other generators
-   and reserve distinct families for holdout runs.
+   regression. Keep [external-1](benchmarks/external-1.json) fixed as
+   development data. Reserve distinct projects and families for holdout runs.
    Preserve the input provenance, command inventory and outcome categories.
 2. Test the gaps in the command and term language. The first regression
    covers [benchmark headers](examples/metadata.smt2). Follow-up tests
    cover qualifications, outer named assertions, assumptions and reset.
-   Next audit nested annotations, symbol scope and option handling.
+   The [grammar tests](tests/test_theories.py) cover comments, whitespace,
+   odd syntax and sort errors. Next audit annotations under binders, separate
+   sort and term namespaces and option handling.
    Keep negative cases for malformed input and
    out-of-logic operators. Audit both the language rules and the operators
    against the recorded revisions. Integer conversions require a separate
    scope decision when integer arithmetic is added.
 3. Preserve source multiplier order after the [dot product study](docs/11-simplification.md).
-   Check independent families before promoting simplification. Measure retained memory and
-   latency in long sessions, bound model evaluation and keep fresh
-   solves for comparison. Extend proof checking beyond the 14 public solves.
+   Validate the new rules against independent families before promoting
+   simplification. Profile changing scopes and measure memory
+   growth when live data increases and compare against scoped reclamation.
+4. Extend the [model tests](tests/test_models.py) to additional independent
+   workloads. Address abstract value round trips and model validation at scale.
+   Compare eager consistency constraints against adding them on demand.
+   Track calls, reads and witnesses per query. Keep the scalar path independently testable.
 
 ### Architecture and trust
 
@@ -125,10 +148,9 @@ and justified rewrites. Record those assurance levels separately. Test a
 deliberately corrupted mapping, gate, proof and assumption list. Treat an
 unexpected disagreement as a release blocker and preserve a minimized input.
 
-For QF_UF, start with a finite reduction adding functional consistency
-constraints. Compare against a congruence-closure implementation before
-considering callbacks. For arrays, account for equal indices, read-over-write
-and extensionality witnesses. Introduce a theory interface only with
+The native QF_UF fragment combines finite functional consistency constraints
+with congruence closure over unconditional equalities. The array reduction
+accounts for equal indices, read-over-write and extensionality witnesses. Introduce a theory interface only with
 explained deductions, explicit scope and backtracking tests. Maintain the
 ordinary SAT path. Any change inside the SAT engine gets a separate review.
 
@@ -158,9 +180,50 @@ ordinary SAT path. Any change inside the SAT engine gets a separate review.
    zero known wrong answers and zero silently unsupported cases. Report
    repeat variability and investigate family regressions even when
    the aggregate passes.
-   We have no competitive results for the prototype yet.
+   For the next evaluation use Bitwuzla as the fixed reference, based
+   on the [retired holdout](docs/17-holdout.md). Preserve the cvc5
+   comparison for continuity and select new inputs before timing.
 5. Require debug and optimized builds, ASan/UBSan, parser fuzzing,
    deterministic seeds, replayable failure artifacts and regression tests.
    Verify allocator failures, cancellation, stale handles and rejected
    inputs. Run ordinary BSAT gates if the backend changes. Keep a short
    tutorial test in routine development and expensive evaluations separate.
+
+### Next experiments for step 5
+
+The [gate study](docs/18-regressions.md) found no single switch that
+recovers the three losses and keeps all 30 selected gains. The follow-up
+matched Bitwuzla's count of 13 on Wienand. Six simplified cases still
+reported memory exhaustion at five seconds. Keep the three slow proof
+exports and the 98-case subset in regression testing.
+
+The [slice experiment](docs/19-slices.md) solved all 16 shift and
+seven comparison cases. The [memory experiment](docs/20-memory.md)
+got one additional case through submission without solving it. Of the
+buffer changes tested there, the later study retained only early release
+on fresh solves.
+
+The [carry study](docs/21-carries.md) recovered the ASP, RWS and Rubik
+losses on both hosts. Testing all 148 cases in their families exposed
+the cost of applying majority gates to comparisons against fixed bounds.
+The revised rules keep the old encoding for those circuits and limit
+extra carry clauses on large queries. Conditional choices accounted
+for 30–33% of clauses in the four OISC cases. A single product accounted
+for over 99% in Brummayer smulov4bw1024.
+
+The [follow-up memory study](docs/22-memory.md) found that the SAT
+backend alone reserved over 720 MiB partway through the largest imports.
+Smaller word circuits and a different SAT configuration let all five
+unresolved cases reach a 45-second search limit on both hosts.
+The 512-script development result stayed at 510 matches.
+
+1. Investigate search on the four OISC safety checks and the remaining
+   maximum-value identity. Start with small widths, compare propagation
+   and conflicts, and check any new UNSAT results with proof exports.
+   Keep the six memory cases under the same 1 GiB limit.
+2. Study carry equations in the three additions and seven subtractions
+   left in log-slicing. Check each omitted carry premise on small words
+   and compare against a second solver before measuring the full widths.
+3. Recheck the 98 cases, the three complete families and the 512-script
+   development set. Freeze a new holdout before tuning further on new
+   data. Include timed model production across all tools.

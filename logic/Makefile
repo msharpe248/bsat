@@ -4,7 +4,7 @@ MODE ?= release
 BUILD = build/$(MODE)
 ARCHIVE = $(BUILD)/libbsat_logic.a
 OBJECTS = $(addprefix $(BUILD)/,terms.o lower.o solve.o)
-SMT_OBJECTS = $(addprefix $(BUILD)/smt/,main.o reader.o names.o compile.o)
+SMT_OBJECTS = $(addprefix $(BUILD)/smt/,main.o reader.o names.o compile.o theory.o model.o)
 CPPFLAGS += -Iinclude -I$(BACKEND)/include
 CFLAGS += -std=c11 -Wall -Wextra -Wpedantic
 ifeq ($(MODE),sanitize)
@@ -31,6 +31,7 @@ $(BUILD)/%.o: src/%.c src/internal.h include/bsat_logic.h Makefile
 
 $(BUILD)/solve.o: $(BACKEND)/include/bsat.h
 $(SMT_OBJECTS): src/smt/reader.h src/smt/session.h
+$(BUILD)/smt/main.o $(BUILD)/smt/theory.o $(BUILD)/smt/model.o: src/smt/theory.h
 
 $(BUILD)/bsat-smt: $(SMT_OBJECTS) $(ARCHIVE) | backend
 	$(CC) $(CFLAGS) $^ $(LDLIBS) -o $@
@@ -55,6 +56,9 @@ test: $(BUILD)/test_logic $(BUILD)/test_backend $(BUILD)/overflow $(BUILD)/bsat-
 	$(BUILD)/test_backend
 	$(BUILD)/overflow
 	$(PYTHON) tests/test_smt.py $(BUILD)/bsat-smt
+	$(PYTHON) tests/test_theories.py $(BUILD)/bsat-smt
+	$(PYTHON) tests/test_models.py $(BUILD)/bsat-smt
+	$(PYTHON) tests/test_rewrites.py $(BUILD)/bsat-smt
 	$(PYTHON) benchmarks/test_report.py
 	$(PYTHON) benchmarks/test_mixed.py $(BUILD)/bsat-smt
 	$(PYTHON) reference/test_reductions.py $(BUILD)/bsat-smt

@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <assert.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,23 @@ void bl_free_slots(bl_slot *slots, size_t count) {
     if (!slots) return;
     for (size_t i = 0; i < count; ++i) free(slots[i].value.wide);
     free(slots);
+}
+
+/* All edges point towards smaller IDs. New entries go at the head of
+   their bucket, including when grow() rehashes in ascending ID order.
+   Remove newest first. Retained SAT clauses contain integers, no terms. */
+void bl_rewind(bl_context *ctx, size_t mark) {
+    assert(mark <= ctx->count);
+    while (ctx->model_size > mark)
+        free(ctx->model[--ctx->model_size].value.wide);
+    while (ctx->count > mark) {
+        struct bl_term *t = ctx->terms[--ctx->count];
+        size_t k = t->hash % ctx->capacity;
+        assert(ctx->buckets[k] == t);
+        ctx->buckets[k] = t->next;
+        free(t->number.wide);
+        free(t);
+    }
 }
 
 void bl_destroy(bl_context *ctx) {

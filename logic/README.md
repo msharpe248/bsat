@@ -14,6 +14,25 @@ through parsing and translation. A [paired study](docs/11-simplification.md)
 adds 256 generated cases, checks models and compares two Linux machines.
 The [higher-level examples](docs/12-reductions.md) use a Python reference
 API to reduce functions, arrays and time differences to QF_BV.
+The CLI now accepts [ground functions and word arrays](docs/13-ground.md)
+directly. The [512-script study](docs/14-external.md) includes independent
+model and proof checks and a comparison of 3,000-query sessions.
+[The follow-up](docs/16-rewrites.md) covers constant-array input, smaller
+theory encodings and 510 matches with simplification on that same development set.
+[The holdout study](docs/17-holdout.md) measures how those improvements
+transfer to independently selected SMT-LIB problems on two Linux hosts.
+[The regression study](docs/18-regressions.md) isolates the costs of
+gate simplification and explains 13 additional matches on a targeted
+98-case subset. This subset is now development data.
+[Sharing shift circuits](docs/19-slices.md) raises the simplified result
+from 46 to 69 matches on both hosts. [The memory study](docs/20-memory.md)
+tracks six allocation failures during submission and search.
+[The carry and comparison study](docs/21-carries.md) revisits the three
+repeatable losses and checks how the changes affect all 148 problems
+in their families. [Making a wide circuit fit](docs/22-memory.md)
+brings all six memory cases within 1 GiB in simplified mode. One new
+checked model takes the targeted result to 73 of 98. Five cases still
+reach the search limit.
 
 ## Run the first example
 
@@ -89,8 +108,9 @@ for the exact clauses and the distinction between the two interfaces.
 | Feature | Implemented in this prototype |
 |---|---|
 | Input | C API and a [subset of SMT-LIB](docs/05-sessions.md#supported-input). One context owns immutable, shared expressions. |
-| Sessions | Declarations, definitions, simultaneous `let`, named assertions, scopes, temporary assumptions, resets, `get-model` and `get-value`. |
+| Sessions | Declarations, definitions, simultaneous `let`, named assertions, scopes, temporary assumptions, resets, `get-model` and `get-value` for all supported ground sorts. |
 | Sorts | Bool and multiword bit-vectors. Widths must fit in a positive C `unsigned`. Memory and SAT representation limits apply. No implicit coercion. |
+| Native CLI theories | [Ground fragments](docs/13-ground.md) of QF_UF, QF_UFBV, QF_ABV and QF_AUFBV. Abstract sorts, function applications, constant arrays, reads, writes, conditional arrays and extensional equality. [Inspect a reconstructed model](docs/15-models.md). |
 | Boolean operators | `bl_not`, `bl_and`, `bl_or`, `bl_xor`, `bl_implies`. Binary except for negation. |
 | Both sorts | Variables, constants, same-sort equality and if-then-else with Boolean condition and matching branches. |
 | Bit-vectors | Modular arithmetic, signed and unsigned order, division, remainders, modulus, overflow tests, shifts, bitwise logic, concatenation, extraction, repetition, extension and rotation. See [operator coverage](docs/operators.md). |
@@ -131,7 +151,11 @@ ABI yet. See [the milestones and evaluation criteria](PLAN.md).
 | [lower.c](src/lower.c) | Reachability, Boolean gates, bit-blasting and DIMACS output |
 | [solve.c](src/solve.c) | The only production caller of the public BSAT API, plus source-level evaluation |
 | [SMT-LIB frontend](src/smt/) | Command reader, symbol table, term compilation and session state |
-| [Development benchmarks](benchmarks/) | Pinned inputs, reference tools, resource limits and report checks |
+| [theory.c](src/smt/theory.c) | Abstract sorts, ground congruence, array witnesses and scoped observations |
+| [model.c](src/smt/model.c) | Complete function tables, array defaults, new reads and value queries |
+| [test_models.py](tests/test_models.py) | Recheck printed definitions in Z3 and test lifetime across scopes |
+| [test_theories.py](tests/test_theories.py) | Seeded grammar tests, small finite oracles and optional native comparisons with Z3 |
+| [Benchmarks](benchmarks/) | Pinned development and holdout inputs, reference tools, resource limits and report checks |
 | [test_smt.py](tests/test_smt.py) and [references.py](tests/references.py) | CLI regressions and optional independent solver comparisons |
 | [test_logic.c](tests/test_logic.c) and [test_backend.c](tests/test_backend.c) | Semantic checks and simulated backend failures |
 | [wide_cases.py](tests/wide_cases.py) | Independent Python arithmetic and cross-solver queries |

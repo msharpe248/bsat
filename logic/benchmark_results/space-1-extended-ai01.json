@@ -1,0 +1,18 @@
+{
+  "sources": "cf388922f40506dfc2b602e7c9ad211389bd82b5605aaac59937344cf9b1b6a4",
+  "runner": "5b7d4f7e09c2388dbe6a0872cb97c7400528a9a774b457e016c38de080df1970",
+  "binary": "0940cad8ba743a3d1e5cbae6c94055456408e76ddee130844ff4013058aba2d4",
+  "backend": "9f8c4e2f8daa8e80eb5b9c2f16cdaee44c5e40ffd99ecf47dded90e74bd6abac",
+  "address_space": 1073741824,
+  "limit_s": 60,
+  "search_ms": 45000,
+  "ordinary": "f8a17b3af4dce11ad7add26672260f20c6569c206c5f9eb342705799ac4ca72e",
+  "rows": {
+    "e58755d602b0ca515ef1ec852ab6aceab38eb87cfc5f0bb8ed76e723dfd3fc7d": {"ordinary":{"wall_s":3.543084944,"cpu_s":3.542514,"rss_kib":904200,"exit":1,"diagnostic":"input:17826:2: solver: SAT backend failure (out of memory)","reply":"","outcome":"resource"},"candidate":{"wall_s":45.713928751,"cpu_s":45.677691,"rss_kib":508776,"exit":0,"search_s":45.007898,"conflicts":1484,"decisions":10370217,"propagations":424592591,"reply":"unknown","outcome":"unknown"}},
+    "514a2e0ead620d74e113f4ab63d6716cb71b5e369db1e71b036b915b8f536bf7": {"candidate":{"wall_s":45.282893275,"cpu_s":45.253346,"rss_kib":195536,"exit":0,"search_s":45.00134,"conflicts":19356,"decisions":10210301,"propagations":218486927,"reply":"unknown","outcome":"unknown"},"ordinary":{"wall_s":45.40656622,"cpu_s":45.395134,"rss_kib":416740,"exit":0,"search_s":45.00278,"conflicts":60582,"decisions":11083959,"propagations":171022325,"reply":"unknown","outcome":"unknown"}},
+    "ae39ee3fb660bc98cfe0a3134f63119e4a77d63ee8b058aa7dfeeccf8255a3fc": {"ordinary":{"wall_s":2.835514315,"cpu_s":2.835443,"rss_kib":922260,"exit":1,"diagnostic":"input:17949:2: solver: SAT backend failure (out of memory)","reply":"","outcome":"resource"},"candidate":{"wall_s":45.732679761,"cpu_s":45.700587,"rss_kib":547760,"exit":0,"search_s":45.011735,"conflicts":2369,"decisions":1115165,"propagations":263567679,"reply":"unknown","outcome":"unknown"}},
+    "7c4e8a910aedd1099b548e51b0c4b9fa323ce422f7a614edea373864d7748a9b": {"candidate":{"wall_s":45.895604411,"cpu_s":45.860856,"rss_kib":672056,"exit":0,"search_s":45.009535,"conflicts":30393,"decisions":444468,"propagations":355048756,"reply":"unknown","outcome":"unknown"},"ordinary":{"wall_s":3.954077691,"cpu_s":3.953976,"rss_kib":920800,"exit":1,"diagnostic":"input:18:2: solver: SAT backend failure (out of memory)","reply":"","outcome":"resource"}},
+    "ae8dc7acfcc5a81ceba706864d7370e78cbd941c805bdf13469a8b135a99d543": {"ordinary":{"wall_s":0.005026724,"cpu_s":0.004952,"rss_kib":7032,"exit":0,"search_s":0.0,"conflicts":0,"decisions":0,"propagations":0,"reply":"sat","outcome":"match"},"candidate":{"wall_s":0.005132124,"cpu_s":0.005071,"rss_kib":7056,"exit":0,"search_s":0.0,"conflicts":0,"decisions":0,"propagations":0,"reply":"sat","outcome":"match"}},
+    "84945464ceb465ea3d9e22e762ae59fcd99676e1ab243458cb0464128aee748e": {"candidate":{"wall_s":45.321998099,"cpu_s":45.291696,"rss_kib":233324,"exit":0,"search_s":45.003398,"conflicts":16468,"decisions":4048056,"propagations":112085475,"reply":"unknown","outcome":"unknown"},"ordinary":{"wall_s":45.451591409,"cpu_s":45.442942,"rss_kib":475616,"exit":0,"search_s":45.00286,"conflicts":49334,"decisions":15602949,"propagations":149603525,"reply":"unknown","outcome":"unknown"}}
+  }
+}

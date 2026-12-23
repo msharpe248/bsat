@@ -57,6 +57,8 @@ build products. A passing run only covers the paths exercised by the tests.
 | Ownership and errors | A stale model leaks through, a bad sort or foreign handle is accepted, or sharing fails after growth. A chain of 20,000 negations exercises iterative traversal. |
 | DIMACS | Enumerating all 64 assignments in a tiny exported example finds anything other than exactly one extension for each satisfying input and none for the other inputs. The check also covers an unused symbol and escaped names. |
 | [Simulated backend](../tests/test_backend.c) | An invalid backend answer becomes a usable model, UNKNOWN poisons the next query, or a false intermediate value in an unselected branch is missed. |
+| [Ground theories](../tests/test_theories.py) | An equality, application, read or write violates a small-domain oracle or a generated script yields different results in the two modes. |
+| [Theory models](../tests/test_models.py) | A request changes the current model, a retired temporary value reappears or Z3 finds a counterexample to a printed definition in optional replay. |
 | [SMT-LIB frontend](../tests/test_smt.py) | A malformed request emits an answer, a popped declaration remains visible, a local binding captures a definition, or a client needs to close stdin to get a reply. |
 
 The CLI tests run scripts from files and pipes, replay printed definitions

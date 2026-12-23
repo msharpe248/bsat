@@ -6,8 +6,9 @@ second apart when timestamps count whole seconds?
 
 These small Python reference implementations emit ordinary QF_BV scripts.
 They give a reader a way to inspect the translation before solving. The
-native CLI accepts the emitted words and Boolean terms. Direct SMT-LIB
-input for these extra theories remains future work.
+native CLI accepts the emitted words and Boolean terms. [The next lesson](13-ground.md)
+runs functions and arrays directly in the CLI. Time differences still
+use the Python reduction.
 
 ```sh
 make -C logic -j4 smt
@@ -71,7 +72,8 @@ This reference accepts conjunctions of scalar and array equalities and
 disequalities. All scalar terms share one sort. Arrays require that single
 fixed word width for both addresses and contents. The reference produces
 a decision query. General model printing, arbitrary Boolean combinations
-of array equalities, multiple abstract sorts and theory combination remain open.
+of array equalities, multiple abstract sorts and theory combination are
+outside this Python reference.
 
 ## Discrete and continuous time
 
@@ -128,4 +130,4 @@ constant must instead be a one-bit word?
 suffice to label them. A one-bit word has only two values, so one of the
 three pairwise disequalities must fail.
 
-[Previous](11-simplification.md) · [Contents](README.md) · [Roadmap](../PLAN.md)
+[Previous](11-simplification.md) · [Contents](README.md) · [Next, native functions and memory](13-ground.md)

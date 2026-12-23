@@ -43,6 +43,8 @@ struct bl_term {
 
 typedef struct {
     bool used, ready, needed;
+    unsigned char facts; /* Per-query word facts used only by lowering. */
+    uint32_t upper; /* Unsigned bound during lowering, UINT32_MAX if unknown. */
     size_t offset;
     bl_word value;
 } bl_slot;
@@ -82,12 +84,19 @@ typedef struct {
     size_t count, capacity;
     int variables;
     bl_gate *cache;
+    int *aliases;
     size_t mask;
+    bool reduce_words;
+    bool direct_carry; /* Use majority gates for carries and borrows. */
+    bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
 } bl_cnf;
 
 static inline unsigned bit_count(bl_expr t) { return t->width ? t->width : 1; }
 
 void bl_free_slots(bl_slot *slots, size_t count);
+/* CLI-owned contexts only. The caller must drop every reference to
+   terms allocated at or after mark before reclaiming that suffix. */
+void bl_rewind(bl_context *ctx, size_t mark);
 void bl_fail(bl_context *ctx, const char *reason);
 bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *cnf);
 void bl_release(bl_cnf *cnf);

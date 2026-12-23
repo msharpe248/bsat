@@ -18,6 +18,16 @@ one question throughout, so that you can follow each change of notation.
 | [10. Assumptions and evidence](10-assurance.md) | Separate temporary constraints from permanent gates, retry stopped queries and check a proof. |
 | [11. Simplifying circuits](11-simplification.md) | Explain safe gate sharing and identify a regression hidden by a smaller formula. |
 | [12. Higher-level reductions](12-reductions.md) | Encode ground functions, array updates and difference constraints with words. |
+| [13. Native functions and memory](13-ground.md) | Derive a congruence conflict, explain extensionality and run direct SMT-LIB examples. |
+| [14. External testing](14-external.md) | Interpret 512 external problems, check models and proofs, and measure reuse over long sessions. |
+| [15. Reading theory models](15-models.md) | Interpret a printed function and memory, validate them in a second solver and explain when temporary terms can be freed. |
+| [16. Testing rewrites](16-rewrites.md) | Explain constant-array equality on finite domains, measure fewer clauses and test arithmetic identities at their boundaries. |
+| [17. Testing on unseen inputs](17-holdout.md) | Select a holdout, calculate PAR-2, check independent evidence and decide whether to change a default. |
+| [18. Learning from regressions](18-regressions.md) | Isolate a rewrite, use asserted equations safely and distinguish a failed witness from a proof of impossibility. |
+| [19. Sharing shift circuits](19-slices.md) | Build a masked shifter, explain signed wire equivalence and test a missing premise. |
+| [20. Following clause memory](20-memory.md) | Distinguish resident memory from address space and measure when a buffer can be released. |
+| [21. Carry, borrow and the order of a choice](21-carries.md) | Derive a majority gate, turn subtraction into comparison and test the effect of clause order across related problems. |
+| [22. Making a wide circuit fit](22-memory.md) | Eliminate unused words, bound counter bits and measure where SAT search spends memory. |
 
 Each lesson ends with a question and a worked answer. Lesson 3 is a map of
 the wider field. Only the operators in the [support table](../README.md#current-contract)

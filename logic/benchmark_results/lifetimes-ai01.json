@@ -1,0 +1,137 @@
+{
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "sources": "92f9ee1a96d78a579d7db86d6a3ddbd0f8ba90a2c72a78a7effad2b832415302",
+  "runner": "2c93cdb3a903bc9f7a5f0f68f67cf9ae213b76b678a59773c1f4cb8b7094af2a",
+  "tools": {
+    "before": "98715065c341e4e9aa3cbc6a7aeec28f6666c7d4c8fd3eaba79c9912889cc380",
+    "after": "17710c8b2e3f1357427bdea5018cc3c1b226ebb8aba1571f315e6d7b221e4dad"
+  },
+  "rounds": 8192,
+  "trials": 4,
+  "workloads": {
+    "scopes": {
+      "input": "ae3871dc47936b95300916a387813eb69586fbc8bc4920ddd4bb478939d97cfe",
+      "runs": {
+        "before": [
+          {
+            "wall_s": 0.837055,
+            "peak_rss_kib": 8528
+          },
+          {
+            "wall_s": 0.841512,
+            "peak_rss_kib": 8520
+          },
+          {
+            "wall_s": 0.842504,
+            "peak_rss_kib": 8532
+          },
+          {
+            "wall_s": 0.83831,
+            "peak_rss_kib": 8512
+          }
+        ],
+        "after": [
+          {
+            "wall_s": 0.22015,
+            "peak_rss_kib": 2840
+          },
+          {
+            "wall_s": 0.220785,
+            "peak_rss_kib": 2792
+          },
+          {
+            "wall_s": 0.219433,
+            "peak_rss_kib": 2724
+          },
+          {
+            "wall_s": 0.220356,
+            "peak_rss_kib": 2832
+          }
+        ]
+      }
+    },
+    "assumptions": {
+      "input": "b0a58e99c4bcfa0378e0ed10490cd3f90256c2874b7b4d5b367ea0f01f6c1a51",
+      "runs": {
+        "before": [
+          {
+            "wall_s": 0.620507,
+            "peak_rss_kib": 6888
+          },
+          {
+            "wall_s": 0.619675,
+            "peak_rss_kib": 6896
+          },
+          {
+            "wall_s": 0.613952,
+            "peak_rss_kib": 6980
+          },
+          {
+            "wall_s": 0.617427,
+            "peak_rss_kib": 6916
+          }
+        ],
+        "after": [
+          {
+            "wall_s": 0.215608,
+            "peak_rss_kib": 2712
+          },
+          {
+            "wall_s": 0.213972,
+            "peak_rss_kib": 2800
+          },
+          {
+            "wall_s": 0.215115,
+            "peak_rss_kib": 2728
+          },
+          {
+            "wall_s": 0.21587,
+            "peak_rss_kib": 2860
+          }
+        ]
+      }
+    },
+    "values": {
+      "input": "d98c3ed578c3867cdb60e8d14e774b390688714fcaaa1191b51e69c5abcff77f",
+      "runs": {
+        "before": [
+          {
+            "wall_s": 0.195508,
+            "peak_rss_kib": 5336
+          },
+          {
+            "wall_s": 0.195991,
+            "peak_rss_kib": 5132
+          },
+          {
+            "wall_s": 0.195791,
+            "peak_rss_kib": 5216
+          },
+          {
+            "wall_s": 0.206815,
+            "peak_rss_kib": 5116
+          }
+        ],
+        "after": [
+          {
+            "wall_s": 0.007663,
+            "peak_rss_kib": 2820
+          },
+          {
+            "wall_s": 0.007789,
+            "peak_rss_kib": 2716
+          },
+          {
+            "wall_s": 0.007786,
+            "peak_rss_kib": 2748
+          },
+          {
+            "wall_s": 0.007767,
+            "peak_rss_kib": 2636
+          }
+        ]
+      }
+    }
+  },
+  "measure": "56beba6d33de13b132e2df132d006fd00bef8b46a7f8ee6ec91d37bc63b6912d"
+}

@@ -10,6 +10,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifndef OUTPUT_LIMIT
+#define OUTPUT_LIMIT 65536
+#endif
+
 static void die(const char *message) {
     perror(message);
     _exit(125);
@@ -47,7 +51,7 @@ int main(int argc, char **argv) {
         close(output);
         limit(RLIMIT_AS, bytes);
         limit(RLIMIT_CORE, 0);
-        limit(RLIMIT_FSIZE, 65536);
+        limit(RLIMIT_FSIZE, OUTPUT_LIMIT);
         execv(argv[4], argv + 4);
         die("exec");
     }

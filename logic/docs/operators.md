@@ -26,6 +26,15 @@ applications. Follow the links to the [C declarations](../include/bsat_logic.h),
 [compiler](../src/smt/compile.c), [constructors](../src/terms.c),
 [encoding](../src/lower.c) and [replay](../src/solve.c).
 
+## Compatibility extensions
+
+The CLI accepts `bvredand`, `bvredor` and `bvredxor` on a single word.
+They combine all input bits with AND, OR or XOR and return a one-bit
+word. In `(bvite c x y)`, c is a one-bit word and both branches are
+words of the same width. A one selects x. These extensions are counted
+separately from the 43 operators. A one-bit word still cannot serve as
+the Boolean condition of `ite`. See [the regression tests](../tests/test_theories.py).
+
 ## Implemented Boolean and shared operators
 
 [Lesson 1](01-foundations.md) explains the sorts. [Lesson 2](02-bit-blasting.md)
@@ -92,7 +101,7 @@ of an alternative result for the same inputs.
 | `bvnor` | 2 W(n) → W(n) | complement of OR | [NOR](../tests/wide_cases.py) |
 | `bvxnor` | 2 W(n) → W(n) | complement of XOR | [XNOR](../tests/wide_cases.py) |
 | `bvcomp` | 2 W(n) → W(1) | equality selecting #b1 or #b0 | [Word result](../tests/wide_cases.py) |
-| `concat` | W(m), W(n) → W(m+n) | `bl_concat`, high operand first | [Join](../tests/wide_cases.py) |
+| `concat` | 2+ words → sum of widths | Binary `bl_concat`, high operand first. The CLI folds longer lists from the left. | [Join](../tests/wide_cases.py) |
 | `(_ extract h l)` | W(n) → W(h−l+1) | `bl_extract`, 0 ≤ l ≤ h < n | [Slice](../tests/wide_cases.py) |
 | `(_ repeat k)` | W(n) → W(kn) | `bl_repeat`, k ≥ 1, shared doubling | [Repeat](../tests/wide_cases.py) |
 | `(_ zero_extend k)` | W(n) → W(n+k) | `bl_zero_extend`, prefix zeros | [Extension](../tests/wide_cases.py) |

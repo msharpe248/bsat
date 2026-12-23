@@ -19,9 +19,9 @@ LIMIT = 1.0
 MEMORY = 1024**3
 
 
-def execute(argv, timeout=LIMIT):
+def execute(argv, timeout=LIMIT, measure=CACHE / "measure"):
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        command = [CACHE / "measure", str(timeout), str(MEMORY), str(out.fileno()), *argv]
+        command = [measure, str(timeout), str(MEMORY), str(out.fileno()), *argv]
         metrics = subprocess.check_output(command, stdin=subprocess.DEVNULL, stderr=err,
                                           pass_fds=(out.fileno(),), timeout=timeout + 5)
         wall, cpu, rss, code = metrics.split()
@@ -77,14 +77,14 @@ def summary(rows, name):
                 round(sum(costs) / len(runs), 6), max_rss_kib=max(r["rss_kib"] for r in runs))
 
 
-def source_digest():
+def source_digest(root=LOGIC.parent):
     h = hashlib.sha256()
     for pattern in ("logic/Makefile", "logic/src/**/*.[ch]", "logic/include/*.h",
                     "competition/c/Makefile", "competition/c/VERSION", "competition/c/src/*.[ch]",
                     "competition/c/include/*.h", "competition/c/ai/walk_table.h",
                     "competition/c/ai/models/*.h"):
-        for path in sorted(LOGIC.parent.glob(pattern)):
-            h.update(f"{path.relative_to(LOGIC.parent)} {digest(path)}\n".encode())
+        for path in sorted(root.glob(pattern)):
+            h.update(f"{path.relative_to(root)} {digest(path)}\n".encode())
     return h.hexdigest()
 
 

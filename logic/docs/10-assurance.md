@@ -41,21 +41,28 @@ root as a unit clause, we pass its literal as a SAT assumption for one
 call. The root already incorporates the temporary SMT terms.
 
 On the next check, translation still runs. The implementation compares
-every previous definition against the new prefix of clauses. Exact
-agreement lets it submit just the suffix. A shorter or different prefix
-forces a rebuild. A tautology can introduce a variable without constraining
+the common prefix of gate clauses byte for byte. Any mismatch forces a
+rebuild. An extension submits just the additional definitions. A shorter
+query after pop can keep the longer prefix under one condition. The first
+extra gate output must exceed every variable ID used by the new query.
+Each gate has a fresh increasing output and includes it in every clause.
+The largest ID in the first extra clause therefore gives this boundary.
+Every assignment to the shorter query extends through those extra gates
+by computing their outputs in order. If an old output could now denote
+a free input, the solver rebuilds. A tautology can introduce a variable without constraining
 it. This matters when a Boolean expression such as `x = x` simplifies to
 true and the client still wants a value for x. The tautology and final
 query unit are excluded from the prefix comparison.
 
-A retained solver has the same permanent constraints as a fresh solver
-for that prefix, up to those tautologies. The SAT backend is responsible
+The retained constraints admit the same assignments to the current
+variables as a fresh solver. The SAT backend is responsible
 for sound learning under assumptions. Permanently adding the old root
 would invalidate this argument. Comparing the number of clauses alone
 would allow a changed definition to slip through. Reuse costs memory for
 the permanent solver and a copy of the prefix. It cannot avoid repeated
 translation. [Tests](../tests/test_smt.py) compare all four combinations
 of simplification and reuse against fresh checks across pushes and pops.
+[The session study](14-external.md) compares repeated and changing scopes.
 
 ## Budgets and cancellation
 
