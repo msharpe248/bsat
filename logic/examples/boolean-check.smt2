@@ -1,0 +1,6 @@
+(set-logic QF_BV)
+(declare-const unused Bool)
+(declare-const a Bool)
+(declare-const b Bool)
+(assert (and a (not b)))
+(check-sat)

@@ -1,5 +1,5 @@
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const x (_ BitVec 3))
 (declare-const d (_ BitVec 3))
 (declare-const m (_ BitVec 3))

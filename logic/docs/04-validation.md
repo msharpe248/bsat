@@ -23,7 +23,7 @@ between 1 and 255, so it is greater than x. At x = 255 the result is zero.
 This proves the claim for the example. General queries need a different
 strategy.
 
-An **unsatisfiable core** identifies a sufficient subset of conflicting
+An [**unsatisfiable core**](69-assertions.md) identifies a sufficient subset of conflicting
 assertions. It may include unnecessary assertions. A **proof** supplies
 checkable steps deriving a contradiction. A SAT proof checked against the
 exact clauses would establish Boolean UNSAT. Relating that conclusion to
@@ -56,10 +56,11 @@ build products. A passing run only covers the paths exercised by the tests.
 | Overflow family | At a tested width, the witness differs from the maximum word or an additional witness exists. The C test checks equivalence in both directions at widths 1 through 64. |
 | Ownership and errors | A stale model leaks through, a bad sort or foreign handle is accepted, or sharing fails after growth. A chain of 20,000 negations exercises iterative traversal. |
 | DIMACS | Enumerating all 64 assignments in a tiny exported example finds anything other than exactly one extension for each satisfying input and none for the other inputs. The check also covers an unused symbol and escaped names. |
+| [Projection of exported clauses](74-projection.md) | An input range overlaps another or some source assignment has the wrong answer when its bits are fixed in the exported formula. |
 | [Simulated backend](../tests/test_backend.c) | An invalid backend answer becomes a usable model, UNKNOWN poisons the next query, or a false intermediate value in an unselected branch is missed. |
 | [Ground theories](../tests/test_theories.py) | An equality, application, read or write violates a small-domain oracle or a generated script yields different results in the two modes. |
 | [Theory models](../tests/test_models.py) | A request changes the current model, a retired temporary value reappears or Z3 finds a counterexample to a printed definition in optional replay. |
-| [SMT-LIB frontend](../tests/test_smt.py) | A malformed request emits an answer, a popped declaration remains visible, a local binding captures a definition, or a client needs to close stdin to get a reply. |
+| [SMT-LIB frontend](../tests/test_smt.py) | A malformed request produces a solver result instead of an error, a popped declaration remains visible, a local binding captures a definition, or a client needs to close stdin to get a reply. |
 
 The CLI tests run scripts from files and pipes, replay printed definitions
 in a new process, and compare 48 queries from one scoped history with 48
@@ -71,6 +72,19 @@ The small-word tests pin both inputs, combine the expected outputs into a
 single formula, and demand SAT. They also demand UNSAT when **any** output
 differs under the same inputs. Both checks matter. A translator that admits
 too many assignments might still happen to return the expected witness.
+
+The [projection tests](../tests/test_translation.py) place input pins
+in the clauses **after** translation. This also checks rewrites that
+might behave differently if the inputs were already fixed in the source.
+The checker uses its own Boolean search. [Wide arithmetic and
+assumptions](75-wide-assumptions.md) extends the checks to whole words
+and runs a separate live session with nested scopes. Run
+`make -C logic translation` to execute this suite. [Replaying the SAT calls](76-retained.md)
+checks the clauses and assumptions actually submitted at each step,
+including gate definitions left over from a longer query. The
+[ground theory checks](78-ground-projection.md) enumerate functions
+and array cells and compare the returned tables with the allowed
+interpretations.
 
 The wide tests distinguish circuit coverage from model evaluation.
 Every pair checks the product, quotients, remainders and modulus through

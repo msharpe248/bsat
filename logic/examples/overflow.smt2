@@ -1,6 +1,6 @@
 ; Shared input for BSAT Logic, Z3 and cvc5.
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (bvult (bvadd x #x01) x))
 (check-sat)

@@ -14,6 +14,10 @@ Both examples give four answers in order, `sat`, `unsat`, `unsat`, `sat`.
 The C frontend reads these files directly. The [Python examples](12-reductions.md)
 are separate teaching implementations.
 
+[Where can two arrays differ?](78-ground-projection.md) works through
+a two-cell example and independently checks the reduction on small
+finite domains.
+
 ## From calls to constraints
 
 Start with [congruence.smt2](../examples/congruence.smt2). The declaration
@@ -63,7 +67,8 @@ another abstract sort. Each abstract constant or call result can take
 its own label. Conditionals choose existing values. The session checks
 the serial bound before accepting more abstract values. Unmentioned
 elements need no fresh labels. This finite argument applies to the
-accepted ground fragment.
+accepted ground fragment. [Lesson 79](79-partitions.md) works through
+the equality patterns of five terms and checks them against this encoding.
 
 ## How to avoid allocating four billion cells
 

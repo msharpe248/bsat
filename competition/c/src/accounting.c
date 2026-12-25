@@ -26,13 +26,18 @@ SolverMemory solver_memory(const Solver *s) {
     if (s->watches) {
         uint64_t n=2*((uint64_t)s->watches->num_vars+1);
         m.watches=sizeof *s->watches+n*sizeof(WatchList);
-        for (uint64_t i=0;i<n;++i) m.watches+=(uint64_t)s->watches->lists[i].capacity*sizeof(Watch);
+        /* Detached slices still belong to the pool until destruction. */
+        m.watches+=(uint64_t)s->watches->pool_size*sizeof(Watch)+s->watches->pool_lists;
+        for (uint64_t i=0;i<n;++i)
+            if (i>=s->watches->pool_lists || !s->watches->pooled[i])
+                m.watches+=(uint64_t)s->watches->lists[i].capacity*sizeof(Watch);
     }
     m.input=(uint64_t)s->input_capacity*sizeof(Lit);
     m.references=(uint64_t)(s->clauses_capacity)*sizeof(CRef)+(uint64_t)s->learnts_size*sizeof(CRef);
     uint64_t n=(uint64_t)s->var_capacity+1;
 #define VAR_BYTES(field) do { if (s->field) m.variables+=n*sizeof *s->field; } while (0)
     VAR_BYTES(vars);VAR_BYTES(values);VAR_BYTES(frozen);VAR_BYTES(trail);VAR_BYTES(order.heap);
+    if (s->lit_values) m.variables+=2*n*sizeof *s->lit_values;
     VAR_BYTES(seen);VAR_BYTES(analyze_stack);VAR_BYTES(minimize_touched);
     VAR_BYTES(binary_reasons);VAR_BYTES(lrb_last_conflict);VAR_BYTES(rephase.best_phase);VAR_BYTES(rephase.target_phase);
 #undef VAR_BYTES

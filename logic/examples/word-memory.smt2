@@ -1,5 +1,5 @@
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 ; Make the bus wide enough to trigger the large-network pass.
 (define-sort Bus () (_ BitVec 8192))
 (declare-const x Bus)

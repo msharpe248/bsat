@@ -1,0 +1,8 @@
+(set-option :produce-models true)
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(declare-const |next value| (_ BitVec 4))
+(assert (= |next value| (bvadd x #x1)))
+(assert (= |next value| #x0))
+(check-sat)
+(get-value (x |next value|))

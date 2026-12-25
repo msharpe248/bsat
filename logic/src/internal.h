@@ -42,9 +42,18 @@ struct bl_term {
 };
 
 typedef struct {
-    bool used, ready, needed;
+    bool used, ready;
+    bool needed : 1;
+    bool priority_tail : 1; /* Private suffix emitted by its outer choice. */
     unsigned char facts; /* Per-query word facts used only by lowering. */
-    uint32_t upper; /* Unsigned bound during lowering, UINT32_MAX if unknown. */
+    union {
+        uint32_t upper; /* Unsigned bound for constants, ADD and ITE. */
+        unsigned lane; /* One-based constant bit in an unreduced priority choice. */
+        unsigned span; /* Extra consecutive inputs per BVAND or BVOR bit. */
+        unsigned step; /* Guard ID plus one for a conditional subtraction. */
+        unsigned binding; /* Earlier term ID plus one for a variable read. */
+        unsigned color; /* Bit selected for a speculative mask assignment. */
+    };
     size_t offset;
     bl_word value;
 } bl_slot;
@@ -86,9 +95,20 @@ typedef struct {
     bl_gate *cache;
     int *aliases;
     size_t mask;
+    bool packed; /* Track copies and masks for packed product lemmas. */
     bool reduce_words;
+    bool direct_equations; /* Encode required equalities with binary clauses. */
+    unsigned symbolic_dividers; /* Wide dividers with a nonconstant divisor. */
+    bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+    bool scaled_ratio; /* Scaled products and a constant divisor share a query. */
+    unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
+    bool dense_products; /* Use majority carries for batches of nested multiplications. */
     bool direct_carry; /* Use majority gates for carries and borrows. */
     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
+    bool bounded_product; /* A full product constrains a second signed product. */
+    bool pair_counts; /* Short chains with many tests against two. */
+    bool counters; /* Many guarded increments in a single conjunction. */
+    bool symbolic; /* Private gate table, never submitted to SAT. */
 } bl_cnf;
 
 static inline unsigned bit_count(bl_expr t) { return t->width ? t->width : 1; }
@@ -99,6 +119,8 @@ void bl_free_slots(bl_slot *slots, size_t count);
 void bl_rewind(bl_context *ctx, size_t mark);
 void bl_fail(bl_context *ctx, const char *reason);
 bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *cnf);
+/* A sufficient test for contradiction on the original lowered clauses. */
+bool bl_unit_conflict(const bl_cnf *cnf);
 void bl_release(bl_cnf *cnf);
 /* Complete the last model for frontend queries. Keep bl_value restricted
    to terms reachable at solve time, even after this internal extension. */

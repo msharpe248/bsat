@@ -1,0 +1,52 @@
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -211,3 +210,0 @@
+-    Solver *core = s->core;
+-    bool reserve = owned && !s->capacity_limit && !core->lrat && !core->var_capacity;
+-    Var largest = 0;
+@@ -218,8 +214,0 @@
+-        if (reserve) {
+-            for (unsigned j = 0; j < 3; ++j) {
+-                /* Unsigned negation also handles INT_MIN before validation. */
+-                uint32_t id = row[j] < 0 ? 0u - (uint32_t)row[j] : (uint32_t)row[j];
+-                if (id > MAX_VARS) goto bad;
+-                if (id > largest) largest = id;
+-            }
+-        }
+@@ -227,0 +217 @@
++    Solver *core = s->core;
+@@ -242 +231,0 @@
+-    if (reserve && !solver_reserve_variables(core, largest)) goto bad;
+--- competition/c/src/query_state.c
++++ competition/c/src/query_state.c
+@@ -24,4 +23,0 @@
+-    if (s->watches->pool && !s->lrat) {
+-        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+-        if (!solver_reserve_variables(fresh, original_vars)) goto incomplete;
+-    }
+--- competition/c/src/solver.c
++++ competition/c/src/solver.c
+@@ -794,3 +793,0 @@
+-
+-    return true;
+-}
+@@ -798,9 +794,0 @@
+-bool solver_reserve_variables(Solver *s, Var largest) {
+-    if (s->error || s->watches->failed) return false;
+-    if (largest > MAX_VARS) { s->error = true; return false; }
+-    if (!largest || s->var_capacity) return true;
+-    /* Leave initialization, heap insertion and numbering to solver_new_var.
+-       Later additions use the usual geometric growth from this capacity. */
+-    uint32_t capacity = MAX(largest, VAR_INITIAL_CAPACITY);
+-    if (!grow_var_arrays(s, capacity)) { s->error = true; return false; }
+-    s->var_capacity = capacity;
+@@ -4529,3 +4517 @@
+-    /* An exact initial reservation has no spare assumption levels.
+-       Reuse any extra levels already allocated by a previous solve. */
+-    if (n_assumps && (uint64_t)n_assumps+s->num_vars >= s->trail_limits_capacity) {
++    if ((uint64_t)n_assumps+s->num_vars>s->var_capacity) {
+--- competition/c/src/query_state.h
++++ competition/c/src/query_state.h
+@@ -7,2 +6,0 @@
+-/* Allocate a fresh core's variable storage without introducing variables. */
+-bool solver_reserve_variables(Solver *s, Var largest);

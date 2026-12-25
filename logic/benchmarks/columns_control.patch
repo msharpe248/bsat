@@ -1,0 +1,123 @@
+--- src/lower.c
++++ src/lower.c
+@@ -268,12 +268,7 @@
+ static bool product(bl_cnf *f, bl_expr t, int *out, const int *a, const int *b) {
+     bool constant = t->a->op == CONSTANT || t->b->op == CONSTANT;
+-    /* In a chain of scaled products, use the first operand to select
+-       rows when both inputs fit in half the output. Direct carries let
+-       any two agreeing inputs force a carry without resolving an XOR. */
+-    bool padded = f->scaled && !constant && !(t->width % 2);
+-    for (unsigned i = t->width / 2; padded && i < t->width; ++i)
+-        if (a[i] != -1 || b[i] != -1) padded = false;
+-    if (padded) ++f->narrow;
+-    if (t->a->op == CONSTANT || padded) {
++    /* Preserve source order for two symbolic operands. Reordering rows
++       changes propagation even for mathematically identical products. */
++    if (t->a->op == CONSTANT) {
+         const int *tmp = a;
+         a = b;
+@@ -313,7 +308,5 @@
+             if (!out[i]) return false;
+             if (i + 1 < n) {
+-                if (i == j) carry = conjunction(f, prior, bit);
+-                else if (padded) carry = majority(f, prior, bit, carry);
+-                else carry = choose(f, different, carry, prior);
++                carry = i == j ? conjunction(f, prior, bit) : choose(f, different, carry, prior);
+                 if (!carry) return false;
+             }
+@@ -346,41 +339,19 @@
+         }
+     }
+-    /* For nonzero b < 2^width the remainder stays below b. Its
+-       shifted prefix needs one extra bit. If set, subtraction always
+-       succeeds and the low width bits of the difference suffice.
+-       For b = 0 every subtraction succeeds and the low bits just shift
+-       in the dividend. Restore its high bits separately below. */
+-    unsigned width = n;
+-    if (f->scaled)
+-        while (width > 1 && b[width - 1] == -1) --width;
+-    if (width < n) ++f->narrow;
+-    int *trial = malloc(width * sizeof(*trial));
++    int *trial = malloc(n * sizeof(*trial));
+     if (!trial) return false;
+-    for (unsigned i = 0; i < width; ++i) out[i] = -1;
++    for (unsigned i = 0; i < n; ++i) out[i] = -1;
+     for (unsigned j = n; j-- > 0;) {
+         int carry = 1;
+-        for (unsigned i = 0; i < width; ++i) {
++        for (unsigned i = 0; i < n; ++i) {
+             int bit = i ? out[i - 1] : a[j];
+             int different = parity(f, bit, -b[i]);
+             trial[i] = parity(f, different, carry);
+-            carry = width < n ? majority(f, bit, -b[i], carry) : choose(f, different, carry, bit);
++            carry = choose(f, different, carry, bit);
+             if (!trial[i] || !carry) goto failed;
+         }
+-        if (width < n) carry = -conjunction(f, -carry, -out[width - 1]);
+-        if (!carry) goto failed;
+         out[n + j] = carry;
+-        for (unsigned i = width; i-- > 0;) {
++        for (unsigned i = n; i-- > 0;) {
+             out[i] = choose(f, carry, trial[i], i ? out[i - 1] : a[j]);
+-            if (!out[i]) goto failed;
+-        }
+-    }
+-    if (width < n) {
+-        int zero = 1;
+-        for (unsigned i = 0; i < width; ++i) {
+-            zero = conjunction(f, zero, -b[i]);
+-            if (!zero) goto failed;
+-        }
+-        for (unsigned i = width; i < n; ++i) {
+-            out[i] = conjunction(f, zero, a[i]);
+             if (!out[i]) goto failed;
+         }
+@@ -1997,6 +1968,4 @@
+     f->slots[root->id].used = true;
+     f->slots[root->id].facts = ASSERTED;
+-    unsigned arithmetic = 0;
+-    bool variable_shift = false;
+     bool slices = false, masks = false, choices = false;
+     bool compares = false, symbolic_order = false;
+@@ -2009,5 +1978,4 @@
+         bl_expr t = ctx->terms[i];
+         if (t->op == ITE) choices = true;
+-        if (t->op == MUL || t->op == DIVREM) ++arithmetic;
+         if (ctx->simplify && !top_test && t->op == EQ && top_bit_test(t)) top_test = true;
+         if ((t->op == MUL || t->op == DIVREM) && t->a->width >= 2 && t->a->width <= MAX_LANE)
+@@ -2024,5 +1992,4 @@
+         }
+         if ((t->op == SHL || t->op == LSHR || t->op == ASHR) && t->b->op != CONSTANT) {
+-            variable_shift = true;
+             reserve += 8ull * t->width;
+             if (t->op == ASHR) reserve += (uint64_t)t->width * (shift_stages(t->width) + 2);
+@@ -2057,7 +2024,4 @@
+     }
+     if (ctx->simplify) {
+-        /* Focus the alternative encoding on repeated arithmetic with
+-           data-dependent scaling. This changes propagation and SAT order. */
+-        f->scaled = arithmetic >= 2 && variable_shift && compares;
+         enum { SMALL_CACHE = 65536, SLICE_LIMIT = 2097152 };
+         size_t n = 16;
+--- src/solve.c
++++ src/solve.c
+@@ -588,8 +588,6 @@
+     }
+     /* The reusable SAT configuration skips full-database inprocessing.
+-       A large fresh query can use it without retaining the handle.
+-       Keep full preprocessing for isolated operations and pairs. */
+-    bool lean = (f.reduce_words && f.count >= 1000000) ||
+-                (f.narrow >= 3 && f.count >= 65536);
++       A large fresh query can use it without retaining the handle. */
++    bool lean = f.reduce_words && f.count >= 1000000;
+     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+         cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+--- src/internal.h
++++ src/internal.h
+@@ -92,6 +92,4 @@
+     bool packed; /* Track copies and masks for packed product lemmas. */
+     bool reduce_words;
+-    bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+-    unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */

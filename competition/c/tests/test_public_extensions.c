@@ -7,10 +7,39 @@
 #include "../include/bsat.h"
 #include "../include/lrat.h"
 #include <assert.h>
+#include <limits.h>
 #include "mixed_history.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
+
+/* Exercise both sides of the short-clause buffer limit, including a
+   remapped suffix after the XOR encoder introduces private variables. */
+static void test_clause_storage(void) {
+    for (int n = 15; n <= 17; ++n) {
+        bsat *s = bsat_create(BSAT_ABI_VERSION, BSAT_REUSE_LEARNTS);
+        int parity[] = {1, 2, 3, 4}, clause[17];
+        assert(s && bsat_add_xor(s, parity, 4, 1));
+        for (int i = 0; i < n; ++i) clause[i] = 5 + i;
+        assert(bsat_add_clause(s, clause, n));
+        for (int i = 0; i < n; ++i) clause[i] = -clause[i];
+        assert(bsat_solve(s, clause, n) == BSAT_UNSAT);
+        assert(bsat_solve(s, clause, n - 1) == BSAT_SAT);
+        assert(bsat_value(s, n + 4) == n + 4);
+        assert(bsat_add_clause(s, NULL, 0));
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT && !bsat_error(s));
+        bsat_destroy(s);
+    }
+    for (int n = 16; n <= 17; ++n) {
+        int bad[17] = {0};
+        for (int i = 0; i < n - 1; ++i) bad[i] = i + 1;
+        bad[n - 1] = n == 16 ? INT_MIN : 0;
+        bsat *s = bsat_create(BSAT_ABI_VERSION, 0);
+        assert(s && !bsat_add_clause(s, bad, n) && bsat_error(s));
+        bsat_destroy(s);
+    }
+}
 
 static void test_freeze_and_threads(void) {
     bsat *s = bsat_create(BSAT_ABI_VERSION, 0);
@@ -115,23 +144,36 @@ static void test_lrat_via_public_api(void) {
     fputs("p cnf 3 5\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 3 0\n-3 0\n", f);
     fclose(f);
 
-    bsat *s = bsat_create(BSAT_ABI_VERSION, 0);
-    assert(s);
-    assert(bsat_set_lrat(s, lrat_path, 1) == 1);
-    int c0[] = {1, 2}, c1[] = {-1, 2}, c2[] = {1, -2}, c3[] = {-1, -2, 3}, c4[] = {-3};
-    assert(bsat_add_clause(s, c0, 2) == 1);
-    assert(bsat_add_clause(s, c1, 2) == 1);
-    assert(bsat_add_clause(s, c2, 2) == 1);
-    assert(bsat_add_clause(s, c3, 3) == 1);
-    assert(bsat_add_clause(s, c4, 1) == 1);
-    assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
-    assert(lrat_verify_file(cnf_path, lrat_path, true));
-    assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
-    bsat_destroy(s);
+    for (int batch = 0; batch <= 2; ++batch) {
+        bsat *s = bsat_create(BSAT_ABI_VERSION, 0);
+        assert(s);
+        assert(bsat_set_lrat(s, lrat_path, 1) == 1);
+        if (batch) {
+            const int rows[][3] = {{1, 2}, {-1, 2}, {1, -2}, {-1, -2, 3}, {-3}};
+            if (batch == 1) assert(bsat_load_clauses3(s, rows, 5));
+            else {
+                int (*buffer)[3] = malloc(sizeof rows);
+                assert(buffer);
+                memcpy(buffer, rows, sizeof rows);
+                assert(bsat_take_clauses3(s, &buffer, 5) && !buffer);
+            }
+        } else {
+            int c0[] = {1, 2}, c1[] = {-1, 2}, c2[] = {1, -2}, c3[] = {-1, -2, 3}, c4[] = {-3};
+            assert(bsat_add_clause(s, c0, 2) == 1);
+            assert(bsat_add_clause(s, c1, 2) == 1);
+            assert(bsat_add_clause(s, c2, 2) == 1);
+            assert(bsat_add_clause(s, c3, 3) == 1);
+            assert(bsat_add_clause(s, c4, 1) == 1);
+        }
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
+        assert(lrat_verify_file(cnf_path, lrat_path, true));
+        assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT);
+        bsat_destroy(s);
 
-    assert(lrat_verify_file(cnf_path, lrat_path, true));
+        assert(lrat_verify_file(cnf_path, lrat_path, true));
+        assert(!unlink(lrat_path));
+    }
     unlink(cnf_path);
-    unlink(lrat_path);
 }
 
 static int stop_requested(void *state) { return *(int *)state; }
@@ -185,8 +227,67 @@ static void test_private_variables(void) {
     }
 }
 
+static void test_initial_batch(void) {
+    const int rows[][3] = {{1, 2, 3}, {-1, 4}, {-2, 5}, {-3, 6}, {2, -2}, {5, 6, 5}};
+    const unsigned modes[] = {0, BSAT_REUSE_LEARNTS, BSAT_REUSE_LEARNTS | BSAT_CERTIFICATES};
+    for (unsigned i = 0; i < 3; ++i) {
+        bsat *s = bsat_create(BSAT_ABI_VERSION, modes[i]);
+        assert(s && bsat_load_clauses3(s, NULL, 0));
+        assert(bsat_checkpoint(s));
+        assert(bsat_load_clauses3(s, rows, 6));
+        /* Exercise watch movement and repeated solves against a truth table. */
+        for (unsigned mask = 0; mask < 64; ++mask) {
+            int a[6];
+            for (int v = 1; v <= 6; ++v) a[v-1] = (mask & (1u << (v-1))) ? v : -v;
+            int sat = 1;
+            for (int j = 0; j < 6; ++j) {
+                int holds = 0;
+                for (int k = 0; k < 3 && rows[j][k]; ++k) {
+                    int lit = rows[j][k];
+                    holds |= a[abs(lit)-1] == lit;
+                }
+                sat &= holds;
+            }
+            assert(bsat_solve(s, a, 6) == (sat ? BSAT_SAT : BSAT_UNSAT));
+            if (sat) for (int v = 1; v <= 6; ++v) assert(bsat_value(s, v) == a[v-1]);
+        }
+        assert(!bsat_load_clauses3(s, rows, 6) && !bsat_error(s) && bsat_value(s, 6) == 6);
+        int extra[] = {-6, 200}, force[] = {6, -200};
+        assert(bsat_add_clause(s, extra, 2));
+        assert(bsat_solve(s, force, 2) == BSAT_UNSAT);
+        assert(bsat_checkpoint(s) && bsat_solve(s, force, 1) == BSAT_SAT);
+        assert(bsat_value(s, 200) == 200);
+        bsat_destroy(s);
+    }
+
+    const int contradiction[][3] = {{1}, {-1, 2, 3}, {0}, {4, 5}};
+    bsat *s = bsat_create(BSAT_ABI_VERSION, 0);
+    assert(s && bsat_load_clauses3(s, contradiction, 4));
+    assert(bsat_solve(s, NULL, 0) == BSAT_UNSAT && !bsat_error(s));
+    bsat_destroy(s);
+    const int bad[][3] = {{0, 2}, {1, 0, 2}, {1, 2}, {INT_MIN}};
+    for (int j = 0; j < 4; ++j) {
+        s = bsat_create(BSAT_ABI_VERSION, 0);
+        assert(s && !bsat_load_clauses3(s, j == 3 ? NULL : bad + j, j == 2 ? 2 : 1));
+        assert(bsat_error(s) && bsat_solve(s, NULL, 0) == BSAT_UNKNOWN);
+        bsat_destroy(s);
+    }
+    s = bsat_create(BSAT_ABI_VERSION, 0);
+    assert(s && bsat_set_service_limits(s, 0, 1));
+    assert(!bsat_load_clauses3(s, rows, 6) && bsat_error(s));
+    assert(bsat_service_limit_hit(s) == BSAT_SERVICE_CAPACITY);
+    bsat_destroy(s);
+}
+
 int main(void) {
+    test_initial_batch();
     const unsigned flags[] = {0, 1, 2, 3, 6, 7};
+    const unsigned policy[] = {0, BSAT_NO_SHRINK, BSAT_VSIDS, BSAT_NO_SHRINK | BSAT_VSIDS};
+    for (unsigned i = 0; i < 4; ++i) {
+        assert(!bsat_create(1, policy[i] | BSAT_CERTIFIED_PROBING));
+        assert(!bsat_create(1, policy[i] | BSAT_CERTIFIED_PROBING | BSAT_REUSE_LEARNTS));
+        assert(!bsat_create(1, policy[i] | 32u));
+    }
     uint32_t seed = 20260906;
     for (unsigned i = 0; i < 96; ++i) {
         uint8_t bytes[16];
@@ -194,9 +295,11 @@ int main(void) {
             seed = seed * 1664525u + 1013904223u;
             bytes[j] = (uint8_t)(seed >> 24);
         }
-        mixed_history(bytes, sizeof bytes, flags[i % 6], i % 12 < 2);
+        for (unsigned j = 0; j < 4; ++j)
+            mixed_history(bytes, sizeof bytes, flags[i % 6] | policy[j], i % 12 < 2);
     }
     test_parallel_history();
+    test_clause_storage();
     test_private_variables();
     test_freeze_and_threads();
     test_xor_atmost_pb_via_public_api();

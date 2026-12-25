@@ -1,0 +1,637 @@
+{
+  "logic": "QF_BV",
+  "url": "https://zenodo.org/records/16740866/files/QF_BV.tar.zst?download=1",
+  "seed": "bsat-qfbv-holdout-4",
+  "cap_per_status": 10,
+  "max_bytes": 8388608,
+  "archive_sha256": "c6b7010feac048f5ef6c455f7454de519cd07d7c4642da6a41465f92e3a8b560",
+  "prior": {
+    "qfbv-dev-1.json": "ef1f3404346741feb16f3b686af077b526bc9e396212095c09166246a3ec78c0",
+    "external-1.json": "c745e31173d19e9a0e332f0df5b9c8cc287aaf08f527d66db543af926103b597",
+    "holdout-1.json": "369e350793de8e9127bcfab83ea5657591099965e25bf881a5d462ca6c52a126",
+    "holdout-2.json": "814e02328259cc396ad9b202ed4ea310f70d9028c4efdc2379cde22f6184fed8",
+    "holdout-3.json": "bb78b3e637658f6bc8dfecaeed56ff3d6e6ee35bac75b844807bb99b3dec5578"
+  },
+  "projects": {
+    "dwp_formulas": "DWP"
+  },
+  "utilities": [
+    "close_stdout_set_file_name",
+    "count_items",
+    "cycle_check_init",
+    "dev_info_compare",
+    "errno_rmdir_non_empty",
+    "free_entry",
+    "i_ring_empty",
+    "i_ring_init",
+    "init_tokenbuffer",
+    "initbuffer",
+    "initseq",
+    "input_numbers_option_used",
+    "is_directory",
+    "isbase64",
+    "nomoreargs",
+    "one_argument",
+    "quoting_options_from_style",
+    "re_node_set_compare",
+    "rpl_re_set_syntax",
+    "sift_ctx_init",
+    "translate_charset",
+    "unsigned_file_size",
+    "visible",
+    "yyerror"
+  ],
+  "generator": "367e3f325ffcf625eac89fa498d32deb7ea6c1c506137126f526f732b153c770",
+  "files": [
+    {
+      "path": "generated/Arbiter/arbiter-12-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 1009,
+      "sha256": "bc2fdb2ee3320b10c4bd74746509c1d63697d985539246f48fa73e43b188bbd5",
+      "normalized": "7f02ac21f85a4fb6c9eb046a66a006dc53b2c605e60bd21df68ae70d1c4a7e9a",
+      "query": "fd8a536ca6d11b10568b38275092bc97b3a2f103fbc1b1bbd4f701797d3c0fad"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_vdir.is_directory.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1833,
+      "sha256": "04a92652edadcfa84aee531919e821779b65c043089ba5294e65249aca8f5990",
+      "normalized": "6ec4ad9f08b0569178aa8e6b196650a925685e9c857ecfcff31539afb5e309eb",
+      "query": "7c1c3e8f4411daff58f0e3eed8b02992fc9e7a122c8c570f97f93b5771178955"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_noof_functions_flanagansaxe_basename.quoting_options_from_style.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 6073,
+      "sha256": "f24a94e74421c291bdf9e084f6be9fec8b2fda0a0ac736b612f218a4a2254946",
+      "normalized": "6f92c84944a78564d869b02da086da62e70ab7a03be2be89c59a06b28b8899b9",
+      "query": "2458f2c928f594267267a087e53cc1071422d3ad142d7f7563b5c12f30e09113"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_noof_functions_dwp_mkfifo.quoting_options_from_style.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 2086,
+      "sha256": "27dce7a7ec06388486452a9b1b82ef63a2a8251cbe544da67e7a5affca5954e4",
+      "normalized": "741cf18ef2f0db97ecfdfe0677ca90c8bf81604327ebf65e6e5591da5a71a6c5",
+      "query": "b463174e823696bea97b3b1e493ffa74667b813f2f2d43f02cdbe0f9136fa222"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-7-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 677,
+      "sha256": "cdf2d68ccc7519f312fe6bf0e027dd5026a4fef9e41349f8f0b9cb8d2071bd8b",
+      "normalized": "d87797d99f38b43566eea9b3ac342e2e256af1df652530197f0297888c71dcc2",
+      "query": "d7afe553ec43991ca4507f7a65d85f1eeef600e2525760f821b9fabd8e2823cf"
+    },
+    {
+      "path": "generated/Gray/gray-16-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 425,
+      "sha256": "6c8fdf51b1338113356b9759a065ff1c30b54bc428f24f9a6387b5583c0614a5",
+      "normalized": "a082e9833c55f08d1c6f940dd1c514af7f9ec0e33e5247369b748c8b7c119343",
+      "query": "0b1e545bb4c0793bc471cf19b98e90fb866385384b640fb036a3c1bc04f95498"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try3_noof_functions_dwp_tty.quoting_options_from_style.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 2086,
+      "sha256": "b808d1005f168f8e5914e30f8e858b9d037fb28df3759f1096f6e50ef03be5a2",
+      "normalized": "6406817a040e1b57acb66e9fb7798a59a4cdd399a70e56d110fd41fc9351ae3f",
+      "query": "0be94f8f6778c5d3cc03313344dd3ccc4ff1d99089b308876c6aa10da52d9a4b"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try3_noof_functions_dwp_rmdir.errno_rmdir_non_empty.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1061,
+      "sha256": "6723632b654aaa198a81962126ba9b8ea40a048120709a679426838773cac9a3",
+      "normalized": "3922e12a0f2da180de93b771d2a4abf052ac720576a4daac59b1688b35b095f3",
+      "query": "546a3f1cfd26fad6a4d997a419712bccbcfb5fcb07914016f6820a004b6f3e9a"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_base64.isbase64.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1969,
+      "sha256": "9742f29e4b327d153d9d97c9ed4b2280813fa57b970df9cc14ed7a478fc16cfa",
+      "normalized": "b8b1a360c19d8fb1909b59a845f9fff1dae66a138685e696975a47ada94a3270",
+      "query": "968738a2b6062ba361effa122a1442a262635fa505ff800b867209bc37213d16"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_rmdir.errno_rmdir_non_empty.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1417,
+      "sha256": "3c771a698e444324d00468cbb07aeae72a1c1b1bf7a4dfc9cb26c9e31625e1ff",
+      "normalized": "4f04440850480e6430c63ed5ce0fae0c1fc3a60dbcbfe30a181e0077a3f834c0",
+      "query": "c5f56e96c0b7538279c38410dc7decffb56d2ce836a31311e41054e4c1463829"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_shuf.input_numbers_option_used.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1729,
+      "sha256": "1a0f90ab1345f9995538c471b03dcb55dcf907d2e90c4548e2be9c581fa035c0",
+      "normalized": "2c8049fa1305f93dc2f253739ef6da7072a407fa041be254b8487242c25cfce6",
+      "query": "5364365eb6a8aa3cb0f21f5a73fbd75bb624cecfdfc1392d9a5b40ff2baac1cf"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-24-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 1818,
+      "sha256": "778a579844b39d298ec6568022ea06666b06cd58be0d4e3e4aa80a5f491927df",
+      "normalized": "d8a963e6d56c7663036b6c3814f3eea8e638a6c0e155a3e74fade54653a347e9",
+      "query": "4c3eff8fbc204475847c9eae40d3d26f6c6a79304809feeb2554655769341dce"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-31-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 2353,
+      "sha256": "1df2792706b893d0598d91bb350346ec9f3a69e14e544e27d04bcbd0e33f6c21",
+      "normalized": "7d87d0bceb43f24af0cc24b7252b185117617f77b75255e879d0b847df6c5d8c",
+      "query": "d59c25d741fcf05507eb9eb02c329fe732b3b2b1984c74223f71cda4f22611a7"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_noof_functions_flanagansaxe_touch.yyerror.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1335,
+      "sha256": "0dbbbaadafb48297b7c50da25571f127652a90c2f2138b24a34053edaf1290a8",
+      "normalized": "da080f2b6b1c5924d293ac461f0c7941d7be0448e3ac3c03d3e377d808a34084",
+      "query": "a8164ad711eac2e90bab82e4b3e04f336c1a3cf89f8c994462114260c589b1fd"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_dwp_yes.close_stdout_set_file_name.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 266,
+      "sha256": "61c8640bafc4a0a00f1c4ba86ef6d098bc9945b053eef8ffbc5e07fb466863bd",
+      "normalized": "2ac0b979c83c80e860fc96badc054411897cff40fa68b7227db68302a8b08590",
+      "query": "3a029aa9d998709959d35f5714a5af5d032b7d5a6157f3adf1dca3edd5c426cb"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_uniq.initbuffer.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1521,
+      "sha256": "8df7a1e8f5b1ac8c287908ca33f2af1721656035ef9a52345385424a4bdfa111",
+      "normalized": "e77242494413eff2477e11d8a19e0fb13d363112d8c5648ee60293f5c893d657",
+      "query": "84a732a9e63f79c840b3f34b65b33d4ba588736bb20abc7070bff4ae5bcb044e"
+    },
+    {
+      "path": "generated/Gray/gray-48-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 435,
+      "sha256": "84bd1a7f0bac00993eaf3f9cb5da0824bf6fe4485f527c8176601307159d2e5c",
+      "normalized": "3045796c28fc9cc6c61a36b57b3b72b0581431d08f5a58694df105ad30487e15",
+      "query": "d48780110bfeb5c6f9de16cbcecb349b0dbf803ab543cc7e3407c17a9a3fb82d"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_vdir.unsigned_file_size.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1081,
+      "sha256": "6dfa71bdd5c42e3d1d7bf15d12e44ebc61afd3a416a1bac86a8204adafcc431c",
+      "normalized": "e71d7da6ccaf838e0eadf2081004b804c18d91f1d0ab2877771b1a781c3726dc",
+      "query": "6840c7ba712fcbbebe1965f28ec3ed9df78d36f541919f41bbe6842ae256bddc"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-32-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 2433,
+      "sha256": "441d15a8cce0f25ceffaa49ae857c4f3c6a38b819a48f4b098d0d8cd2245fd6a",
+      "normalized": "7ef0acac7faf1d82ef4b6d6fb76849e31c3bd18ccaef256bcd095d2ac9455851",
+      "query": "29f2a24d9613976e8baf17db1723ecc299ec4734d2a9bab0001dd358b0f90250"
+    },
+    {
+      "path": "generated/Gray/gray-32-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 430,
+      "sha256": "ec9bedef69572ffaca178784e37884e39d42bba3a6cb12b7cf0d878d00e94b05",
+      "normalized": "b6c9433a84756d0668bc2c3926a167a16fce50462d0b425862bcadcf05c10a8c",
+      "query": "e0b7e8afb577ca25e892b3a795c691918688647beab7d87236385ea602fd790f"
+    },
+    {
+      "path": "generated/Gray/gray-24-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 430,
+      "sha256": "af21109ebbc53413205e7b40aa0a2bf10f91fab379c5bb753bd78fe7db153592",
+      "normalized": "a1fecf7151ba3bb43a65db803b09c79e3bc394d6b0539e16161b38a55d696bd1",
+      "query": "7ee474f84b7acc5b0389bc11561d31d42cc8f7b8a0099f495c564dcfb0f5de3f"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_noof_functions_dwp_dd.translate_charset.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1434,
+      "sha256": "2f3a7b8c4aae0527767e55734565fe9f25500bebaf105b734c8e6ad824090075",
+      "normalized": "a05e8a71c1791a5b7f0599deae1bbe6752bbda9f944e9de1f6097a7211698ce6",
+      "query": "e52dc63b45105e66f4d44303cc20e11300a07d1cc1648887baef340c64074bb4"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-24-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 1820,
+      "sha256": "aab988f68c8b08d5d65059201f245ff926838b65e2db649bcb94ef5299a99652",
+      "normalized": "78fd94d9abdb6314a7c9aa136f2459271a48504f939df686bebf67809c97bf35",
+      "query": "fbb774dc0744494c1e72412201b1331946452f88bfcba7c5067419e218c0b7cd"
+    },
+    {
+      "path": "generated/Gray/gray-12-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 424,
+      "sha256": "e4e69921e07d2d9e44cdf0c18d7c36e357cd1ee5e328c839e6bff06e78ee3880",
+      "normalized": "1a2097da3d8625ba1799a0db3ae16855390c34a7341b73c52a4b1eed3a0bfeec",
+      "query": "75712904e90fe08fa1b2aa17ef0329724ac4d1c26c33f92cb43e012cf7df70d1"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try3_noof_functions_dwp_dd.translate_charset.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1434,
+      "sha256": "f5721c29ab9a713695b4a57936a40c88e190980625234fd9799d68cce0400056",
+      "normalized": "935fa54a82db56fa64670a4a4d471636f5de5a30a9ebbccaac12fb9c3d7d3e0c",
+      "query": "e46f1f732b2adef4ae4fabd823f04b13a85f3d85d35a770616e26e2e60fb0ff5"
+    },
+    {
+      "path": "generated/Gray/gray-64-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 442,
+      "sha256": "90a00638c31adca698086c5cb3d380a6503eba2ec92d4574df6e6ac3fa065e9d",
+      "normalized": "f0637fc5765587a41b4a1fef1cc3529deac611346be0a29cf17c9c46d7a0efac",
+      "query": "4f68bddc8e96b740e6b6263d95788026e0f151e66db4b281ce6ad1f1a06694c7"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-16-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 1264,
+      "sha256": "3aca51f0b5f60c9e61fce5f8685ecd5426251aacc02d50b8e7ce57f18442fc46",
+      "normalized": "212fc1459dcec2cb30bbca4b2ecca2875ea30af6ace4cdbf6603a36f9a4cd963",
+      "query": "f3a5e1a42e84fb1ced79662e00d5c12475a42f9af19ce13b0387ee9061d46d26"
+    },
+    {
+      "path": "generated/Gray/gray-32-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 432,
+      "sha256": "f3b460d03571bffa096ebd646b8e96df4a0f3aaef2361dfc6d73c7e210dfac3d",
+      "normalized": "135d22814e1ec2623a87dfc17293bff33ed7f5d34a0250920d70e970ea7ebb60",
+      "query": "d3fa553a0ed2f7ee2bcba8909a5b665927d5532c7051c7dafeec165e58b84a1a"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_noof_functions_flanagansaxe_dd.translate_charset.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 2838,
+      "sha256": "8a1484f593d6cb5693871f7f07d0cbf1414e22d6087661e641ffec081dbc9285",
+      "normalized": "687c7fc8da03e210fd1bcd6205f7530129e029898db3730c3d5fe34601de39f1",
+      "query": "439a2e7ac0c86ff5c975dc81af3fbed9ec9231c9c92007b2b66a4f1d5d4e9b1c"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-96-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 9416,
+      "sha256": "14a9f07265fff7b74cb1976990dd452351c2860942a529930399745f8f52be23",
+      "normalized": "602f21550d175b2d999a0a9d9ba5849c84280fa3fb31592f08974ebd19ce0358",
+      "query": "db77b9a92001e0f60d955307223559fdc4293556ef6bef94d0c9943a2963c872"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_dwp_dd.translate_charset.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 759,
+      "sha256": "f53f922640342f4b34860e2e98741791dba9fe9a5cafa0faa694e0915cc19c31",
+      "normalized": "f0cba33f7d9fa49d66912793e2d89b5b03dc3038b10214d801aa7d06e4e90791",
+      "query": "f220784ff74f7bb83eeebf86aa00109835922c12b7aec473f143aeeb1321e7a5"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-48-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 3834,
+      "sha256": "2fe7e3e4e054cf00e0b1ee66ee96fe658929efedc0d166a3aa4c7240553cafc5",
+      "normalized": "7831e5659a904a5c24df72a8e109471bca233f2a5596130b6c51b8aae40f8a8c",
+      "query": "66f56aac1b05d4e8d923346d1151a56691991cd7743e15189ec4340ddbd0fceb"
+    },
+    {
+      "path": "generated/Gray/gray-7-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 414,
+      "sha256": "93a2955dcf6ed81d99780882831c2d29ef1fdd4dd67c535d7b9a3873699bca92",
+      "normalized": "39bc8b194c836809e82a4f147368772c4d4af781dcad741d3385719856212f06",
+      "query": "122bbf05179039b7ed0710480903087960f1aed806344f237df539023811d36c"
+    },
+    {
+      "path": "generated/Gray/gray-96-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 449,
+      "sha256": "1d752485d32f5bee6f193eb8000ca96d31d7e837203b32703a25c582c50fea97",
+      "normalized": "d69f6c74295bb8834957a9a7c1b9a1ace1878e63585644a141aff3676197ce09",
+      "query": "396e151df4bb02e4c267c97bda44910fcd8cc8d675bb25e15268abd3843baac4"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-7-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 679,
+      "sha256": "e061e1a9e3ef5ff536b835c9b19219354175adf14e20f91cd83b708e07b43d6a",
+      "normalized": "e34582cd88b848644cbea359068dd286b5173ca4d8529cc5219bedba61ee29a5",
+      "query": "a75fdff62a004751ed6754b64c281d397efb180a039191fbb544690c8df07312"
+    },
+    {
+      "path": "generated/Gray/gray-31-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 432,
+      "sha256": "d4cbfada942a6aa153f46a6f3682c5c9d2b6d81e24c76d7920d79d38b18d74a7",
+      "normalized": "2a91143845c58fe755b1055ca7a9aa0b5e191520195e68cfc16ab4212201297d",
+      "query": "1b325c135f750bf15238842c9d9dda59027c8e61435556352104cc57b3e0b505"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-64-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 5464,
+      "sha256": "333dfce6811484fc76987aa4a00994aa40cb2ea0193a008bb333efaa718843b9",
+      "normalized": "27d82eda316aa1219c905c1686273a3454858b8d0b6be105dd75722c7f3b322f",
+      "query": "39ed6381517a0e2126a4bd4efae84df738eae993c73f48ef662e29f03f8499e3"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-96-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 9414,
+      "sha256": "41bd0d8ed8faea603c6f250b5d993c1424d5563c9fc3ebb09210a337750b415c",
+      "normalized": "6d5ab17de30082ccb25e218359e87ddbab1c3efc681752554c886ef729da32d9",
+      "query": "3f3a46e40853d9441c02a1a8d7869eb267414a8431de61960b45684a2766722d"
+    },
+    {
+      "path": "generated/Gray/gray-128-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 472,
+      "sha256": "0abb8242ab44b364c5f312d26e8c1530ebe67da5b5c1157d691872bddde040b6",
+      "normalized": "cdf690942369099794070f713aa4f8e2804924d2088194576fef5f688bf28605",
+      "query": "26e11e7109b706ceae17bee2bc80c54e6afd5150a78522e84e1febedaea1528c"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-128-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 14690,
+      "sha256": "74026334e8042e4e597f36fc86bbdffe69eaf6c991bb6163e89d8dce533bff9a",
+      "normalized": "f00eeb3ae35a83e05519d5149f22b7af6f6a4d1fc8e8e2e3da80a54d09ec1f98",
+      "query": "6a9fb8911c49b39b2d07ce50ecb26275b51dc28abd1d63672596576114789ea8"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try3_true_functions_dwp_dd.translate_charset.il.dwp.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 759,
+      "sha256": "899e1815096f050a031060a92882fb371e2a75096d700e66dd85fe0849fd698d",
+      "normalized": "f02e6825b0f8e650f9c7352f6ff45cc46d3638d8117d288c8a702379175d5bee",
+      "query": "1e43b42aadd09dfb5cdf6dd461494947109a42681de3d8acf77c5f597419a2d5"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_yes.quoting_options_from_style.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 4994,
+      "sha256": "eca8100fefd675084dca011df6f91a32739e919857e0a608a5aa3f9d545e5f60",
+      "normalized": "58ce3235bdc6c570f335b3a6fe4dd6aa73f8edcd8be379c407b059ec599d32ec",
+      "query": "5d309a7523bac69d63ff43b6353e19b2b88bc4fdc4fbdfe1ba0500c8274797e1"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-31-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 2355,
+      "sha256": "9bb8b21d940a18f7fd88cc4a190360e5075048704458135c15785753b0ae8d49",
+      "normalized": "d3ab0badce99a8808454ee31460223524bd102c244f40bbfc2b373d0bb062a6c",
+      "query": "0634282e4ff2212a121f0da5ebe96c66c7a5e80a7c383deb68dfc39dc12cb566"
+    },
+    {
+      "path": "generated/Gray/gray-96-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 451,
+      "sha256": "4fb236463080786f958804d43aee5812198a4b611cf8ab0b72dcee1dce074d10",
+      "normalized": "e12c2eb55f3e3289ea4b3096bd1a6b45d5d9b3770ea23cfc1748514d93901dc2",
+      "query": "86d36ca6f6645c287ef7fc61d5656bc359cdd81d53f98d5aae9d3f1fffda2d62"
+    },
+    {
+      "path": "generated/Gray/gray-128-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 470,
+      "sha256": "28ad042f14713ddf1cc6bf5796fae65abf99ebee9a1de43324f49bd15eb43f19",
+      "normalized": "02db2126fa6e6eb3815ce821633b58cbd508f6edceb76fe94355ba864f3e7dce",
+      "query": "7b153ed0ccea8ca1d4031b0371a08390fdd7d787f7bb26587f3adcc554ae63f3"
+    },
+    {
+      "path": "generated/Gray/gray-64-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 440,
+      "sha256": "aa3cfa717d4d03f6a1e2affec9f01de53c883063f92bc4064137e62acf7ea5ac",
+      "normalized": "8863d103b4eea5a6ad88a50979c4353c8a8713401b6f2a464c9db969ed5450ec",
+      "query": "2cad93a23702c6e85a195d4b0d3a80b84e8a79cbcb0ef9472ff244b2860df297"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-48-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 3832,
+      "sha256": "865eeb489d3cf5feaabb138dbf6e00249d133fa99eeb4c7d686087acedf6b8b4",
+      "normalized": "1dfecef211a6fe08a69ee02c972f24dbc3f09aa6c74fd6cbcd0a132b01a9967c",
+      "query": "1e14449235428f8d897128ab4b98c58d991cba38a427b4a3478bd8ccd8ed97b4"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-16-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 1262,
+      "sha256": "fe32d67024025c4ea7bafe59d163633353843eb83a78a0da059f62ba8ab34142",
+      "normalized": "63336c3be97b5b5c4d34a2b0cc929e9af1640d7c34f2cd5fe85f094fdb306d65",
+      "query": "4368526919174d27e764457df35d57710cb33e356ffc84e41b9b98e724e2dbf4"
+    },
+    {
+      "path": "non-incremental/QF_BV/dwp_formulas/try5_small_true_functions_flanagansaxe_dd.translate_charset.il.flanagansaxe.smt2",
+      "family": "DWP",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 2498,
+      "sha256": "5b4a61520e87fcaa3ab2ee738bb0027ed9d6427821b6ec74f98319ed0c8d16dc",
+      "normalized": "a1b560a320e2ae27c92b9beaf6a4f17aec29104cb5bdbc09ef123fa434b4b566",
+      "query": "c50a0cc69a04a6f627d054c9150cb9aa51b4878fbbed76a3d02ae30819eba93b"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-64-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 5462,
+      "sha256": "b23398b9e9da937089295693597668ebd07048ec6ee47269fae3c7433e69d641",
+      "normalized": "f095f052553958e1ebd543ec7c2594aa39a8f9ddf859d1c7ca61eabc1d46a6b0",
+      "query": "edbcc736087f58e747c2077fb755ed2d2f3b57ba5ffb3f160f73582baa18e8e5"
+    },
+    {
+      "path": "generated/Gray/gray-7-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 412,
+      "sha256": "95f66a27a54711506b3beb9e4ef83a23b3ea76caf24989050fcb2c545628f7c6",
+      "normalized": "8232a3cb8f0d2ce2ddd3020078f2d9a3e5e704d0bc8471f945eddfe8563ec1a4",
+      "query": "41e2704a88d536ddfb4109c73cabbe4777133bf9a76dd6729d8838b13f1cafe4"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-32-correct.smt2",
+      "family": "Arbiter",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 2435,
+      "sha256": "7d668476cbcb706cc6325355b36a19e2ddb6d9acb192b3add1067786ec81b754",
+      "normalized": "7fce1eb5d6c9fc4e3fa0f6ad7576e61bbd2043f6fb2b7799c5268fd1909235c7",
+      "query": "bf3f73f1d8477e3df51a0d7f1a20a4131adf4f79179c77b7b679430ba1dfe455"
+    },
+    {
+      "path": "generated/Gray/gray-31-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 430,
+      "sha256": "1872ef7162857095f1657ecc3f6115e416e6e63d2a01e1b982dd5200bc41e4f2",
+      "normalized": "abc8d44cfd6c088c34d628d0aa81379ed87f71967da01f62586ae30271b33351",
+      "query": "a3b8d1cb5c72b3f78125ef302a4f44d6c907de4b3ae6f44a4ae9f716c50fd93a"
+    },
+    {
+      "path": "generated/Gray/gray-12-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 426,
+      "sha256": "daa76501246d80e0d96b15b863601b464b298536b0b305a6c0b77439268b90b9",
+      "normalized": "04c8499738a54e46cce627c7a35dfda7eda27c0a09dd9cddd6f39727a7e6f598",
+      "query": "c7a5afe9b9c334263e53bc2941c5b2fd29a0e899c46b620ffdfb099f75f0ea9d"
+    },
+    {
+      "path": "generated/Gray/gray-48-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 437,
+      "sha256": "c4137c054eb9cf8da1a85b556cd367b88c0ce3947b8f87841ed19afc1ed95ecf",
+      "normalized": "da9523f115a62fe5113a0574ed595e71174e6e3b38b4e87465b58348d63122fa",
+      "query": "e15c88891f5677536027d34b84217486dd7f7a006bf747853f856e213bba4871"
+    },
+    {
+      "path": "generated/Gray/gray-16-correct.smt2",
+      "family": "Gray",
+      "expected": "unsat",
+      "license": "repository",
+      "bytes": 427,
+      "sha256": "372e90b52dd02d835d8f27e247c8be2ee3c1c91cb12019a6ac528e4a165cdea1",
+      "normalized": "0a4ad9427e71e1e131ed8cfa7005f551f2731580b83d84f42f3a3ab85a30db47",
+      "query": "75098c30a6221a7bdb107a17d63b6decc179aa2654551428863176beb4e0cc56"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-128-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 14688,
+      "sha256": "7c6d9ae7631017a076b17f5b0449157b914cb62211fd9fe0cca147151111a3d7",
+      "normalized": "ce286e5a1eb0c6c1213f7a13a15c27fe564506deb63c71047ee2d3a322a3e54b",
+      "query": "d4fb836231c9f8ce768313305c4b2cf123e774bc78083133826b5c0e1a015e07"
+    },
+    {
+      "path": "generated/Gray/gray-24-fault.smt2",
+      "family": "Gray",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 428,
+      "sha256": "3eb546f44ffc6f626c72f3dfe44e1acd44dac12d3b339d8b4f4677f6c18662f3",
+      "normalized": "23dc0ae285485a511a8110b3a30e0e2f76606f477c37a7e1975f5ea43d76c1a1",
+      "query": "2c75aa8e415a69dae593e6edf259605fab6c368c2181077dbce1d0195f2782ce"
+    },
+    {
+      "path": "generated/Arbiter/arbiter-12-fault.smt2",
+      "family": "Arbiter",
+      "expected": "sat",
+      "license": "repository",
+      "bytes": 1007,
+      "sha256": "789bdc8e957a3308920ff2999af0539416df67a13be615b5fa619a9387771966",
+      "normalized": "88ad56d1dfdf674947a0d2c85d964bdd7acce31c6e382c2b56c840c25540162a",
+      "query": "18e582bd567321e4a28a2c2bd934832acd35c8965b885408a8ea5788e95f4f94"
+    }
+  ]
+}

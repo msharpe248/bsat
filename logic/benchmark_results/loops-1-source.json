@@ -1,0 +1,32 @@
+{
+  "runner": "df6d3a35605c8c3cf7fc63234a0bfd9550d36b9d981f459bf76c96fc090d433a",
+  "dimacs": "1a0d54e3a15b93379aee30c4152b53cdeb09d265b6a7ff9bbd162996b7f3ca10",
+  "limit_s": 30,
+  "tools": {
+    "bitwuzla": "5248dbff1b6fbd7a9742324f16ee1d38f5ed54632bc144596595bbb22d78bda3",
+    "before": "56cb57add6ada684944caba189bbe7635ae6b7af7901c86fcf87049797c0279b",
+    "simplify": "ca8a4bd1a590f3da5a391182357e6dab46b5ad3642895a73b47f321f0ce9412f"
+  },
+  "rows": {
+    "27966bf95a19bd543485ed2533de472eb2ea9cc5243cb9d9f2c6a1ca2f046bad": {"bitwuzla":{"wall_s":0.41561316699999995,"exit":0,"outcome":"match","reply":"unsat"}},
+    "2ef9e81bca7c1950bbb7588e4f8a109d50cfa3782bf9f74bf83f9928c5a52495": {"bitwuzla":{"wall_s":0.5481137910000001,"exit":0,"outcome":"match","reply":"unsat"}},
+    "2bc633f7615c937b3d91cded8f178803252ea68709e622684b1eb215ef1df1de": {"bitwuzla":{"wall_s":0.1571013750000001,"exit":0,"outcome":"match","reply":"unsat"}},
+    "83db99a9ea409a38e967dcdb4888c835df85daecec083a82221a5585a1824d47": {"bitwuzla":{"wall_s":0.16546233300000002,"exit":0,"outcome":"match","reply":"unsat"}},
+    "3724e8c6a82bc05b856f54af3ec7d9fd255fa82d858b9e844b5fab60d5f732f7": {"bitwuzla":{"wall_s":0.669511583,"exit":0,"outcome":"match","reply":"unsat"}},
+    "fe377c7c0aad841ef250d9336682e7ff23aa46e04738d3fdd97b0a053794ac30": {"bitwuzla":{"wall_s":0.9350763340000001,"exit":0,"outcome":"match","reply":"unsat"}},
+    "7f1f24193a2e26b7c32adb8bf3a09cfadce122f19ff5c7d96735876866bea564": {"bitwuzla":{"wall_s":6.263132125,"exit":0,"outcome":"match","reply":"unsat"}},
+    "01e2aa214f5444dac1d810f8a43d4a9a7fad7c51a6c16d8fc264d1f966c3a76c": {"bitwuzla":{"wall_s":3.088983667000001,"exit":0,"outcome":"match","reply":"unsat"}},
+    "f20dad04df380b583002e8b056f4cde0e2025e3f60f0362195b677fd6e5423eb": {"bitwuzla":{"wall_s":0.19242670799999928,"exit":0,"outcome":"match","reply":"unsat"}},
+    "4656ccab2ccacf73e4ca9d4bb342182181dfb52f809b1a7932389f1e83394aea": {"bitwuzla":{"wall_s":2.3096826250000007,"exit":0,"outcome":"match","reply":"unsat"}},
+    "4b0214f69536aabe63f8e6124e3970e12ddeef20efa243cc668ea5e009a76613": {"bitwuzla":{"wall_s":9.25845375,"exit":0,"outcome":"match","reply":"unsat"}},
+    "2fcd6f0b95af40b0a9b18086ac32a2a7689c0e4ef629ef8138445ed8e0b83ba9": {"bitwuzla":{"wall_s":2.390217958000001,"exit":0,"outcome":"match","reply":"unsat"}},
+    "2f2c99ffde71704f39852c1ce826a45bdf66b6fccd3a553e67060cc6a09abb2b": {"bitwuzla":{"wall_s":0.30181879199999884,"exit":0,"outcome":"match","reply":"unsat"}},
+    "aca687b546365a77bd83d94c12a709c833d10a63a0993b317a16b09b91c07835": {"bitwuzla":{"wall_s":2.0458754159999977,"exit":0,"outcome":"match","reply":"unsat"}},
+    "20e5851decab6ef8c52cea801a563b5482dba2b85662a9ae898a86fd8a1f2d00": {"bitwuzla":{"wall_s":1.138753750000003,"exit":0,"outcome":"match","reply":"unsat"}},
+    "c57c6e0aa48b83acc4de7e69321c5ede8e1826516e3365dbc615e623bfb9881f": {"bitwuzla":{"wall_s":2.5437612499999993,"exit":0,"outcome":"match","reply":"unsat"}},
+    "dbf80ccdbb7fd182c0e3b467e3a3a7a294af8e0a245d2e1a00b8561d33cdb465": {"bitwuzla":{"wall_s":5.076216792000004,"exit":0,"outcome":"match","reply":"unsat"}},
+    "cc957f931e5defccab6316c0a471e4154eef934465a623c7670802161359c91f": {"bitwuzla":{"wall_s":18.422498958,"exit":0,"outcome":"match","reply":"unsat"}},
+    "9fa207e8e301a57abe4bb10f84205adcc7578765889f3c9db3ae3c46df3f649d": {"bitwuzla":{"wall_s":2.012954166,"exit":0,"outcome":"match","reply":"unsat"},"before":{"wall_s":0.5721124169999996,"exit":0,"outcome":"match","reply":"unsat"},"simplify":{"wall_s":0.4534901669999982,"exit":0,"outcome":"match","reply":"unsat"}},
+    "9ca67c350879219b7aeedff154baac96672fc0f8776781b8da7d0399fc9a8cea": {"bitwuzla":{"wall_s":30.008688917000008,"exit":-9,"outcome":"timeout","reply":""},"before":{"wall_s":30.005650125000003,"exit":-9,"outcome":"timeout","reply":""},"simplify":{"wall_s":30.00517195900001,"exit":-9,"outcome":"timeout","reply":""}}
+  }
+}

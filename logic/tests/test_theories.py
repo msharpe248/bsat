@@ -4,6 +4,18 @@ from pathlib import Path
 import random
 import subprocess
 
+from test_namespaces import compare as compare_namespaces
+from test_channels import compare as compare_channels, error_reply
+from test_order import compare as compare_order
+from test_info import compare as compare_info
+from test_explanations import verify as verify_explanations
+from test_conflicts import verify as verify_conflicts
+from test_recovery import verify as verify_recovery
+from test_assignments import compare as compare_assignments
+from test_command_names import sequences
+from test_model_names import array_pairs, model_pairs
+from test_inline_names import chains
+
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 WORD = "(_ BitVec 2)"
 ARRAY = f"(Array {WORD} {WORD})"
@@ -12,7 +24,9 @@ ARRAY = f"(Array {WORD} {WORD})"
 def run(command, text, answers, error=None):
     p = subprocess.run(command, text=True, input=text, capture_output=True, timeout=90)
     if error:
-        if p.returncode != 1 or error not in p.stderr or p.stdout.split() != answers or p.stderr.count("\n") != 1:
+        reply = error_reply(p.stderr)
+        if (p.returncode != 1 or error not in p.stderr or p.stderr.count("\n") != 1 or
+                not p.stdout.endswith(reply) or p.stdout[:-len(reply)].split() != answers):
             raise AssertionError((text, p))
     elif p.returncode or p.stderr or p.stdout.split() != answers:
         actual = p.stdout.split()
@@ -84,6 +98,9 @@ def arrays(rng, i):
 
 
 def cases(rng, count):
+    yield "(assert (and (! true :named a) a))(check-sat)(assert (not a))(check-sat)", ["sat", "unsat"]
+    yield from chains()
+    yield from sequences()
     for name in ["arrays", "congruence"]:
         yield (EXAMPLES / (name + ".smt2")).read_text(), ["sat", "unsat", "unsat", "sat"]
     yield f"""(set-logic QF_AUFBV)
@@ -120,7 +137,7 @@ def local(program):
         (f"(set-logic QF_ABV)(declare-const a {ARRAY})(assert (= a #b0))", "sort"),
         ("(set-logic QF_UF)(push 1)(declare-sort T 0)(pop 1)(declare-const x T)", "unsupported"),
         ("(assert (! (let ((a true)) (! a :named b)) :named c))", "unsupported"),
-        ("(assert (and (! true :named a) a))", "symbol"),
+        ("(assert (and a (! true :named a)))", "symbol"),
         ("(assert (= (bvredand true) #b1))", "sort"),
         ("(assert (= (bvite #b00 #b1 #b1) #b1))", "sort"),
         ("(assert (= (concat #b0) #b0))", "arity"),
@@ -169,3 +186,21 @@ if __name__ == "__main__":
     if args.z3:
         run(["z3", "-in"], text, answers)
     print(f"PASS {len(scripts)} native scripts with {len(answers)} answers, seed {args.seed}")
+
+    scripts, replies = zip(*model_pairs(), *array_pairs())
+    text = "\n(reset)\n".join(scripts) + "\n"
+    tokens = "\n".join(replies).split()
+    run([args.program], text, tokens)
+    run([args.program, "--incremental", "--simplify"], text, tokens)
+    if args.z3:
+        scripts, replies = zip(*model_pairs(), *array_pairs(expand=True))
+        run(["z3", "-in"], "\n(reset)\n".join(scripts) + "\n", "\n".join(replies).split())
+    print(f"PASS {len(scripts)} model transitions including all value replies")
+    compare_assignments(args.program, args.z3)
+    verify_explanations(args.program, args.z3)
+    verify_conflicts(args.program, args.z3)
+    verify_recovery(run, args.program, args.z3)
+    compare_info(run, args.program, args.z3)
+    compare_order(run, args.program, args.z3)
+    compare_namespaces(run, args.program, args.z3)
+    compare_channels(args.program, args.z3)

@@ -1,0 +1,131 @@
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -69,6 +68,0 @@
+-static unsigned shift_distance(bl_expr t, const uint64_t *b) {
+-    for (size_t i = 1; i < limbs(t->width); ++i)
+-        if (b[i]) return t->width;
+-    return b[0] < t->width ? (unsigned)b[0] : t->width;
+-}
+-
+@@ -77 +71,3 @@
+-    unsigned d = shift_distance(t, b);
++    unsigned d = b[0] < t->width ? (unsigned)b[0] : t->width;
++    for (size_t i = 1; i < n; ++i)
++        if (b[i]) { d = t->width; break; }
+@@ -707,53 +702,0 @@
+-}
+-
+-/* Return the expression required to be nonzero by (not (= x 0)).
+-   Inspect all limbs, including for zero written on the left. */
+-static bl_expr nonzero_operand(bl_expr t) {
+-    if (t->op != NOT || t->a->op != EQ) return NULL;
+-    bl_expr x = t->a->a, z = t->a->b;
+-    if (x->op == CONSTANT) { x = t->a->b; z = t->a->a; }
+-    if (z->op != CONSTANT || !z->width || z->width > 4096) return NULL;
+-    for (size_t i = 0; i < limbs(z->width); ++i)
+-        if (digits(&z->number)[i]) return NULL;
+-    return x;
+-}
+-
+-enum { REQUIRED = 1, NONZERO_SHIFT = 2 };
+-
+-/* Propagate requirements only through conjunction and exact Bool/BV1
+-   conversions. Mark value dependencies separately: a subexpression
+-   needed to compute a count need not itself be true. */
+-static bool mark_shift_inputs(bl_context *ctx, bl_slot *s, size_t n) {
+-    size_t bits = 0;
+-    bool target = false;
+-    s[n - 1].facts = REQUIRED;
+-    for (size_t i = n; i-- > 0;) {
+-        bl_expr t = ctx->terms[i];
+-        if (s[i].facts & REQUIRED) {
+-            if (t->op == AND) {
+-                s[t->a->id].facts |= REQUIRED;
+-                s[t->b->id].facts |= REQUIRED;
+-            } else if (t->op == EQ && (t->a->op == VAR || t->b->op == VAR)) {
+-                s[t->a->id].needed = true;
+-                s[t->b->id].needed = true;
+-            } else {
+-                bl_expr x = nonzero_operand(t);
+-                if (x && x->op == ITE && x->width == 1 &&
+-                    x->b->op == CONSTANT && x->b->number.small == 1 &&
+-                    x->c->op == CONSTANT && x->c->number.small == 0)
+-                    s[x->a->id].facts |= REQUIRED;
+-                if (x && (x->op == SHL || x->op == LSHR) && x->width >= 64) {
+-                    s[x->id].facts |= NONZERO_SHIFT;
+-                    s[x->b->id].needed = true;
+-                    target = true;
+-                }
+-            }
+-        }
+-        if (!s[i].needed) continue;
+-        if (t->width > 4096 || (bits += bit_count(t)) > 65536) return false;
+-        if (t->op == MUL || t->op == DIVREM) continue;
+-        if (t->a) s[t->a->id].needed = true;
+-        if (t->b) s[t->b->id].needed = true;
+-        if (t->c) s[t->c->id].needed = true;
+-    }
+-    return target;
+@@ -762,57 +704,0 @@
+-/* Only evaluate terms with fixed inputs. A required equality transfers
+-   a known value to a variable, never the other way around from a guess.
+-   Cycles without a known value stay unresolved. */
+-static bool fixed_value(bl_expr t, bl_slot *s) {
+-    if ((s[t->id].facts & REQUIRED) && t->op == EQ) {
+-        bl_expr x = t->a, y = t->b;
+-        if (s[x->id].ready) { x = t->b; y = t->a; }
+-        if (x->op == VAR && !s[x->id].ready && s[y->id].ready) {
+-            if (!evaluate(x, s)) return false;
+-            bl_word *v = &s[x->id].value;
+-            memcpy(v->wide ? v->wide : &v->small, digits(&s[y->id].value),
+-                   limbs(x->width) * sizeof(uint64_t));
+-        }
+-    }
+-    if (!s[t->id].needed || s[t->id].ready || t->op == VAR || t->op == MUL ||
+-        t->op == DIVREM || (t->a && !s[t->a->id].ready) ||
+-        (t->b && !s[t->b->id].ready) || (t->c && !s[t->c->id].ready)) return true;
+-    return evaluate(t, s);
+-}
+-
+-/* A logical shift by at least the word width is zero for every data
+-   input. Prove this before building a potentially expensive data path.
+-   Arithmetic right shift can fill with ones and is excluded above. */
+-static bool forced_shift_conflict(bl_context *ctx, bl_expr root) {
+-    if (!root || root->owner != ctx || root->width || root->op != AND ||
+-        root->id >= 16384 || ctx->incremental || ctx->limits.wires ||
+-        ctx->limits.variables || ctx->limits.cancel) return false;
+-    size_t n = root->id + 1;
+-    bool candidate = false, conflict = false;
+-    for (size_t i = 0; i < n; ++i) {
+-        bl_expr t = ctx->terms[i];
+-        if ((t->op == SHL || t->op == LSHR) && t->width >= 64) { candidate = true; break; }
+-    }
+-    if (!candidate) return false;
+-    bl_slot *s = calloc(n, sizeof(*s));
+-    if (!s) return false;
+-    if (!mark_shift_inputs(ctx, s, n)) goto done;
+-    /* A count can precede the equality fixing its input. Revisit
+-       unresolved terms once. A miss leaves normal lowering intact. */
+-    for (unsigned pass = 0; pass < 2; ++pass) {
+-        for (size_t i = 0; i < n; ++i) {
+-            if (!s[i].needed && !s[i].facts) continue;
+-            bl_expr t = ctx->terms[i];
+-            if (!fixed_value(t, s)) goto done;
+-            if (!(s[i].facts & NONZERO_SHIFT)) continue;
+-            bl_slot *count = &s[t->b->id];
+-            if (count->ready && shift_distance(t, digits(&count->value)) == t->width) {
+-                conflict = true;
+-                goto done;
+-            }
+-        }
+-    }
+-done:
+-    bl_free_slots(s, n);
+-    return conflict;
+-}
+-
+@@ -873,4 +758,0 @@
+-    if (ctx->simplify && !cnf && forced_shift_conflict(ctx, root)) {
+-        ctx->stopped = false;
+-        return BL_UNSAT;
+-    }

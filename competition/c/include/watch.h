@@ -48,6 +48,12 @@ typedef struct WatchManager {
     bool compact;        // Use smaller initial lists and 1.5x growth
     bool tight;            // Limit slack in large lists after two-pass allocation
     bool failed;         // Allocation failure must propagate as UNKNOWN
+    /* Initial slices share one allocation. A list that outgrows its
+       slice moves to independent storage without moving its neighbors. */
+    Watch *pool;
+    uint8_t *pooled;
+    uint32_t pool_lists;
+    size_t pool_size;
     uint64_t   updates;   // Statistics: watch updates
     uint64_t   visits;    // Statistics: clause visits
     uint64_t   skipped;   // Statistics: skipped by blocker
@@ -62,6 +68,8 @@ WatchManager* watch_init(uint32_t num_vars);
 
 // Resize watch manager to handle more variables (in-place, preserves existing watches)
 bool watch_resize(WatchManager* wm, uint32_t new_num_vars);
+bool watch_allocate_pool(WatchManager *wm);
+bool watch_detach(WatchManager *wm, WatchList *wl, uint32_t capacity);
 
 // Free watch manager and all watch lists
 void watch_free(WatchManager* wm);
@@ -86,30 +94,21 @@ static inline WatchList* watch_list(WatchManager* wm, Lit lit) {
  *********************************************************************/
 
 // Ensure watch list has capacity for at least one more watch
-static inline bool watchlist_reserve_next(WatchList* wl, bool compact, bool tight) {
+static inline bool watchlist_reserve_next(WatchManager *wm, WatchList* wl) {
     if (wl->size >= wl->capacity) {
         uint64_t cap = wl->capacity;
-        uint64_t next = compact ? (cap ? cap+(cap+1)/2 : 2) : (cap ? 2*cap : 4);
-        if (tight && cap >= 32) next = cap + (cap+3)/4;
+        uint64_t next = wm->compact ? (cap ? cap+(cap+1)/2 : 2) : (cap ? 2*cap : 4);
+        if (wm->tight && cap >= 32) next = cap + (cap+3)/4;
         if (next > UINT32_MAX || next > SIZE_MAX / sizeof(Watch)) return false;
         uint32_t new_cap = (uint32_t)next;
+        if (wm->pool && (size_t)(wl-wm->lists) < wm->pool_lists && wm->pooled[wl-wm->lists])
+            return watch_detach(wm, wl, new_cap);
         Watch* new_watches = (Watch*)realloc(wl->watches, new_cap * sizeof(Watch));
         if (!new_watches) return false;
         wl->watches = new_watches;
         wl->capacity = new_cap;
     }
     return true;
-}
-
-static inline bool watchlist_ensure_capacity(WatchList* wl) {
-    return watchlist_reserve_next(wl, false, false);
-}
-
-// Add a watch to a watch list
-static inline void watchlist_push(WatchList* wl, Watch w) {
-    if (watchlist_ensure_capacity(wl)) {
-        wl->watches[wl->size++] = w;
-    }
 }
 
 // Remove watch at index i (swap with last and shrink)

@@ -1,0 +1,31 @@
+{
+  "host": "ai01",
+  "runner": "0e3da636e159d9f1561b34d627c28c3e25fca45d02c980a31668619136338849",
+  "sources": "30716509e1dbb43097986fe0095cac339c23bc643faff7ebb1c7a3b6f9af4ab4",
+  "control": "03d30833ce1d7e962e1afa0329ad577b8b18a39bf1da6895a93383f2a39c42c2",
+  "group": "focus",
+  "manifest": "369e350793de8e9127bcfab83ea5657591099965e25bf881a5d462ca6c52a126",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "limit_s": 1.0,
+  "address_space": 1073741824,
+  "checker": "d97f18696331a8551d4e042ad525d737ce7e9179585af99ecd1338159b61f9c2",
+  "tools": {
+    "before": "1365625f2fb183e5aac6ca92667eea321ff6d958217ae4ae50e6c079bc9323de",
+    "after": "9a928cc1f45fcba5596772c020d3da612d524a006ad8911319b218f2a0cbf3a0",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "rows": {
+    "5d75ad964b4d639ff06756041e05eccc007d46af505cd418d46134886b3c238d": [{"query":"6f7266d632351cef7993dbe3d31f1f9beb7149e3cd45427b8f917771bd09fff0","inputs":100,"runs":{"before":{"wall_s":0.818761016,"cpu_s":0.818683,"rss_kib":48964,"exit":0,"assignment":"273081fef02b262deebb96b1d30e1eab8ad67fce76629910bbaa02d383d113f7","outcome":"match","output_bytes":1586,"replay":{"wall_s":0.011327498,"cpu_s":0.011275,"rss_kib":30696,"exit":0,"solver":"z3","outcome":"match"}},"after":{"wall_s":0.153895037,"cpu_s":0.153837,"rss_kib":40408,"exit":0,"assignment":"59ce23dfb28f12889584a50e7176a640d77f6ee808e6daa2a52222627b80be92","outcome":"match","output_bytes":1586,"replay":{"wall_s":0.010901564,"cpu_s":0.01085,"rss_kib":30632,"exit":0,"solver":"z3","outcome":"match"}}}},{"query":"6f7266d632351cef7993dbe3d31f1f9beb7149e3cd45427b8f917771bd09fff0","inputs":100,"runs":{"after":{"wall_s":0.157238008,"cpu_s":0.157176,"rss_kib":40416,"exit":0,"assignment":"59ce23dfb28f12889584a50e7176a640d77f6ee808e6daa2a52222627b80be92","outcome":"match","output_bytes":1586,"replay":{"wall_s":0.011674108,"cpu_s":0.011614,"rss_kib":30684,"exit":0,"solver":"z3","outcome":"match"}},"before":{"wall_s":0.809015809,"cpu_s":0.808922,"rss_kib":49032,"exit":0,"assignment":"273081fef02b262deebb96b1d30e1eab8ad67fce76629910bbaa02d383d113f7","outcome":"match","output_bytes":1586,"replay":{"wall_s":0.011246648,"cpu_s":0.011192,"rss_kib":30596,"exit":0,"solver":"z3","outcome":"match"}}}}],
+    "33d393efc55bf6cbfc66bd804d2b57e035833b5ddecd01838e21b114e6676177": [{"query":"3812f0775432ba554ecf57408d3f55da570d9100a6c5c8d53b59c19a7aab8efb","inputs":76,"runs":{"after":{"wall_s":0.551872075,"cpu_s":0.551777,"rss_kib":26492,"exit":0,"outcome":"match","output_bytes":5},"before":{"wall_s":0.943122505,"cpu_s":0.943054,"rss_kib":27860,"exit":0,"outcome":"match","output_bytes":5}}},{"query":"3812f0775432ba554ecf57408d3f55da570d9100a6c5c8d53b59c19a7aab8efb","inputs":76,"runs":{"before":{"wall_s":1.001884044,"cpu_s":1.001796,"rss_kib":27880,"exit":-9,"outcome":"timeout","output_bytes":0},"after":{"wall_s":0.44888265,"cpu_s":0.448808,"rss_kib":26472,"exit":0,"outcome":"match","output_bytes":5}}}]
+  },
+  "proofs": {
+    "33d393efc55bf6cbfc66bd804d2b57e035833b5ddecd01838e21b114e6676177": ["drat-trim",0.865269899,0.144911167,"c6dc9820edc016ea6e0277963bd1952dbf68a6cc2711222468cb14f8fea832b8","828397e106459bb2ed1b2437278fc194154926af5c82e3e332044a4db9d2882f"]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "host": "ai02",
+  "runner": "0e3da636e159d9f1561b34d627c28c3e25fca45d02c980a31668619136338849",
+  "sources": "03d30833ce1d7e962e1afa0329ad577b8b18a39bf1da6895a93383f2a39c42c2",
+  "probe": "508031eb00b9968a0a12f335fc5a187159321d42974560f0e3dca233d44a4cd8",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "models": {
+    "5d75ad964b4d639ff06756041e05eccc007d46af505cd418d46134886b3c238d": {
+      "query": "6f7266d632351cef7993dbe3d31f1f9beb7149e3cd45427b8f917771bd09fff0",
+      "inputs": 100,
+      "runs": {
+        "simplify": {
+          "wall_s": 0.670295013,
+          "cpu_s": 0.670155,
+          "rss_kib": 48760,
+          "exit": 0,
+          "assignment": "273081fef02b262deebb96b1d30e1eab8ad67fce76629910bbaa02d383d113f7",
+          "outcome": "match",
+          "output_bytes": 1586,
+          "replay": {
+            "wall_s": 0.014233463,
+            "cpu_s": 0.014166,
+            "rss_kib": 30476,
+            "exit": 0,
+            "solver": "z3",
+            "outcome": "match"
+          }
+        }
+      }
+    }
+  },
+  "model_wall_s": 10,
+  "tools": {
+    "simplify": "acdca0c72341477898bfa642f15242b27102a727d26019f70658f78cebdd2e71",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "rows": {
+    "5d75ad964b4d639ff06756041e05eccc007d46af505cd418d46134886b3c238d": {"wall_s":0.750937993,"cpu_s":0.750652,"rss_kib":49012,"exit":0,"reply":"sat","frontend_s":0.002211,"lower_s":0.003923,"submit_s":0.033906,"solve_s":0.702905,"variables":86804,"clauses":311586,"search_s":0.702902,"conflicts":5578,"decisions":46062,"propagations":14936348},
+    "33d393efc55bf6cbfc66bd804d2b57e035833b5ddecd01838e21b114e6676177": {"wall_s":0.943585833,"cpu_s":0.943474,"rss_kib":27896,"exit":0,"reply":"unsat","frontend_s":0.003454,"lower_s":0.003603,"submit_s":0.016608,"solve_s":0.916039,"variables":38930,"clauses":140480,"search_s":0.916037,"conflicts":12012,"decisions":35856,"propagations":14925985}
+  }
+}

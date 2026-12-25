@@ -85,6 +85,16 @@ def problems(rng, count):
            ["(= a ((as const (Array (_ BitVec 1) (_ BitVec 1))) #b1))",
             "(= a (store (store ((as const (Array (_ BitVec 1) (_ BitVec 1))) #b0) #b0 #b1) #b1 #b1))"],
            ["a", "(select a #b0)"])
+    # Model definitions and abstract value qualifications retain the sort
+    # even when the corresponding term is a constant or function.
+    yield ("QF_UF", "(declare-sort |Item type| 0)(define-sort F () |Item type|)",
+           "(declare-const |Item type| F)(declare-fun F (F) |Item type|)",
+           ["(distinct |Item type| (F |Item type|))", "(= (F (F |Item type|)) |Item type|)"],
+           ["|Item type|", "(as |Item type| F)", "(F |Item type|)", "(F (F |Item type|))"])
+    yield ("QF_ABV", "(define-sort I () (_ BitVec 4))(define-sort A () (Array I I))",
+           "(declare-const I I)(declare-const A A)",
+           ["(= I #x7)", "(= (select A I) #x9)"],
+           ["I", "A", "(select (as A A) (as I I))", "(select A #x0)"])
     for i in range(count):
         index = rng.choice([2, 4, 9, 65])
         width = rng.choice([1, 4, 8, 65, 129])
@@ -135,7 +145,7 @@ def check_models(program, count, z3):
             if logic == "QF_ABV":
                 # Array-only definitions, including constant arrays, should
                 # be valid input to a fresh native solver.
-                query = ["(set-logic QF_ABV)", *map(sexpr, model),
+                query = ["(set-logic QF_ABV)", sorts, *map(sexpr, model),
                          "(assert (not (and " + " ".join(facts) + ")))", "(check-sat)"]
                 assert execute([program, *flags], "\n".join(query)) == "unsat\n"
             checks.append(replay(sorts, model, pairs, facts))

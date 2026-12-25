@@ -26,7 +26,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data,size_t size) {
     }
     fuzz_alloc_reset(data[0]&128?(size_t)data[1]+1:0);
     bool ip=data[0]&4;bsat *s=NULL;void *adapter=NULL;
-    unsigned flags=data[0]&3;
+    unsigned flags=(data[0]&3) | (data[2]&(BSAT_NO_SHRINK|BSAT_VSIDS));
     if((flags&BSAT_CERTIFICATES)&&(data[1]&1))flags|=BSAT_CERTIFIED_PROBING;
     if(ip)adapter=ipasir_init();else s=bsat_create(1,flags);
     if(!s && !adapter)return 0;

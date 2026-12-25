@@ -1,0 +1,425 @@
+{
+  "logic": "QF_BV",
+  "url": "https://zenodo.org/records/16740866/files/QF_BV.tar.zst?download=1",
+  "seed": "bsat-qfbv-holdout-2",
+  "cap_per_status": 10,
+  "max_bytes": 8388608,
+  "archive_sha256": "c6b7010feac048f5ef6c455f7454de519cd07d7c4642da6a41465f92e3a8b560",
+  "prior": {
+    "qfbv-dev-1.json": "ef1f3404346741feb16f3b686af077b526bc9e396212095c09166246a3ec78c0",
+    "external-1.json": "c745e31173d19e9a0e332f0df5b9c8cc287aaf08f527d66db543af926103b597",
+    "holdout-1.json": "369e350793de8e9127bcfab83ea5657591099965e25bf881a5d462ca6c52a126"
+  },
+  "files": [
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g84.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1667655,
+      "sha256": "165c22b4515c8d09eeb69a8b6ccfb22992fe7752618036f45b9cabdb798a633d",
+      "normalized": "2c7ba7d91fbafe56169cf0dd442e1740eb04b85a651039837c3c743495b029a6",
+      "query": "1c36a6f9aad1fbcb27c984b9a6258319c633d3026902c1830f23b305abe3a6d3"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Mann/digital-estimation-convergence-bmc-fwd.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 952877,
+      "sha256": "a983d181007dc453875274494c576c9281d59bc22f5217678597b29c25d258ba",
+      "normalized": "3ff3784f52224ea7d9f7626ced60b53cdc3b1982a0d546b41117cab64f528407",
+      "query": "d89ff2a285360f43f7062efe86eb6e5166b5d8f936aab15c783e9dac364324af"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a38.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 456229,
+      "sha256": "c131d6713f8f23265ad853afef5846e37e92ae80370265171073c018ea82204b",
+      "normalized": "68e9d2bc1fb07e9632ffbd2470a5ea81b7f6d2692c6e7f181259f9be78708148",
+      "query": "e14f6d4480bedb8aceb2f61bf4542820c00f07a40ff8b2910b45785c79adfbc7"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g31.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1833928,
+      "sha256": "737559ee6356f2307914c4d276d963f54c0522d31d35b1438739cfcb3dea0c16",
+      "normalized": "f2ba09116482da5f9c3a9104e5870b6c9eb003e0b8391e3866abef462b864a72",
+      "query": "3cb09b73c4b0adf987bcb42989f199610a2ab3acc19691f27546022570495be6"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g76.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 6348343,
+      "sha256": "2e21a4529febc77ab5664872fed41f87340ddbdac2ea5ac46bbd894dea1d13df",
+      "normalized": "01d98b12b12068d31184a711bc9bd8ccdc7db9cadadfb050d09ac96193d62af5",
+      "query": "4ca8b8e4f93b519a7ed9f7ce6c4f5433a2c67c55d1f34147d7ed1293ca51bce9"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g75.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 3827156,
+      "sha256": "61ee9936ca6432417ba3a6ebc61f664ca5c35cbf57a1d38a1f39de52ffcc7a40",
+      "normalized": "18efa39e0ebb757166ca2e8a293d7137a944fe16f07e0cd6a19362f8e5cc366a",
+      "query": "b742128aac10aa412036c39c9f747c858974480dedaeb9ef11f72a1100e68d21"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g70.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1404824,
+      "sha256": "0c614bcaa85dbc1f3bff9925933cd45b235fc02af1b0a3f29a20fb5bb51487dd",
+      "normalized": "9b0738a1db70666578f5619ce686fe6837a9ead8f348c110701bbf69ab9fc41c",
+      "query": "276ead11cf58f612e55d612520c111c8e85ef9297f1542ec7c8529acfba2abc9"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/picorv32-check-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "ISC",
+      "bytes": 3094653,
+      "sha256": "9fa207e8e301a57abe4bb10f84205adcc7578765889f3c9db3ae3c46df3f649d",
+      "normalized": "352b04cc92cf0da0128652685b2aac7476647fb72315a815c5e8e0d611d3241c",
+      "query": "ba58725edf0eb964c7e283e023fa673ff346e2896294c8ae15d955967b3aab54"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g93.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 8168873,
+      "sha256": "96147923a9e3eded13661adaf7dd4bb8b19eb0bd8fcd560020765689155e2b3d",
+      "normalized": "d72f0416a166fb156f122bcddf1407eb85e427964673e2f088485c49c5579ac4",
+      "query": "ecf164738621dca5dbccb467a2cd5a891db3d7574bf7d98c6fbe18a4c77449db"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a01.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 134477,
+      "sha256": "888beeaa5aaccb57edadaf6a79d2fb15f08498b6b96b88404866bc260bf933dd",
+      "normalized": "5a19cb178e6124b934cd4e633665b095c31420fc15acea23f49edc5dd23dabe0",
+      "query": "ce5457a0c2e7f893971853847856f446fe33f83cfaa9dcf96bc0189363815e35"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutBY_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 4023052,
+      "sha256": "4ad76ea6fb907a97e2907a81872954c682a2ecc159507ced3f305455c775446c",
+      "normalized": "535fee8afba7342296e78f405e931fecc4e3af0755a02e1debe7c50cdf30e4b1",
+      "query": "76c3cb7d709be0260e57e11955c9d96368d9acc978f01a3d91141b6d3d4661b7"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g26.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 886061,
+      "sha256": "0d12983f115a2400e042a66a19a2e32e28cd906a805279fdeb309ce1e1278e36",
+      "normalized": "62cbcae1d522aa33a3056ca08a889b80116d1f87b6fca7828ca309e54fb46f47",
+      "query": "b6716ec07733a79a5e052911aa41acbd273aa4416f46ec6e3750876bc41df972"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a41.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 736534,
+      "sha256": "d2df82ff85503ae46e86c9bb746be36c52bd901cd09d8edc2ca7ef3e2115b9e2",
+      "normalized": "8613dd89cb36d96c81ed253d7fe2bb15f7cb0d1f03cf9fe4b11ab7939765c768",
+      "query": "46a5552e43ef0cc1916e7ff007dd8cc833a91473e0d5f737ad2df6cde8da74b1"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a89.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 3308332,
+      "sha256": "26dd33eb1a7b4b2d8980f738620b244d8183267a8654c81ef8a55cf10fe543c7",
+      "normalized": "186f9f78e371ca90957909ae6e74d7b3c985a329562fdf0ef86519445df8e87e",
+      "query": "da9777c9e612c435f89442653bd16529b59d610d5b51794398b13f775fbf5e66"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a69.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 183107,
+      "sha256": "acedd72f52e2825320109c38b85f0b965384facc58da466b21810b8b387243e5",
+      "normalized": "bd5b584493307af13c8d26cf63d5c72e61da400b67e0bf59be0dabf2fe86e188",
+      "query": "77d3a7ce4d9f4e14d5a50fdad1810f49bdfedc3f086ab5addfefcaa0d4c07237"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a79.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 239993,
+      "sha256": "96c3d6ed236ce31769ad4c4deb5e96a29fc80a7d23b72a30d04a83cd25de89ee",
+      "normalized": "b73994ec4d74533b46bcf7699dfcf85df588179d22dcacfbb0397a919d24945a",
+      "query": "9158548989f5abcf910bfbc0e46c6bdab52652501bfc8fb6af5a44dd935ea727"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a26.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 240064,
+      "sha256": "c878cc4c339f4348f216ed8f79ea4c1e2486c6c928d66c99d1f649fd27e4feae",
+      "normalized": "60a3a0dcb3c11886105386439d9a387d81a0a215bde5a467f2bc750234cda9eb",
+      "query": "ab942f69e3657185ce03825330820973ae0e9ad2545d790a0c069eac716b4209"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a23.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 341481,
+      "sha256": "1a410736210a6f8b63c3c92213c9257102bcd4c77cd333299c423fbbc8df9044",
+      "normalized": "c1967f967a6217858d6bb7404707594319c93fc738d0b9640f81789736fde198",
+      "query": "7942a68e657cb0627d3bdc61e38a82721e7b07c9a8a9dba1588c9af32f8f6625"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a15.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 64013,
+      "sha256": "e430648e31a0bfb8875430a7aafd79e01d909d095927c84822cc02f6ba95ac2f",
+      "normalized": "e3052b7b49a4977b3ddca248d1936812265835da7946cb7413421604b51c98cf",
+      "query": "04bef7b40230fd37f716e590c210019e1bbad56b4f1c379e1ea32cda77b87bd5"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_a36.smt2",
+      "family": "Bouvier",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 61777,
+      "sha256": "0a5b4955897b736d037424d39d7b8be5660907c9c668a15f9ad548793b254092",
+      "normalized": "005d37bbe6f9d21b8278d863c70e20fa5cd6fd1aae1102428e3a66693000ecb8",
+      "query": "94a8d16338ffd4ff913843d72c62a953e59eeb58c82ea2b84a68b1b8b0dab4b2"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g34.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 2606511,
+      "sha256": "30a66ecc6330b8e583a058710daaf408f92b838ee2446f36c8ea32d2aa995636",
+      "normalized": "2d04773327d8d990c248231ed84b2873e22c4324ca73a98734e0c5f6ce1dea4d",
+      "query": "151cfe798ccd2f92ceaef57facdbfd8464493dbecd9c8219ea607c26f01200b3"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g69.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 2632855,
+      "sha256": "e07ed099179656f40cf4106eb9c35d10c08ba1ecdb42809df68fe09a14a68881",
+      "normalized": "2855238da8a3230afa24bf74ef8bb3cf70ce5c427869e1c073709e91677925fa",
+      "query": "ebd9c67b3591ebc5e7bbb3dd36ee454062c82c566c2239822bbe793e700e8b01"
+    },
+    {
+      "path": "non-incremental/QF_BV/20210312-Bouvier/vlsat3_g15.smt2",
+      "family": "Bouvier",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 3277155,
+      "sha256": "7635f4af418312a5ccf52d43f4a665a88b8f8c17424511a091481690cf632feb",
+      "normalized": "ad06109b519ce8294a28b0ae31ebafe88525a629c27b9ada52e0ea8ea7e8e14d",
+      "query": "05e4ba4086d743d44e60001bd57afbc55918aa627b9746fb332d5ea7e8c75c57"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutAX_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 4494800,
+      "sha256": "231dfa79ce308d007700263750f4e616e52f40755318389837781ee2fcd1401b",
+      "normalized": "1cf341b6361685ac42873a9295dddcbe972662e0ad1ea5fa8aefb6baeafb61f8",
+      "query": "991e78b18d3ede392f62953454a2601d60a89a525f30e8fb4b92e39fa6870b94"
+    },
+    {
+      "path": "non-incremental/QF_BV/2018-Mann/arbiter_data_integrity_n4q8w8d8b30.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 4522575,
+      "sha256": "e76f0c082bd1a602cbda28500fe0235f721e413b459b1af21fc950f3f6991d93",
+      "normalized": "b55e2d2f57fb921f1f9e440d79b41cdc34c423e9341e0652d4b1f3da97aae188",
+      "query": "77a0445774a12acdbcde23df327608e51785270df1f84a171b96d32dad2348ae"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutCY_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 4021280,
+      "sha256": "943a983c3178780588e57c096e872b7725be53884dfe7c52586d0a5d2fceccdc",
+      "normalized": "484bf7a550172902a5a533adf69d87645cfb4b8cf2328600b4d41293c92488bf",
+      "query": "b5b90addd91cd85a9b8b0bcefb512f03d498aed8ebb49ae72c313fdcbc9a380c"
+    },
+    {
+      "path": "non-incremental/QF_BV/20200328-Favaro/mul_mba_synthesis.smt2",
+      "family": "Favaro",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1125,
+      "sha256": "41d7026b4475a29f99277d0e9c27c21565b86ff814429410240ad12bdddc35ba",
+      "normalized": "df4822ab8d3ff0a33cf81b4132cdb3fd939c5603e89e6c6b5d0593ed569185ca",
+      "query": "b121f2abd8e24ebecca897cd011ac6696ccd3d7634a9750e35f698dbd39e1ba2"
+    },
+    {
+      "path": "non-incremental/QF_BV/2018-Mann/arbiter_data_integrity_n4q8w8d8b10.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1483555,
+      "sha256": "cca8455d549e6260737ab204afc9be6ca0d0735b7a6204b9bd827e99910ae763",
+      "normalized": "4f4cb27d6f9b9d78577aaeaf88eea9c406d20656844dc6d61ef60ddc7ba1f747",
+      "query": "58f0b487962dc64487138c7f74b6fe612c4c1e89d3dc21696b391fef5354bc92"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/picorv32-pcregs-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "ISC",
+      "bytes": 2570917,
+      "sha256": "9ca67c350879219b7aeedff154baac96672fc0f8776781b8da7d0399fc9a8cea",
+      "normalized": "9362ef2003de45abbea5b7a0fa49bbfdd578e7d7cecbd6ac08234e2e68f8ff89",
+      "query": "4c30bfed05f79740d780f9185307b65bde3e051c505562643572d9db4621444e"
+    },
+    {
+      "path": "non-incremental/QF_BV/2018-Mann/fifo_data_integrity_w8d8b10.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 371364,
+      "sha256": "2ae1606d5cd9c3540f60ae7fcf82344069a5a3dd20163199605af10985134f40",
+      "normalized": "9d1f3b7394e1983844c118dcb51d7357e86711335b0a944b46164ad46ac3b9cf",
+      "query": "cc2be3808bfc61e8c48578714f7a1c594a22deb2860035192ad7d5524fd38558"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutAY_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 3443824,
+      "sha256": "d763dcdd1d1e31821a303ba96f54590f856aefd1bdf84e5acd1a4377f1caca6d",
+      "normalized": "5e01988d70eb0276fcbdecd05cc02a3cd53fa01abaa6677bdd8bb6adb587eff4",
+      "query": "a065ec0c2a8fe110fe4aeea3c1576158e84c07e3dcf168fdfd182292027d5854"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/zipcpu-zipmmu-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "GPL",
+      "bytes": 2280936,
+      "sha256": "6d29da955febfee2ac8d54d6f13ffd966d09682b0fa8f5d668a1f840d31da6f3",
+      "normalized": "5c3e3bf3ecf9f2e39e51e7de5de107ee7ac4b1e65ce7105251f2ede2786df99b",
+      "query": "b6750d5df806c28cf25efce405e1c9172546653306b99ccc1b75ca65003ac559"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/VexRiscv-regch0-30-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "MIT",
+      "bytes": 2670266,
+      "sha256": "1d90967150dfa24af4afec63326cfab725b3f1596c0a7f1ab8df6fba1e8234bb",
+      "normalized": "8252c55f5b420c0d462277eda5b0cd01f7b4b0d1d9064de99c521a18f5b875fb",
+      "query": "ac00f31b8651d33d6322ec19e94e4e6e349afaf140b556bbd9cb56c63c5907a3"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Mann/digital-estimation-convergence-fwd_prove_ind.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 265730,
+      "sha256": "384e94fb5136e8ed08926ada2db38acef1f238a42830209e9af5ed71dc9831b7",
+      "normalized": "1c1ad7c241b44b16e147c0d6edd054f815868195845fc666a44c5fe9c735e69c",
+      "query": "1e8b43861db2912a7c64f8031f64a4faa01ea0aa5e0646be97f8dfadf89293c6"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/VexRiscv-regch0-15-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "MIT",
+      "bytes": 1362731,
+      "sha256": "12a7cf9c95cc37f0694fbadde14fedd7ac2b87fdf6d2059b781a3c9013a51858",
+      "normalized": "9d969959054eae1b791835643839440e0bb7623ebd1fe74e8b29ad48f93bfad2",
+      "query": "8e170e20dac992ec95e23ef7fdc2a83291be3ef5cc1fe440de13a17f56c758f0"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutBX_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 5213713,
+      "sha256": "40abc269aab7bf9969adf4f5ff59d7a2bc39432e23de5745a8a0d31f673411cc",
+      "normalized": "b6f46c8f4b1ded4ee5a520b4c552f3471c28b055eaf906a36807005e7b54ee67",
+      "query": "ab2875148a3f18ea7ebbd46904dc3c2cd5976a33e703b753b793a1676655c3d0"
+    },
+    {
+      "path": "non-incremental/QF_BV/2018-Mann/arbiter_cex_w8d8q8n4b10.smt2",
+      "family": "Mann",
+      "expected": "sat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1632998,
+      "sha256": "eac2bbc1575d97295fa858c64d906ccfeca3061f599327f4093ee2e9652ff118",
+      "normalized": "a55f58b1f3b7403b88cad7248482f02818dfe2cb92d03bcb1e2c291705786df8",
+      "query": "cccd3c2d091c6ca226a0c03f8004098c0d060d39e94a0b1a82cba74f0c9d9510"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/zipcpu-busdelay-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "GPL",
+      "bytes": 4917674,
+      "sha256": "089094d943d5fb9d7dd17e940847e82f5ef867a7f0609954d2c928865eec010f",
+      "normalized": "780fe795ad6cb38b4a9a819b984e69b0c09b9cf026134914b50c7538052353bc",
+      "query": "77b3e8b4e81583e469aaf017073a75797392e4effabe5908bbf45815a1f6c7cb"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2019A/picorv32_mutCX_QF_BV_NONINCR.smt2",
+      "family": "fmbench",
+      "expected": "sat",
+      "license": "ISC",
+      "bytes": 5211940,
+      "sha256": "fcfac5cb18cf687fc8221ea3f1e02fb15b9d4f7fae946eb661529b4b9d35500e",
+      "normalized": "4d9e3378e10fe29a76b9a9908067311792cd444abdbcf1f38902a713754b6646",
+      "query": "e9c0fc500c5288b7b4a6b65aa50b557928f00bd6e9f970a9e4cc3f9701c6abcc"
+    },
+    {
+      "path": "non-incremental/QF_BV/2019-Wolf-fmbench/2018E/VexRiscv-regch0-20-unrolled-nomem.smt2",
+      "family": "fmbench",
+      "expected": "unsat",
+      "license": "MIT",
+      "bytes": 1798576,
+      "sha256": "fd8dd088d39d68624c81688dbbe14a153af1bc268219c9361ca9d98765f4d3fb",
+      "normalized": "d995bd10283ef837dbb19e3cb50604b5965a596b7c787a00ed82ed1b03fac2db",
+      "query": "75872891790a2e2111cf02db19557851a4e1f99ea00410cbbaf6056594b346fd"
+    },
+    {
+      "path": "non-incremental/QF_BV/2018-Mann/fifo_data_integrity_w8d8b30.smt2",
+      "family": "Mann",
+      "expected": "unsat",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 1126675,
+      "sha256": "d1396d012afb7aaad5943e7e0dedcb0c9527fe9c06b8f85b92b64009b34d2f7e",
+      "normalized": "8413e12e6cf2b67c589dde466b98b2031d02f13a9ccedc6cb31ef43322c71d18",
+      "query": "646e6ddc5097d6859dae5cc0b77b2cddac5f5a59b1425e9bf0da9832d2db4647"
+    }
+  ]
+}

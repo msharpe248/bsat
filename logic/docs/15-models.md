@@ -56,8 +56,9 @@ function to one distinguished value of its result sort.
 Abstract values look like `(as @bsat!1!0 Item)`. Treat the symbol as an
 opaque name within this model. Its digits carry no ordering or arithmetic
 meaning. Different abstract sorts stay separate. The printer chooses a
-prefix that avoids the active names. The user declarations of sorts
-supply the vocabulary for reading the answer.
+prefix that avoids active term names. The [separate sort
+namespace](71-namespaces.md) supplies the vocabulary for reading the
+answer. A term may have the same spelling as its sort.
 
 For a new array read, follow the chosen branch of each conditional and
 the latest store at the requested address. Otherwise look up the base
@@ -111,8 +112,13 @@ slots must also be retired. Otherwise a new term reusing an ID could
 inherit a previous value of a different width.
 
 An assumption lives through model inspection. The next check or
-context change retires it. A value request can release its own
-temporary expressions immediately after printing. The CLI owns all
+context change retires it. A [named subterm](66-command-labels.md)
+and its dependencies belong to the enclosing assertion level and
+survive that change if the level remains active.
+A value request releases its unnamed temporary expressions after
+printing. For [labels in a value request](67-model-labels.md), the CLI
+keeps the current interpretation through model inspection and saves
+the [compact labelled syntax](68-assignments.md) for the next symbolic query. The CLI owns all
 these handles. The public C API keeps its original context lifetime.
 Storage for active terms and table capacity can still grow. Retained
 SAT clauses have their own [reuse checks](10-assurance.md).

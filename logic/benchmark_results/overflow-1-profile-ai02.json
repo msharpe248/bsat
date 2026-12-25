@@ -1,0 +1,24 @@
+{
+  "host": "ai02",
+  "runner": "f6aa79f7159505f2154be2384a586683445e9a66870827bdaea9a691c9e4f5c6",
+  "sources": "675414735f6e73761ea717d688b9ccc319f10dfdeee80ee66a36f5b1b875fed4",
+  "probe": "500bcceb7e3fd0dd010b5cdc26c48df6167f7a4551a47a7f5a9ebe0916ead243",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "rows": {
+    "a53a70b9fea19a9679c97bdb743cba7a10f80db39a588d8dd9528ddf6ff46581": {"wall_s":2.035384607,"cpu_s":2.034988,"rss_kib":67200,"exit":0,"reply":"unknown","frontend_s":0.001188,"lower_s":0.002876,"submit_s":0.021479,"solve_s":2.000334,"variables":53369,"clauses":200460,"search_s":2.000331,"conflicts":26498,"decisions":218987,"propagations":19893833},
+    "1e7cd10f8360572aa12e05bf7a835d56a769f4f49995edc114aaa907f54e5d6a": {"wall_s":2.006157074,"cpu_s":2.006033,"rss_kib":12300,"exit":0,"reply":"unknown","frontend_s":0.002003,"lower_s":0.00072,"submit_s":0.001769,"solve_s":2.000061,"variables":3920,"clauses":15298,"search_s":2.000058,"conflicts":91481,"decisions":152129,"propagations":10016932},
+    "b46c3c6d421310a63f79233d0a116b1f8728302b383f1208abd1415a4a892d1e": {"wall_s":2.005759978,"cpu_s":2.005609,"rss_kib":12216,"exit":0,"reply":"unknown","frontend_s":0.001598,"lower_s":0.000465,"submit_s":0.001823,"solve_s":2.000358,"variables":3955,"clauses":15267,"search_s":2.000355,"conflicts":98698,"decisions":184766,"propagations":9976088},
+    "4639dc7aff91ef125e5fe588ed29f80726478b407fdb5a77b03c5f7655409c32": {"wall_s":1.026607408,"cpu_s":1.026444,"rss_kib":333132,"exit":0,"reply":"unsat","frontend_s":0.002979,"lower_s":0.019535,"submit_s":0.215012,"solve_s":0.739323,"variables":530934,"clauses":1982180,"search_s":0.73932,"conflicts":0,"decisions":0,"propagations":440849},
+    "a3c3f94f971890b51ed2819212d8759c62484d41f11b48789ef3ebd28b3b134a": {"wall_s":0.936637172,"cpu_s":0.93653,"rss_kib":332148,"exit":0,"reply":"unsat","frontend_s":0.002938,"lower_s":0.019682,"submit_s":0.210301,"solve_s":0.655043,"variables":527866,"clauses":1972973,"search_s":0.655039,"conflicts":0,"decisions":0,"propagations":573653}
+  }
+}

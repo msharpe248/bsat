@@ -1,0 +1,385 @@
+{
+  "logic": "QF_BV",
+  "seed": "bsat-qfbv-holdout-5",
+  "cap_per_status": 10,
+  "projects": {
+    "FuzzSMT": {
+      "repo": "SRI-CSL/yices2",
+      "revision": "0bbc7930df25bf123361abdf3473aedc94f2afaf",
+      "sha256": "8fe1c135efe9823efeaabe964af7b2a3cf12f52bcc8270ec3fdb78813609c1a2",
+      "directory": "tests/regress/coverage/random/QF_BV",
+      "license": "BSD-3-Clause (repository)",
+      "notices": [
+        "LICENSE.txt"
+      ]
+    },
+    "SMTInterpol": {
+      "repo": "ultimate-pa/smtinterpol",
+      "revision": "f65e98f05203f1d2801bf5bd121766bfcd6451ec",
+      "sha256": "74a05616406cd256f8e3ec5de2ecacc88cbf0ab5fcec497af6915f7ea9d2fdf9",
+      "directory": "SMTInterpolTest/test/bv",
+      "license": "LGPL-3.0 (repository)",
+      "notices": [
+        "LICENSE",
+        "COPYING",
+        "COPYING.LESSER"
+      ]
+    }
+  },
+  "prior": {
+    "qfbv-dev-1.json": "ef1f3404346741feb16f3b686af077b526bc9e396212095c09166246a3ec78c0",
+    "external-1.json": "c745e31173d19e9a0e332f0df5b9c8cc287aaf08f527d66db543af926103b597",
+    "holdout-1.json": "369e350793de8e9127bcfab83ea5657591099965e25bf881a5d462ca6c52a126",
+    "holdout-2.json": "814e02328259cc396ad9b202ed4ea310f70d9028c4efdc2379cde22f6184fed8",
+    "holdout-3.json": "bb78b3e637658f6bc8dfecaeed56ff3d6e6ee35bac75b844807bb99b3dec5578",
+    "holdout-4.json": "2b2ca7b6ed7821d4ba13c52db290f08ad73336bd528e70934525fe49310755e2"
+  },
+  "inventory": "4895e0973462c1a7ddded11778c4e32137215372927d7bea139c0453e769f433",
+  "exclusions": {
+    "FuzzSMT": {
+      "quota": 38
+    },
+    "SMTInterpol": {}
+  },
+  "files": [
+    {
+      "path": "tests/regress/coverage/random/QF_BV/dcf95ae7.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "c6844eb48b9ca4008f3cbd2799b81c687652cb5b06321ab2cbb81152c31b60b7",
+      "bytes": 13496,
+      "sha256": "8f8f09150e88615ce83ed87505ef44ea1a9276d826618651c7966963e7f713de",
+      "normalized": "63d263407a3a26ed86f74fc621252fd5ebdbaa4c5595dcb7a11a66bd9b235928",
+      "query": "2e13b84b984aa399edc591614121af9d61bdf3d4076eb452d0cd71296cc02313",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/7ddcd554.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "e0dbb65813058c7b01b76088ae996aa232fc0976006c4b0427d0392ba431d882",
+      "bytes": 7764,
+      "sha256": "f34d652d9ef61caece590767d5464b8e11ddc64d16f85082e2b5b9991ebfaa24",
+      "normalized": "96f5633d4220a2dd95cba1ea66615212a55988c2fdd77455ad0843ac8c623d53",
+      "query": "bd37e9c8e9581e07d9ed7a37d1468958e7e3a0e412372185b30122910c7011e8",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvsub01.smt2",
+      "family": "SMTInterpol",
+      "expected": "unsat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "3d41d34d555f4bf4ea27d1e60d81d596b18bcaa95e755ea5ff9920a64fc76769",
+      "bytes": 145,
+      "sha256": "d9c07bdd726264c87d9e6ffe124d125d09434da1b0564ab3a4095e11c2d67879",
+      "normalized": "ababa1a31aab7305378358eb626dae960fec616f08168df845e1d2ee9b9c2170",
+      "query": "6543093f3900a2ef904466e726b1df97860d20972123f7ad2c3ba7cfc1a3ab6f"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvusubo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "eea20952b7d8b67e009474b2641f50c8641c389f95c74815b4eecb0716e2d04e",
+      "bytes": 610,
+      "sha256": "f52e89c4e5b987ef7a24ee55b2d130ccccf1cee3349c6e32a18debff913df1c2",
+      "normalized": "7c044e1b149e661de7ce8db6547a9c9240d04c60d2fdc1ca717f418d35bef4e1",
+      "query": "45922ce36fbaae2d86b5be50cc9978f9ee00b984aa60f2bffeeb0940420d40eb"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/a007b83a.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "e4c3473a357446d5a76dba9041a8d09d219459f96c666e38555f12186071be5b",
+      "bytes": 6827,
+      "sha256": "0f0c0b1e929eb9a0335c92de797b96a2498e582d16ba4c45dffcdfdafbc07961",
+      "normalized": "851766c6329eca98186ec8de9d92c20a648a39a085fdd8e7de51979bb43399a0",
+      "query": "9468ecb59c3fbb8fb613c0e4ba8f3c110bad8ac91b999f0c0b4581c5a6482aea",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/2e56bb9d.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "6156904d042e841e1d485fd9002c45331cb4d5b218e212b52bf1b5c235a23381",
+      "bytes": 3487,
+      "sha256": "2d235829a32fec3c498a4b583724142083fc8b5f1f16dc7ea17a5179e2a11630",
+      "normalized": "fc5e03202cb9fe24a04bfccb54e57f078b8e28e7457d7925fe25ef6209f875e0",
+      "query": "05d8b66cfc2965ce828e075f146ef6f1f3c6e2080353c2794641567647f10fc7",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/e73ce82d.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "1c53da5d3afd570652a880ff8b627c77bc3c930a80196b03dd41a9830ff906c4",
+      "bytes": 1736,
+      "sha256": "9a4c96c960298475942316ed43c633ac7a7cc0ba62d3d0867263f8341eb7f8ec",
+      "normalized": "0190043283aba18d94b612314854fcd2af8564453574e046082f2c7d07572597",
+      "query": "9955fc3fbe5330bc849760aad6497fbb32592a53859b5e16b757dc11551e2efb",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/7f09a670.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "c7918378eaad75ea625eb170c1b57ce2cd52d16098966a0486498112d19d8062",
+      "bytes": 5104,
+      "sha256": "a21d06d75d6a8d5276acc7fff4159a80f0b1ce11ac2b0c6d247fc9d69786cf42",
+      "normalized": "cb203e3e3f94812f2ff5fe8e7d25252ce853ba7aa9ff2282aa2a2167010668e8",
+      "query": "d517b903a5a580ea9cd3285e5ec4bc7c84dd6e6d4eb8342b10d712ca2fff0a6b",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/2684cd0d.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "c121e09ca2b4d4f1552ea49fe0e03a0f3b3febd45fea056df15c772d634d0845",
+      "bytes": 1086,
+      "sha256": "dd5bc6f203e2e680d3b15e753af5f3398ab91c86bdb6f7cac1fa9d8fe4da95e6",
+      "normalized": "51b6e7122c953c1efc57f00e0fcf233bad27a2b64918b0da59bd1caab84f2684",
+      "query": "6d6c3a62a7d8fdd710e007e7fdf484746618ad2b5d47b4770fbd3d8493200cca",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/4268985f.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "b8d89054a0f3a8f5be46227fa0c9faf42ff8b2bd79f064d553a06eac6a476340",
+      "bytes": 587,
+      "sha256": "d264e02b36ae885102f27225349c4367031068c098b225dfbe33d6cf41a3078d",
+      "normalized": "5e1f1b900d6f988e38a957e1bcbd860da85585ce77ea081a08b80a7d1dc65e48",
+      "query": "d5e6c32482038b9a75337aa041dfa0dedfd5b46c0d72ee5f128299605514ceef",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/7b6e4602.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "87e11f0944fadfa207150bc73e2668a396e046e5fbb30f48fc5d0753bab88b0b",
+      "bytes": 12147,
+      "sha256": "b22a5ee6e8aeb3caf02d40e2762ef6aad6819971050e3490620110185798ee53",
+      "normalized": "248d27e6693efb36e128cb69af56bc25e17fbbbda4f27f21cd6b771f8cf7432e",
+      "query": "2d4d53f150ca5857d2f25a5879bab526787637ecab6844a85e6727007847f22a",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/bc292413.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "fa9b14ff0a7ddc7f290731f78b567d1dc5243489d95eebdccc50cc6b9fe993b5",
+      "bytes": 19130,
+      "sha256": "0f984a98d676a3c943a87c6a93b4cd39bf87840d1a1e9e6d27367354e3d4bb40",
+      "normalized": "0f9ed060d66671db05e38515b2fece39f2523c175a719ef2cb75fd6fc9e662ff",
+      "query": "c0eebd07a72d04593b2af7172ac7c4cdd45277994e1c82013b3a7b841110feb3",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/550bbc63.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "c8c67638bc5d41401d2783743133433933bc38931c7dd3f4123f03d9b1dcd796",
+      "bytes": 5256,
+      "sha256": "c9033bdd6f75a273fefac7fcc3da9f508d7b6e15dc483e8c62829c9a64976e7a",
+      "normalized": "fa321f337b6121392424b7bbb98a70668d9f602b00e24fe815039957ad936bdc",
+      "query": "e0bcd6ae9d7b2fea65dcccd865c2da02e531a1b65d66908437444f0ba1e70443",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/151b32d2.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "eb11c2362c2ca1955bb396f4d65a73c5c3ec072d2f491dcce5d9011989289154",
+      "bytes": 2996,
+      "sha256": "307ae64ce884bff330433b7ffac405a017c1dab044d2f2dda169d45e5b2b1148",
+      "normalized": "225aae518aa5df39d63aea24bddf89fe85a48529c72ff6eb690f118d6ba55cd2",
+      "query": "7a519fa7b70f9cd9f51ac202534627d0f503510138c49db09cf43488b19e0aff",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/8ad5b59b.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "d10acfb8104cf23a4ff804e58c1f7fd2f52d53dc809ff625ce1f8ebeefa6abf2",
+      "bytes": 8916,
+      "sha256": "d95b90470483664ed2b7a9216ec82cb441ab27418843c314bb69bc249f5de28d",
+      "normalized": "968d33ee28846b486343e41e2af2bb58c6a93337ca585261b25005c2ead64c24",
+      "query": "a1edf67aedf5c4f76e370278ea598242dae8d867637e1efa460384e58d2184ca",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/d4af409b.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "e1a06ed6d2429bff3e3cfe70a7088d51612a6dd058fc511dd9c68c79d75bad12",
+      "bytes": 9540,
+      "sha256": "d3053763938b75d757075a3b35dd8ffae6b2f9b9f1d2cf7ef50b7f6e49727562",
+      "normalized": "453d3d96f9d10d5bb3713004101988e6d2d894cf8a35ff848583c5ea80adf3f0",
+      "query": "7d0a4aad1311bdaba6faf0195606ad2ecbf7a2292067e583bc95a5f4230ea8c0",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/b45e9b79.smt2",
+      "family": "FuzzSMT",
+      "expected": "sat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "b9773045248becbdf0c799249ed2fb93e903a1880d220b41c1dafe84261919eb",
+      "bytes": 1862,
+      "sha256": "d9e9b1d861f998b941876c0de2fbaabbae409664542dff95f37043d20cb76eaf",
+      "normalized": "a8f1d6630c84010fa65d0f7a319e28456dc0223d4550bda3252000fa2ad3f770",
+      "query": "a90cae532a27cd71d0210069e088e3a09e4c31d03d3e54a3e1f5cd9c4fdcfc9f",
+      "gold": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/131df763.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "948d1378912bba9b8cb28ce8fd7bbf22d3d96a08540a17c00c75256ddccf29fb",
+      "bytes": 4198,
+      "sha256": "18f6b0c1451bd97c702edf4d3550fa969c769b8f2738a0b3bce6bcd5dcce0ee6",
+      "normalized": "924e7eb5d1821f215556b11356debecc35b5a38267e075a990e381f36166fce1",
+      "query": "07f35921ba17710a574ba21c76724bfd5e58c5cb16d0894bd5999c23fdb46a00",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/97bcf334.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "6a2141d1f56a5b7a36b9ce433eca853c66582d8fa90f6e202421de42f8861fbe",
+      "bytes": 2548,
+      "sha256": "2ac83ea81847916d50727d4bdfeff018bba3dfdd70661c8ccc0cd4d55554b814",
+      "normalized": "04bd941d43320a96a80933feebf80f53719f783c5e82535040dc6c648d0ae7da",
+      "query": "146728458b28f9a63839b9e0bf8e2c0436360291ed82ef6365fa186b31433b35",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/cd9fc49e.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "1959bcfd80793b0868e2e846db462b82da20448cef20b2d2e716b702d72ed7a0",
+      "bytes": 28570,
+      "sha256": "71e17967caa2205a1955fd868903ad0234d58cb63d5cc580b4ea8ef4cb53b60d",
+      "normalized": "480e5bc911672994b860d4dca990f71d34971d106608a482701db72e483c7692",
+      "query": "b61664b3360483a41897d825f5d2bcc5ec5fb0f9a5c5aed49e624d1cb3ed419f",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvssubo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "3b1bbf75f4ec3c88d8182d558af55069733f47ad14f03d3f130a58fc5743f422",
+      "bytes": 612,
+      "sha256": "58c581074f630f700c5fa38651cda49a59730114c4c496dd697be76662b84a84",
+      "normalized": "be18ee4d3e6463060dc58ad74950761126a62e2b67623f01ef742d3388751448",
+      "query": "1323e3602c0b5910b1163c50ccc775a6b1bba7d688b7da2528155304648fe2b4"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/e3140edc.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "bfad20ea3140e79101a41a4ef010b9a485f46b17afc769b4c3712f3005bb5a23",
+      "bytes": 22342,
+      "sha256": "1787cb494ae630ae98e59905f7c86cb6a1e6030dfd186c30382a427001cf8515",
+      "normalized": "c25d6c717a048442c835c5270ad7c3199e766f025faa602b9ae6434f41b26cc0",
+      "query": "be4fc7b761045c1e7104480c2deb1f29152963d66887244566ebd2931a89bd8c",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "tests/regress/coverage/random/QF_BV/6df00913.smt2",
+      "family": "FuzzSMT",
+      "expected": "unsat",
+      "license": "BSD-3-Clause (repository)",
+      "original": "cd06ca879fe961419cb1038318abbf150d73f5d059c0bd359bbf8e553e980ab6",
+      "bytes": 5591,
+      "sha256": "529a76c111054916088bead6022dd494001362cd8ba0b12127dd727e959674df",
+      "normalized": "464e9913927524bf643d02bb3dc7224608faefb08881070a6365ab9256faac92",
+      "query": "f219e70268c521cab7bedee898ff864990c5ae45a1be295971c586956f251fcb",
+      "gold": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvmul01.smt2",
+      "family": "SMTInterpol",
+      "expected": "unsat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "321fbce0b09b8d6c36bbd2d559268ef9aae8ed7660fe092b4e13a39b821687d7",
+      "bytes": 137,
+      "sha256": "57282f549c68a87997e35b19a1419f03551c3f2f2048e7a64bfc9b9b57504679",
+      "normalized": "6afcfd984f866f614c12791d4060ac6b6a5c2cf013ef8b9a337da70f91873f31",
+      "query": "3bfabcd437b7cb3246515956fea35a8c26af8b6c788a7f112bd8849b9efbf155"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvsmulo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "aeaaf21d2a72c9c16c0476aab5b59a257f350ffbfeb3dedc79d19c431dc02abb",
+      "bytes": 510,
+      "sha256": "1d3da3ebc88767072bed88ff4fbbe1d0caffadf3eae3506c0041ea363d4a7c4f",
+      "normalized": "e6f0212869afe1002133dba23d95de581bd480b9958f99e3933771f801124152",
+      "query": "8d0ac9d35b4562757cf1379beae0a774f9702de913ab9995677f26373aea4e31"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvadd01.smt2",
+      "family": "SMTInterpol",
+      "expected": "unsat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "619a1529bcf537aa0d3dc43821f3b0c4d0361fc6bdb19c489a64c700e659a677",
+      "bytes": 137,
+      "sha256": "021b9a0c9586b65cd15cd45a14b9c60ef0d537ff9db8bade38e0a083cb22bac3",
+      "normalized": "dc3df2bbf51a92d0da0b1816a9ee958d9d1ed9f0e3ebca936711080abd5bcf76",
+      "query": "83e0e7836de916a8d3b04abd050dc3f779e333b61bfd66e0706d212b5ee42f7f"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvsaddo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "72b8d2c0f464cfb2fc8bf884f860bbe2d541a92963212c6ec64e5694c51bc3e3",
+      "bytes": 611,
+      "sha256": "727fa5ec67b2e7ce1fc7733b998c2463d952d80034fdc48db03919db436ed7ed",
+      "normalized": "c94bdc59a853e39f497cab1a8064c0847420cb267556d4b2171b7c98febe3489",
+      "query": "c854e550172ddff7dd85d4b8181c67d5577f80422c568345f986e1c2c2fb5780"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvuaddo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "65c5a34142830aaedda0e7d9102e4029d17aaa3e619c2844e9de107727f1ab2f",
+      "bytes": 611,
+      "sha256": "99aeb4fc29c810430fb5a122093ba8a8865c4900265cb2962494120819b38289",
+      "normalized": "3ac10b5e41287a3f281818a634fbe9706874bf445917d88e7758ed8a04d9d0e8",
+      "query": "2c70ca6c043c0ea5adbd58209d0591f9bf697c6be48234f31d214ef427b206ab"
+    },
+    {
+      "path": "SMTInterpolTest/test/bv/bvumulo02.smt2",
+      "family": "SMTInterpol",
+      "expected": "sat",
+      "license": "LGPL-3.0 (repository)",
+      "original": "58653c1f4277a6c5a7e1a79946a9f96b77032e621287113b7abb87487b7b7320",
+      "bytes": 414,
+      "sha256": "b9363ac70baf31b0b55ff279150c11d1aa6644f4d43b07087a462d8817b4a6c5",
+      "normalized": "ce0ab0f85cd1d4f28b0774a50ddd0a9c3c200986489393cc745c412593de9b56",
+      "query": "a592b9f748299bf8b7f57257e0d189a82b36e100fbdefc485646e7dfbc459f18"
+    }
+  ]
+}

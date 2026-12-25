@@ -1,0 +1,52 @@
+{
+  "original": "9ca67c350879219b7aeedff154baac96672fc0f8776781b8da7d0399fc9a8cea",
+  "query": "4c30bfed05f79740d780f9185307b65bde3e051c505562643572d9db4621444e",
+  "sources": "b3883d96ca0d94c550f4a4e4ae9d9bcb5b389cf4af00d4661b34a97a5bafbcf8",
+  "runner": "11a37cb38c126b72cd7eac8127ac934477569be4046728a9a39e2b75a5761911",
+  "workers": 3,
+  "wall_s": 30,
+  "tools": {
+    "bitwuzla": "5248dbff1b6fbd7a9742324f16ee1d38f5ed54632bc144596595bbb22d78bda3",
+    "simplify": "c1bd38dec84a190937ff9764c98b73f9a50fcb9bfedcad3b0e22c1c1c5c9d9f0",
+    "z3": "f14c495a26147f522d49e0ee82f875163b36599d39ebbaa8e6559f669f0e56b0"
+  },
+  "rows": {
+    "0": {"query":"b8cdbd18a6e826967a673019d059bf3f4989a9dc3042d0cd25dd8d0841a09a72","bitwuzla":["unsat",1.687179333],"simplify":["unsat",1.1960492079999998]},
+    "1": {"query":"1d883ef4fe648a19b59c6a7c790aa2521775cda1248a349f3a00a0476fc785e4","bitwuzla":["unsat",3.235294417],"simplify":["unsat",2.549982208]},
+    "2": {"query":"c492993a183d2e4fb02efafb23b7d0e2029a19acf9f3e1020caacfc80d1a937f","bitwuzla":["unsat",3.4899735],"simplify":["unsat",2.6296065829999997]},
+    "3": {"query":"6787dbe7695caa5e00e5b68f86f4871728c5be8651b2a5fb630ea6ec38a84808","bitwuzla":["unsat",3.73470175],"simplify":["unsat",2.7174615830000004]},
+    "4": {"query":"58e59e095e2d29b73ea546375c2f929c5e53b0fd439bf6a617971a242772d6c9","bitwuzla":["unsat",3.287195833],"simplify":["unsat",2.551791958000001]},
+    "5": {"query":"d227cf98c32093dc4228043756dd766b645f39a1fa1f426eea97a9b4f147050a","bitwuzla":["unsat",3.790499959],"simplify":["unsat",2.5491331660000007]},
+    "6": {"query":"b910f208bff094866e8b6e9337c7ce17e1f0e3f591f4b7f428ce9419b2df930e","bitwuzla":["unsat",3.699182083],"simplify":["unsat",2.5736613749999986]},
+    "7": {"query":"83d50327a26be739e0dd766af78f6d230bac9641efa4b43957d8da890388338d","bitwuzla":["unsat",3.301636125],"simplify":["unsat",2.7910570420000003]},
+    "8": {"query":"dc57e643044030158b7fec8e08607063e438ae993e942e123f638a3d5965810b","bitwuzla":["unsat",3.9513667089999984],"simplify":["unsat",2.6776382909999974]},
+    "9": {"query":"8a32e0433e5d2d7a8a37135ca8d186324d56ae43e8ce95d8b897d790a8eb2b25","bitwuzla":["unsat",3.5885215409999986],"simplify":["unsat",2.7739895829999988]},
+    "10": {"query":"846bf795b53c41d6bbf16a11897cf33344e4a4616df5d6309ad02c0c850438a0","bitwuzla":["unsat",3.4764595830000005],"simplify":["unsat",2.6558607499999987]},
+    "11": {"query":"09eeac4ce4c0b164d8b7e3e7d3403f65175b519214455f18c7dd612908fa4521","bitwuzla":["unsat",3.901620750000003],"simplify":["unsat",2.7657200830000015]},
+    "12": {"query":"e119d19614999935e6141b3c73ad3684534ae8891960bfc1c4466d59dcffc017","bitwuzla":["unsat",3.6431825420000017],"simplify":["unsat",2.9849953750000005]},
+    "13": {"query":"825161591c13ad21234917d1c0522d36c1685e5d09e5d059b9c12e0097771929","bitwuzla":["unsat",3.284167374999999],"simplify":["unsat",2.7548191249999974]},
+    "14": {"query":"bc5c6d4ccee1cfac0b55c5e0f8e5857ba4455639aaa542c80921b9269ca2cfab","bitwuzla":["unsat",4.9783658750000015],"simplify":["unsat",2.8308571250000014]},
+    "15": {"query":"ce607f6594a2de531ac55b0863232d27c0d685734720c8d3434be9d6499ee659","bitwuzla":["unsat",3.7540511250000037],"simplify":["unsat",2.756357667000003]},
+    "16": {"query":"8932b88d62c9107960806c27e36461ea252422b2033cfcd402dbf2ce073caa1c","bitwuzla":["unsat",3.8811218330000017],"simplify":["unsat",2.6472408750000014]},
+    "17": {"query":"d0ceb94cf5bf502772d42ff541426628d8401ded44468d1d582b18851cb584e9","bitwuzla":["unsat",3.698434208000002],"simplify":["unsat",2.910942915999996]},
+    "18": {"query":"ffba37af1bc05cf13d4939ffd8baa189f6ff7fc1d0cdf8ffb6622898aa0e3196","bitwuzla":["unsat",3.835677374999996],"simplify":["unsat",2.816494541999994]},
+    "19": {"query":"0bed83302ee33a9431d1421e2d74278a6492b67e671028d1223c9fc92a25b3df","bitwuzla":["unsat",3.763916541999997],"simplify":["unsat",2.723287874999997]},
+    "20": {"query":"8565f6a52ed26f393303bad3c87ca99647fa8cdaab15a28d999f6f2766593a86","bitwuzla":["unsat",3.641619833],"simplify":["unsat",2.6208921660000044]},
+    "21": {"query":"9fa4948badbb434bfbbc772e531b410684e59ef6c0cf264d3f16ef985f8b84dc","bitwuzla":["unsat",3.7665665419999996],"simplify":["unsat",2.7197530000000043]},
+    "22": {"query":"29f7974352241bebf35c332bf71a9ec0c9ba0161a4f5a51a325c16b8dc1303c6","bitwuzla":["unsat",3.881178916000003],"simplify":["unsat",2.696565082999996]},
+    "23": {"query":"878b07d373b1021482d9d6b34f541a24a0fd22a44520be02f975f6627d825807","bitwuzla":["unsat",4.042073500000001],"simplify":["unsat",2.616396917000003]},
+    "24": {"query":"b0d3554ab0421d39f8e16f9b572bc8b9ccdfaed7dcd85e41b109666116ca49d8","bitwuzla":["unsat",3.5379410000000036],"simplify":["unsat",2.563751208999996]},
+    "25": {"query":"28b25718f9a7d6ede5fc6ba4e04051120b718fa10aa1c05433aea2b8352f4601","bitwuzla":["unsat",3.8198772499999976],"simplify":["unsat",2.714284499999998]},
+    "26": {"query":"d133d367681128694453b8da914873a171a1cafc191467e6b016d4f66ce5fe7c","bitwuzla":["unsat",3.4677255419999966],"simplify":["unsat",2.659784916999996]},
+    "27": {"query":"ff3c71016c37894f4638c59587f9f99c96b48260d08f09cf15862bfda8767cfc","bitwuzla":["unsat",3.538751542],"simplify":["unsat",2.724954832999998]},
+    "28": {"query":"e5ab7bb34969fcf5e1383917123addddac628d5946b0a1ce69d7a17b1218ee5a","bitwuzla":["unsat",3.0096107500000002],"simplify":["unsat",2.756147417000001]},
+    "29": {"query":"addf599ae5c05b87264a0a9d112cf6853ad3a788c9efbee545b3895e9c7a21f9","bitwuzla":["unsat",4.075113124999994],"simplify":["unsat",2.8670509159999966]},
+    "30": {"query":"fbacf7e0b1e55c487bb29499902e4a261e069bad2ba1209b6db6ba74612437dc","bitwuzla":["unsat",3.536401957999999],"simplify":["unsat",2.809222458000008]},
+    "31": {"query":"a4f693085fd2e3d3fd9e6cb84401a37fb02086063fa836a1cad87adf163323cb","bitwuzla":["unsat",3.3775686670000056],"simplify":["unsat",2.411840957999999]}
+  },
+  "controls": {
+    "21509": {"query":"0b3e2fe130ebfc2f090db16b53bac4ad638e6f32d2cacc8e52407ce0885c12d2","inputs":3436,"fixed":"cfb60fd4893785c9e06aea9f88cca50154b26129cb9b4e5e3d106a0782c70f7b","reply":"sat","wall_s":0.8665612910000107,"replay_s":0.10111895899999013},
+    "21519": {"query":"eb1d92f82e4e306bc64ca563f33fa6806f967d0d8cc46219613f253605e895a4","inputs":3436,"fixed":"0b7a34fe0e248c47548837d8edc9ad0366c6f1798eaba871c31066b13cd212ba","reply":"sat","wall_s":0.8613491250000038,"replay_s":0.10066312499999697},
+    "21541": {"query":"8449ffa541bcae64e6fa54b1abfefc6f1fcfa4b6dcccfb26223c96acd83d4aef","inputs":3436,"fixed":"1c1d02c57e5471d490ff04271ca944722142731ce6258c0e989f12218c1c0651","reply":"sat","wall_s":0.8556437499999987,"replay_s":0.10146933299999716}
+  }
+}

@@ -168,7 +168,85 @@ static size_t ssr_attempt(size_t cutoff) {
     solver_free(s);fclose(journal);return count;
 }
 #endif
+/* A lean DIMACS load may reach replay without reserved storage. Fail
+   each side of the first pair independently. A partial pair must never
+   be used for search. An exact pool needs no allocations during replay. */
+static void replay_allocations(void) {
+    for (unsigned cutoff = 0; cutoff <= 2; ++cutoff) {
+        fail_at = 0;
+        Solver *s = solver_new();
+        assert(s && solver_new_var(s) == 1 && solver_new_var(s) == 2);
+        Lit row[] = {fromDimacs(1), fromDimacs(-2)};
+        s->defer_watches = true;
+        assert(solver_add_clause(s, row, 2));
+        s->defer_watches = false;
+        if (!cutoff) assert(watch_allocate_pool(s->watches));
+        else watch_clear(s->watches);
+        calls = 0;
+        failed = false;
+        fail_at = cutoff ? cutoff : 1;
+        solver_replay_watches(s);
+        fail_at = 0;
+        if (cutoff) {
+            assert(failed && s->error && s->watches->failed);
+            assert(solver_solve(s) == UNDEF);
+        } else {
+            assert(!failed && !calls && !s->error && s->watches->updates == 2);
+            assert(solver_solve(s) == TRUE);
+        }
+        solver_free(s);
+    }
+}
+
+static size_t batch_attempt(size_t cutoff, bool transfer) {
+    const int rows[][3] = {{1, 2}, {-1, 3, 4}, {-2, 3}, {3, 4}};
+    int extra[] = {1, 200};
+    calls = 0;
+    fail_at = cutoff;
+    failed = false;
+    bsat *s = bsat_create(BSAT_ABI_VERSION, BSAT_REUSE_LEARNTS);
+    if (!s) { assert(failed); return calls; }
+    int loaded;
+    if (transfer) {
+        /* Exceed the initial arena to cover the reservation itself. */
+        int (*buffer)[3] = malloc(64 * sizeof rows);
+        assert(buffer);
+        for (unsigned i = 0; i < 64; ++i) memcpy(buffer + 4*i, rows, sizeof rows);
+        /* Reserve beyond the initial 128, then force growth by adding 200.
+           The high ID counts even though this last tautology is dropped. */
+        buffer[255][0] = -199;
+        buffer[255][1] = 199;
+        loaded = bsat_take_clauses3(s, &buffer, 256);
+        assert(!buffer);
+    } else loaded = bsat_load_clauses3(s, rows, 4);
+    if (loaded) bsat_add_clause(s, extra, 2);
+    int result = bsat_solve(s, NULL, 0);
+    assert(result == (failed ? BSAT_UNKNOWN : BSAT_SAT));
+    assert(!!bsat_error(s) == failed);
+    if (!failed) {
+        int reset = bsat_checkpoint(s);
+        assert(!!reset == !failed);
+        int assumptions[] = {-1, -200};
+        result = bsat_solve(s, assumptions, 2);
+        assert(result == (failed ? BSAT_UNKNOWN : BSAT_UNSAT));
+        assert(!!bsat_error(s) == failed);
+    }
+    bsat_destroy(s);
+    return calls;
+}
+
 int main(void) {
+    replay_allocations();
+    for (unsigned take = 0; take <= 1; ++take) {
+        size_t batch_count = batch_attempt(0, take);
+        assert(batch_count);
+        for (size_t i = 1; i <= batch_count; ++i) {
+            batch_attempt(i, take);
+            assert(failed);
+        }
+        printf("PASS: %zu %s batch allocation failures including checkpoint and retry\n",
+               batch_count, take ? "transferred" : "borrowed");
+    }
     size_t injected=0;
 #ifdef BSAT_CERTIFIED_SSR
     size_t ssr_count=ssr_attempt(0);assert(ssr_count>0);

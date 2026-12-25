@@ -32,6 +32,18 @@ allows Boolean terms in `check-sat-assuming`. An empty list works like
 until another check or a change to the context. See the
 [command table](05-sessions.md#supported-input) for supported forms.
 
+A [label inside an assumption](66-command-labels.md) defines a name
+at the current assertion level. For example, after
+`(check-sat-assuming ((! false :named never)))` the answer is UNSAT.
+The next command can still refer to `never`. In an otherwise empty
+session, `(assert (not never))` followed by `(check-sat)` gives SAT.
+
+With the [explanation options](69-assertions.md) enabled, ask
+`get-unsat-core` and `get-unsat-assumptions` immediately after the
+second check. The replies are `(even)` and `((= x #x7))` if the
+assumption uses hexadecimal notation. Use the returned terms together
+with any unlabelled assertions when checking the conflict.
+
 ## What a solver can reuse
 
 The default builds a fresh SAT solver per check. With `--incremental`,
@@ -72,7 +84,7 @@ logic/build/release/bsat-smt --profile --sat-ms 1000 logic/examples/proof.smt2
 ```
 
 The first check returns `unknown`. The second should return `unsat` and
-print SAT search statistics on stderr. The wire budget counts reachable
+print SAT search statistics on the [diagnostic channel](72-channels.md), initially stderr. The wire budget counts reachable
 source bits, including intermediate values. The SAT budget measures CPU
 milliseconds during search. Neither bounds the entire process. The CLI
 uses zero for unlimited. Keep OS limits for hard deadlines.
@@ -85,6 +97,8 @@ input parsing or model replay can take time between polls. Keep callback
 state alive and avoid reentry. A stopped check clears access to the
 previous model. Raise the limits or clear the stop request and retry.
 A construction or allocation failure still requires discarding the context.
+The [cancellation example](77-cancellation.md) shows how to stop a check
+partway through clause submission and verify the next answer.
 
 ## Check a proof
 

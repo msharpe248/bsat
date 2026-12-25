@@ -1,0 +1,121 @@
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -11 +10,0 @@
+-        if (!value) continue; /* Syntax only, no machine-width limit. */
+@@ -16 +15 @@
+-    if (value) *value = n;
++    *value = n;
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -323,46 +323,29 @@
+-    /* Keep the grammar and timing of standard options even for settings
+-       we cannot change. A NULL setting has a read-only default. */
+-    const struct {
+-        const char *name;
+-        bool *setting;
+-        enum { START_ONLY, ANY_MODE } when;
+-        enum { BOOLEAN_OPTION, NUMERAL_OPTION } type;
+-    } options[] = {
+-        {":print-success", &s->print_success, ANY_MODE, BOOLEAN_OPTION},
+-        {":produce-models", &s->models, START_ONLY, BOOLEAN_OPTION},
+-        {":produce-assignments", &s->assignments, START_ONLY, BOOLEAN_OPTION},
+-        {":produce-unsat-cores", &s->cores, START_ONLY, BOOLEAN_OPTION},
+-        {":produce-unsat-assumptions", &s->unsat_assumptions, START_ONLY, BOOLEAN_OPTION},
+-        {":produce-assertions", &s->produce_assertions, START_ONLY, BOOLEAN_OPTION},
+-        {":interactive-mode", &s->produce_assertions, START_ONLY, BOOLEAN_OPTION},
+-        {":global-declarations", NULL, START_ONLY, BOOLEAN_OPTION},
+-        {":produce-proofs", NULL, START_ONLY, BOOLEAN_OPTION},
+-        {":random-seed", NULL, START_ONLY, NUMERAL_OPTION},
+-        {":reproducible-resource-limit", NULL, ANY_MODE, NUMERAL_OPTION},
+-        {":verbosity", NULL, ANY_MODE, NUMERAL_OPTION}
+-    };
+-    for (size_t i = 0; i < sizeof options / sizeof *options; ++i) {
+-        if (!is(key, options[i].name)) continue;
+-        bool *setting = options[i].setting;
+-        if (get) {
+-            if (options[i].type == NUMERAL_OPTION) reply_line(out, "0");
+-            else reply_line(out, setting && *setting ? "true" : "false");
+-            return true;
+-        }
+-        token *value = after(key);
+-        if (options[i].type == NUMERAL_OPTION) {
+-            if (!numeral(s, value, value->text, NULL)) return false;
+-        } else if (!is(value, "true") && !is(value, "false"))
+-            return fail(s, value, "syntax", "expected true or false");
+-        if (options[i].when == START_ONLY) {
+-            if (s->strict_order && s->setup != SETUP_START)
+-                return fail(s, key, "state", "set this option before set-logic");
+-            if (setting && s->setup == SETUP_CLOSED)
+-                return fail(s, head, "state", "set options before declarations and assertions");
+-        }
+-        if (!setting) break;
+-        *setting = is(value, "true");
+-        return acknowledge(s, true);
+-    }
+-    reply_line(out, "unsupported");
+-    return true;
++    bool *option = NULL;
++    if (is(key, ":print-success")) option = &s->print_success;
++    else if (is(key, ":produce-models")) option = &s->models;
++    else if (is(key, ":produce-assignments")) option = &s->assignments;
++    else if (is(key, ":produce-unsat-cores")) option = &s->cores;
++    else if (is(key, ":produce-unsat-assumptions")) option = &s->unsat_assumptions;
++    else if (is(key, ":produce-assertions") || is(key, ":interactive-mode"))
++        option = &s->produce_assertions;
++    if (!option) {
++        /* Unsupported standard options stay at their defaults. An
++           unsupported request is a reply and leaves the session live. */
++        if (get && (is(key, ":global-declarations") || is(key, ":produce-proofs")))
++            reply_line(out, "false");
++        else if (get && (is(key, ":random-seed") || is(key, ":reproducible-resource-limit") ||
++                         is(key, ":verbosity"))) reply_line(out, "0");
++        else reply_line(out, "unsupported");
++        return true;
++    }
++    if (get) {
++        reply_line(out, *option ? "true" : "false");
++        return true;
++    }
++    if (s->started && option != &s->print_success)
++        return fail(s, head, "state", "set options before declarations and assertions");
++    token *value = after(key);
++    if (!is(value, "true") && !is(value, "false"))
++        return fail(s, value, "syntax", "expected true or false");
++    *option = is(value, "true");
++    return acknowledge(s, true);
+@@ -416,2 +399 @@
+-            s->setup = SETUP_START;
+-            s->boolean_only = false;
++            s->logic_set = s->boolean_only = s->started = false;
+@@ -434 +416 @@
+-        if (s->setup != SETUP_START) return fail(s, head, "state", "logic already selected");
++        if (s->logic_set || s->started) return fail(s, head, "state", "logic already selected");
+@@ -440 +422 @@
+-        s->setup = LOGIC_SELECTED;
++        s->logic_set = true;
+@@ -446,6 +428 @@
+-    /* Above this point only commands permitted at startup have run,
+-       including reset-assertions, which preserves the setup phase.
+-       Check before dropping the last query or touching the stack. */
+-    if (s->strict_order && s->setup == SETUP_START)
+-        return fail(s, head, "state", "set-logic is required before this command");
+-    s->setup = SETUP_CLOSED;
++    s->started = true;
+@@ -552 +528,0 @@
+-        else if (!strcmp(flag, "--strict-order")) s.strict_order = true;
+@@ -577,2 +553,2 @@
+-    fprintf(stderr, "usage: %s [--simplify] [--incremental] [--strict-order] [--expand-let-names] "
+-                    "[--profile] [--sat-ms N] [--max-wires N] "
++    fprintf(stderr, "usage: %s [--simplify] [--incremental] [--expand-let-names] [--profile] "
++                    "[--sat-ms N] [--max-wires N] "
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -45,4 +44,0 @@
+-/* Compatibility mode keeps setup open between set-logic and the first
+-   assertion-stack command. Strict ordering closes it at set-logic. */
+-typedef enum { SETUP_START, LOGIC_SELECTED, SETUP_CLOSED } setup_phase;
+-
+@@ -59,2 +55 @@
+-    setup_phase setup;
+-    bool strict_order, boolean_only, models, assignments, has_model, done;
++    bool logic_set, boolean_only, started, models, assignments, has_model, done;

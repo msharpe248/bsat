@@ -1,0 +1,18 @@
+(set-logic QF_BV)
+(declare-const tag (_ BitVec 4))
+(declare-const next (_ BitVec 4))
+(declare-const x (_ BitVec 4))
+(declare-const y (_ BitVec 4))
+(declare-const routed (_ BitVec 4))
+(assert (= next (bvadd tag #x1)))
+(assert (=> (= next #x0) (= routed x)))
+(define-const src (_ BitVec 4) (ite (= tag #xf) x y))
+(assert (distinct (bvmul src y) (bvmul y routed)))
+; Adding one to 15 wraps to zero. The route must carry x.
+(push 1)
+(assert (= tag #xf))
+(check-sat)
+(pop 1)
+; Now next is 1. The route can carry something other than y.
+(assert (= tag #x0))
+(check-sat)

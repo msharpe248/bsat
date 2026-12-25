@@ -1,0 +1,16 @@
+(set-logic QF_BV)
+(declare-const select-a Bool)
+(declare-const x (_ BitVec 4))
+(declare-const y (_ BitVec 4))
+(define-const a (_ BitVec 4) (ite select-a x y))
+(define-const p (_ BitVec 4) (bvmul a y))
+(define-const q (_ BitVec 5) (bvmul ((_ zero_extend 1) y) ((_ sign_extend 1) x)))
+; Only the low four bits of the widened product are observed.
+(push 1)
+(assert (distinct p (ite select-a ((_ extract 3 0) q) (bvmul y y))))
+(check-sat)
+(pop 1)
+; The second circuit now always selects x. The false branch can differ.
+(assert (distinct p ((_ extract 3 0) q)))
+(check-sat)
+(exit)

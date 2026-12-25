@@ -1,0 +1,16 @@
+(set-logic QF_BV)
+(declare-const a Bool)
+(declare-const b Bool)
+(declare-const x Bool)
+(declare-const y Bool)
+(assert (=> a x))
+(assert (=> a y))
+(assert (or (not x) (not y) (not b)))
+; The premises imply (or (not a) (not b)).
+(push 1)
+(assert (and a b))
+(check-sat)
+(pop 1)
+; Dropping y from the last premise would rule out this assignment.
+(assert (and (not a) b x (not y)))
+(check-sat)

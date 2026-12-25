@@ -1,5 +1,5 @@
-(set-logic QF_AUFBV)
 (set-option :produce-models true)
+(set-logic QF_AUFBV)
 (define-sort Address () (_ BitVec 2))
 (define-sort Byte () (_ BitVec 8))
 (declare-const ram (Array Address Byte))

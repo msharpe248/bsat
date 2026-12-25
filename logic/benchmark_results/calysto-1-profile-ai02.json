@@ -1,0 +1,39 @@
+{
+  "host": "ai02",
+  "runner": "11d68e7666619a28deb44b5f8d258bc56bb1ff5230e5560539772ea1d2b3dfda",
+  "sources": "b3883d96ca0d94c550f4a4e4ae9d9bcb5b389cf4af00d4661b34a97a5bafbcf8",
+  "probe": "54e934dd856a1eae7c0f8f245c9f9b6e7d9146084be5cf995da969b6ca96b258",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "rows": {
+    "217b0c0dcf0e1025d85d04c666a1afd276b50bef67c6c130e47682cc2f6a0fa4": {"wall_s":1.23597047,"cpu_s":1.235474,"rss_kib":60720,"exit":0,"reply":"sat","frontend_s":0.000937,"lower_s":0.004208,"submit_s":0.024551,"solve_s":1.189798,"variables":56904,"clauses":213901,"search_s":1.189794,"conflicts":5153,"decisions":30261,"propagations":8222851},
+    "085989604d788bfd046eb6b32247158ffeecb17b51c307bfd64c1e910a2d456d": {"wall_s":0.066492016,"cpu_s":0.066384,"rss_kib":38812,"exit":0,"reply":"sat","frontend_s":0.002891,"lower_s":0.007582,"submit_s":0.029967,"solve_s":0.019363,"variables":67245,"clauses":214458,"search_s":0.01936,"conflicts":0,"decisions":0,"propagations":425990},
+    "29b83d455f5d16d74ede026a270de9c5775c06eb8ab92ba8a9b8746faed82116": {"wall_s":2.134799679,"cpu_s":2.13469,"rss_kib":183680,"exit":0,"reply":"unknown","frontend_s":0.006702,"lower_s":0.015044,"submit_s":0.078191,"solve_s":2.008899,"variables":222007,"clauses":611404,"search_s":2.008895,"conflicts":0,"decisions":0,"propagations":6145613},
+    "6236b149c758e993e17fe71a1976deeceea8a6214fde2538b6eeb1d26d355070": {"wall_s":2.377646845,"cpu_s":2.377517,"rss_kib":276252,"exit":0,"reply":"unknown","frontend_s":0.018161,"lower_s":0.070049,"submit_s":0.235161,"solve_s":2.003734,"variables":606851,"clauses":1693384,"search_s":2.00373,"conflicts":3324,"decisions":186883,"propagations":13210362},
+    "197e054501cfb933db8870444a983da25c9c79d4a0c6ba5972ab95c316ceee8b": {"wall_s":2.208970726,"cpu_s":2.208831,"rss_kib":237404,"exit":0,"reply":"unknown","frontend_s":0.008499,"lower_s":0.024641,"submit_s":0.12226,"solve_s":2.010707,"variables":310751,"clauses":886201,"search_s":2.010704,"conflicts":0,"decisions":0,"propagations":14960279},
+    "14d70bd78976f0875fa6c72ce065a4423a391515fba1784fd5c29791724b611b": {"wall_s":2.42493653,"cpu_s":2.424806,"rss_kib":303564,"exit":0,"reply":"unknown","frontend_s":0.022013,"lower_s":0.075738,"submit_s":0.266259,"solve_s":2.003276,"variables":739387,"clauses":2042949,"search_s":2.003273,"conflicts":5639,"decisions":243971,"propagations":14477951},
+    "fbbb9f3e96f37694d624f5d6182530316c302af1b6069cbcfd051e70af9edbbe": {"wall_s":0.058289312,"cpu_s":0.058182,"rss_kib":34264,"exit":0,"reply":"sat","frontend_s":0.002872,"lower_s":0.010028,"submit_s":0.02612,"solve_s":0.014605,"variables":65179,"clauses":209491,"search_s":0.014603,"conflicts":0,"decisions":0,"propagations":423924},
+    "66b274cc5454412b0cded3fda0e7f6038772ae583cefd90de7884afa17694b78": {"wall_s":0.13266366,"cpu_s":0.132545,"rss_kib":74504,"exit":0,"reply":"sat","frontend_s":0.005417,"lower_s":0.012324,"submit_s":0.064502,"solve_s":0.036131,"variables":167412,"clauses":467562,"search_s":0.036127,"conflicts":0,"decisions":0,"propagations":412176},
+    "8dd8d1e33660e2af640cd3e1905afe5f88b371385d2cbf97c87e8976125840de": {"wall_s":1.994423826,"cpu_s":1.993924,"rss_kib":129060,"exit":0,"reply":"sat","frontend_s":0.004999,"lower_s":0.010982,"submit_s":0.064467,"solve_s":1.893721,"variables":173321,"clauses":499046,"search_s":1.893717,"conflicts":35,"decisions":44005,"propagations":13317201},
+    "158811ff60ee4d87e5aea34333cb4ba0aaf63a580625b49f89b8e48e20a52a44": {"wall_s":1.352048124,"cpu_s":1.351925,"rss_kib":266384,"exit":0,"reply":"sat","frontend_s":0.014585,"lower_s":0.049151,"submit_s":0.220413,"solve_s":1.023205,"variables":548532,"clauses":1564514,"search_s":1.023202,"conflicts":648,"decisions":121056,"propagations":7266060},
+    "aec1b8fa493db469397e5dfb78e47ce313ce301127dea73dc40376c52e743387": {"wall_s":0.455083886,"cpu_s":0.454968,"rss_kib":295252,"exit":0,"reply":"unsat","frontend_s":0.021622,"lower_s":0.063931,"submit_s":0.253113,"solve_s":0.061204,"variables":707521,"clauses":1964161,"search_s":0.061201,"conflicts":0,"decisions":0,"propagations":321807},
+    "7728666bf6e66fc16c1c875dd67c3ffee3501604944f7e083ea9da5658afd87e": {"wall_s":0.569359475,"cpu_s":0.569219,"rss_kib":356024,"exit":0,"reply":"unsat","frontend_s":0.027241,"lower_s":0.07945,"submit_s":0.319329,"solve_s":0.076838,"variables":935964,"clauses":2595982,"search_s":0.076835,"conflicts":0,"decisions":0,"propagations":416947},
+    "7a5d5d5b6415ffb6c83be8664b4fb8e778394fc6fe443fc7723c3d5df470f67c": {"wall_s":0.475951774,"cpu_s":0.475793,"rss_kib":321304,"exit":0,"reply":"unsat","frontend_s":0.023659,"lower_s":0.068994,"submit_s":0.271802,"solve_s":0.059058,"variables":818328,"clauses":2271811,"search_s":0.059055,"conflicts":0,"decisions":0,"propagations":368214},
+    "f2c462d4bd7893d1dbec70baf4e33a9b765cddfb531f0a3468a5157b04cc0829": {"wall_s":0.516652677,"cpu_s":0.516505,"rss_kib":317868,"exit":0,"reply":"unsat","frontend_s":0.026233,"lower_s":0.087698,"submit_s":0.277905,"solve_s":0.069752,"variables":798652,"clauses":2227477,"search_s":0.069749,"conflicts":0,"decisions":0,"propagations":356892},
+    "ee5e32d437c0f0d6375a0b93a27a393244fa3b213694aca8abf9f029676c972d": {"wall_s":1.440381846,"cpu_s":1.440044,"rss_kib":114644,"exit":0,"reply":"unsat","frontend_s":0.000765,"lower_s":0.005816,"submit_s":0.037961,"solve_s":1.383163,"variables":91398,"clauses":350134,"search_s":1.38316,"conflicts":2039,"decisions":7825,"propagations":10121697},
+    "70e188427b30d7d51aef633a0eaf6e2c4d5b3c42752746af718d2bb131c8620b": {"wall_s":0.838845556,"cpu_s":0.838738,"rss_kib":68548,"exit":0,"reply":"unsat","frontend_s":0.000802,"lower_s":0.005082,"submit_s":0.023616,"solve_s":0.799816,"variables":57894,"clauses":217709,"search_s":0.799814,"conflicts":0,"decisions":0,"propagations":6447479},
+    "57043d18d76a21ebd2808fb5b0cf9974d91afc6759e4bc3d9ea8b33787658938": {"wall_s":0.382934657,"cpu_s":0.382822,"rss_kib":273988,"exit":0,"reply":"unsat","frontend_s":0.019336,"lower_s":0.052566,"submit_s":0.222371,"solve_s":0.044408,"variables":594990,"clauses":1654553,"search_s":0.044405,"conflicts":0,"decisions":0,"propagations":257752},
+    "68ee03ac64527850cd2df383139bd6ac9267e3789f33e1087c3c1a18f90f3801": {"wall_s":1.331710161,"cpu_s":1.331589,"rss_kib":109992,"exit":0,"reply":"unsat","frontend_s":0.000911,"lower_s":0.007709,"submit_s":0.039759,"solve_s":1.270026,"variables":91398,"clauses":350134,"search_s":1.270023,"conflicts":86,"decisions":2184,"propagations":9822792},
+    "b57994313ca0bee840af05d16ea45472dabd236c39f45dfe0183f5642a786589": {"wall_s":0.459570932,"cpu_s":0.459367,"rss_kib":302472,"exit":0,"reply":"unsat","frontend_s":0.022041,"lower_s":0.063526,"submit_s":0.257742,"solve_s":0.061443,"variables":729859,"clauses":2025130,"search_s":0.06144,"conflicts":0,"decisions":0,"propagations":322780},
+    "1993ddcf69abaff353d6d38de0c4300b31eb9dd9be334d5845856b93a72f9148": {"wall_s":0.464566743,"cpu_s":0.464461,"rss_kib":298028,"exit":0,"reply":"unsat","frontend_s":0.021555,"lower_s":0.071614,"submit_s":0.260115,"solve_s":0.056457,"variables":708180,"clauses":1957455,"search_s":0.056454,"conflicts":0,"decisions":0,"propagations":311285}
+  }
+}

@@ -1,0 +1,96 @@
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -50,3 +50,2 @@
+         unsigned step; /* Guard ID plus one for a conditional subtraction. */
+-        unsigned binding; /* Earlier term ID plus one for a variable read. */
+         unsigned color; /* Bit selected for a speculative mask assignment. */
+@@ -96,4 +95,2 @@
+     bool reduce_words;
+-    bool direct_equations; /* Encode required equalities with binary clauses. */
+-    unsigned symbolic_dividers; /* Wide dividers with a nonconstant divisor. */
+     bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -361,5 +361,2 @@
+        in the dividend. Restore its high bits separately below. */
+-    if (f->direct_equations && n >= 32)
+-        for (unsigned j = 0; j < n; ++j)
+-            if (abs(b[j]) > 1) { ++f->symbolic_dividers; break; }
+     unsigned full = n;
+@@ -1249,30 +1246,2 @@
+     return k;
+-}
+-
+-/* A binding points to wires already computed, never to another lookup.
+-   Keep the original consecutive input IDs for DIMACS and source replay.
+-   In this mode zero_prefixes is disabled, so VAR slots have no span. */
+-static const int *operand(bl_cnf *f, bl_expr t) {
+-    if (f->direct_equations && t && t->op == VAR && f->slots[t->id].binding)
+-        t = t->owner->terms[f->slots[t->id].binding - 1];
+-    return wires(f, t);
+-}
+-
+-/* The root entails this equality. Encode it before redirecting later
+-   reads, including when an earlier equation already bound the same input.
+-   Circular definitions remain constraints on their original wires. */
+-static bool assert_equation(bl_cnf *f, bl_expr t, const int *a, const int *b) {
+-    for (unsigned i = 0; i < bit_count(t->a); ++i) {
+-        if (a[i] == b[i]) continue;
+-        if (!clause(f, -a[i], b[i], 0) || !clause(f, a[i], -b[i], 0)) return false;
+-    }
+-    bl_expr x = t->a, y = t->b;
+-    /* (= (= flag #b1) predicate) defines the single bit of flag. */
+-    if (x->op == EQ && x->a->width == 1 && literal_word(x->b, 1))
+-        x = x->a;
+-    if (x->op == VAR) {
+-        unsigned binding = y->op == VAR ? f->slots[y->id].binding : 0;
+-        f->slots[x->id].binding = binding ? binding : (unsigned)y->id + 1;
+-    }
+-    return true;
+ }
+@@ -1281,3 +1250,3 @@
+     int *out = wires(f, t);
+-    const int *a = operand(f, t->a), *b = operand(f, t->b), *c = operand(f, t->c);
++    const int *a = wires(f, t->a), *b = wires(f, t->b), *c = wires(f, t->c);
+     unsigned n = bit_count(t);
+@@ -1343,9 +1312,2 @@
+     case EQ:
+-        /* A folded subtraction may have no wires. Let difference()
+-           handle that case below. */
+-        if (f->direct_equations && a && b && (f->slots[t->id].facts & ASSERTED)) {
+-            if (!assert_equation(f, t, a, b)) return false;
+-            out[0] = 1;
+-            break;
+-        }
+         /* Under a paired update x=y iff the step is zero. */
+@@ -1402,3 +1364,3 @@
+             if (facts & NEG) control = -1;
+-            b = operand(f, selected(f, t, &control));
++            b = wires(f, selected(f, t, &control));
+             if (!control) return false;
+@@ -2623,3 +2585,2 @@
+     unsigned arithmetic = 0, widened_sums = 0, nested_products = 0, pair_tests = 0;
+-    size_t equations_count = 0, wide_dividers = 0;
+     uint64_t counter_carries = 0;
+@@ -2638,3 +2599,2 @@
+         if (t->op == MUL || t->op == DIVREM) ++arithmetic;
+-        if (t->op == DIVREM && t->a->width >= 32) ++wide_dividers;
+         if (t->op == MUL) multiply = true;
+@@ -2664,3 +2624,2 @@
+         if (f->slots[i].facts & ASSERTED) {
+-            if (t->op == EQ) ++equations_count;
+             if (t->op == IMPLIES && t->b->op == EQ && t->b->a->op == SUB &&
+@@ -2740,7 +2699,2 @@
+         f->packed = packed && f->aliases;
+-        /* Large networks of named arithmetic steps pay for a parity
+-           and reduction tree per equation. Keep permanent constraints
+-           out of incremental prefixes and separate from path facts. */
+-        f->direct_equations = f->reduce_words && !ctx->incremental && !top_test &&
+-                              count < UINT_MAX && equations_count >= 64 && wide_dividers >= 2;
+         f->mask = n - 1;
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -747,3 +747,2 @@
+     bool lean = f.bounded_product || f.counters || f.dense_products ||
+-                (f.symbolic_dividers >= 2 && f.count >= 65536) ||
+                 (f.reduce_words && f.count >= 1000000) ||

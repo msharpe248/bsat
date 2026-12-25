@@ -1,0 +1,441 @@
+{
+  "logic": "QF_BV",
+  "url": "https://zenodo.org/records/16740866/files/QF_BV.tar.zst?download=1",
+  "seed": "bsat-qfbv-holdout-3",
+  "cap_per_status": 10,
+  "max_bytes": 8388608,
+  "archive_sha256": "c6b7010feac048f5ef6c455f7454de519cd07d7c4642da6a41465f92e3a8b560",
+  "prior": {
+    "qfbv-dev-1.json": "ef1f3404346741feb16f3b686af077b526bc9e396212095c09166246a3ec78c0",
+    "external-1.json": "c745e31173d19e9a0e332f0df5b9c8cc287aaf08f527d66db543af926103b597",
+    "holdout-1.json": "369e350793de8e9127bcfab83ea5657591099965e25bf881a5d462ca6c52a126",
+    "holdout-2.json": "814e02328259cc396ad9b202ed4ea310f70d9028c4efdc2379cde22f6184fed8"
+  },
+  "projects": {
+    "crafted": "Crafted",
+    "bench_ab": "Engler",
+    "spear": "Calysto"
+  },
+  "files": [
+    {
+      "path": "non-incremental/QF_BV/spear/wget_v1.10.2/src_wget_vc18480.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 19513,
+      "sha256": "217b0c0dcf0e1025d85d04c666a1afd276b50bef67c6c130e47682cc2f6a0fa4",
+      "normalized": "f46419bbb6c32cd6d077ce69b17628b12312d142f9ee0f3bc0a8785453938431",
+      "query": "e3a7177c440cd555d5ac6a204af5e8bb1e838824fa9ce9ca9d2cd797ef022b6a"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/cvs_v1.11.22/cvs_vc105366.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 111869,
+      "sha256": "085989604d788bfd046eb6b32247158ffeecb17b51c307bfd64c1e910a2d456d",
+      "normalized": "d735d19766ec59ec81ffe0fc81925b1297d9352e102472fca8231318cef798e7",
+      "query": "a6382d5561ca77c415c91e1189674de106b069e92cd3535ae17f0cfe54279561"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_libsmbsharemodes_vc5810.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 287189,
+      "sha256": "29b83d455f5d16d74ede026a270de9c5775c06eb8ab92ba8a9b8746faed82116",
+      "normalized": "dde8f26fbb21122d1b8b12147a0c5c8e93bf889692e625654b2719c558fea1d6",
+      "query": "91e2d266ece451b2de0b1032b200dac849264bc631dfaa239c56d0255dc78caa"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc352386.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 802589,
+      "sha256": "6236b149c758e993e17fe71a1976deeceea8a6214fde2538b6eeb1d26d355070",
+      "normalized": "cadbabbf362d0ab191ca1bf690ee9980c6de3b2bd54e187a1ca5f24e1f8fbbc7",
+      "query": "dc66b66da59de47f2fdb74c63195c6e36f439bc826d12e9e1fe8eb1c68e3793f"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a223test0004.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 637,
+      "sha256": "30c95b251264481497ff557b5b1f1a9c31b9b7cf47015b054d52bca8ae4ab349",
+      "normalized": "4790777db27083ea4b10153fa8ed9ccb55a4577cd6ff727552e3bee9ff764fb1",
+      "query": "c190f383c3fa286b0d011aec30c0c7b080fab743580f501002b4a7633ef54e38"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_libmsrpc_vc1225313.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 377458,
+      "sha256": "197e054501cfb933db8870444a983da25c9c79d4a0c6ba5972ab95c316ceee8b",
+      "normalized": "79d5c768569b169e8a02fcad0ed7a7afc3e1083042a6c5d8b76f4923a59fdcca",
+      "query": "345244d40c1579114b480f9ed476ecc9764885deb1abaa0a7556b3d5ab1adb9b"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a431test0034.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 690,
+      "sha256": "32cad385dd6080459f51a94e0d3aa5d206ad70d1fa38148ca668d7a0a4b17c36",
+      "normalized": "f0c0146d1db93a8c062f94e4744c1b3818de2667b1d01f86a9b9af30243d96ab",
+      "query": "0a93731a1dc392182cbdd3d57b54657b80a4fd3b9254f8ac68670e3af262bb2e"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc351381.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 963633,
+      "sha256": "14d70bd78976f0875fa6c72ce065a4423a391515fba1784fd5c29791724b611b",
+      "normalized": "007ca0efdd6f35d639742a0f6d1c6dee052e7dc5a3dfba6100ffa2413cdde37c",
+      "query": "b266b1c814a076d26707afd3b6a55828c2cb110dc9cdf8870179eada8de387ae"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/cvs_v1.11.22/cvs_vc105153.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 104115,
+      "sha256": "fbbb9f3e96f37694d624f5d6182530316c302af1b6069cbcfd051e70af9edbbe",
+      "normalized": "9f9d480349bc3bd036312bd50cdf12d7b51b4dfaad3196ef1aaa88c7970b452e",
+      "query": "c636ce31a081a6846506884686abbafe1ddf041df26203176477cbaa61bfd03c"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitops1.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1062,
+      "sha256": "738b635610b758deb96f2bfc5b2c0eb168af030c8f56bd297287317146110be0",
+      "normalized": "abcbf0c23d1d35dbc17840b3ae82b18e341f2da45aa30eb15ac0d40933693826",
+      "query": "0d0616470c0072f0e5fd3f17fc6d3091e707ee3f46cdf05df47712f97e70558b"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a676test0004.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1023,
+      "sha256": "de9e557d33ab117c07f26238634349d43f7a9bba883021c8f469856a9f97a618",
+      "normalized": "e437f80ca39efe455f7fff9eb1d811c9840b3da6ca5be383a1dbdd9e49bacc2f",
+      "query": "2f809a44885b3c064e3e3a9f5c1344ac6e7e9224791e16f32f689ed97ebbb08c"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_libsmbsharemodes_vc5837.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 217859,
+      "sha256": "66b274cc5454412b0cded3fda0e7f6038772ae583cefd90de7884afa17694b78",
+      "normalized": "c2d30660a1155276a267917dd112ccf7d0d40fd2a62ca5877f1f1b72a7759a23",
+      "query": "daab0274430190f8488fee7ef208fa9d74515a42b887bcc159526137144eb188"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_libsmbsharemodes_vc7078.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 201767,
+      "sha256": "8dd8d1e33660e2af640cd3e1905afe5f88b371385d2cbf97c87e8976125840de",
+      "normalized": "243b48cc1d1252db5e1f9e5dacdf51f3d7c72d38d1336754b5f683b52da1dea6",
+      "query": "a5fc068c232a42494548aa211d81c89597b466e17e40848838a5c6de8cbc3d3f"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_libsmbsharemodes_vc7684.smt2",
+      "family": "Calysto",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 590290,
+      "sha256": "158811ff60ee4d87e5aea34333cb4ba0aaf63a580625b49f89b8e48e20a52a44",
+      "normalized": "67736eb29d24aec310f341dee0b922af5a4af9e8dd3e2f385c81943e41576731",
+      "query": "bba830efe8780937ceb6d779abecd4feb655bc314e0d9f0f6b94a632176e4658"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a217test0011.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 1112,
+      "sha256": "a916a025587c0fe411a9e5c4dc3201a4d8381375cf36e697673fec949a7b51aa",
+      "normalized": "624860f6555f4560d05930ebd2b5dbf9d385957aa68e43a3e811c2420fa7c858",
+      "query": "8faccbcbe1934a50c0475212f725167a840ec05540f6c97366fc01f50005ee72"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a655test0003.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 962,
+      "sha256": "4ff3cce458288b5a85f4a0944ee79308eec07aaf8e7f408c562850c846cf4018",
+      "normalized": "02c7056ec02cbbfb696359c9c0e4fd673872372333572c6b393e7d2fa7b26bf8",
+      "query": "d3e2781bcaee3ea6d39b24672c08fb1acb42cc1927625f011b512d45fc5c3ac6"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a187test0009.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 988,
+      "sha256": "cc45063ef5c784ea88e22b9c6cb7b90194d88551f84f45a82785f5ab8010a0d5",
+      "normalized": "5d8fa903218a4439e953e3cbf99b6b398d80b2c56aed1dade689097a5bfd9fb6",
+      "query": "f0d79bbfc3a2d48040723216f12de673168e1fe2e8875c2a62301c3615b5336b"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a326test0002.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 660,
+      "sha256": "2ee67c3a57e3b295a65afb0acbb3e96f31b18ab5aafda82d425b3def09ca45d5",
+      "normalized": "f63349435b53ebb1b233cf8dc32809b2746fcfb4078e76b1af3e2e05bac416be",
+      "query": "7840c2f2f4d2684e898c5830fcf0ceed47fa41a082fce33cfd2dcd737b45ed65"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a122test0002.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 670,
+      "sha256": "1c75899c275615e05c768900d83aa70bccc96898f2742c26f4a24ff7f2892d10",
+      "normalized": "27f2a924cbc8dc01b049ed428d7ae3a6a172c55f60799ae0969b4b1c964837aa",
+      "query": "91bfd18c7b76497b6ab71f318a3c39b8531d9e42717f8ff4ab9fc22c656195c8"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a477test0021.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 569,
+      "sha256": "c1e718b0b5ac68c2d7e9efd2203be80312267f7bd3af987e3e87e289db9a215b",
+      "normalized": "89b664527e2f6d2e814200d22b5fb10a50235bbab71b72813580775663850d46",
+      "query": "7da270183709fdfb25f774427252c7733c384eda2eccac64eb1af91aa53649c7"
+    },
+    {
+      "path": "non-incremental/QF_BV/bench_ab/a53test0002.smt2",
+      "family": "Engler",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 584,
+      "sha256": "0156994970736d5e4b9fcf62f993adb35c443d73c6302432a0a97a002b5994da",
+      "normalized": "644a0d49c3e526e4259175a6be2aa29e96155942e6e700d43439ca047dff1d8c",
+      "query": "c01b9f4fdb843042af8c8048f1968db86b56d93f946c49f167d78d800659b340"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitops5.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 892,
+      "sha256": "73d2ee82433d4d320f4e7ad375921468a02c05be966c36c59a2645e2a11b49f2",
+      "normalized": "a98bb632541bb82c507f657122fb6c605887cc8e2983f6e0321081dddb08353f",
+      "query": "4b61e3eaf63bc519085922f6e16c9bc1e26033f94158047a27b6ba6d3bd6b999"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354400.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 932896,
+      "sha256": "aec1b8fa493db469397e5dfb78e47ce313ce301127dea73dc40376c52e743387",
+      "normalized": "98d71e3ceda11ef0bdc8675309de5d8206c7e13b9a456fed0cf6418f34bb16ec",
+      "query": "bfd6e86e20f9df5a868016c38dc7afb84b9dcf6084a0f55968aa927dbda5ab99"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354406.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1130662,
+      "sha256": "7728666bf6e66fc16c1c875dd67c3ffee3501604944f7e083ea9da5658afd87e",
+      "normalized": "855bae0fcaa086920abce125dc6e6eae33d62b2955a1ecbd42512c1238e152dc",
+      "query": "a385854d2d44be967a43b9be34c513873a03ea07a1191fdd742f3987119471d2"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec1.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1295,
+      "sha256": "d09416aec57495695a4cea46fa103d2810dc1a27b42b8a07b699a8462859a114",
+      "normalized": "124baf2975b9c271b6dfd39b126fa348848d1d721e619309619d66a8114de95c",
+      "query": "3c7945dc054fe26addc5ef68db73ff7a63c7890836a8c9af918057b5730c7412"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354404.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1037087,
+      "sha256": "7a5d5d5b6415ffb6c83be8664b4fb8e778394fc6fe443fc7723c3d5df470f67c",
+      "normalized": "db5a66da9ad57ef53ad2f247cde2daacba2a0964b4dd7a5e2aa8764dd0d5652e",
+      "query": "ff3ef4573350432869db067e75dc58836d14836f5059d638ab160fd01f7c19cf"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec0.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1869,
+      "sha256": "a114ea21e541ff4e293c39b973adc9497fe39f6b5c81b99d5adc4f1143259053",
+      "normalized": "eb12c9639a6802d035761eb0bc47a7cf976eed4382c4f808db06d6837f8770ef",
+      "query": "09b039e2e894e09ba6956c839dd6df1b17d481ba9ba4f38c79b5d0f0c4382899"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354405.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 1038686,
+      "sha256": "f2c462d4bd7893d1dbec70baf4e33a9b765cddfb531f0a3468a5157b04cc0829",
+      "normalized": "c9cf017b20afc476254d4dc00d89065c72d2e021a2a18ab2cdcd2deb705490fa",
+      "query": "62f00f4e875bece0959365f0ea29a4dda9bcef178f0c6a233b636ed5edac1880"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/wget_v1.10.2/src_wget_vc18196.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 11836,
+      "sha256": "ee5e32d437c0f0d6375a0b93a27a393244fa3b213694aca8abf9f029676c972d",
+      "normalized": "c93c3959b942024331d506236e519dda863e1ee216fc763ffb67710a5985ffb3",
+      "query": "9a63296c0181bf5e0f4ac8bd9be33555f87de0e55a1d3a728fa3074ec40eee1f"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/wget_v1.10.2/src_wget_vc18756.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 9906,
+      "sha256": "70e188427b30d7d51aef633a0eaf6e2c4d5b3c42752746af718d2bb131c8620b",
+      "normalized": "3d7cfef1c007f63f44823ef93b2d7f6a789eaeb1a1d59ef1e365c10c0ee24c03",
+      "query": "de0bc27bbe22064f0fd0c4db398af401c6e85039dc7de0127c05833c8b252585"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354395.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 806701,
+      "sha256": "57043d18d76a21ebd2808fb5b0cf9974d91afc6759e4bc3d9ea8b33787658938",
+      "normalized": "dc70fda0daee4f64cfc9cc462c59cdaa2c96a6bb21bdcc8831e4df350690bbe1",
+      "query": "7982ab0041aad03d7d14c5ef35e5b6136bf746f6d2db957ef11e5a753d8c699c"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitops4.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 638,
+      "sha256": "3001e09b2ba4ce40e528b7c8ea39429a35bd2fe80a91ad2ceabcd6bf7191fdca",
+      "normalized": "559a889d796565e40cfcb95052dff37f56435318873335e989847965e0db6a03",
+      "query": "fe8f5069fa9074cb693726ecafc9f03808c450b47cba6a1619038fa32680d4ef"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec8.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 3713,
+      "sha256": "7525e05023a7a3f886f53ce97169f3c291322c4257abc6ffb19b04565bf77ec0",
+      "normalized": "da8d55e316c254ffc9e9070a29a6e38b8712987ab4faba7f41dc7c1e7b0c74f1",
+      "query": "b038df0901e503d8fbcfc41345e014a6f61739c35cdbbb84f50e0e6ece8faf05"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitops7.smt2",
+      "family": "Crafted",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 555,
+      "sha256": "99d760b5967db65b34e6e3ef211f1a20b5e0abad9a8b3486025c1a7eac9c0353",
+      "normalized": "e6344db891227aeca0a1d4d37dfcddeaa021624a7babfd284d0d803802e50071",
+      "query": "436fc6a94b3d15137ca42f90221b3bd3642c051723919f103ecd69a687cda996"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec5.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 824,
+      "sha256": "62f208310847a6feed6592e9bd04d7c6d2ec523f455ca31d9cae3f452ffa9340",
+      "normalized": "33d462f35a92701824ec45109c4da823fb94fcc5ab3827fe9b0adcf125229a8d",
+      "query": "abb68c7ef7b5475869347dc59ab4b5aaa8997f8f06fd47d7a98fcfcfe3702bfc"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/wget_v1.10.2/src_wget_vc18197.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 11833,
+      "sha256": "68ee03ac64527850cd2df383139bd6ac9267e3789f33e1087c3c1a18f90f3801",
+      "normalized": "764aba7b7c8ebc4ad606c8db539807b5bd05a46c290f2ffa1891451a53f4620f",
+      "query": "ab769cb7493aeed654fe6bdbc5f4800048f879eb83e1fb2a485fe6bd20f02a61"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354401.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 962433,
+      "sha256": "b57994313ca0bee840af05d16ea45472dabd236c39f45dfe0183f5642a786589",
+      "normalized": "4e7d7245ce1d5bd5dccca748e8e039edb4240d72a8ab6e4b2a906fda4fd09f5e",
+      "query": "20f58a33f0feae0c37b436a19609a1ca6d11a2c3c9039db67dcacd267d4e7ac5"
+    },
+    {
+      "path": "non-incremental/QF_BV/spear/samba_v3.0.24/bin_eventlogadm_vc354403.smt2",
+      "family": "Calysto",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 933464,
+      "sha256": "1993ddcf69abaff353d6d38de0c4300b31eb9dd9be334d5845856b93a72f9148",
+      "normalized": "66a89adcb51d0dfbef97d58895fda57fef8f72cb32e693ab164b57dff9369161",
+      "query": "64cb4709ea086c215bd3f52bc2bb10375489e684da5fa154de3f99e3721f9494"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec2.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 456,
+      "sha256": "d8c9a6cd3693bd7fbcd2d8d0365b14393f2bd568e839fb9611851f4b90ba2256",
+      "normalized": "9b32425b8302ad85ae453ad82dfe89f33f816620bcc6b46a40526782779fc95e",
+      "query": "6af77dc86ea6348fbf9be255621d9f07bdd264c914085a161c1eaed36da5d720"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bb.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 865,
+      "sha256": "06347cbc02eea686517ff7ebe7fa4297eab0c6cef80d14ddc7159a479ad54cfc",
+      "normalized": "3770e287da488978aa97af1b159be6d4c835be78e13fe3dd4f69d793ceb2adf6",
+      "query": "1dfb0c05deccb533ea5b5709b5b663373d61b9d6930516ba3e95313bfdee4ee2"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bitvec3.smt2",
+      "family": "Crafted",
+      "expected": "unsat",
+      "license": "unspecified",
+      "bytes": 2246,
+      "sha256": "627d69ea2d6f14fb88fb718633e3577ccfe452cd63a9803c68310c61e9c6ea7e",
+      "normalized": "4b036fdf7e366214463340ad5b2cca307c9855364f49fefbccb8195905602236",
+      "query": "87845d2f2d32c5ea37a007b074ab4fb24040f02ab17cd1d0a1b0dc80e899fa53"
+    },
+    {
+      "path": "non-incremental/QF_BV/crafted/bvlt.smt2",
+      "family": "Crafted",
+      "expected": "sat",
+      "license": "unspecified",
+      "bytes": 2166,
+      "sha256": "bcfb7355a250c49055e48d01271910755e09e298221e23ea774f40e1721e5b80",
+      "normalized": "7657f78d9287ed08fe585e0be8573f4b4768aed3cc910f4e197c8d1c4e599266",
+      "query": "b6abdf0acb6ea44e15c23ab326eed92742c2c908110ed9c796029301f44bc8f6"
+    }
+  ]
+}

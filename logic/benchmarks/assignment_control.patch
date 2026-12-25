@@ -1,0 +1,164 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -22 +22 @@
+-    bool quoted, declared, boolean_label;
++    bool quoted, declared;
+@@ -48 +48 @@
+-    bool logic_set, boolean_only, started, models, assignments, has_model, done;
++    bool logic_set, boolean_only, started, models, has_model, done;
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -424 +423,0 @@
+-            s->globals.names[s->globals.count - 1].boolean_label = !t->term->width;
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -259,2 +259 @@
+-        {"get-value", 1}, {"get-model", 0}, {"get-assignment", 0},
+-        {"set-info", 2}, {"exit", 0},
++        {"get-value", 1}, {"get-model", 0}, {"set-info", 2}, {"exit", 0},
+@@ -289,4 +288,2 @@
+-        if (is(head, "reset")) {
+-            s->logic_set = s->boolean_only = s->started = false;
+-            s->models = s->assignments = s->functions = s->arrays = false;
+-        }
++        if (is(head, "reset")) s->logic_set = s->boolean_only = s->started = s->models = false;
++        if (is(head, "reset")) s->functions = s->arrays = false;
+@@ -312,9 +309,7 @@
+-    if (is(head, "get-option") || is(head, "set-option")) {
+-        bool *option;
+-        if (is(arg, ":produce-models")) option = &s->models;
+-        else if (is(arg, ":produce-assignments")) option = &s->assignments;
+-        else return fail(s, arg, "unsupported", "unknown option");
+-        if (is(head, "get-option")) {
+-            puts(*option ? "true" : "false");
+-            return true;
+-        }
++    if (is(head, "get-option")) {
++        if (!is(arg, ":produce-models")) return fail(s, arg, "unsupported", "unknown option");
++        puts(s->models ? "true" : "false");
++        return true;
++    }
++    if (is(head, "set-option")) {
++        if (!is(arg, ":produce-models")) return fail(s, arg, "unsupported", "unknown option");
+@@ -324 +319 @@
+-        *option = is(v, "true");
++        s->models = is(v, "true");
+@@ -329 +324 @@
+-    if (is(head, "get-model") || is(head, "get-assignment")) return model_request(s, head, NULL);
++    if (is(head, "get-model")) return model_request(s, head, NULL);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -250,3 +250,3 @@
+-/* Store only validated syntax. Each byte-sized kind is followed by
+-   the NUL-terminated spelling for atoms, quoted symbols and strings.
+-   Spans, arities and term pointers belong to the temporary walk. */
++/* A concrete function lookup or array read can lose its original
++   operands. Save just the closed annotations until the current model
++   is retired. One allocation owns the tokens and their atom text. */
+@@ -255,2 +255 @@
+-    size_t count, line, column;
+-    unsigned char data[];
++    token items[];
+@@ -260,3 +259,4 @@
+-    if (t->span > SIZE_MAX - sizeof(model_label)) return NULL;
+-    size_t size = sizeof(model_label) + t->span;
+-    for (size_t i = 0; i < t->span; ++i) {
++    size_t n = t->span;
++    if (n > (SIZE_MAX - sizeof(model_label)) / sizeof(token)) return NULL;
++    size_t size = sizeof(model_label) + n * sizeof(token);
++    for (size_t i = 0; i < n; ++i) {
+@@ -270,8 +270,11 @@
+-    *label = (model_label){.count = t->span, .line = t->line, .column = t->column};
+-    unsigned char *out = label->data;
+-    for (size_t i = 0; i < t->span; ++i) {
+-        *out++ = (unsigned char)t[i].kind;
+-        if (!t[i].text) continue;
+-        size_t bytes = strlen(t[i].text) + 1;
+-        memcpy(out, t[i].text, bytes);
+-        out += bytes;
++    label->next = NULL;
++    char *text = (char *)(label->items + n);
++    for (size_t i = 0; i < n; ++i) {
++        token *item = &label->items[i];
++        *item = t[i];
++        item->term = NULL;
++        if (!item->text) continue;
++        size_t bytes = strlen(item->text) + 1;
++        memcpy(text, item->text, bytes);
++        item->text = text;
++        text += bytes;
+@@ -282,27 +284,0 @@
+-/* As in read_command, open parentheses link to their parents until
+-   closed. Only the original annotation location is needed for replay
+-   diagnostics. No input or borrowed term handles survive the command. */
+-static void unpack_label(const model_label *label, token *items) {
+-    const unsigned char *in = label->data;
+-    size_t parent = SIZE_MAX;
+-    for (size_t i = 0; i < label->count; ++i) {
+-        token *t = &items[i];
+-        *t = (token){.kind = (token_kind)*in++, .span = 1,
+-                     .line = label->line, .column = label->column};
+-        if (t->kind == CLOSE) {
+-            token *open = &items[parent];
+-            t->span = open->span = i - parent + 1;
+-            parent = open->offset;
+-            continue;
+-        }
+-        if (parent != SIZE_MAX) ++items[parent].arity;
+-        if (t->kind == OPEN) {
+-            t->offset = parent;
+-            parent = i;
+-        } else {
+-            t->text = (const char *)in;
+-            in += strlen(t->text) + 1;
+-        }
+-    }
+-}
+-
+@@ -338,10 +313,0 @@
+-    token *items = NULL;
+-    if (keep) {
+-        /* One scratch array serves every queued annotation. Each count
+-           came from an existing token array of at least that length. */
+-        size_t max = 0;
+-        for (model_label *p = s->first_label; p; p = p->next)
+-            if (max < p->count) max = p->count;
+-        items = malloc(max * sizeof(*items));
+-        if (!items) ok = fail(s, NULL, "resource", "cannot unpack model labels");
+-    }
+@@ -351,4 +317 @@
+-        if (keep && ok) {
+-            unpack_label(label, items);
+-            ok = compile_term(s, items, CLOSED_LABELS);
+-        }
++        if (keep && ok) ok = compile_term(s, label->items, CLOSED_LABELS);
+@@ -357 +319,0 @@
+-    free(items);
+@@ -372,5 +334 @@
+-    bool assignments = is(head, "get-assignment");
+-    if (assignments && !s->assignments)
+-        return fail(s, head, "state", "enable :produce-assignments before solving");
+-    if (!assignments && !s->models)
+-        return fail(s, head, "state", "enable :produce-models before solving");
++    if (!s->models) return fail(s, head, "state", "enable :produce-models before solving");
+@@ -395,4 +353,2 @@
+-        for (size_t i = 0; i < s->globals.count; ++i) {
+-            const binding *b = &s->globals.names[i];
+-            if (assignments ? b->boolean_label : b->declared) targets[count++] = b->term;
+-        }
++        for (size_t i = 0; i < s->globals.count; ++i)
++            if (s->globals.names[i].declared) targets[count++] = s->globals.names[i].term;
+@@ -421,13 +376,0 @@
+-    } else if (assignments) {
+-        bool first = true;
+-        for (size_t i = 0; i < s->globals.count; ++i) {
+-            const binding *b = &s->globals.names[i];
+-            if (!b->boolean_label) continue;
+-            if (!first) putchar(' ');
+-            first = false;
+-            putchar('(');
+-            print_name(b);
+-            putchar(' ');
+-            print_scalar(s, (smt_sort){0}, b->term);
+-            putchar(')');
+-        }

@@ -11,13 +11,18 @@ the public header. See [installation](INSTALLING.md) for packaging,
 
 Pass `BSAT_ABI_VERSION` and supported flags to `bsat_create`. Construction
 returns NULL on an unknown version, invalid flags or resource failure.
-Combine flags with bitwise OR. Valid masks are 0, 1, 2, 3, 6 and 7.
+Combine flags with bitwise OR. Start with a mask of 0, 1, 2, 3, 6 or 7.
+Either or both search flags (8 and 16) may be added independently.
+Existing masks keep their defaults. Older libraries reject the new bits
+even though the ABI version is unchanged.
 
 | Flag | Contract |
 |---|---|
 | `BSAT_REUSE_LEARNTS` | Retain learned state on [compatible queries](docs/INCREMENTAL.md#what-survives-a-query). |
 | `BSAT_CERTIFICATES` | Record a journal for [exact query export](docs/PROOFS.md#retained-queries). |
 | `BSAT_CERTIFIED_PROBING` | Enable bounded RUP failed-literal probing. Requires `BSAT_CERTIFICATES`. |
+| `BSAT_NO_SHRINK` | Skip block shrinking of learned clauses. Ordinary minimization remains enabled. |
+| `BSAT_VSIDS` | Use activity-based branching without alternating with move-to-front. |
 
 Check every operation's return value. `bsat_error` reports persistent
 failure, including on a NULL handle. Discard a failed instance. Call
@@ -41,10 +46,59 @@ failure, including on a NULL handle. Discard a failed instance. Call
 ### Input and numbering
 
 Pass signed DIMACS literals in counted arrays without a zero terminator.
-Arrays stay caller-owned and are consumed synchronously. Permanent additions
+Arrays are consumed synchronously. The caller owns them except when
+explicitly transferring a buffer with `bsat_take_clauses3`. Permanent additions
 grow the variable range automatically. `bsat_add_clause` returns 1 for
 accepted input, including a contradictory or empty clause. Assumptions
 must reference existing variables.
+
+`bsat_load_clauses3(s, rows, count)` accepts an initial batch before
+any permanent input or solve. Each row contains three signed integers,
+with trailing zeros for shorter clauses. For example, `{1, -2, 0}`
+is a binary clause and `{0, 0, 0}` is a contradiction. Zero rows
+is a no-op on a fresh handle and permits a null array. The function
+consumes rows synchronously and returns 1 for accepted input, including
+contradictions. Continue with ordinary additions after a successful load.
+A late batch returns 0 and leaves the handle unchanged. Malformed rows
+(including interior zeros), invalid literals, allocation failure or
+exceeding an input capacity limit set a permanent error. Destroy the
+handle after such an error. Native LRAT and explicit capacity limits use
+the ordinary per-clause path to retain reason IDs and limit checks.
+
+`bsat_take_clauses3(s, &rows, count)` accepts the same rows and transfers
+ownership. Pass the address of an `int (*rows)[3]` variable. Its value
+must be NULL or the start of a single allocation compatible with C
+`free`. The call clears the pointer and releases the allocation on
+every return, including rejected input, a zero count and allocation
+failure. All aliases become invalid. A null pointer **to the variable**
+is rejected without modifying the solver. A null buffer with a nonzero
+count is malformed input on a fresh handle. Use `bsat_load_clauses3`
+for stack storage, array slices, C++ containers and buffers you want
+to keep. Clients that use the new entry point need a library exporting
+it even though the ABI version stays at 1.
+
+Fresh transferred batches can reserve variable storage from the largest
+absolute literal ID, including IDs in rows that simplify away. The solver
+can introduce the complete range in order before normalizing the first
+row. The input log keeps every submitted clause in order, including
+duplicates, tautologies and rows after a contradiction. Later additions
+can extend the range. Preexisting variable storage, explicit
+capacity ceilings and native LRAT input keep their ordinary growth path.
+Extra decision levels for assumptions can be reused on later queries.
+
+Owned capacity includes both literal values per variable and all allocated
+watch storage. When a list outgrows its slice of the initial shared block,
+the estimate includes its new allocation as well as the whole block until
+the block is freed. Near a service limit the corrected accounting can
+therefore reach the configured ceiling earlier than older builds.
+
+For pooled input, a checkpoint builds a new shared block from the
+permanent clauses, including any appended after the initial load.
+Old and new watch lists coexist during this operation. The input
+buffer itself transfers to the new core only after a successful
+rebuild. If cancellation interrupts replay, the temporary core is
+discarded and the original input remains available for retry.
+Check `bsat_error` before retrying. An allocation failure is permanent.
 
 `bsat_add_xor`, `bsat_add_atmost` and `bsat_add_pb_le` can introduce private
 variables. Public literals, assumptions, failed cores, model values, freeze

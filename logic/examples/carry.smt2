@@ -1,6 +1,6 @@
 ; Save the carry from an unsigned 64-bit increment.
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const x (_ BitVec 64))
 (define-fun extended () (_ BitVec 65) ((_ zero_extend 1) x))
 (define-fun total () (_ BitVec 65) (bvadd extended (_ bv1 65)))

@@ -16,12 +16,14 @@ from run import LOGIC, execute, source_digest
 SYMBOL = r"([|][^|]*[|]|[^()\s|]+)"
 DEFINITION = re.compile(r"\(define-fun " + SYMBOL +
                         r" \(\) (?:Bool|\(_ BitVec [0-9]+\)) (true|false|#b[01]+)\)")
-DECLARATION = re.compile(r"\(\s*declare-(?:fun|const)\s+" + SYMBOL)
+# Keep quoted symbols intact, including any embedded semicolon. Consume
+# metadata strings and comments before looking for the next declaration.
+DECLARATION = re.compile(r'[|][^|]*[|]|"(?:[^"]|"")*"|;[^\n]*|\(\s*declare-(?:fun|const)\s+' + SYMBOL)
 
 
 def fix(text, model):
     assignments = DEFINITION.findall(model)
-    declared = DECLARATION.findall(re.sub(r";[^\n]*", "", text))
+    declared = [m[1] for m in DECLARATION.finditer(text) if m[1]]
     if (DEFINITION.sub("", model).split() not in (["sat", "(", ")"], ["sat", "()"])
             or declared != [name for name, _ in assignments]):
         raise ValueError(("incomplete model", declared[:4], model[:120]))

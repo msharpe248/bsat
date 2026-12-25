@@ -1,0 +1,34 @@
+--- competition/c/include/arena.h
++++ competition/c/include/arena.h
+@@ -87,10 +86,0 @@
+-/* Fresh input includes one terminator per row. Replace each terminator
+-   with a full header and include the invalid word at offset zero.
+-   Normalization can discard rows, so fall back to ordinary growth if
+-   this upper bound exceeds the arena limit or the previous capacity. */
+-static inline bool arena_reserve_input(Arena *arena, size_t words, uint32_t rows, size_t ceiling) {
+-    uint64_t headers = (uint64_t)rows * (sizeof(ClauseHeader) / sizeof(uint32_t) - 1);
+-    if (words >= ceiling || headers >= ceiling - words) return true;
+-    return arena_reserve(arena, 1 + words + (size_t)headers);
+-}
+-
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -231 +231,7 @@
+-    if (owned && !arena_reserve_input(core->arena, words, (uint32_t)count, MAX_CLAUSES)) goto bad;
++    if (owned) {
++        /* Bound normalized storage by one header per row plus its literals.
++           A large bound need not fit if normalization discards many rows. */
++        uint64_t need = 1 + (uint64_t)(words - count) +
++                        (uint64_t)count * (sizeof(ClauseHeader) / sizeof(uint32_t));
++        if (need <= MAX_CLAUSES && !arena_reserve(core->arena, (size_t)need)) goto bad;
++    }
+--- competition/c/src/query_state.c
++++ competition/c/src/query_state.c
+@@ -36,7 +35,0 @@
+-    if (fresh->defer_watches) {
+-        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+-        if (!arena_reserve_input(fresh->arena, s->input_size, s->input_clauses, s->arena->capacity)) {
+-            fresh->error = true;
+-            goto incomplete;
+-        }
+-    }

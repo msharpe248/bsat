@@ -1,0 +1,259 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -466,56 +466,12 @@
+     bl_expr x = resolve(defs, sum->a), y = resolve(defs, sum->b);
+     return (factors(x, factor, terms->a) && factors(y, factor, terms->b)) ||
+            (factors(y, factor, terms->a) && factors(x, factor, terms->b));
+-}
+-
+-/* In the ring modulo 2^width, x << k contributes a factor 2^k,
+-   including when k >= width. Keep counts distinct from ordinary
+-   factors. Never cancel a factor or expand a right shift. */
+-typedef struct {
+-    bl_expr term[16];
+-    bool exponent[16], negative;
+-    unsigned count, visits;
+-} monomial;
+-
+-static bool collect_product(monomial *m, bl_expr t, bool exponent) {
+-    if (++m->visits > 40 || m->count == 16) return false;
+-    if (!exponent) {
+-        if (t->op == BVNEG) {
+-            m->negative = !m->negative;
+-            return collect_product(m, t->a, false);
+-        }
+-        if (t->op == MUL || t->op == SHL)
+-            return collect_product(m, t->a, false) && collect_product(m, t->b, t->op == SHL);
+-    }
+-    m->term[m->count] = t;
+-    m->exponent[m->count++] = exponent;
+-    return true;
+ }
+
+-static bool same_product(bl_expr a, bl_expr b) {
+-    if (a->op != MUL && b->op != MUL && a->op != BVNEG && b->op != BVNEG &&
+-        a->op != SHL && b->op != SHL) return false;
+-    monomial x = {0}, y = {0};
+-    if (!collect_product(&x, a, false) || !collect_product(&y, b, false) ||
+-        x.negative != y.negative || x.count != y.count) return false;
+-    for (unsigned i = 0; i < x.count; ++i) {
+-        unsigned j = 0;
+-        while (j < y.count && (x.term[i] != y.term[j] || x.exponent[i] != y.exponent[j])) ++j;
+-        if (j == y.count) return false;
+-        y.term[j] = NULL;
+-    }
+-    return true;
+-}
+-
+ static bool identity(bl_expr a, bl_expr b, const definition *defs) {
+     a = resolve(defs, a);
+     b = resolve(defs, b);
+     if (same_operands(a, b, defs)) return true;
+-    if (same_product(a, b)) return true;
+-    if (a->op == b->op && (a->op == BVAND || a->op == BVOR || a->op == BVXOR ||
+-                           a->op == SHL || a->op == LSHR || a->op == ASHR) &&
+-        ((a->a == b->a && same_product(a->b, b->b)) ||
+-         (a->b == b->b && same_product(a->a, b->a)))) return true;
+     if (a->op == MUL) { bl_expr tmp = a; a = b; b = tmp; }
+     return a->op == ADD && b->op == MUL &&
+            (distributed(a, b->a, b->b, defs) || distributed(a, b->b, b->a, defs));
+@@ -2058,138 +2014,16 @@
+     }
+     free(words);
+     return query;
+-}
+-
+-/* In one alternative, join the bits of each positive equation. A
+-   mandatory disjunction of mismatches is false only if every one of
+-   its word pairs now agrees in every position. Bound repeated DAG
+-   visits as well as bit work, including clearing the scratch table. */
+-static bool branch_equations(bl_cnf *f, bl_expr t, bool mismatch, unsigned depth, size_t *budget) {
+-    if (!depth || !*budget) return false;
+-    --*budget;
+-    if (t->op == (mismatch ? OR : AND))
+-        return branch_equations(f, t->a, mismatch, depth - 1, budget) &&
+-               branch_equations(f, t->b, mismatch, depth - 1, budget);
+-    if (mismatch) {
+-        if (t->op != NOT) return false;
+-        t = t->a;
+-    }
+-    if (t->op != EQ || !t->a->width || t->a->width > *budget) return false;
+-    *budget -= t->a->width;
+-    if (!mismatch) {
+-        join_bits(f, t);
+-        return true;
+-    }
+-    const int *x = wires(f, t->a), *y = wires(f, t->b);
+-    for (unsigned i = 0; i < t->a->width; ++i)
+-        if (representative(f->aliases, x[i]) != representative(f->aliases, y[i])) return false;
+-    return true;
+-}
+-
+-static bool impossible_choices(bl_context *ctx, bl_cnf *f, bl_expr t, unsigned depth, size_t *budget) {
+-    if (!depth || !*budget || cancelled(ctx)) return false;
+-    --*budget;
+-    if (t->op == OR)
+-        return impossible_choices(ctx, f, t->a, depth - 1, budget) &&
+-               impossible_choices(ctx, f, t->b, depth - 1, budget);
+-    size_t n = (size_t)f->variables + 1;
+-    if (*budget < n + f->slot_count) return false;
+-    *budget -= n + f->slot_count;
+-    memset(f->aliases, 0, n * sizeof(int));
+-    if (!branch_equations(f, t, false, 128, budget)) return false;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr test = ctx->terms[i];
+-        if ((test->op == NOT || test->op == OR) &&
+-            branch_equations(f, test, true, 128, budget)) return true;
+-    }
+-    return false;
+ }
+
+-static bool branch_conflict(bl_context *ctx, bl_cnf *f, bl_expr choice) {
+-    if (f->reduce_words || f->aliases || f->variables > 262144 || f->slot_count > 16384)
+-        return false;
+-    bl_cnf scratch = *f;
+-    scratch.aliases = malloc(((size_t)f->variables + 1) * sizeof(int));
+-    if (!scratch.aliases) return false;
+-    size_t budget = 4194304;
+-    bool conflict = impossible_choices(ctx, &scratch, choice, 128, &budget);
+-    free(scratch.aliases);
+-    return conflict;
+-}
+-
+-/* Recognize an injective update. A copy preserves all bits. A shifted
+-   copy must expose the missing high bit XOR a retained bit, so that
+-   equal outputs imply equal inputs. The tap identifies the map. */
+-static bl_expr predecessor(bl_expr t, unsigned *tap) {
+-    if (t->op == VAR) {
+-        *tap = 0;
+-        return t;
+-    }
+-    if (t->op != CONCAT || t->a->op != EXTRACT || t->a->number.small ||
+-        t->b->op != BVXOR || t->b->width != 1) return NULL;
+-    bl_expr prev = t->a->a, x = t->b->a, y = t->b->b;
+-    if (prev->op != VAR || prev->width != t->width || x->op != EXTRACT ||
+-        y->op != EXTRACT || x->a != prev || y->a != prev) return NULL;
+-    if (x->number.small != t->width - 1 || y->number.small >= t->width - 1) return NULL;
+-    *tap = (unsigned)y->number.small + 1;
+-    return prev;
+-}
+-
+-/* For two mandatory updates with the same reset value and the same
+-   injective map, next_equal iff reset OR previous_equal. Peel exactly
+-   one update per negated guard. With distinct initial states, final
+-   equality is the complement of the entire no-reset conjunction. */
+-static bool reset_conflict(bl_context *ctx, bl_cnf *f, bl_expr test) {
+-    if (f->slot_count > 16384) return false;
+-    bl_expr *updates = calloc(f->slot_count, sizeof(*updates));
+-    if (!updates) return false;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr u = ctx->terms[i];
+-        if (u->op == ITE && u->b->op == EQ && u->c->op == EQ &&
+-            u->b->a->op == VAR && u->b->a == u->c->a)
+-            updates[u->b->a->id] = u;
+-    }
+-    bool conflict = false;
+-    bl_expr x = test->a->a, y = test->a->b, guards = test->b;
+-    while (guards) {
+-        bl_expr g = guards->op == AND ? guards->b : guards;
+-        guards = guards->op == AND ? guards->a : NULL;
+-        bl_expr a = updates[x->id], b = updates[y->id];
+-        if (g->op != NOT || !a || !b || a->a != g->a || b->a != g->a ||
+-            a->b->b != b->b->b) goto done;
+-        unsigned left, right;
+-        x = predecessor(a->c->b, &left);
+-        y = predecessor(b->c->b, &right);
+-        if (!x || !y || left != right) goto done;
+-    }
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != NOT || t->a->op != EQ) continue;
+-        if ((t->a->a == x && t->a->b == y) || (t->a->a == y && t->a->b == x)) {
+-            conflict = true;
+-            break;
+-        }
+-    }
+-done:
+-    free(updates);
+-    return conflict;
+-}
+-
+ static int strengthen(bl_context *ctx, bl_cnf *f, bl_expr root, uint64_t bound) {
+     definition defs[DEFINITION_SLOTS] = {0};
+     equations e = {0};
+     addition sums[DEFINITION_SLOTS];
+     bool found = false;
+-    bl_expr choice = NULL, reset = NULL;
+     for (size_t i = root->id + 1; i-- > 0;) {
+         if (!(f->slots[i].facts & ASSERTED)) continue;
+         bl_expr t = ctx->terms[i];
+-        if (t->op == OR && t->b->op == AND) choice = t;
+-        if (t->op == EQ && t->a->op == EQ && t->a->a->width &&
+-            (t->b->op == AND || t->b->op == NOT)) reset = t;
+         if (t->op == EQ) {
+             if (t->a->width && e.count < (f->packed ? PACKED_EQUATIONS : DEFINITION_SLOTS)) e.eq[e.count++] = t;
+             bl_expr x = t->a, y = t->b;
+@@ -2201,8 +2035,6 @@
+         }
+     }
+     if (one_hot_conflict(ctx, f, root)) return -1;
+-    if (choice && branch_conflict(ctx, f, choice)) return -1;
+-    if (reset && reset_conflict(ctx, f, reset)) return -1;
+     int query = wires(f, root)[0];
+     unsigned n = collect_sums(&e, sums);
+     if (f->packed && n) query = packed_lemma(ctx, f, query, bound, sums, n);
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -289,7 +289,7 @@
+ /* Test a concrete assignment by evaluating every reachable term.
+    The second seed uses the largest number fitting in the low half of
+    each word. Its square can cross the signed overflow boundary. */
+-static bool arithmetic_seed(bl_context *ctx, bl_expr root, bool half, bl_expr count) {
++static bool wide_seed(bl_context *ctx, bl_expr root, bool half) {
+     size_t n = root->id + 1, bits = 0;
+     bool wide = false;
+     bl_slot *slots = calloc(n, sizeof(*slots));
+@@ -304,7 +304,7 @@
+         if (t->b) slots[t->b->id].used = true;
+         if (t->c) slots[t->c->id].used = true;
+     }
+-    if (count ? !slots[count->id].used : !wide) goto miss;
++    if (!wide) goto miss;
+     for (size_t i = 0; i < n; ++i) {
+         if (!slots[i].used) continue;
+         bl_expr t = ctx->terms[i];
+@@ -312,7 +312,7 @@
+         if (t->op == VAR) {
+             bl_word *v = &slots[i].value;
+             uint64_t *out = v->wide ? v->wide : &v->small;
+-            if (half && t != count && t->width >= 2) {
++            if (half && t->width >= 2) {
+                 unsigned low = t->width / 2;
+                 for (unsigned j = 0; j < low / 64; ++j) out[j] = UINT64_MAX;
+                 if (low % 64) out[low / 64] = high_mask(low);
+@@ -674,20 +674,14 @@
+         (root->b->a->op == BVAND || root->b->b->op == BVAND) && mask_model(ctx, root))
+         return true;
+     if (root->id >= 65536) return false;
+-    bool shifts = false, guarded = false, product = false;
+-    bl_expr count = NULL;
++    bool shifts = false, guarded = false;
+     for (size_t i = 0; i <= root->id; ++i) {
+         bl_expr t = ctx->terms[i];
+         if (wide_arithmetic(t) && root->id < 16384)
+-            return arithmetic_seed(ctx, root, false, NULL) || arithmetic_seed(ctx, root, true, NULL);
+-        if (t->op == MUL) product = true;
+-        if (t->op == SHL && t->b->op == VAR) count = t->b;
++            return wide_seed(ctx, root, false) || wide_seed(ctx, root, true);
+         if (t->op == OR && (t->a->op == EQ || t->b->op == EQ)) guarded = true;
+         if (t->op == SHL && t->width <= 12 && t->b->op == VAR) shifts = true;
+     }
+-    /* A small shift count and a dense low half can expose discarded
+-       bits in a product. Accept only after evaluating the whole query. */
+-    if (root->id < 128 && product && count && arithmetic_seed(ctx, root, true, count)) return true;
+     if (guarded && root->op == AND && root->id < 32768 && guarded_model(ctx, root)) return true;
+     return shifts && shift_model(ctx, root);
+ }

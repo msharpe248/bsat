@@ -1,0 +1,282 @@
+{
+  "2017-BuchwaldFried": {
+    "files": 4,
+    "previous": 4,
+    "disposition": "retired"
+  },
+  "20170501-Heizmann-UltimateAutomizer": {
+    "files": 1,
+    "previous": 1,
+    "disposition": "retired"
+  },
+  "20170531-Hansen-Check": {
+    "files": 3,
+    "previous": 3,
+    "disposition": "retired"
+  },
+  "2018-Goel-hwbench": {
+    "files": 54,
+    "previous": 49,
+    "disposition": "retired"
+  },
+  "2018-Mann": {
+    "files": 5,
+    "previous": 5,
+    "disposition": "retired"
+  },
+  "2019-Mann": {
+    "files": 3,
+    "previous": 2,
+    "disposition": "retired"
+  },
+  "2019-Wolf-fmbench": {
+    "files": 16,
+    "previous": 13,
+    "disposition": "retired"
+  },
+  "20190311-bv-term-small-rw-Noetzli": {
+    "files": 1575,
+    "previous": 122,
+    "disposition": "retired"
+  },
+  "20190429-UltimateAutomizerSvcomp2019": {
+    "files": 16,
+    "previous": 15,
+    "disposition": "retired"
+  },
+  "2020-Weber": {
+    "files": 1,
+    "previous": 1,
+    "disposition": "retired"
+  },
+  "20200328-Favaro": {
+    "files": 1,
+    "previous": 1,
+    "disposition": "retired"
+  },
+  "20200415-Yurichev": {
+    "files": 1,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "20210219-Sydr": {
+    "files": 535,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "20210312-Bouvier": {
+    "files": 200,
+    "previous": 20,
+    "disposition": "retired"
+  },
+  "20220315-ecrw": {
+    "files": 22,
+    "previous": 0,
+    "disposition": "unknown-status"
+  },
+  "20221012-MCMPC": {
+    "files": 3468,
+    "previous": 0,
+    "disposition": "related-MCM"
+  },
+  "20221214-p4dfa-XiaoqiChen": {
+    "files": 113,
+    "previous": 25,
+    "disposition": "retired"
+  },
+  "20230221-oisc-gurtner": {
+    "files": 112,
+    "previous": 39,
+    "disposition": "retired"
+  },
+  "20230224-grsbits-truby": {
+    "files": 20,
+    "previous": 20,
+    "disposition": "retired"
+  },
+  "20230321-UltimateAutomizerSvcomp2023": {
+    "files": 6,
+    "previous": 0,
+    "disposition": "related-Ultimate"
+  },
+  "RWS": {
+    "files": 20,
+    "previous": 20,
+    "disposition": "retired"
+  },
+  "Sage2": {
+    "files": 7636,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "VS3": {
+    "files": 11,
+    "previous": 10,
+    "disposition": "retired"
+  },
+  "asp": {
+    "files": 496,
+    "previous": 121,
+    "disposition": "retired"
+  },
+  "bench_ab": {
+    "files": 285,
+    "previous": 10,
+    "disposition": "retired"
+  },
+  "bmc-bv": {
+    "files": 30,
+    "previous": 26,
+    "disposition": "retired"
+  },
+  "bmc-bv-svcomp14": {
+    "files": 66,
+    "previous": 27,
+    "disposition": "retired"
+  },
+  "brummayerbiere": {
+    "files": 52,
+    "previous": 8,
+    "disposition": "retired"
+  },
+  "brummayerbiere2": {
+    "files": 65,
+    "previous": 23,
+    "disposition": "retired"
+  },
+  "brummayerbiere3": {
+    "files": 79,
+    "previous": 25,
+    "disposition": "retired"
+  },
+  "brummayerbiere4": {
+    "files": 10,
+    "previous": 10,
+    "disposition": "retired"
+  },
+  "bruttomesso": {
+    "files": 976,
+    "previous": 39,
+    "disposition": "retired"
+  },
+  "calypto": {
+    "files": 23,
+    "previous": 19,
+    "disposition": "retired"
+  },
+  "challenge": {
+    "files": 2,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "check2": {
+    "files": 6,
+    "previous": 6,
+    "disposition": "retired"
+  },
+  "crafted": {
+    "files": 21,
+    "previous": 12,
+    "disposition": "retired"
+  },
+  "dwp_formulas": {
+    "files": 332,
+    "previous": 0,
+    "disposition": "utility-subset"
+  },
+  "ecc": {
+    "files": 8,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "fft": {
+    "files": 23,
+    "previous": 16,
+    "disposition": "retired"
+  },
+  "float": {
+    "files": 213,
+    "previous": 118,
+    "disposition": "retired"
+  },
+  "galois": {
+    "files": 4,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "gulwani-pldi08": {
+    "files": 6,
+    "previous": 6,
+    "disposition": "retired"
+  },
+  "log-slicing": {
+    "files": 208,
+    "previous": 39,
+    "disposition": "retired"
+  },
+  "mcm": {
+    "files": 186,
+    "previous": 116,
+    "disposition": "retired"
+  },
+  "pipe": {
+    "files": 1,
+    "previous": 1,
+    "disposition": "retired"
+  },
+  "pspace": {
+    "files": 86,
+    "previous": 60,
+    "disposition": "retired"
+  },
+  "rubik": {
+    "files": 7,
+    "previous": 7,
+    "disposition": "retired"
+  },
+  "sage": {
+    "files": 26607,
+    "previous": 0,
+    "disposition": "outside-selection"
+  },
+  "spear": {
+    "files": 1695,
+    "previous": 20,
+    "disposition": "retired"
+  },
+  "stp": {
+    "files": 1,
+    "previous": 0,
+    "disposition": "path-or-size-exclusion"
+  },
+  "stp_samples": {
+    "files": 426,
+    "previous": 0,
+    "disposition": "shared-submitter"
+  },
+  "tacas07": {
+    "files": 5,
+    "previous": 0,
+    "disposition": "source-exclusion"
+  },
+  "uclid": {
+    "files": 416,
+    "previous": 19,
+    "disposition": "retired"
+  },
+  "uclid_contrib_smtcomp09": {
+    "files": 7,
+    "previous": 7,
+    "disposition": "retired"
+  },
+  "uum": {
+    "files": 8,
+    "previous": 8,
+    "disposition": "retired"
+  },
+  "wienand-cav2008": {
+    "files": 18,
+    "previous": 14,
+    "disposition": "retired"
+  }
+}

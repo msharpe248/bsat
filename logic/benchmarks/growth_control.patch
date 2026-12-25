@@ -1,0 +1,29 @@
+--- competition/c/src/query_state.c
++++ competition/c/src/query_state.c
+@@ -33,3 +32,0 @@
+-    /* Count the rebuilt endpoints from permanent clauses. A previous
+-       search can move watches and detach lists, so its sizes are stale. */
+-    fresh->defer_watches = s->watches->pool && !s->lrat;
+@@ -43,9 +39,0 @@
+-    if (fresh->defer_watches) {
+-        fresh->defer_watches = false;
+-        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+-        if (!watch_allocate_pool(fresh->watches)) {
+-            fresh->error = true;
+-            goto incomplete;
+-        }
+-        solver_replay_watches(fresh);
+-    }
+--- competition/c/src/solver.c
++++ competition/c/src/solver.c
+@@ -995 +994,0 @@
+-        if (s->replaying_input && !(i & 1023) && solver_budget_exhausted_now(s)) return;
+@@ -1083 +1082 @@
+-        /* On a fresh load or rebuild, sizes temporarily count endpoints. */
++        /* Fresh DIMACS load only. Sizes temporarily count the endpoints. */
+--- competition/c/src/watch.c
++++ competition/c/src/watch.c
+@@ -73,3 +72,0 @@
+-    /* Detached slices stay allocated. Use the existing compact policy
+-       for private lists created or grown alongside this pool. */
+-    wm->compact = true;

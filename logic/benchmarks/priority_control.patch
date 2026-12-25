@@ -1,0 +1,67 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -137 +137 @@
+-    return t && !f->slots[t->id].priority_tail && (!f->reduce_words || f->slots[t->id].needed)
++    return t && (!f->reduce_words || f->slots[t->id].needed)
+@@ -1276,39 +1275,0 @@
+-    }
+-    return true;
+-}
+-
+-/* Recognize ite(p, one_bit, ... ite(q, one_bit, zero)) bottom up.
+-   An externally used suffix must retain its own SAT wires. Only use the
+-   lane field outside word reduction, where ITE slots need no upper bound. */
+-static void mark_priority_chains(bl_context *ctx, bl_cnf *f) {
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!f->slots[i].used) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != ITE || t->width < 4 || t->b->op != CONSTANT) continue;
+-        bl_slot *tail = &f->slots[t->c->id];
+-        bool nested = t->c->op == ITE && tail->lane && !(tail->facts & SHARED);
+-        if (!nested && !literal_word(t->c, 0)) continue;
+-        unsigned lane = 0;
+-        for (unsigned j = 0; j < t->width; ++j) {
+-            if (!bit_at(digits(&t->b->number), j)) continue;
+-            if (lane) { lane = 0; break; }
+-            lane = j + 1;
+-        }
+-        if (!lane) continue;
+-        f->slots[i].lane = lane;
+-        if (nested) tail->priority_tail = true;
+-    }
+-}
+-
+-/* At most three AND gates per arm, covered by its original word mux.
+-   A lane may be selected by multiple arms, so combine their winners. */
+-static bool priority_chain(bl_cnf *f, bl_expr t, int *out) {
+-    for (unsigned j = 0; j < t->width; ++j) out[j] = -1;
+-    int open = 1;
+-    for (; t->op == ITE; t = t->c) {
+-        unsigned j = f->slots[t->id].lane - 1;
+-        int test = wires(f, t->a)[0];
+-        int win = conjunction(f, open, test);
+-        out[j] = -conjunction(f, -out[j], -win);
+-        if (t->c->op == ITE) open = conjunction(f, open, -test);
+-        if (!out[j] || !open) return false;
+@@ -1433 +1393,0 @@
+-        if (f->slots[t->c->id].priority_tail) return priority_chain(f, t, out);
+@@ -2823,3 +2782,0 @@
+-    if (choices && f->cache && !f->aliases && !f->reduce_words &&
+-        !ctx->incremental && !ctx->limits.cancel)
+-        mark_priority_chains(ctx, f);
+@@ -2843 +2799,0 @@
+-        if (f->slots[i].priority_tail) continue;
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -45,3 +45 @@
+-    bool used, ready;
+-    bool needed : 1;
+-    bool priority_tail : 1; /* Private suffix emitted by its outer choice. */
++    bool used, ready, needed;
+@@ -51 +48,0 @@
+-        unsigned lane; /* One-based constant bit in an unreduced priority choice. */
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -247 +247 @@
+-        if (s->priority_tail || (f->reduce_words && !s->needed)) {
++        if (f->reduce_words && !s->needed) {

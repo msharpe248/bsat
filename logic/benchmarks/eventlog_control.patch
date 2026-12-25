@@ -1,0 +1,51 @@
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -155,3 +155 @@
+-/* Scratch storage is for inputs consumed synchronously. In particular,
+-   assumption arrays retained by bsat_solve must stay heap owned. */
+-static Lit *translate_into(bsat *s,const int *lits,size_t count,bool grow,Lit *scratch) {
++static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
+@@ -166,2 +164 @@
+-    Lit *out=scratch;
+-    if(count && !out)out=malloc(count*sizeof *out);
++    Lit *out=count?malloc(count*sizeof *out):NULL;
+@@ -173,3 +169,0 @@
+-static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
+-    return translate_into(s,lits,count,grow,NULL);
+-}
+@@ -199,5 +193,2 @@
+-    Lit small[16];
+-    Lit *a=translate_into(s,lits,count,true,count <= sizeof small / sizeof *small ? small : NULL);
+-    if (!a) return 0; /* Even an empty clause uses small on success. */
+-    solver_add_clause(s->core,a,(uint32_t)count);
+-    if (a!=small) free(a);
++    Lit *a=translate(s,lits,count,true);if(bsat_error(s)){free(a);return 0;}
++    solver_add_clause(s->core,a,(uint32_t)count);free(a);
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -228,9 +228 @@
+-/* The initial focused queue visits high IDs first. Reversing a fresh
+-   circuit puts earlier inputs ahead of their derived gates. This signed
+-   permutation is its own inverse. Subtract first to avoid INT_MAX + 1. */
+-static int reversed_literal(int lit, int variables) {
+-    int id = variables - abs(lit) + 1;
+-    return lit < 0 ? -id : id;
+-}
+-
+-static bool replay(bl_context *ctx, bl_expr root, bl_cnf *f, const bsat *solver, bool reverse) {
++static bool replay(bl_context *ctx, bl_expr root, bl_cnf *f, const bsat *solver) {
+@@ -254 +245,0 @@
+-            if (reverse) lit = reversed_literal(lit, f->variables);
+@@ -777,3 +767,0 @@
+-    /* Only the private one-shot solver sees the permutation. Proofs and
+-       retained clause prefixes must use the original DIMACS numbers. */
+-    bool reverse = !cnf && !incremental && f.direct_equations && f.scaled && lean;
+@@ -782 +770 @@
+-        int *row = f.clauses[i];
++        const int *row = f.clauses[i];
+@@ -784,2 +771,0 @@
+-        if (reverse)
+-            for (size_t j = 0; j < n; ++j) row[j] = reversed_literal(row[j], f.variables);
+@@ -819 +805 @@
+-        if (!replay(ctx, root, &f, solver, reverse)) {
++        if (!replay(ctx, root, &f, solver)) {

@@ -1,0 +1,135 @@
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -30,2 +30,2 @@
+-    if (symbol_is(t, "Bool")) { *width = 0; return true; }
+-    if (t->kind == OPEN && t->arity == 3 && is(t+1, "_") && symbol_is(t+2, "BitVec"))
++    if (is(t, "Bool")) { *width = 0; return true; }
++    if (t->kind == OPEN && t->arity == 3 && is(t+1, "_") && is(t+2, "BitVec"))
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -44,0 +45,2 @@
++    if (!strcmp(name->text, "Bool") || !strcmp(name->text, "Array") || !strcmp(name->text, "BitVec"))
++        return fail(s, name, "unsupported", "rebinding built-in sort");
+@@ -56 +58,7 @@
+-    return bind_sort(s, name, type);
++    if (!bind_name(s, name, NULL, false)) return false;
++    binding *b = &s->globals.names[s->globals.count-1];
++    b->sort_name = true;
++    b->signature = malloc(sizeof(type));
++    if (!b->signature) return fail(s, name, "resource", "cannot allocate sort");
++    b->signature[0] = type;
++    return true;
+@@ -108 +116 @@
+-    return (scope){.names = s->globals.count, .sorts = s->sorts.count, .terms = s->ctx->count,
++    return (scope){.names = s->globals.count, .terms = s->ctx->count,
+@@ -119 +126,0 @@
+-    restore_names(&s->sorts, saved.sorts);
+@@ -379 +385,0 @@
+-        restore_names(&s->sorts, 0);
+@@ -484 +489,0 @@
+-    release_names(&s.sorts);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -151,4 +151,3 @@
+-        /* The declaring sort precedes every alias of its domain. */
+-        for (size_t i = 0; i < s->sorts.count; ++i) {
+-            binding *b = &s->sorts.names[i];
+-            if (b->type.domain == sort.domain) {
++        for (size_t i = 0; i < s->globals.count; ++i) {
++            binding *b = &s->globals.names[i];
++            if (b->sort_name && b->signature->domain == sort.domain) {
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -41 +41 @@
+-const smt_sort *lookup_sort(session *s, token *name) {
++binding *lookup_binding(session *s, token *name) {
+@@ -43,2 +43,4 @@
+-    size_t i = find_name(&s->sorts, name->text);
+-    return i ? &s->sorts.names[i - 1].type : NULL;
++    size_t i = find_name(&s->locals, name->text);
++    if (i) return &s->locals.names[i - 1];
++    i = find_name(&s->globals, name->text);
++    return i ? &s->globals.names[i - 1] : NULL;
+@@ -81,5 +83,2 @@
+-    if (table != &s->sorts) {
+-        bool array_op = s->arrays && (symbol_is(t, "store") || symbol_is(t, "select"));
+-        if (array_op || builtin_name(t->text))
+-            return fail(s, t, "unsupported", "rebinding a built-in");
+-    }
++    if (builtin_name(t->text) || (s->arrays && (!strcmp(t->text, "store") || !strcmp(t->text, "select"))))
++        return fail(s, t, "unsupported", "rebinding a built-in");
+@@ -98,9 +96,0 @@
+-    return true;
+-}
+-
+-bool bind_sort(session *s, token *t, smt_sort type) {
+-    if (symbol_is(t, "Bool") || (s->arrays && symbol_is(t, "Array")) ||
+-        (!s->boolean_only && symbol_is(t, "BitVec")))
+-        return fail(s, t, "unsupported", "rebinding built-in sort");
+-    if (!insert_name(s, &s->sorts, t, NULL, 0, false)) return false;
+-    s->sorts.names[s->sorts.count - 1].type = type;
+@@ -134,0 +125 @@
++        if (b->sort_name) { fail(s, t, "sort", "sort used as a term"); return NULL; }
+@@ -139,2 +130 @@
+-    if (lookup_sort(s, t)) fail(s, t, "sort", "sort used as a term");
+-    else fail(s, t, "symbol", "undeclared name");
++    fail(s, t, "symbol", "undeclared name");
+@@ -146,9 +136,2 @@
+-    /* A local variable shadows a global function in operator position. */
+-    name_table *table = &s->locals;
+-    size_t i = find_name(table, t->text);
+-    if (!i) {
+-        table = &s->globals;
+-        i = find_name(table, t->text);
+-    }
+-    if (!i) { fail(s, t, "unsupported", "unknown operator"); return NULL; }
+-    binding *b = &table->names[i - 1];
++    binding *b = lookup_binding(s, t);
++    if (!b) { fail(s, t, "unsupported", "unknown operator"); return NULL; }
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -23,6 +23 @@
+-    /* Only entries in the sort table use type. Store aliases inline
+-       instead of allocating a one-element function signature. */
+-    union {
+-        struct { size_t first, arity; };
+-        smt_sort type;
+-    };
++    size_t first, arity;
+@@ -29,0 +25 @@
++    bool sort_name;
+@@ -39 +35 @@
+-    size_t names, sorts, levels, terms, input_count;
++    size_t names, levels, terms, input_count;
+@@ -48,2 +44 @@
+-    name_table globals, locals; /* Global and lexical term names. */
+-    name_table sorts; /* A local term cannot hide a sort. */
++    name_table globals, locals; /* Assertion levels and lexical binders have independent lifetimes. */
+@@ -77,4 +71,0 @@
+-static inline bool symbol_is(token *t, const char *s) {
+-    return (t->kind == ATOM || t->kind == QUOTED) && !strcmp(t->text, s);
+-}
+-
+@@ -96,2 +87 @@
+-const smt_sort *lookup_sort(session *s, token *name);
+-bool bind_sort(session *s, token *name, smt_sort type);
++binding *lookup_binding(session *s, token *name);
+--- logic/src/smt/theory.c
++++ logic/src/smt/theory.c
+@@ -73,3 +73,3 @@
+-    const smt_sort *type = lookup_sort(s, t);
+-    if (type && !type->index && !type->domain) {
+-        *width = type->width;
++    binding *b = lookup_binding(s, t);
++    if (b && b->sort_name && !b->signature->index && !b->signature->domain) {
++        *width = b->signature->width;
+@@ -83 +83 @@
+-    if (s->arrays && t->kind == OPEN && t->arity == 3 && symbol_is(t+1, "Array")) {
++    if (s->arrays && t->kind == OPEN && t->arity == 3 && is(t+1, "Array")) {
+@@ -88,3 +88,3 @@
+-    const smt_sort *type = lookup_sort(s, t);
+-    if (type) {
+-        *out = *type;
++    binding *b = lookup_binding(s, t);
++    if (b && b->sort_name) {
++        *out = b->signature[0];

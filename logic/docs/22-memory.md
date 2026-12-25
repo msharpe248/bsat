@@ -210,4 +210,4 @@ What happens if you replace the example's inner choice with
 the same. Adding the assertion q still permits a model, so all three
 queries return SAT.
 
-[Previous](21-carries.md) · [Contents](README.md) · [Roadmap](../PLAN.md)
+[Previous](21-carries.md) · [Contents](README.md) · [Next](23-ripple.md)

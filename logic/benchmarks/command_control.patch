@@ -1,0 +1,235 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -54 +54,2 @@
+-    scope before_assumptions;
++    theory before_assumptions;
++    size_t assumption_mark;
+@@ -81,3 +82 @@
+-typedef enum { MODEL_TERM, CLOSED_LABELS, EXPANDED_LABELS, REUSE_LABELS } term_mode;
+-bool compile_term(session *s, token *root, term_mode mode);
+-bool smt_command(session *s, token *cmd);
++bool compile_term(session *s, token *root);
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -103,3 +103 @@
+-            fail(s, t, "unsupported", s->defining
+-                 ? "named term refers to an enclosing let binding or function parameter"
+-                 : "named term refers to an enclosing let binding");
++            fail(s, t, "unsupported", "named term refers to an enclosing let binding");
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -373 +373 @@
+-static bool walk(session *s, token *root, frame *stack, term_mode mode) {
++static bool walk(session *s, token *root, frame *stack, bool assertion) {
+@@ -398,11 +398,2 @@
+-                if (mode == REUSE_LABELS) {
+-                    /* The outer annotation was compiled before the temporary
+-                       part of this check. Use its term even under shadowing. */
+-                    if (!t->term) return fail(s, t, "state", "missing assumption label");
+-                    --depth;
+-                    continue;
+-                }
+-                if (mode == MODEL_TERM)
+-                    return fail(s, t, "unsupported", "cannot introduce a label in get-value");
+-                if (t->arity != 4 || !is(after(t+2), ":named"))
+-                    return fail(s, t, "unsupported", "expected (! term :named symbol)");
++                if (!assertion || t->arity != 4 || !is(after(t+2), ":named"))
++                    return fail(s, t, "unsupported", "expected (! term :named symbol) in assert");
+@@ -412 +403 @@
+-                if (mode == CLOSED_LABELS) s->label_limit = s->locals.count;
++                if (!s->expand_let_names) s->label_limit = s->locals.count;
+@@ -461 +452 @@
+-bool compile_term(session *s, token *root, term_mode mode) {
++static bool compile(session *s, token *root, bool assertion) {
+@@ -466 +457 @@
+-    bool ok = walk(s, root, stack, mode);
++    bool ok = walk(s, root, stack, assertion);
+@@ -470,0 +462,4 @@
++bool compile_term(session *s, token *root) {
++    return compile(s, root, false);
++}
++
+@@ -476,2 +471 @@
+-    term_mode mode = s->expand_let_names ? EXPANDED_LABELS : CLOSED_LABELS;
+-    if (!compile_term(s, root, mode)) goto failed;
++    if (!compile(s, root, true)) goto failed;
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -32 +32 @@
+-    if (!compile_term(s, body, CLOSED_LABELS)) return false;
++    if (!compile_term(s, body)) return false;
+@@ -80 +80 @@
+-        if (!compile_term(s, body, CLOSED_LABELS)) return false;
++        if (!compile_term(s, body)) return false;
+@@ -115,13 +114,0 @@
+-static scope save_scope(session *s) {
+-    return (scope){.names = s->globals.count, .terms = s->ctx->count,
+-                   .assertions = s->assertions, .saved = s->extra ? *s->extra : (theory){0}};
+-}
+-
+-/* Drop all references before reclaiming the suffix of the term graph. */
+-static void restore_scope(session *s, scope saved) {
+-    restore_names(&s->globals, saved.names);
+-    theory_restore(s, saved.saved);
+-    s->assertions = saved.assertions;
+-    bl_rewind(s->ctx, saved.terms);
+-}
+-
+@@ -144,2 +131,4 @@
+-        s->stack[s->depth] = save_scope(s);
+-        s->stack[s->depth++].levels = (size_t)n;
++        s->stack[s->depth++] = (scope){
++            .names = s->globals.count, .levels = (size_t)n, .terms = s->ctx->count,
++            .assertions = s->assertions, .saved = s->extra ? *s->extra : (theory){0}
++        };
+@@ -150 +139,4 @@
+-            restore_scope(s, *top);
++            restore_names(&s->globals, top->names);
++            theory_restore(s, top->saved);
++            s->assertions = top->assertions;
++            bl_rewind(s->ctx, top->terms);
+@@ -179,76 +171 @@
+-static void reject_terms(session *s, scope start) {
+-    restore_names(&s->locals, 0);
+-    s->label_limit = 0;
+-    s->defining = false;
+-    restore_scope(s, start);
+-}
+-
+-static bl_expr assumption_list(session *s, token *list, term_mode mode) {
+-    bl_expr root = s->assertions;
+-    for (token *a = list + 1; a < end_of(list); a = after(a)) {
+-        if (!compile_term(s, a, mode)) return NULL;
+-        if (a->term->width) {
+-            fail(s, a, "sort", "assumption requires Bool");
+-            return NULL;
+-        }
+-        root = bl_and(s->ctx, root, a->term);
+-        if (!root) {
+-            fail(s, a, "construction", bl_error(s->ctx));
+-            return NULL;
+-        }
+-    }
+-    return root;
+-}
+-
+-/* First validate in source order, including lexical scope and forward
+-   references. Only labelled checks need a second pass. Closed labels
+-   can be rebuilt outside their surrounding lets, before the temporary
+-   query. This keeps unrelated earlier calls and array witnesses out of
+-   the next check even when the last assumption introduces a name. */
+-static bl_expr assumptions(session *s, token *list, scope start) {
+-    bl_expr root = assumption_list(s, list, CLOSED_LABELS);
+-    if (!root || s->globals.count == start.names) {
+-        s->before_assumptions = start;
+-        return root;
+-    }
+-    for (token *t = list + 1; t < end_of(list); ++t) t->term = NULL;
+-    restore_scope(s, start);
+-    for (token *t = list + 1; t < end_of(list);) {
+-        if (t->kind == OPEN && is(t+1, "!")) {
+-            /* Nested labels are installed by the same postorder walk. */
+-            if (!compile_term(s, t, CLOSED_LABELS)) return NULL;
+-            t = after(t);
+-        } else ++t;
+-    }
+-    s->before_assumptions = save_scope(s);
+-    return assumption_list(s, list, REUSE_LABELS);
+-}
+-
+-static bool solve_query(session *s, token *head, bl_expr root) {
+-    root = theory_root(s, head, root);
+-    if (!root) return false;
+-    if (s->cnf_stats) {
+-        bl_cnf f = {0};
+-        bool ok = bl_lower(s->ctx, root, &f);
+-        if (ok) printf("variables %d clauses %zu\n", f.variables, f.count);
+-        bl_release(&f);
+-        if (!ok && s->ctx->stopped) return fail(s, head, "resource", "translation limit");
+-        return ok || fail(s, head, "solver", bl_error(s->ctx));
+-    }
+-    if (s->proof_used) return fail(s, head, "state", "proof export requires one query");
+-    s->proof_used = s->cnf != NULL;
+-    bl_result status = s->cnf ? bl_check_proof(s->ctx, root, s->cnf, s->drat)
+-                              : bl_check(s->ctx, root);
+-    if (status == BL_ERROR) return fail(s, head, "solver", bl_error(s->ctx));
+-    if (s->profile) {
+-        bl_search_stats stats = bl_last_search(s->ctx);
+-        fprintf(stderr, "search %.6f conflicts %" PRIu64 " decisions %" PRIu64
+-                " propagations %" PRIu64 "\n", stats.cpu_seconds, stats.conflicts,
+-                stats.decisions, stats.propagations);
+-    }
+-    s->has_model = status == BL_SAT;
+-    puts(status == BL_SAT ? "sat" : status == BL_UNSAT ? "unsat" : "unknown");
+-    return true;
+-}
+-
+-bool smt_command(session *s, token *cmd) {
++static bool command(session *s, token *cmd) {
+@@ -326 +243,2 @@
+-        restore_scope(s, s->before_assumptions);
++        theory_restore(s, s->before_assumptions);
++        bl_rewind(s->ctx, s->assumption_mark);
+@@ -330,6 +248,5 @@
+-    if (is(head, "check-sat")) return solve_query(s, head, s->assertions);
+-    if (is(head, "check-sat-assuming")) {
+-        if (arg->kind != OPEN) return fail(s, arg, "syntax", "expected assumption list");
+-        scope start = save_scope(s);
+-        bl_expr root = assumptions(s, arg, start);
+-        if (root && solve_query(s, head, root)) {
++    if (is(head, "check-sat") || is(head, "check-sat-assuming")) {
++        bl_expr root = s->assertions;
++        if (is(head, "check-sat-assuming")) {
++            s->before_assumptions = s->extra ? *s->extra : (theory){0};
++            s->assumption_mark = s->ctx->count;
+@@ -337 +254,7 @@
+-            return true;
++            if (arg->kind != OPEN) return fail(s, arg, "syntax", "expected assumption list");
++            for (token *a = arg+1; a < end_of(arg); a = after(a)) {
++                if (!compile_term(s, a)) return false;
++                if (a->term->width) return fail(s, a, "sort", "assumption requires Bool");
++                root = bl_and(s->ctx, root, a->term);
++                if (!root) return fail(s, a, "construction", bl_error(s->ctx));
++            }
+@@ -339,2 +262,24 @@
+-        reject_terms(s, start);
+-        return false;
++        root = theory_root(s, head, root);
++        if (!root) return false;
++        if (s->cnf_stats) {
++            bl_cnf f = {0};
++            bool ok = bl_lower(s->ctx, root, &f);
++            if (ok) printf("variables %d clauses %zu\n", f.variables, f.count);
++            bl_release(&f);
++            if (!ok && s->ctx->stopped) return fail(s, head, "resource", "translation limit");
++            return ok || fail(s, head, "solver", bl_error(s->ctx));
++        }
++        if (s->proof_used) return fail(s, head, "state", "proof export requires one query");
++        s->proof_used = s->cnf != NULL;
++        bl_result status = s->cnf ? bl_check_proof(s->ctx, root, s->cnf, s->drat)
++                                  : bl_check(s->ctx, root);
++        if (status == BL_ERROR) return fail(s, head, "solver", bl_error(s->ctx));
++        if (s->profile) {
++            bl_search_stats stats = bl_last_search(s->ctx);
++            fprintf(stderr, "search %.6f conflicts %" PRIu64 " decisions %" PRIu64
++                    " propagations %" PRIu64 "\n", stats.cpu_seconds, stats.conflicts,
++                    stats.decisions, stats.propagations);
++        }
++        s->has_model = status == BL_SAT;
++        puts(status == BL_SAT ? "sat" : status == BL_UNSAT ? "unsat" : "unknown");
++        return true;
+@@ -346,6 +290,0 @@
+-    if (is(head, "define-const") || is(head, "define-fun")) {
+-        scope start = save_scope(s);
+-        if (declare(s, head, arg)) return true;
+-        reject_terms(s, start);
+-        return false;
+-    }
+@@ -367 +306 @@
+-        ok = status > 0 && smt_command(&s, s.input.items);
++        ok = status > 0 && command(&s, s.input.items);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -262 +262 @@
+-            if (!compile_term(s, p, MODEL_TERM)) { free(targets); return false; }
++            if (!compile_term(s, p)) { free(targets); return false; }

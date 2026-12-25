@@ -1,0 +1,54 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -40 +39,0 @@
+-    size_t assertion_mark, label_limit; /* Binding indices for checking closed annotations. */
+@@ -45 +44 @@
+-    bool cnf_stats, proof_used, profile, expand_let_names;
++    bool cnf_stats, proof_used, profile;
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -88,7 +87,0 @@
+-        /* A reference to a surrounding let makes the labelled subterm
+-           open, even if its value simplifies to a constant. Bindings
+-           introduced inside the label have larger indices. */
+-        if (i <= s->label_limit && i > s->assertion_mark) {
+-            fail(s, t, "unsupported", "named term refers to an enclosing let binding");
+-            return NULL;
+-        }
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -347 +346,0 @@
+-        else if (!strcmp(flag, "--expand-let-names")) s.expand_let_names = true;
+@@ -370,2 +369 @@
+-    fprintf(stderr, "usage: %s [--simplify] [--incremental] [--expand-let-names] [--profile] "
+-                    "[--sat-ms N] [--max-wires N] "
++    fprintf(stderr, "usage: %s [--simplify] [--incremental] [--profile] [--sat-ms N] [--max-wires N] "
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -373,0 +374 @@
++    size_t locals = 0;
+@@ -397,8 +398,2 @@
+-            if (f->named) {
+-                if (!assertion || t->arity != 4 || !is(after(t+2), ":named"))
+-                    return fail(s, t, "unsupported", "expected (! term :named symbol) in assert");
+-                /* Only installed bindings count. A simultaneous let's
+-                   right-hand sides still use the outer environment. */
+-                f->mark = s->label_limit;
+-                if (!s->expand_let_names) s->label_limit = s->count;
+-            }
++            if (f->named && (!assertion || locals || t->arity != 4 || !is(after(t+2), ":named")))
++                return fail(s, t, "unsupported", "expected (! term :named symbol) outside let in assert");
+@@ -405,0 +401 @@
++            if (f->local) ++locals;
+@@ -412 +407,0 @@
+-            s->label_limit = f->mark;
+@@ -424,0 +420 @@
++                --locals;
+@@ -464 +459,0 @@
+-    s->assertion_mark = s->count;
+@@ -466,3 +461,2 @@
+-    /* Publish only after restoring all let scopes. In compatibility
+-       mode the term already contains the substituted expression,
+-       so no label can refer back to a temporary binding. */
++    /* Names become visible in subsequent commands. Never capture a
++       let-local or make a label visible to its siblings. */

@@ -1,0 +1,26 @@
+{
+  "sources": "540253bed2e0cd5d3cad73ff2632b3e630835026cf23fbf5f084dda9909e0c39",
+  "runner": "58bf6511182998a78c39b658ce364fcf2b8fd99ab4f72952a60465776844b502",
+  "sample": "08d7cc0d7a3fabc4391028224cddd407d880b165094973d7a24cd4d480523a6d",
+  "binaries": {
+    "previous": "3c65e5542663ac86937f149fb964a3c8c6c60181798cc507985558c055e870e6",
+    "candidate": "b4cada0926e8262a3283d9681c218fe5f1d45a8307ca8d46ee4eda9ca810f0a2"
+  },
+  "backend": "9f8c4e2f8daa8e80eb5b9c2f16cdaee44c5e40ffd99ecf47dded90e74bd6abac",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "address_space": 1073741824,
+  "limit_s": 1.0,
+  "repeats": 6,
+  "rows": {
+    "0b76062b7b6a3553884ca5d9871d76eb92a50112542397af31a356143c6a58d9": [{"previous":["match","sat",0,0.949907663,0.949511,117864,""],"candidate":["match","sat",0,0.971668481,0.97145,117856,""]},{"candidate":["match","sat",0,0.967066144,0.966662,117844,""],"previous":["match","sat",0,0.969227002,0.969022,117864,""]},{"previous":["match","sat",0,0.938959841,0.938627,117876,""],"candidate":["match","sat",0,0.986379643,0.986173,117868,""]},{"candidate":["match","sat",0,0.966425206,0.966101,117904,""],"previous":["match","sat",0,0.984939886,0.98473,117832,""]},{"previous":["match","sat",0,0.972195513,0.971861,117832,""],"candidate":["match","sat",0,0.960690308,0.960508,117856,""]},{"candidate":["match","sat",0,0.939717408,0.939385,117860,""],"previous":["match","sat",0,0.913605634,0.913424,117872,""]}],
+    "a3c3f94f971890b51ed2819212d8759c62484d41f11b48789ef3ebd28b3b134a": [{"candidate":["match","unsat",0,0.936520563,0.936425,331948,""],"previous":["match","unsat",0,0.941588142,0.941486,331948,""]},{"previous":["match","unsat",0,0.944429909,0.944324,331960,""],"candidate":["match","unsat",0,0.947389228,0.947289,331944,""]},{"candidate":["match","unsat",0,0.960148797,0.960044,331952,""],"previous":["match","unsat",0,0.96049732,0.9604,331944,""]},{"previous":["match","unsat",0,0.998283765,0.998185,332000,""],"candidate":["match","unsat",0,0.993317093,0.993202,331988,""]},{"candidate":["match","unsat",0,0.938041081,0.937943,331948,""],"previous":["match","unsat",0,0.966770591,0.966665,332000,""]},{"previous":["match","unsat",0,0.962940024,0.962834,331932,""],"candidate":["match","unsat",0,0.920218726,0.920111,331956,""]}],
+    "ea1fe917fe735e4cdd6ce29181cfd646998b3fa5c11e19a415c4c46b56cdad1e": [{"previous":["match","sat",0,0.84546728,0.845361,48272,""],"candidate":["match","sat",0,0.844472941,0.844373,48336,""]},{"candidate":["match","sat",0,0.851691792,0.851591,48224,""],"previous":["match","sat",0,0.854382876,0.854282,48228,""]},{"previous":["match","sat",0,0.902785315,0.902694,48288,""],"candidate":["match","sat",0,0.857539855,0.857441,48244,""]},{"candidate":["match","sat",0,0.865664087,0.865556,48292,""],"previous":["match","sat",0,0.880351778,0.880236,48220,""]},{"previous":["match","sat",0,0.868390126,0.868297,48224,""],"candidate":["match","sat",0,0.868152729,0.868065,48284,""]},{"candidate":["match","sat",0,0.865242841,0.865143,48232,""],"previous":["match","sat",0,0.862101499,0.861993,48264,""]}]
+  }
+}

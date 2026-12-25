@@ -1,0 +1,208 @@
+--- logic/Makefile
++++ logic/Makefile
+@@ -9 +8,0 @@
+-CPPFLAGS += -DBSAT_VERSION_STRING='"$(shell cat $(BACKEND)/VERSION)"'
+@@ -34 +32,0 @@
+-$(BUILD)/smt/main.o $(BUILD)/rollback-main.o: $(BACKEND)/VERSION
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -131,5 +130,0 @@
+-
+-/* A single push fits uint64_t. Many compressed pushes can exceed it.
+-   Each allocated scope costs more than 19 bytes and adds at most 19
+-   blocks, so the high count also fits on 32- and 64-bit hosts. */
+-#define LEVEL_BLOCK UINT64_C(1000000000000000000)
+@@ -155,3 +149,0 @@
+-        s->levels += n % LEVEL_BLOCK;
+-        s->level_blocks += n / LEVEL_BLOCK + s->levels / LEVEL_BLOCK;
+-        s->levels %= LEVEL_BLOCK;
+@@ -159,6 +150,0 @@
+-        uint64_t hi = n / LEVEL_BLOCK, lo = n % LEVEL_BLOCK;
+-        if (hi > s->level_blocks || (hi == s->level_blocks && lo > s->levels))
+-            return fail(s, arg, "scope", "pop exceeds pushed levels");
+-        s->level_blocks -= hi + (s->levels < lo);
+-        if (s->levels < lo) s->levels += LEVEL_BLOCK;
+-        s->levels -= lo;
+@@ -165,0 +152 @@
++            if (!s->depth) return fail(s, arg, "scope", "pop exceeds pushed levels");
+@@ -261 +247,0 @@
+-    s->stats = bl_last_search(s->ctx);
+@@ -263 +249 @@
+-        bl_search_stats stats = s->stats;
++        bl_search_stats stats = bl_last_search(s->ctx);
+@@ -270,3 +255,0 @@
+-    if (status == BL_UNKNOWN)
+-        s->unknown_reason = s->ctx->stopped ? "translation-limit" :
+-                            s->ctx->limits.sat_ms ? "timeout" : "search-stopped";
+@@ -277,72 +259,0 @@
+-}
+-
+-/* Only the public check establishes the current result. The input's
+-   :status header is a prediction, and core reduction can change the
+-   backend's last result and search statistics. */
+-static bool information(session *s, token *key) {
+-    if (!keyword(s, key)) return false;
+-    if (is(key, ":name")) puts("(:name \"BSAT\")");
+-    else if (is(key, ":authors")) puts("(:authors \"Michael Sharpe\")");
+-    else if (is(key, ":version")) puts("(:version \"" BSAT_VERSION_STRING "\")");
+-    else if (is(key, ":error-behavior")) puts("(:error-behavior immediate-exit)");
+-    else if (is(key, ":assertion-stack-levels")) {
+-        printf("(:assertion-stack-levels ");
+-        if (s->level_blocks) printf("%" PRIu64 "%018" PRIu64, s->level_blocks, s->levels);
+-        else printf("%" PRIu64, s->levels);
+-        puts(")");
+-    } else if (is(key, ":status")) {
+-        /* BSAT extension. No current result also reports unknown. */
+-        printf("(:status %s)\n", s->has_model ? "sat" : s->unsat ? "unsat" : "unknown");
+-    } else if (is(key, ":reason-unknown")) {
+-        if (!s->unknown_reason) return fail(s, key, "state", "a current UNKNOWN result is required");
+-        printf("(:reason-unknown %s)\n", s->unknown_reason);
+-    } else if (is(key, ":all-statistics")) {
+-        if (!s->has_model && !s->unsat && !s->unknown_reason)
+-            return fail(s, key, "state", "a current check result is required");
+-        printf("(:conflicts %" PRIu64 " :decisions %" PRIu64 " :propagations %" PRIu64 ")\n",
+-               s->stats.conflicts, s->stats.decisions, s->stats.propagations);
+-    } else puts("unsupported");
+-    return true;
+-}
+-
+-/* Call only for commands without a specific reply. Changes to the
+-   output option take effect on the command that made the change. */
+-static bool acknowledge(session *s, bool ok) {
+-    if (ok && s->print_success) puts("success");
+-    return ok;
+-}
+-
+-static bool option_command(session *s, token *head, token *key) {
+-    if (!keyword(s, key)) return false;
+-    bool get = is(head, "get-option");
+-    bool *option = NULL;
+-    if (is(key, ":print-success")) option = &s->print_success;
+-    else if (is(key, ":produce-models")) option = &s->models;
+-    else if (is(key, ":produce-assignments")) option = &s->assignments;
+-    else if (is(key, ":produce-unsat-cores")) option = &s->cores;
+-    else if (is(key, ":produce-unsat-assumptions")) option = &s->unsat_assumptions;
+-    else if (is(key, ":produce-assertions") || is(key, ":interactive-mode"))
+-        option = &s->produce_assertions;
+-    if (!option) {
+-        /* Unsupported standard options stay at their defaults. An
+-           unsupported request is a reply and leaves the session live. */
+-        if (get && (is(key, ":global-declarations") || is(key, ":produce-proofs")))
+-            puts("false");
+-        else if (get && (is(key, ":random-seed") || is(key, ":reproducible-resource-limit") ||
+-                         is(key, ":verbosity"))) puts("0");
+-        else if (get && is(key, ":regular-output-channel")) puts("\"stdout\"");
+-        else if (get && is(key, ":diagnostic-output-channel")) puts("\"stderr\"");
+-        else puts("unsupported");
+-        return true;
+-    }
+-    if (get) {
+-        puts(*option ? "true" : "false");
+-        return true;
+-    }
+-    if (s->started && option != &s->print_success)
+-        return fail(s, head, "state", "set options before declarations and assertions");
+-    token *value = after(key);
+-    if (!is(value, "true") && !is(value, "false"))
+-        return fail(s, value, "syntax", "expected true or false");
+-    *option = is(value, "true");
+-    return acknowledge(s, true);
+@@ -357 +268 @@
+-        {"set-info", 2}, {"get-info", 1}, {"exit", 0},
++        {"set-info", 2}, {"exit", 0},
+@@ -369 +280 @@
+-    if (is(head, "exit")) { s->done = true; return acknowledge(s, true); }
++    if (is(head, "exit")) { s->done = true; return true; }
+@@ -389,2 +299,0 @@
+-        s->levels = s->level_blocks = 0;
+-        s->unknown_reason = NULL;
+@@ -395 +304 @@
+-            s->cores = s->unsat_assumptions = s->print_success = false;
++            s->cores = s->unsat_assumptions = false;
+@@ -404,5 +313,3 @@
+-        if (!s->assertions) return fail(s, head, "resource", "cannot reset context");
+-        return acknowledge(s, true);
+-    }
+-    if (is(head, "set-info")) return acknowledge(s, metadata(s, arg));
+-    if (is(head, "get-info")) return information(s, arg);
++        return s->assertions || fail(s, head, "resource", "cannot reset context");
++    }
++    if (is(head, "set-info")) return metadata(s, arg);
+@@ -411,3 +318,2 @@
+-        bool combined = is(arg, "QF_AUFBV") || is(arg, "ALL");
+-        s->functions = combined || is(arg, "QF_UF") || is(arg, "QF_UFBV");
+-        s->arrays = combined || is(arg, "QF_ABV");
++        s->functions = is(arg, "QF_UF") || is(arg, "QF_UFBV") || is(arg, "QF_AUFBV");
++        s->arrays = is(arg, "QF_ABV") || is(arg, "QF_AUFBV");
+@@ -418,4 +324,21 @@
+-        return acknowledge(s, true);
+-    }
+-    if (is(head, "get-option") || is(head, "set-option"))
+-        return option_command(s, head, arg);
++        return true;
++    }
++    if (is(head, "get-option") || is(head, "set-option")) {
++        bool *option;
++        if (is(arg, ":produce-models")) option = &s->models;
++        else if (is(arg, ":produce-assignments")) option = &s->assignments;
++        else if (is(arg, ":produce-unsat-cores")) option = &s->cores;
++        else if (is(arg, ":produce-unsat-assumptions")) option = &s->unsat_assumptions;
++        else if (is(arg, ":produce-assertions") || is(arg, ":interactive-mode"))
++            option = &s->produce_assertions;
++        else return fail(s, arg, "unsupported", "unknown option");
++        if (is(head, "get-option")) {
++            puts(*option ? "true" : "false");
++            return true;
++        }
++        token *v = after(arg);
++        if (s->started) return fail(s, head, "state", "set options before declarations and assertions");
++        if (!is(v, "true") && !is(v, "false")) return fail(s, v, "syntax", "expected true or false");
++        *option = is(v, "true");
++        return true;
++    }
+@@ -441 +363,0 @@
+-    s->unknown_reason = NULL;
+@@ -455,2 +377,2 @@
+-    if (is(head, "push") || is(head, "pop")) return acknowledge(s, scopes(s, arg, is(head, "push")));
+-    if (is(head, "assert")) return acknowledge(s, compile_assertion(s, arg));
++    if (is(head, "push") || is(head, "pop")) return scopes(s, arg, is(head, "push"));
++    if (is(head, "assert")) return compile_assertion(s, arg);
+@@ -458 +380 @@
+-        return acknowledge(s, declare_sort(s, arg, is(head, "define-sort")));
++        return declare_sort(s, arg, is(head, "define-sort"));
+@@ -461 +383 @@
+-        if (declare(s, head, arg)) return acknowledge(s, true);
++        if (declare(s, head, arg)) return true;
+@@ -465 +387 @@
+-    return acknowledge(s, declare(s, head, arg));
++    return declare(s, head, arg);
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -49,10 +48,0 @@
+-static const char symbol_chars[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+-                                   "0123456789~!@$%^&*_-+=<>.?/";
+-
+-bool keyword(session *s, token *t) {
+-    if (t->kind != ATOM || t->text[0] != ':' || !t->text[1] ||
+-        t->text[1 + strspn(t->text + 1, symbol_chars)])
+-        return fail(s, t, "syntax", "expected a keyword");
+-    return true;
+-}
+-
+@@ -73 +63,2 @@
+-        t->text[strspn(t->text, symbol_chars)])
++        t->text[strspn(t->text, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++                              "0123456789~!@$%^&*_-+=<>.?/")])
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -47,2 +47 @@
+-    size_t depth, stack_space; /* Physical records, including compressed pushes. */
+-    uint64_t level_blocks, levels; /* Logical depth in base 10^18. */
++    size_t depth, stack_space;
+@@ -51,3 +50 @@
+-    bool cnf_stats, proof_used, profile, expand_let_names, print_success;
+-    const char *unknown_reason;
+-    bl_search_stats stats; /* Snapshot before any explanation trials. */
++    bool cnf_stats, proof_used, profile, expand_let_names;
+@@ -83 +79,0 @@
+-bool keyword(session *s, token *t);

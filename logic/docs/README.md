@@ -4,6 +4,9 @@ Start here if you have seen a Boolean expression but have never used a
 solver. Keep a terminal at the repository root. The first two lessons use
 one question throughout, so that you can follow each change of notation.
 
+For a summary of the implementation and remaining gaps, read the
+[current SMT coverage assessment](coverage.md).
+
 | Lesson | What you should be able to do afterwards |
 |---|---|
 | [1. From a question to a formula](01-foundations.md) | Distinguish SAT, validity and a counterexample. Read a small SMT-LIB session and choose the right sort. |
@@ -28,6 +31,73 @@ one question throughout, so that you can follow each change of notation.
 | [20. Following clause memory](20-memory.md) | Distinguish resident memory from address space and measure when a buffer can be released. |
 | [21. Carry, borrow and the order of a choice](21-carries.md) | Derive a majority gate, turn subtraction into comparison and test the effect of clause order across related problems. |
 | [22. Making a wide circuit fit](22-memory.md) | Eliminate unused words, bound counter bits and measure where SAT search spends memory. |
+| [23. When does a circuit really add?](23-ripple.md) | Prove a ripple-carry identity, find missing premises and diagnose a timing regression. |
+| [24. Packed products and division](24-packed.md) | Recover multiplication from rows of bits and test when a product proves a quotient and remainder. |
+| [25. Following one bit through a shift loop](25-top-bit.md) | Trace a top-bit test and measure a change to the threshold for simplifying word circuits. |
+| [26. Rounding up and finding bitwise extrema](26-extrema.md) | Share completed bit ranges and prove when a pair of interval endpoints gives an optimal result. |
+| [27. Where does BSAT lead?](27-comparison.md) | Compare four solvers and measure how case selection changes the ranking. |
+| [28. Can two maxima have different witnesses?](28-interval-scans.md) | Derive an XOR bound, test the stopping condition and isolate a shift loop. |
+| [29. When is a shortcut safe?](29-guarded-shifts.md) | Separate mandatory conditions from proposed models and measure both on real programs. |
+| [30. Why does a multiplier need a correction?](30-booth.md) | Reconstruct unsigned multiplication from signed digits and check every eight-bit input pair. |
+| [31. Can we prove a shift one count at a time?](31-shift-sweeps.md) | Trace a stack load, split a bounded domain and preserve unaligned addresses. |
+| [32. Where did the carry go?](32-weighted-columns.md) | Prove a multiplier identity by following bit weights and find a missing carry. |
+| [33. How many bits does a remainder need?](33-scaled-arithmetic.md) | Shrink a divider, account for zero and separate translation costs from SAT search. |
+| [34. Which value is worth trying first?](34-guarded-models.md) | Build a model from guarded equations, check it and measure it against three other solvers. |
+| [35. Did the solver finish its answer?](35-timed-models.md) | Time complete valuations, replay them independently and freeze the next comparison. |
+| [36. How many different problems did we solve?](36-release-check.md) | Separate repeated trials from distinct inputs and check the performance criteria on each host. |
+| [37. Can two places share a bit?](37-disjoint-masks.md) | Encode disjointness directly and check a greedy coloring before trusting a model. |
+| [38. How many masks can fit?](38-mask-bound.md) | Check a pigeonhole argument at the source and measure its effect on SAT search. |
+| [39. Can both windows fit?](39-word-choices.md) | Reason about overlapping slices, modular products and registers with a common reset. |
+| [40. How much of a product can be nonzero?](40-product-bounds.md) | Prove overflow bounds and compare two ways to minimize AND and XOR over intervals. |
+| [41. What changes when a switch is fixed?](41-control-bits.md) | Compare circuits across control settings and translate paired implications into a counter. |
+| [42. How wide should the divider be?](42-widened-loops.md) | Preserve signed division at the boundaries and reuse facts proved across shift counts. |
+| [43. When can we follow a wire?](43-guarded-products.md) | Follow guarded definitions across a circuit and test faulty routes with concrete models. |
+| [44. How can the same clauses take less time?](44-search-policies.md) | Derive a learned clause, compare branching strategies and separate search work from timing noise. |
+| [45. When does a small count rule out a pair?](45-counter-pairs.md) | Derive clauses from guarded counts, check for wraparound and handle long lists of overlapping slices. |
+| [46. How can we check a result when the reference solver times out?](46-shift-obligations.md) | Split a program at loop boundaries and prove the count and address cases cover every execution. |
+| [47. Can we check one register at a time?](47-watched-register.md) | Cover every possible address, verify each SAT proof and use deliberately faulty reads to test the property. |
+| [48. Do the gains carry over to new projects?](48-third-evaluation.md) | Score a fresh comparison, locate the timeouts and keep later experiments separate from release evidence. |
+| [49. When can a solver reuse the value of a name?](49-named-equations.md) | Encode required equalities directly, reason about cyclic definitions and measure how SAT preprocessing affects performance. |
+| [50. Which bits should the solver try first?](50-input-order.md) | Trace a signed variable permutation, distinguish search from clause submission and compare the effects of two changes. |
+| [51. How much space does a clause need?](51-watch-storage.md) | Move a watched literal, size its list and distinguish owned capacity from peak memory. |
+| [52. What survives a checkpoint?](52-watch-growth.md) | Trace two assumption queries, count the cost of growing lists and rebuild the solver from permanent clauses. |
+| [53. When can we free the clause rows?](53-clause-lifetime.md) | Count the space for a clause, trace ownership and test how overlapping allocations affect peak memory. |
+| [54. How many variables should we allocate?](54-variable-capacity.md) | Size arrays from signed literals, preserve decision order and measure the cost of repeated growth. |
+| [55. When can we check a clause just once?](55-clause-import.md) | Trace the submitted and normalized clauses, then measure conversion, storage and watch replay. |
+| [56. How do we fill a watch list?](56-watch-replay.md) | Follow blockers and binary reasons, preserve insertion order and measure the cost of filling fresh memory. |
+| [57. Can we find a contradiction before building watch lists?](57-unit-scans.md) | Trace unit propagation in two directions and measure the cost when the scan misses. |
+| [58. What happens when every solver finishes?](58-fourth-evaluation.md) | Separate public and generated evidence, derive counterexamples and compare timings when solve counts tie. |
+| [59. Which request wins?](59-priority-chains.md) | Encode priority choices with a shared condition, retain shared outputs and reconstruct intermediate model values. |
+| [60. Which bit changes when a counter wraps?](60-gray-transitions.md) | Derive a Gray transition circuit, distinguish one bit from at most one bit and measure individual SAT passes. |
+| [61. What if a solver rejects the script?](61-fifth-evaluation.md) | Compare public regressions, verify independent labels and isolate a frontend failure without revising the score. |
+| [62. What survives the end of a let?](62-let-labels.md) | Check closed terms, handle legacy labels by substitution and attribute clauses to wide division. |
+| [63. How many bits does the next subtraction need?](63-wide-division.md) | Build a growing divider, account for high divisor bits and check an unexpected shortcut to UNSAT. |
+| [64. Can a shift rule out every input?](64-forced-shifts.md) | Trace required equalities, separate unknown counts from zero and test a decision made before translation. |
+| [65. When does a name become visible?](65-inline-labels.md) | Follow a label through a simultaneous let and distinguish lexical shadowing from assertion-level rollback. |
+| [66. What outlives a temporary assumption?](66-command-labels.md) | Name a term in a definition or assumption, inspect it in two models and track which expressions can be freed. |
+| [67. Can a value request define a name?](67-model-labels.md) | Follow a function call through two models, distinguish a lookup from a definition and test array equality over a finite domain. |
+| [68. Which labels are true?](68-assignments.md) | Inspect named Boolean terms, follow them through model changes and measure the memory cost of saved annotations. |
+| [69. Which constraints conflict?](69-assertions.md) | Inspect the assertion stack, separate named assertions from temporary assumptions and replay a conflict. |
+| [70. What does the solver know about this session?](70-solver-info.md) | Read solver information, track compressed levels and diagnose UNKNOWN in an interactive session. |
+| [71. Can Byte be a byte?](71-namespaces.md) | Use the same name for a type and a value, follow local shadowing and check model definitions with a second solver. |
+| [72. Where did the reply go?](72-channels.md) | Read an error reply, distinguish diagnostics from answers and follow the output of a session through channel switches. |
+| [73. When can I ask for a model?](73-command-order.md) | Trace the four execution modes, place options before their deadline and distinguish the two reset commands. |
+| [74. Which inputs survive translation?](74-projection.md) | Read a DIMACS input map, check that each source assignment has the right SAT answer and diagnose a substitution error. |
+| [75. Does the next query still work?](75-wide-assumptions.md) | Test wide arithmetic with small input domains, follow temporary assumptions through nested scopes and verify SAT solver reuse. |
+| [76. Which clauses survive a query?](76-retained.md) | Trace the real SAT calls, replay permanent clauses with temporary assumptions and see when an old gate can constrain a new input. |
+| [77. What can we reuse after cancellation?](77-cancellation.md) | Interrupt clause submission, check model invalidation and distinguish safe reuse from a required rebuild. |
+| [78. Where can two arrays differ?](78-ground-projection.md) | Enumerate small functions and arrays, check disequality witnesses and validate a returned interpretation cell by cell. |
+| [79. How many values does an abstract sort need?](79-partitions.md) | Enumerate equality classes, check congruence and replay abstract models across scopes and assumptions. |
+| [80. When do two lookups have to agree?](80-word-lookup.md) | Combine abstract items with concrete words and trace how arithmetic wraparound forces equal function results. |
+| [81. Can a write through y change what x reads?](81-item-memory.md) | Follow two writes through possibly equal addresses and check both the memory and decoded items across scopes. |
+| [82. Can one write repair a memory?](82-sparse-memory.md) | Enumerate completions of partially observed arrays, locate a remaining difference and check model inspection across queries. |
+| [83. How can the same name explain two different conflicts?](83-reused-names.md) | Resolve names at each check, replay a core with its assumptions and preserve referenced definitions. |
+| [84. What survives an interrupted check?](84-recovery.md) | Compare limited and unlimited queries, retry after a pop and distinguish cancellation of a query from cancellation of a deletion trial. |
+| [85. Did the clauses preserve the Boolean formula?](85-boolean-check.md) | Recover gate functions, compare decision diagrams and find a concrete input when the export changes the answer. |
+| [86. Did the right bits reach the output?](86-word-check.md) | Map words to input wires, check a slice across two limbs and account for direct input restrictions. |
+| [87. When does widening a word change the answer?](87-order-check.md) | Compare signed and unsigned readings, extend a word across a limb boundary and replay counterexamples against the clauses. |
+| [88. Did the carry reach the next bit?](88-carry-check.md) | Trace a 65-bit increment, derive direct borrow and check modular addition, subtraction and negation against the exported clauses. |
+| [89. Can addition overflow without a carry out?](89-overflow-check.md) | Use one extra bit to check five overflow predicates and compare two encodings of the same increment. |
 
 Each lesson ends with a question and a worked answer. Lesson 3 is a map of
 the wider field. Only the operators in the [support table](../README.md#current-contract)

@@ -19,9 +19,9 @@ LIMIT = 1.0
 MEMORY = 1024**3
 
 
-def execute(argv, timeout=LIMIT, measure=CACHE / "measure"):
+def execute(argv, timeout=LIMIT, measure=CACHE / "measure", *, memory=MEMORY):
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        command = [measure, str(timeout), str(MEMORY), str(out.fileno()), *argv]
+        command = [measure, str(timeout), str(memory), str(out.fileno()), *argv]
         metrics = subprocess.check_output(command, stdin=subprocess.DEVNULL, stderr=err,
                                           pass_fds=(out.fileno(),), timeout=timeout + 5)
         wall, cpu, rss, code = metrics.split()

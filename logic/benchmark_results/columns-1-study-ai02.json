@@ -1,0 +1,22 @@
+{
+  "scores": "766714c633dc00b47cb53f07251d5419d450e71c93882ea2e7ef3313b0ae7f98",
+  "sources": "6174009ae737fad52e03dd66035c3b27ada64e6e2a8832a83cd2303a5c22bc70",
+  "runner": "9aa6452b63d97c00bf3d372f4674f7a1384fef67a4cce77d70a4fc4f49edb5ad",
+  "checker": "a56508c6d7bd05268fa2bd552f47833362aafa75fdb0213f4733c6867e98ff80",
+  "tools": {
+    "bitwuzla": "050b8eaa325a867150b0f0a357aa8c18f38e6dc379862bcc9c05e1aa53cc7e33",
+    "cvc5": "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "address_space": 1073741824,
+  "search_ms": 3000,
+  "deadline_s": 15,
+  "proof_s": 5,
+  "rows": {
+    "before": {"wall_s":3.005412352,"cpu_s":3.004797,"rss_kib":10356,"exit":0,"sha256":"04eec867667c16a965105c25456b280fb1030b770e8017967bd11f76f515bf46","reply":"unknown","search_s":3.000047,"conflicts":67263,"decisions":118279,"propagations":16438183},
+    "after": {"wall_s":0.004812948,"cpu_s":0.004725,"rss_kib":5628,"exit":0,"sha256":"04eec867667c16a965105c25456b280fb1030b770e8017967bd11f76f515bf46","reply":"unsat","search_s":1e-05,"conflicts":0,"decisions":0,"propagations":21},
+    "correction": {"sha256":"b5792a6ecbb4ce4c3bb0e51ebb0236905ef0a4de6559f07e73442d3b0cba7280","checked":["z3",0.009105199,0.014004529,429,"db279572a17d904bb4515ecd8c86481be05cf390773dc9bc52744a50e675a045"]},
+    "carry": {"sha256":"13683e4cb2e34716980fb8fe6f18e4fdd006b1fbdd46d99448275c95f1f8e757","checked":["z3",0.064110203,0.01384503,429,"b160ae7554cae7018c87cc4fc28c148238352684ebfa16786712c938c28ff946"]},
+    "overlap": {"sha256":"96ef96d44a80da60878bd1686a0ede12fe720641274da54a709371c22ff1aa82","checked":["z3",0.065512056,0.012701182,429,"aa1a315a3db701e289576944d7b791fc955adf7195a6101286525931dcc1c300"]}
+  }
+}

@@ -1,0 +1,520 @@
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -239 +238,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -245 +244 @@
+-        if (ok) fprintf(out, "variables %d clauses %zu\n", f.variables, f.count);
++        if (ok) printf("variables %d clauses %zu\n", f.variables, f.count);
+@@ -258,2 +257 @@
+-        FILE *log = s->input.diagnostics.stream;
+-        fprintf(log, "search %.6f conflicts %" PRIu64 " decisions %" PRIu64
++        fprintf(stderr, "search %.6f conflicts %" PRIu64 " decisions %" PRIu64
+@@ -262,2 +259,0 @@
+-        if (fflush(log) || ferror(log))
+-            return fail(s, head, "I/O", "cannot write profile");
+@@ -272 +268 @@
+-    reply_line(out, status == BL_SAT ? "sat" : status == BL_UNSAT ? "unsat" : "unknown");
++    puts(status == BL_SAT ? "sat" : status == BL_UNSAT ? "unsat" : "unknown");
+@@ -280 +275,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -282,4 +277,4 @@
+-    if (is(key, ":name")) reply_line(out, "(:name \"BSAT\")");
+-    else if (is(key, ":authors")) reply_line(out, "(:authors \"Michael Sharpe\")");
+-    else if (is(key, ":version")) reply_line(out, "(:version \"" BSAT_VERSION_STRING "\")");
+-    else if (is(key, ":error-behavior")) reply_line(out, "(:error-behavior immediate-exit)");
++    if (is(key, ":name")) puts("(:name \"BSAT\")");
++    else if (is(key, ":authors")) puts("(:authors \"Michael Sharpe\")");
++    else if (is(key, ":version")) puts("(:version \"" BSAT_VERSION_STRING "\")");
++    else if (is(key, ":error-behavior")) puts("(:error-behavior immediate-exit)");
+@@ -287,4 +282,4 @@
+-        fprintf(out, "(:assertion-stack-levels ");
+-        if (s->level_blocks) fprintf(out, "%" PRIu64 "%018" PRIu64, s->level_blocks, s->levels);
+-        else fprintf(out, "%" PRIu64, s->levels);
+-        reply_line(out, ")");
++        printf("(:assertion-stack-levels ");
++        if (s->level_blocks) printf("%" PRIu64 "%018" PRIu64, s->level_blocks, s->levels);
++        else printf("%" PRIu64, s->levels);
++        puts(")");
+@@ -293 +288 @@
+-        fprintf(out, "(:status %s)\n", s->has_model ? "sat" : s->unsat ? "unsat" : "unknown");
++        printf("(:status %s)\n", s->has_model ? "sat" : s->unsat ? "unsat" : "unknown");
+@@ -296 +291 @@
+-        fprintf(out, "(:reason-unknown %s)\n", s->unknown_reason);
++        printf("(:reason-unknown %s)\n", s->unknown_reason);
+@@ -300 +295 @@
+-        fprintf(out, "(:conflicts %" PRIu64 " :decisions %" PRIu64 " :propagations %" PRIu64 ")\n",
++        printf("(:conflicts %" PRIu64 " :decisions %" PRIu64 " :propagations %" PRIu64 ")\n",
+@@ -302 +297 @@
+-    } else reply_line(out, "unsupported");
++    } else puts("unsupported");
+@@ -309,2 +304 @@
+-    FILE *out = s->input.regular.stream;
+-    if (ok && s->print_success) reply_line(out, "success");
++    if (ok && s->print_success) puts("success");
+@@ -315 +308,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -318,5 +310,0 @@
+-    if (is(key, ":regular-output-channel") || is(key, ":diagnostic-output-channel")) {
+-        output_channel *channel = is(key, ":regular-output-channel")
+-            ? &s->input.regular : &s->input.diagnostics;
+-        return select_channel(&s->input, channel, get ? NULL : after(key), s->print_success);
+-    }
+@@ -335 +323 @@
+-            reply_line(out, "false");
++            puts("false");
+@@ -337,2 +325,4 @@
+-                         is(key, ":verbosity"))) reply_line(out, "0");
+-        else reply_line(out, "unsupported");
++                         is(key, ":verbosity"))) puts("0");
++        else if (get && is(key, ":regular-output-channel")) puts("\"stdout\"");
++        else if (get && is(key, ":diagnostic-output-channel")) puts("\"stderr\"");
++        else puts("unsupported");
+@@ -342 +332 @@
+-        reply_line(out, *option ? "true" : "false");
++        puts(*option ? "true" : "false");
+@@ -355 +344,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -376,2 +365,2 @@
+-        print_tokens(out, arg);
+-        fputc('\n', out);
++        print_tokens(arg);
++        putchar('\n');
+@@ -398 +386,0 @@
+-            if (!reset_channels(&s->input)) return false;
+@@ -432 +420 @@
+-        print_terms(out, &s->formulas);
++        print_terms(&s->formulas);
+@@ -474,3 +462,2 @@
+-static int run(FILE *file, const char *path, session s, bool simplify, bool reuse,
+-               bl_limits limits, const char *directory) {
+-    if (!init_reader(&s.input, file, path, directory)) return 1;
++static int run(FILE *file, const char *path, session s, bool simplify, bool reuse, bl_limits limits) {
++    s.input = (reader){.file = file, .path = path, .line = 1, .column = 1};
+@@ -488,2 +475 @@
+-        FILE *out = s.input.regular.stream;
+-        if (ok && (fflush(out) || ferror(out)))
++        if (ok && (fflush(stdout) || ferror(stdout)))
+@@ -501 +487 @@
+-    if (!release_reader(&s.input)) ok = false;
++    release_reader(&s.input);
+@@ -522 +507,0 @@
+-    const char *directory = NULL;
+@@ -530 +514,0 @@
+-        else if (!strcmp(flag, "--output-dir") && i < argc && !directory) directory = argv[i++];
+@@ -545,2 +529,2 @@
+-    if (argc > i + 1 || (s.cnf && (s.cnf_stats || directory))) goto usage;
+-    if (argc == i || !strcmp(argv[i], "-")) return run(stdin, "<stdin>", s, simplify, reuse, limits, directory);
++    if (argc > i + 1 || (s.cnf && s.cnf_stats)) goto usage;
++    if (argc == i || !strcmp(argv[i], "-")) return run(stdin, "<stdin>", s, simplify, reuse, limits);
+@@ -549 +533 @@
+-    int result = run(file, argv[i], s, simplify, reuse, limits, directory);
++    int result = run(file, argv[i], s, simplify, reuse, limits);
+@@ -555 +539 @@
+-                    "[[--output-dir DIR] [--cnf-stats] | --proof query.cnf proof.drat] [file.smt2 | -]\n", argv[0]);
++                    "[--cnf-stats | --proof query.cnf proof.drat] [file.smt2 | -]\n", argv[0]);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -139 +139 @@
+-static void print_name(FILE *out, const binding *b) {
++static void print_name(const binding *b) {
+@@ -141,6 +141,6 @@
+-    fprintf(out, "%s%s%s", bar, b->name, bar);
+-}
+-
+-static void print_width(FILE *out, unsigned w) {
+-    if (w) fprintf(out, "(_ BitVec %u)", w);
+-    else fputs("Bool", out);
++    printf("%s%s%s", bar, b->name, bar);
++}
++
++static void print_width(unsigned w) {
++    if (w) printf("(_ BitVec %u)", w);
++    else fputs("Bool", stdout);
+@@ -150 +149,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -156 +155 @@
+-                print_name(out, b);
++                print_name(b);
+@@ -161,6 +160,6 @@
+-        fputs("(Array ", out);
+-        print_width(out, sort.index);
+-        fputc(' ', out);
+-        print_width(out, sort.width);
+-        fputc(')', out);
+-    } else print_width(out, sort.width);
++        fputs("(Array ", stdout);
++        print_width(sort.index);
++        putchar(' ');
++        print_width(sort.width);
++        putchar(')');
++    } else print_width(sort.width);
+@@ -170 +168,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -181,3 +179,3 @@
+-        fputs("(as ", out);
+-        for (size_t i = 0; i < length; ++i) fputc('@', out);
+-        fprintf(out, "bsat!%zu!%" PRIu64 " ", sort.domain, v ? *v : UINT64_C(0));
++        fputs("(as ", stdout);
++        for (size_t i = 0; i < length; ++i) putchar('@');
++        printf("bsat!%zu!%" PRIu64 " ", sort.domain, v ? *v : UINT64_C(0));
+@@ -185,2 +183,2 @@
+-        fputc(')', out);
+-    } else if (!sort.width) fputs(v && *v ? "true" : "false", out);
++        putchar(')');
++    } else if (!sort.width) fputs(v && *v ? "true" : "false", stdout);
+@@ -188,2 +186,2 @@
+-        fputs("#b", out);
+-        for (unsigned j = sort.width; j-- > 0;) fputc(v && bit_at(v, j) ? '1' : '0', out);
++        fputs("#b", stdout);
++        for (unsigned j = sort.width; j-- > 0;) putchar(v && bit_at(v, j) ? '1' : '0');
+@@ -194 +191,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -204,2 +201,2 @@
+-            fputs("(store ", out);
+-    fputs("((as const ", out);
++            fputs("(store ", stdout);
++    fputs("((as const ", stdout);
+@@ -207 +204 @@
+-    fputs(") ", out);
++    fputs(") ", stdout);
+@@ -209 +206 @@
+-    fputc(')', out);
++    putchar(')');
+@@ -214 +211 @@
+-        fputc(' ', out);
++        putchar(' ');
+@@ -216 +213 @@
+-        fputc(' ', out);
++        putchar(' ');
+@@ -218 +215 @@
+-        fputc(')', out);
++        putchar(')');
+@@ -223 +219,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -225,2 +221,2 @@
+-        if (i) fputc(' ', out);
+-        fprintf(out, "(@arg!%zu ", i);
++        if (i) putchar(' ');
++        printf("(@arg!%zu ", i);
+@@ -228,3 +224,3 @@
+-        fputc(')', out);
+-    }
+-    fputs(") ", out);
++        putchar(')');
++    }
++    fputs(") ", stdout);
+@@ -232 +228 @@
+-    fputc(' ', out);
++    putchar(' ');
+@@ -237,2 +233,2 @@
+-        fputs("(ite ", out);
+-        if (p->n > 1) fputs("(and ", out);
++        fputs("(ite ", stdout);
++        if (p->n > 1) fputs("(and ", stdout);
+@@ -240,2 +236,2 @@
+-            if (i) fputc(' ', out);
+-            fprintf(out, "(= @arg!%zu ", i);
++            if (i) putchar(' ');
++            printf("(= @arg!%zu ", i);
+@@ -243,4 +239,4 @@
+-            fputc(')', out);
+-        }
+-        if (p->n > 1) fputc(')', out);
+-        fputc(' ', out);
++            putchar(')');
++        }
++        if (p->n > 1) putchar(')');
++        putchar(' ');
+@@ -248 +244 @@
+-        fputc(' ', out);
++        putchar(' ');
+@@ -252 +248 @@
+-    for (size_t i = 0; i < depth; ++i) fputc(')', out);
++    for (size_t i = 0; i < depth; ++i) putchar(')');
+@@ -307 +302,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -347 +342 @@
+-    fputc('(', out);
++    putchar('(');
+@@ -350,4 +345,4 @@
+-            if (p != list + 1) fputc(' ', out);
+-            fputc('(', out);
+-            print_tokens(out, p);
+-            fputc(' ', out);
++            if (p != list + 1) putchar(' ');
++            putchar('(');
++            print_tokens(p);
++            putchar(' ');
+@@ -355 +350 @@
+-            fputc(')', out);
++            putchar(')');
+@@ -362 +357 @@
+-            if (!first) fputc(' ', out);
++            if (!first) putchar(' ');
+@@ -364,3 +359,3 @@
+-            fputc('(', out);
+-            print_name(out, b);
+-            fputc(' ', out);
++            putchar('(');
++            print_name(b);
++            putchar(' ');
+@@ -368 +363 @@
+-            fputc(')', out);
++            putchar(')');
+@@ -375,3 +370,3 @@
+-            fputs("\n  (define-fun ", out);
+-            print_name(out, b);
+-            fputs(" (", out);
++            fputs("\n  (define-fun ", stdout);
++            print_name(b);
++            fputs(" (", stdout);
+@@ -380 +375 @@
+-                fputs(") ", out);
++                fputs(") ", stdout);
+@@ -382 +377 @@
+-                fputc(' ', out);
++                putchar(' ');
+@@ -385,4 +380,4 @@
+-            fputc(')', out);
+-        }
+-    }
+-    reply_line(out, ")");
++            putchar(')');
++        }
++    }
++    puts(")");
+@@ -487 +481,0 @@
+-    FILE *out = s->input.regular.stream;
+@@ -502 +496 @@
+-    fputc('(', out);
++    putchar('(');
+@@ -507 +501 @@
+-        if (!first) fputc(' ', out);
++        if (!first) putchar(' ');
+@@ -509,6 +503,6 @@
+-        if (core) print_name(out, &s->globals.names[p->label - 1]);
+-        else print_saved(out, p->assumption);
+-    }
+-    reply_line(out, ")");
+-    return true;
+-}
++        if (core) print_name(&s->globals.names[p->label - 1]);
++        else print_saved(p->assumption);
++    }
++    puts(")");
++    return true;
++}
+--- logic/src/smt/reader.c
++++ logic/src/smt/reader.c
+@@ -1,2 +0,0 @@
+-#define _DARWIN_C_SOURCE
+-#define _POSIX_C_SOURCE 200809L
+@@ -4,2 +1,0 @@
+-#include <errno.h>
+-#include <fcntl.h>
+@@ -8,27 +3,0 @@
+-#include <sys/stat.h>
+-#include <unistd.h>
+-
+-bool init_reader(reader *r, FILE *file, const char *path, const char *directory) {
+-    *r = (reader){.file = file, .path = path, .line = 1, .column = 1,
+-                  .regular.stream = stdout, .diagnostics.stream = stderr, .directory = -1};
+-    if (directory) {
+-        r->directory = open(directory, O_RDONLY | O_DIRECTORY);
+-        if (r->directory < 0) {
+-            perror(directory);
+-            return false;
+-        }
+-    }
+-    return true;
+-}
+-
+-/* Paths can contain quotes and line breaks. Keep each diagnostic on one
+-   line and double quotes only inside the SMT-LIB string. */
+-static void fragment(FILE *out, const char *text, bool quoted) {
+-    for (const unsigned char *p = (const unsigned char *)text; *p; ++p) {
+-        if (*p < 32 || *p == 127) fprintf(out, "\\x%02x", (unsigned)*p);
+-        else {
+-            if (quoted && *p == '"') fputc('"', out);
+-            fputc(*p, out);
+-        }
+-    }
+-}
+@@ -37,10 +6,2 @@
+-    for (int i = 0; i < 2; ++i) {
+-        FILE *out = i ? r->diagnostics.stream : r->regular.stream;
+-        if (!i) fputs("(error \"", out);
+-        fragment(out, r->path, !i);
+-        fprintf(out, ":%zu:%zu: %s: ", at ? at->line : r->line,
+-                at ? at->column : r->column, kind);
+-        fragment(out, message, !i);
+-        reply_line(out, i ? "" : "\")");
+-        fflush(out);
+-    }
++    fprintf(stderr, "%s:%zu:%zu: %s: %s\n", r->path,
++            at ? at->line : r->line, at ? at->column : r->column, kind, message);
+@@ -50,14 +11 @@
+-static bool replace_channel(output_channel *channel, FILE *stream, char *name) {
+-    bool ok = !channel->name || !fclose(channel->stream);
+-    free(channel->name);
+-    *channel = (output_channel){stream, name};
+-    return ok;
+-}
+-
+-bool reset_channels(reader *r) {
+-    bool ok = replace_channel(&r->regular, stdout, NULL);
+-    if (!replace_channel(&r->diagnostics, stderr, NULL)) ok = false;
+-    return ok || diagnostic(r, NULL, "I/O", "cannot close output channel");
+-}
+-
+-bool release_reader(reader *r) {
++void release_reader(reader *r) {
+@@ -66,68 +13,0 @@
+-    if (r->directory >= 0) close(r->directory);
+-    return reset_channels(r);
+-}
+-
+-/* The caller grants access to a dedicated directory. Resolve just one
+-   component relative to its open descriptor, even after a directory rename.
+-   Never write through a link, to a special file, or back into the script. */
+-static FILE *open_channel(reader *r, const char *encoded) {
+-    if (!*encoded || strchr(encoded, '/') || !strcmp(encoded, ".") || !strcmp(encoded, ".."))
+-        return NULL;
+-    char *name = strdup(encoded);
+-    if (!name) return NULL;
+-    char *dst = name;
+-    for (const char *p = encoded; *p; ++p) {
+-        *dst++ = *p;
+-        if (*p == '"') ++p; /* The scanner retained both quotes. */
+-    }
+-    *dst = 0;
+-    /* Avoid opening existing special files at all. Check the actual
+-       descriptor again below in case the entry changed. */
+-    struct stat input, target;
+-    if (fstatat(r->directory, name, &target, AT_SYMLINK_NOFOLLOW)
+-        ? errno != ENOENT : !S_ISREG(target.st_mode)) {
+-        free(name);
+-        return NULL;
+-    }
+-    int fd = openat(r->directory, name, O_WRONLY | O_APPEND | O_CREAT |
+-                    O_NOFOLLOW | O_NONBLOCK | O_NOCTTY, 0600);
+-    free(name);
+-    if (fd < 0) return NULL;
+-    if (!fstat(fd, &target) && S_ISREG(target.st_mode) && target.st_nlink == 1 &&
+-        !fstat(fileno(r->file), &input) &&
+-        (input.st_dev != target.st_dev || input.st_ino != target.st_ino)) {
+-        FILE *stream = fdopen(fd, "a");
+-        if (stream) return stream;
+-    }
+-    close(fd);
+-    return NULL;
+-}
+-
+-bool select_channel(reader *r, output_channel *channel, token *value, bool success) {
+-    bool regular = channel == &r->regular;
+-    const char *standard = regular ? "stdout" : "stderr";
+-    if (!value) {
+-        fprintf(r->regular.stream, "\"%s\"\n", channel->name ? channel->name : standard);
+-        return true;
+-    }
+-    if (value->kind != STRING)
+-        return diagnostic(r, value, "syntax", "expected a string");
+-    FILE *stream = regular ? stdout : stderr;
+-    char *name = NULL;
+-    if (strcmp(value->text, standard)) {
+-        if (r->directory < 0) {
+-            reply_line(r->regular.stream, "unsupported");
+-            return true;
+-        }
+-        name = strdup(value->text);
+-        if (!name) return diagnostic(r, value, "resource", "cannot store output channel");
+-        stream = open_channel(r, name);
+-        if (!stream) {
+-            free(name);
+-            return diagnostic(r, value, "I/O", "cannot open output channel");
+-        }
+-    }
+-    if (!replace_channel(channel, stream, name))
+-        return diagnostic(r, value, "I/O", "cannot close output channel");
+-    if (success) reply_line(r->regular.stream, "success");
+-    return true;
+@@ -330,2 +210,2 @@
+-static void print_token(FILE *out, token_kind previous, token_kind kind, const char *text) {
+-    if (previous != OPEN && kind != CLOSE) fputc(' ', out);
++static void print_token(token_kind previous, token_kind kind, const char *text) {
++    if (previous != OPEN && kind != CLOSE) putchar(' ');
+@@ -333,9 +213,9 @@
+-    case OPEN: fputc('(', out); break;
+-    case CLOSE: fputc(')', out); break;
+-    case QUOTED: fprintf(out, "|%s|", text); break;
+-    case STRING: fprintf(out, "\"%s\"", text); break;
+-    case ATOM: fputs(text, out); break;
+-    }
+-}
+-
+-void print_tokens(FILE *out, token *t) {
++    case OPEN: putchar('('); break;
++    case CLOSE: putchar(')'); break;
++    case QUOTED: printf("|%s|", text); break;
++    case STRING: printf("\"%s\"", text); break;
++    case ATOM: fputs(text, stdout); break;
++    }
++}
++
++void print_tokens(token *t) {
+@@ -344 +224 @@
+-        print_token(out, p == t ? OPEN : p[-1].kind, p->kind, p->text);
++        print_token(p == t ? OPEN : p[-1].kind, p->kind, p->text);
+@@ -348 +228 @@
+-void print_saved(FILE *out, const saved_term *term) {
++void print_saved(const saved_term *term) {
+@@ -358 +238 @@
+-        print_token(out, previous, kind, text);
++        print_token(previous, kind, text);
+@@ -363,2 +243,2 @@
+-void print_terms(FILE *out, const term_list *list) {
+-    fputc('(', out);
++void print_terms(const term_list *list) {
++    putchar('(');
+@@ -366,5 +246,5 @@
+-        if (p != list->first) fputc(' ', out);
+-        print_saved(out, p);
+-    }
+-    reply_line(out, ")");
+-}
++        if (p != list->first) putchar(' ');
++        print_saved(p);
++    }
++    puts(")");
++}
+--- logic/src/smt/reader.h
++++ logic/src/smt/reader.h
+@@ -23,5 +22,0 @@
+-    FILE *stream;
+-    char *name; /* Owned, with SMT-LIB doubled quotes. NULL for a default stream. */
+-} output_channel;
+-
+-typedef struct {
+@@ -29,2 +23,0 @@
+-    int directory;
+-    output_channel regular, diagnostics;
+@@ -55,2 +48,2 @@
+-void print_saved(FILE *out, const saved_term *term);
+-void print_terms(FILE *out, const term_list *list);
++void print_saved(const saved_term *term);
++void print_terms(const term_list *list);
+@@ -60,10 +53 @@
+-bool init_reader(reader *r, FILE *file, const char *path, const char *directory);
+-bool release_reader(reader *r);
+-bool reset_channels(reader *r);
+-bool select_channel(reader *r, output_channel *channel, token *value, bool success);
+-
+-static inline void reply_line(FILE *out, const char *text) {
+-    fputs(text, out);
+-    fputc('\n', out);
+-}
+-
++void release_reader(reader *r);
+@@ -71 +55 @@
+-void print_tokens(FILE *out, token *t);
++void print_tokens(token *t);

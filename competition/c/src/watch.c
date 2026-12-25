@@ -51,17 +51,65 @@ bool watch_resize(WatchManager* wm, uint32_t new_num_vars) {
     return true;
 }
 
+/* During a fresh deferred load size counts the endpoints that will be
+   replayed. No list owns storage yet. New variables added later use
+   ordinary allocations and do not extend the ownership array. */
+bool watch_allocate_pool(WatchManager *wm) {
+    uint32_t n = 2 * (wm->num_vars + 1);
+    size_t total = 0;
+    if (wm->pool) return false;
+    for (uint32_t i = 0; i < n; ++i) {
+        const WatchList *wl = wm->lists + i;
+        if (wl->watches || wl->size > SIZE_MAX / sizeof(Watch) - total) return false;
+        total += wl->size;
+    }
+    if (!total) return true;
+    Watch *pool = malloc(total * sizeof *pool);
+    if (!pool) return false;
+    uint8_t *pooled = malloc(n);
+    if (!pooled) { free(pool); return false; }
+    wm->pool = pool;
+    wm->pool_size = total;
+    /* Detached slices stay allocated. Use the existing compact policy
+       for private lists created or grown alongside this pool. */
+    wm->compact = true;
+    wm->pooled = pooled;
+    wm->pool_lists = n;
+    for (uint32_t i = 0; i < n; ++i) {
+        WatchList *wl = wm->lists + i;
+        pooled[i] = wl->size != 0;
+        if (!wl->size) continue;
+        wl->watches = pool;
+        pool += wl->size;
+        wl->capacity = wl->size;
+        wl->size = 0;
+    }
+    return true;
+}
+
+bool watch_detach(WatchManager *wm, WatchList *wl, uint32_t capacity) {
+    Watch *items = malloc((size_t)capacity * sizeof *items);
+    if (!items) return false;
+    memcpy(items, wl->watches, wl->size * sizeof *items);
+    wm->pooled[wl - wm->lists] = 0;
+    wl->watches = items;
+    wl->capacity = capacity;
+    return true;
+}
+
 void watch_free(WatchManager* wm) {
     if (!wm) return;
 
     if (wm->lists) {
         uint32_t num_lits = 2 * (wm->num_vars + 1);
         for (uint32_t i = 0; i < num_lits; i++) {
-            free(wm->lists[i].watches);
+            if (i >= wm->pool_lists || !wm->pooled[i]) free(wm->lists[i].watches);
         }
         free(wm->lists);
     }
 
+    free(wm->pool);
+    free(wm->pooled);
     free(wm);
 }
 
@@ -81,7 +129,7 @@ void watch_clear(WatchManager* wm) {
 void watch_add(WatchManager* wm, Lit lit, CRef cref, Lit blocker) {
     WatchList* wl = watch_list(wm, lit);
     Watch w = {cref, blocker};
-    if (!watchlist_reserve_next(wl, wm->compact, wm->tight)) { wm->failed = true; return; }
+    if (!watchlist_reserve_next(wm, wl)) { wm->failed = true; return; }
     wl->watches[wl->size++] = w;
     wm->updates++;
 }

@@ -9,6 +9,16 @@ import sys
 import tempfile
 
 from wide_cases import check_words
+from test_namespaces import check as check_namespaces
+from test_channels import check as check_channels, error_reply
+from test_order import check as check_order
+from test_info import check as check_info
+from test_explanations import check as check_explanations
+from test_assignments import check as check_assignments
+from test_command_inventory import check as check_inventory
+from test_command_names import check as check_command_names
+from test_model_names import check as check_model_names
+from test_inline_names import check as check_inline_names
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -21,6 +31,8 @@ def run(script, *args, error=None, output=None):
         ok = result.returncode == 0 and not result.stderr
     else:
         ok = result.returncode == 1 and error in result.stderr and result.stderr.count("\n") == 1
+        reply = error_reply(result.stderr)
+        output = (output or "") + reply
     if not ok or (output is not None and output != result.stdout):
         raise AssertionError((script[:400], args, result.returncode, result.stdout, result.stderr))
     return result.stdout
@@ -29,7 +41,10 @@ def run(script, *args, error=None, output=None):
 def examples():
     for name, expected in (
         ("assumptions", "sat\n((x #b0110) (even true))\nunsat\nsat\nsat\n((x true))\n"),
+        ("closed-label", "sat\n((x #b0010) (next #b0011))\nunsat\n"),
+        ("gray", "sat\n((x #b111) (next #b000) (change #b100) ((bvand change #b011) #b000))\nunsat\n"),
         ("proof", "unsat\n"),
+        ("unit-chain", "unsat\nsat\n((a false) (b false) (c false))\n"),
         ("metadata", "sat\n"),
         ("carry", f"sat\n((x #b{'1' * 64}) (carry #b1) (low #b{'0' * 64}))\nunsat\n"),
         ("shift", "sat\n((distance #b0001) (logical #b0100) (arithmetic #b1100))\nunsat\n"),
@@ -40,7 +55,8 @@ def examples():
         path = EXAMPLES / (name + ".smt2")
         run("", path, output=expected)
         run(path.read_text(), "-", output=expected)
-    run("", EXAMPLES / "missing.smt2", error="missing.smt2", output="")
+    run("", EXAMPLES / "expanded-label.smt2", error="enclosing let", output="")
+    run("", "--expand-let-names", EXAMPLES / "expanded-label.smt2", output="sat\n((x #b0010) (sum #b0101))\n")
     run("; empty script", output="")
     run("(check-sat)(exit)(assert false)(check-sat)", output="sat\n")
     run(r'''
@@ -63,14 +79,22 @@ def interactive():
     # Waiting for a newline or for a subsequent command here would deadlock a client.
     child = subprocess.Popen([PROGRAM], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
-        for command, reply in [(b"(check-sat)", b"sat\n"), (b"(assert false)(check-sat)", b"unsat\n")]:
+        for command, reply in [
+            (b"(get-info :name)", b'(:name "BSAT")\n'),
+            (b"(set-option :print-success true)", b"success\n"),
+            (b"(check-sat)", b"sat\n"),
+            (b"(assert false)", b"success\n"),
+            (b"(check-sat)", b"unsat\n"),
+            (b"(get-info :status)", b"(:status unsat)\n"),
+            (b"(get-info :future-flag)", b"unsupported\n"),
+        ]:
             child.stdin.write(command)
             child.stdin.flush()
             if not select.select([child.stdout], [], [], 10)[0] or os.read(child.stdout.fileno(), 32) != reply:
                 raise AssertionError("missing interactive response")
         child.stdin.write(b"(exit)")
         child.stdin.flush()
-        if child.wait(timeout=10):
+        if child.wait(timeout=10) or child.stdout.read() != b"success\n":
             raise AssertionError("interactive exit failed")
     finally:
         if child.poll() is None:
@@ -78,6 +102,45 @@ def interactive():
             child.wait()
         child.stdin.close()
         child.stdout.close()
+
+
+def named_terms():
+    # Local scope alone is fine. A closed label may introduce its own
+    # inner binding, shadow an outer local, and use declared constants.
+    closed = ("(declare-const x Bool)"
+              "(assert (let ((p (! x :named right)) (q true)) "
+              "(and p (! (let ((q true)) q) :named inner) (! (not false) :named |ok now|))))"
+              "(assert (not (and x right inner |ok now|)))(check-sat)")
+    # The RHS for b reads the declaration, while the labelled body
+    # sees the new value of a. Later references read the saved terms.
+    expanded = ("(set-option :produce-models true)(declare-const a (_ BitVec 4))"
+                "(assert (= a #x2))(push 1)"
+                "(assert (let ((a #x3)(b a)) (= (! (bvadd a b) :named saved) #x5)))"
+                "(check-sat)(get-value (a saved))(assert (distinct saved #x5))(check-sat)"
+                "(pop 1)(declare-const saved Bool)(assert saved)(check-sat)")
+    for flags in ((), ("--simplify",), ("--incremental",), ("--simplify", "--incremental")):
+        run(closed, *flags, output="unsat\n")
+        run(expanded, *flags, error="enclosing let")
+        run(expanded, "--expand-let-names", *flags,
+            output="sat\n((a #b0010) (saved #b0101))\nunsat\nsat\n")
+    run("(assert (let ((p true)) (! (as p Bool) :named tag)))", error="enclosing let")
+    run("(assert (let ((p false)) (! (or true p) :named tag)))", error="enclosing let")
+    run("(assert (let ((p true)) (! (let ((p p)) p) :named tag)))", error="enclosing let")
+    run("(assert (let ((p true)) (! (and (! true :named j) p) :named k)))", error="enclosing let")
+    run("(assert (! (let ((p true)) (! p :named j)) :named k))", error="enclosing let")
+    run("(assert (let ((p true)) (and (! true :named tag) p)))(assert tag)(check-sat)", output="sat\n")
+    run("(assert (let ((p true)) (and (! p :named tag) (! p :named tag))))",
+        "--expand-let-names", error="duplicate name")
+    run("(assert (let ((p true)) (! p :named tag)))(assert p)", "--expand-let-names", error="undeclared")
+    run("(assert (let ((p true)) (! p :named tag)))(reset-assertions)(assert tag)",
+        "--expand-let-names", error="undeclared")
+    run("(assert (let ((p true)) (! p :named tag)))(reset)"
+        "(assert (let ((p false)) (! p :named tag)))(check-sat)", "--expand-let-names", output="unsat\n")
+    # Force multiple name-table reallocations while a label is open.
+    many = " ".join(f"(p{i} true)" for i in range(150))
+    run(f"(assert (let ((p false)) (! (let ({many}) p149) :named t)))(assert (not t))(check-sat)",
+        output="unsat\n")
+    run(f"(assert (let ((p true)) (! (let ({many}) p) :named t)))", error="enclosing let")
 
 
 def semantics():
@@ -225,7 +288,7 @@ def invalid():
         ("(assert ((_ rotate_right -1) #x1))", "syntax"),
         ("(set-logic QF_LIA)", "unsupported"), ("(set-logic QF_UF)(assert #b1)", "logic"),
         ("(set-logic QF_BV)(set-logic QF_BV)", "state"),
-        ("(set-option :bad true)", "unsupported"), ("(set-option :produce-models 1)", "syntax"),
+        ("(set-option bad true)", "syntax"), ("(set-option :produce-models 1)", "syntax"),
         ("(set-info :status)", "arity"), ("(set-info :source ())", "syntax"),
         ('(set-info :status "sat")', "syntax"), ("(set-info :status maybe)", "syntax"),
         ("(set-info :smt-lib-version 3.0)", "unsupported"),
@@ -258,7 +321,7 @@ def invalid():
         ("(push 1)(pop 2)", "scope"), ("(push -1)", "syntax"),
         ("(check-sat-assuming true)", "syntax"), ("(check-sat-assuming (#b1))", "sort"),
         ("(define-const x Bool #x1)", "sort"), ("(define-const x Bool x)", "symbol"),
-        ("(get-option :other)", "unsupported"), ("(declare-const define-const Bool)", "syntax"),
+        ("(get-option :)", "syntax"), ("(declare-const define-const Bool)", "syntax"),
         ("(assert (! true :named a))(declare-const a Bool)", "symbol"),
         ("(push 1)(assert (! true :named a))(pop 1)(assert a)", "symbol"),
         ("(assert (! true :other a))", "unsupported"), ("(echo true)", "syntax"),
@@ -336,6 +399,17 @@ if __name__ == "__main__":
     PROGRAM = sys.argv[1]
     examples()
     interactive()
+    named_terms()
+    check_inline_names(run)
+    check_command_names(run)
+    check_model_names(run)
+    check_assignments(run)
+    check_explanations(run)
+    check_inventory(run)
+    check_info(run)
+    check_order(run)
+    check_channels(PROGRAM)
+    check_namespaces(run)
     semantics()
     count = invalid()
     growth()

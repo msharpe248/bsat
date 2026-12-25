@@ -1,0 +1,93 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -1264,61 +1264,6 @@
+     }
+     for (unsigned i = 0; i < n; ++i) if (!out[i]) return false;
+     return true;
+-}
+-
+-/* A clique of w+1 nonempty, pairwise disjoint w-bit masks needs at
+-   least w+1 distinct positions. Try one greedy clique. A failed or
+-   skipped attempt leaves the ordinary SAT problem unchanged. */
+-static bool mask_conflict(bl_context *ctx, bl_cnf *f, bl_expr root) {
+-    enum { LIMIT = 512 };
+-    bl_slot *slots = f->slots;
+-    unsigned widths[LIMIT], degree[LIMIT] = {0}, n = 0;
+-    bool active[LIMIT] = {false};
+-    for (size_t i = 0; i <= root->id; ++i) {
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != VAR) continue;
+-        slots[i].color = 0;
+-        if (!(slots[i].facts & NONZERO) || !t->width || t->width >= LIMIT) continue;
+-        if (n == LIMIT) return false;
+-        widths[n] = t->width;
+-        active[n] = true;
+-        /* After encoding, the scratch field on variables is free.
+-           Zero means that this endpoint has no nonzero premise. */
+-        slots[i].color = ++n;
+-    }
+-    if (n < 2) return false;
+-    bool *adj = calloc(n * n, sizeof(*adj));
+-    if (!adj) return false;
+-    for (size_t i = 0; i <= root->id; ++i) {
+-        if (!(slots[i].facts & DISJOINT)) continue;
+-        bl_expr edge = ctx->terms[i];
+-        unsigned a = slots[edge->a->id].color, b = slots[edge->b->id].color;
+-        if (!a || !b || a == b) continue;
+-        --a;
+-        --b;
+-        if (adj[a * n + b]) continue;
+-        adj[a * n + b] = adj[b * n + a] = true;
+-        ++degree[a];
+-        ++degree[b];
+-    }
+-    bool conflict = false;
+-    for (unsigned size = 1; size <= n; ++size) {
+-        unsigned best = n;
+-        for (unsigned i = 0; i < n; ++i)
+-            if (active[i] && (best == n || degree[i] > degree[best])) best = i;
+-        if (best == n) break;
+-        if (size > widths[best]) { conflict = true; break; }
+-        /* Only common neighbors remain. An edge always joins words
+-           of equal width, so every subsequent choice has this width. */
+-        for (unsigned i = 0; i < n; ++i) {
+-            if (!active[i] || adj[best * n + i]) continue;
+-            active[i] = false;
+-            for (unsigned j = 0; j < n; ++j)
+-                if (active[j] && adj[i * n + j]) --degree[j];
+-        }
+-    }
+-    free(adj);
+-    return conflict;
+ }
+
+ /* x & (x-1) clears the lowest set bit. Equality to zero allows x=0,
+@@ -1326,7 +1271,6 @@
+ static bool one_hot_conflict(bl_context *ctx, bl_cnf *f, bl_expr root) {
+     bl_expr different[64];
+     size_t count = 0;
+-    bool exclusions = false;
+     bl_slot *slots = f->slots;
+     for (size_t i = root->id + 1; i-- > 0;) {
+         if (!(slots[i].facts & ASSERTED)) continue;
+@@ -1338,18 +1282,14 @@
+         if (literal_word(x, 0)) { bl_expr tmp = x; x = y; y = tmp; }
+         if (!literal_word(y, 0)) {
+             if (negated && count < 64) different[count++] = t;
+-        } else if (negated) {
+-            slots[x->id].facts |= NONZERO;
+-            if (x->op == EXTRACT && x->a->op == VAR) slots[x->a->id].facts |= NONZERO;
+-        } else if (x->op == BVAND) {
+-            if (slots[x->id].facts & DISJOINT) exclusions = true;
++        } else if (negated) slots[x->id].facts |= NONZERO;
++        else if (x->op == BVAND) {
+             bl_expr sub = x->a->op == SUB && x->a->a == x->b ? x->a : x->b;
+             bl_expr word = sub == x->a ? x->b : x->a;
+             if (sub->op == SUB && sub->a == word && literal_word(sub->b, 1))
+                 slots[word->id].facts |= SPARSE;
+         }
+     }
+-    if (exclusions && mask_conflict(ctx, f, root)) return true;
+     if (!count) return false;
+     for (size_t i = 0; i <= root->id; ++i) {
+         if (!(slots[i].facts & ASSERTED)) continue;

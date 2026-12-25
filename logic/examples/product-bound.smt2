@@ -1,0 +1,18 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(declare-const y (_ BitVec 4))
+(define-const p (_ BitVec 8) (bvmul ((_ zero_extend 4) x) ((_ zero_extend 4) y)))
+; Try to set bits whose partial product alone would be worth eight.
+(assert (= ((_ extract 1 1) x) #b1))
+(assert (= ((_ extract 2 2) y) #b1))
+(assert (= ((_ extract 4 4) p) ((_ extract 3 3) p)))
+(assert (= ((_ extract 5 5) p) ((_ extract 3 3) p)))
+(assert (= ((_ extract 6 6) p) ((_ extract 3 3) p)))
+(push 1)
+(assert (= ((_ extract 7 7) p) ((_ extract 3 3) p)))
+(check-sat)
+(pop 1)
+; Without the last comparison, x = 10 and y = 12 give p = 120.
+(assert (= x #b1010))
+(assert (= y #b1100))
+(check-sat)

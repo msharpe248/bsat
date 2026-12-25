@@ -24,7 +24,42 @@ static void growing_search(void) {
     assert(bsat_set_service_limits(s,0,0));assert(bsat_solve(s,&guard,1)==20);
     bsat_destroy(s);
 }
+typedef struct { unsigned calls, cutoff; } Cancel;
+static int cancel_at(void *p) {
+    Cancel *c = p;
+    return ++c->calls == c->cutoff;
+}
+
+static void checkpoint_cancellation(void) {
+    /* More than 1024 clauses so cancellation can hit a partly filled pool. */
+    static int rows[2050][3];
+    for (int i = 0; i < 2050; ++i) {
+        rows[i][0] = 1;
+        rows[i][1] = i % 2 ? 2 : -2;
+    }
+    unsigned polls = 0;
+    for (unsigned cutoff = 0; cutoff <= polls; ++cutoff) {
+        bsat *s = bsat_create(1, BSAT_REUSE_LEARNTS | BSAT_CERTIFICATES);
+        assert(s && bsat_load_clauses3(s, (const int (*)[3])rows, 2050));
+        Cancel cancel = {0, cutoff};
+        bsat_set_terminate(s, &cancel, cancel_at);
+        int complete = bsat_checkpoint(s);
+        assert(complete == !cutoff && !bsat_error(s));
+        if (!cutoff) {
+            polls = cancel.calls;
+            assert(polls >= 3);
+        }
+        bsat_set_terminate(s, NULL, NULL);
+        int assumption = -1;
+        assert(bsat_solve(s, &assumption, 1) == BSAT_UNSAT);
+        assert(bsat_checkpoint(s));
+        assert(bsat_solve(s, NULL, 0) == BSAT_SAT && bsat_value(s, 1) == 1);
+        bsat_destroy(s);
+    }
+}
+
 int main(void) {
+    checkpoint_cancellation();
     growing_search();
     bsat *s=formula();int value=bsat_value(s,1);
     assert(bsat_set_service_limits(s,1e-12,0));assert(bsat_value(s,1)==value);

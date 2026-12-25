@@ -1,0 +1,267 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -298,18 +298,10 @@
+             }
+             return true;
+         }
+-    }
+-    /* p and q live low bits give a product strictly below 2^(p+q).
+-       The high output bits were initialized to false above. */
+-    if (f->cache && !constant && a[n-1] == -1 && b[n-1] == -1) {
+-        unsigned p = n, q = n;
+-        while (p && a[p-1] == -1) --p;
+-        while (q && b[q-1] == -1) --q;
+-        if (p < n - q) n = p + q;
+     }
+     bool first = true;
+     for (unsigned j = 0; j < n; ++j) {
+-        if ((constant || f->cache) && b[j] == -1) continue;
++        if (constant && b[j] == -1) continue;
+         int carry = -1;
+         for (unsigned i = j; i < n; ++i) {
+             int bit = constant ? a[i - j] : conjunction(f, a[i - j], b[j]);
+@@ -684,7 +676,7 @@
+     return f->aliases ? representative(f->aliases, lit) : lit;
+ }
+
+-enum { ASSERTED = 1, SPARSE = 2, NONZERO = 4, SHARED = 8, DISJOINT = 64, REQUIRED = 128,
++enum { ASSERTED = 1, SPARSE = 2, NONZERO = 4, SHARED = 8, DISJOINT = 64,
+        SINGLE = SPARSE | NONZERO };
+
+ static bool literal_word(bl_expr t, uint64_t value) {
+@@ -694,76 +686,6 @@
+     return true;
+ }
+
+-/* Trace required true bits through conversions between Bool and BV1.
+-   Keep this separate from ASSERTED, which denotes Boolean conjuncts.
+-   A required zero high slice fixes the corresponding input bits. */
+-static void zero_prefixes(bl_context *ctx, bl_cnf *f) {
+-    for (size_t i = f->slot_count; i-- > 0;) {
+-        if (!(f->slots[i].facts & (ASSERTED | REQUIRED))) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op == NOT && t->a->op == EQ && t->a->a->width == 1 &&
+-            literal_word(t->a->b, 0)) {
+-            f->slots[t->a->a->id].facts |= REQUIRED;
+-        } else if (t->op == BVAND && t->width == 1) {
+-            f->slots[t->a->id].facts |= REQUIRED;
+-            f->slots[t->b->id].facts |= REQUIRED;
+-        } else if (t->op == ITE && t->width == 1 &&
+-                   literal_word(t->b, 1) && literal_word(t->c, 0)) {
+-            f->slots[t->a->id].facts |= REQUIRED;
+-        } else if (t->op == EQ && t->a->op == EXTRACT && t->a->a->op == VAR &&
+-                   t->a->number.small && t->a->number.small + t->a->width == t->a->a->width &&
+-                   literal_word(t->b, 0)) {
+-            /* The span field is otherwise unused on variables. Leave
+-               bit zero intact for the DIMACS input mapping. */
+-            f->slots[t->a->a->id].span = t->a->width;
+-        }
+-    }
+-}
+-
+-/* A full unsigned n-by-n product whose top n+1 bits agree is below
+-   2^(n-1). The all-ones alternative exceeds (2^n-1)^2. Thus no
+-   partial product can start at or above n-1. Either one input is
+-   zero or both are nonnegative as signed n-bit words, so the product
+-   of the sign-extended inputs also fits in n signed bits. */
+-static bool product_bound(bl_context *ctx, bl_cnf *f) {
+-    enum { LIMIT = 256 };
+-    bool covered[LIMIT] = {false};
+-    bl_expr full = NULL;
+-    unsigned n = 0, count = 0;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & (ASSERTED | REQUIRED))) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != EQ || t->a->op != EXTRACT || t->a->width != 1 ||
+-            t->b->op != EXTRACT || t->a->a != t->b->a) continue;
+-        bl_expr m = t->a->a;
+-        unsigned w = m->width / 2;
+-        if (m->op != MUL || m->width % 2 || w > LIMIT || (full && full != m) ||
+-            t->a->number.small < w || t->b->number.small != w - 1) continue;
+-        full = m;
+-        n = w;
+-        unsigned k = (unsigned)t->a->number.small - n;
+-        if (!covered[k]) { covered[k] = true; ++count; }
+-    }
+-    if (!full || count != n) return true;
+-    const int *x = wires(f, full->a), *y = wires(f, full->b);
+-    for (unsigned i = n; i < 2*n; ++i)
+-        if (x[i] != -1 || y[i] != -1) return true;
+-    for (unsigned i = 0; i < n; ++i)
+-        for (unsigned j = n - 1 - i; j < n; ++j)
+-            if (!clause(f, -x[i], -y[j], 0)) return false;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        bl_expr t = ctx->terms[i];
+-        if (!f->slots[i].used || t->op != MUL || t->width != n + 1) continue;
+-        const int *a = wires(f, t->a), *b = wires(f, t->b);
+-        if (a[n] != x[n-1] || b[n] != y[n-1] ||
+-            memcmp(a, x, n * sizeof(int)) || memcmp(b, y, n * sizeof(int))) continue;
+-        const int *p = wires(f, t);
+-        f->bounded_product = true;
+-        return clause(f, -p[n], p[n-1], 0) && clause(f, p[n], -p[n-1], 0);
+-    }
+-    return true;
+-}
+-
+ /* In modular arithmetic x-y is zero exactly when x and y agree. */
+ static bool difference(bl_expr t, bl_expr *x, bl_expr *y) {
+     if (t->op != EQ) return false;
+@@ -1230,10 +1152,6 @@
+     switch (t->op) {
+     case VAR:
+         for (unsigned i = 0; i < n; ++i) out[i] = ++f->variables;
+-        for (unsigned i = n - f->slots[t->id].span; i < n; ++i) {
+-            if (!clause(f, -out[i], 0, 0)) return false;
+-            out[i] = -1;
+-        }
+         break;
+     case CONSTANT:
+         for (unsigned i = 0; i < n; ++i) out[i] = bit_at(digits(&t->number), i) ? 1 : -1;
+@@ -1879,7 +1797,7 @@
+    one. XOR continues with the new endpoints. OR stops at the first
+    feasible change because the remaining suffix is then all ones.
+    Walk backwards, checking the exact enable chain for both choices. */
+-static bool shared_bits(bl_cnf *f, bl_expr u, bl_expr v, bool stop, bool rising, bl_expr ends[4]) {
++static bool shared_ones(bl_cnf *f, bl_expr u, bl_expr v, bool stop, bl_expr ends[4]) {
+     bl_expr left = NULL, right = NULL;
+     int next = 0; /* Enable required by the next less significant step. */
+     unsigned width = u->width;
+@@ -1895,11 +1813,10 @@
+                 second->a != first->a || second->b != b) return false;
+             second = second->c;
+         }
+-        if (!endpoint_step(f, first, a, &left, i, rising) ||
+-            !endpoint_step(f, second, b, &right, i, rising)) return false;
++        if (!endpoint_step(f, first, a, &left, i, false) ||
++            !endpoint_step(f, second, b, &right, i, false)) return false;
+         const int *both = wires(f, x->a);
+-        int ax = wires(f, a)[i], by = wires(f, b)[i];
+-        if (!both || *both != cached_and(f, rising ? -ax : ax, rising ? -by : by)) return false;
++        if (!both || *both != cached_and(f, wires(f, a)[i], wires(f, b)[i])) return false;
+         if (stop) {
+             const int *p = wires(f, u->a), *q = wires(f, v->a);
+             if (!p || !q) return false;
+@@ -1914,10 +1831,10 @@
+         u = a;
+         v = b;
+     }
+-    ends[0] = rising ? u : left;
+-    ends[1] = rising ? left : u;
+-    ends[2] = rising ? v : right;
+-    ends[3] = rising ? right : v;
++    ends[0] = left;
++    ends[1] = u;
++    ends[2] = right;
++    ends[3] = v;
+     return !stop || next == 1;
+ }
+
+@@ -1939,11 +1856,9 @@
+ /* Match maxAND(X, ~Y) and maxAND(~X, Y). The complement reverses
+    both bounds of an interval. Neither directional maximum has to
+    share its witness with the other one. */
+-static bool directional(bl_cnf *f, bl_expr word, bl_expr ends[4], unsigned flip, bool minimum) {
++static bool directional(bl_cnf *f, bl_expr word, bl_expr ends[4], unsigned flip) {
+     bl_expr u, v, range[4];
+-    if (!bitwise_pair(word, false, &u, &v)) return false;
+-    if (minimum ? !shared_bits(f, u, v, true, true, range)
+-                : !endpoints(f, u, v, false, range)) return false;
++    if (!bitwise_pair(word, false, &u, &v) || !endpoints(f, u, v, false, range)) return false;
+     for (unsigned i = 0; i < 4; ++i) {
+         if ((i & 2) == flip) {
+             if (!complement(range[i], ends[i ^ 1])) return false;
+@@ -1955,19 +1870,9 @@
+ static bool combined_max(bl_cnf *f, bl_expr lhs, bl_expr rhs, bl_expr ends[4]) {
+     bl_expr x, y, u, v, outer[4];
+     if (!xor_pair(lhs, &x, &y) || !bitwise_pair(rhs, true, &u, &v) ||
+-        !shared_bits(f, x, y, false, false, ends) || !shared_bits(f, u, v, true, false, outer)) return false;
++        !shared_ones(f, x, y, false, ends) || !shared_ones(f, u, v, true, outer)) return false;
+     return literal_word(outer[0], 0) && literal_word(outer[2], 0) &&
+-           directional(f, outer[1], ends, 2, false) && directional(f, outer[3], ends, 0, false);
+-}
+-
+-/* The ascending scans start at lower endpoints. A shared zero
+-   can be raised to minimize AND, the complement of maximum OR.
+-   Minimum XOR is the union of both directional AND minima. */
+-static bool combined_min(bl_cnf *f, bl_expr lhs, bl_expr rhs, bl_expr ends[4]) {
+-    bl_expr x, y, u, v;
+-    return xor_pair(lhs, &x, &y) && bitwise_pair(rhs, true, &u, &v) &&
+-           endpoints(f, x, y, true, ends) && directional(f, u, ends, 2, true) &&
+-           directional(f, v, ends, 0, true);
++           directional(f, outer[1], ends, 2) && directional(f, outer[3], ends, 0);
+ }
+
+ /* Complementing both input intervals reverses endpoint order and
+@@ -1978,10 +1883,8 @@
+         rhs->a->op != BVNOT || rhs->b->op != BVNOT) return false;
+     x = rhs->a->a;
+     y = rhs->b->a;
+-    if (!endpoints(f, lhs->a, lhs->b, false, ends) || !endpoints(f, x, y, true, dual)) {
+-        if (!shared_bits(f, lhs->a, lhs->b, true, true, ends) ||
+-            !shared_bits(f, x, y, true, false, dual)) return false;
+-    }
++    if (!endpoints(f, lhs->a, lhs->b, false, ends) || !endpoints(f, x, y, true, dual))
++        return false;
+     for (unsigned i = 0; i < 4; ++i)
+         if (!complement(dual[i], ends[i ^ 1])) return false;
+     return true;
+@@ -2015,7 +1918,7 @@
+             bool combined = xor_pair(t->a, &x, &y) && x->op == ITE;
+             if (!combined && (t->a->op != BVAND || t->a->a->op != ITE)) continue;
+             if (++attempts > 8) return query;
+-            if (combined ? !combined_max(f, t->a, t->b, ends) && !combined_min(f, t->a, t->b, ends)
++            if (combined ? !combined_max(f, t->a, t->b, ends)
+                          : !dual_extrema(f, t->a, t->b, ends)) continue;
+             bl_expr lhs[] = {ends[1], ends[3]}, rhs[] = {ends[0], ends[2]};
+             return guarded_interval(ctx, f, query, *wires(f, t), lhs, rhs, 2);
+@@ -2032,7 +1935,7 @@
+             if (u->op != ITE) continue;
+             if (++attempts > 8) return query;
+             if (kind < MAX_OR ? !endpoints(f, u, v, dual, ends)
+-                         : !shared_bits(f, u, v, kind == MAX_OR, false, ends)) continue;
++                         : !shared_ones(f, u, v, kind == MAX_OR, ends)) continue;
+             bl_expr lhs[] = {x, ends[1], y, ends[3]};
+             bl_expr rhs[] = {ends[0], x, ends[2], y};
+             return guarded_interval(ctx, f, query, -*wires(f, t), lhs, rhs, 4);
+@@ -2457,9 +2360,6 @@
+     }
+     f->bits = malloc(bits * sizeof(int));
+     if (!f->bits) goto failed;
+-    /* Permanent units are safe only for a fresh, fully encoded query. */
+-    bool input_facts = f->cache && arithmetic && !ctx->incremental && !f->reduce_words && !f->aliases;
+-    if (input_facts) zero_prefixes(ctx, f);
+     range ranges[16] = {0};
+     f->variables = 1; /* A shared true wire, with -1 representing false. */
+     if (!clause(f, 1, 0, 0)) goto failed;
+@@ -2496,7 +2396,6 @@
+         bl_fail(ctx, "unexpected SAT variable count");
+         return false;
+     }
+-    if (input_facts && arithmetic >= 2 && !product_bound(ctx, f)) goto failed;
+     int query = wires(f, root)[0];
+     if (f->cache && root->op == AND) query = strengthen(ctx, f, root, variables);
+     if (query && f->cache && choices && symbolic_order)
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -742,9 +742,8 @@
+     }
+     /* The reusable SAT configuration skips full-database inprocessing.
+        A large fresh query can use it without retaining the handle.
+-       With a proven product bound, binary exclusions already provide
+-       direct propagation between the operands. */
+-    bool lean = f.bounded_product || (f.reduce_words && f.count >= 1000000) ||
++       Keep full preprocessing for isolated operations and pairs. */
++    bool lean = (f.reduce_words && f.count >= 1000000) ||
+                 (f.narrow >= 3 && f.count >= 65536);
+     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+         cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -96,7 +96,6 @@
+     unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
+-    bool bounded_product; /* A full product constrains a second signed product. */
+ } bl_cnf;
+
+ static inline unsigned bit_count(bl_expr t) { return t->width ? t->width : 1; }

@@ -60,8 +60,8 @@ describing problems and interacting with a solver. This is the
 [C example](../examples/overflow.c) or try the same input in Z3 and cvc5.
 
 ```smt2
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (bvult (bvadd x #x01) x))
 (check-sat)

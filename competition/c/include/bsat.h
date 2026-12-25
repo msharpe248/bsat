@@ -16,6 +16,9 @@ extern "C" {
 /* Optional bounded RUP failed-literal probing. Requires BSAT_CERTIFICATES;
    preserves original variables and future assumptions. Workload-dependent cost. */
 #define BSAT_CERTIFIED_PROBING 4u
+/* Optional search policies. Neither changes the input or enables reuse. */
+#define BSAT_NO_SHRINK 8u  /* Keep ordinary minimization, skip block shrinking. */
+#define BSAT_VSIDS 16u     /* Use activity-based branching without mode alternation. */
 #define BSAT_UNKNOWN 0
 #define BSAT_SAT 10
 #define BSAT_UNSAT 20
@@ -52,6 +55,14 @@ BSAT_API int bsat_get_stats(const bsat *s, bsat_stats_v1 *out, size_t size);
 /* DIMACS signed literals, no zero terminator. Variables grow automatically.
    Return 1 means accepted, including an empty/contradictory clause. */
 BSAT_API int bsat_add_clause(bsat *s, const int *lits, size_t count);
+/* Initial batch of signed DIMACS clauses, each padded on the right with
+   zeros to three entries. An all-zero row is an empty clause. Call before
+   input or solve. On success the caller may release the rows immediately. */
+BSAT_API int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count);
+/* Same input, transferring a malloc-compatible buffer to the solver.
+   Frees *rows and sets it to NULL even on failure or a zero count.
+   Use bsat_load_clauses3 for borrowed storage. */
+BSAT_API int bsat_take_clauses3(bsat *s, int (**rows)[3], size_t count);
 /* Assumptions must reference variables already introduced by clauses. */
 BSAT_API int bsat_solve(bsat *s, const int *assumptions, size_t count);
 /* BSAT_CERTIFICATES handles: export the latest conclusive query's exact CNF

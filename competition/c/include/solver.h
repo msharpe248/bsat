@@ -722,6 +722,7 @@ bool solver_is_frozen(const Solver* s, Var v);
 
 // Copies literals. False means a contradiction or error; inspect Solver.error.
 bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size);
+void solver_replay_watches(Solver *s);
 
 // Main solve function
 lbool solver_solve(Solver* s);

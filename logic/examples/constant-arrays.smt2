@@ -1,5 +1,5 @@
-(set-logic QF_ABV)
 (set-option :produce-models true)
+(set-logic QF_ABV)
 (define-sort Memory () (Array (_ BitVec 1) (_ BitVec 8)))
 (define-const zeros Memory ((as const Memory) #x00))
 (define-const ones Memory ((as const Memory) #xff))

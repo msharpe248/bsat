@@ -1,0 +1,59 @@
+--- logic/Makefile
++++ logic/Makefile
+@@ -22 +22 @@
+-.PHONY: all backend demo test sanitize smt translation
++.PHONY: all backend demo test sanitize smt
+@@ -53,8 +52,0 @@
+-# Use the real parser and compiler but export each query before SAT search.
+-$(BUILD)/test_translation: tests/test_translation.c src/smt/main.c src/smt/theory.h \
+-                           $(filter-out $(BUILD)/smt/main.o,$(SMT_OBJECTS)) $(ARCHIVE) $(BACKEND)/VERSION | backend
+-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(filter %.o %.a,$^) $(LDLIBS) -o $@
+-
+-translation: $(BUILD)/test_translation
+-	$(PYTHON) tests/test_translation.py $<
+-
+@@ -64 +56 @@
+-test: translation $(BUILD)/test_logic $(BUILD)/test_backend $(BUILD)/overflow $(BUILD)/bsat-smt
++test: $(BUILD)/test_logic $(BUILD)/test_backend $(BUILD)/overflow $(BUILD)/bsat-smt
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -2755,3 +2755 @@
+-/* Only the DIMACS writer needs the original input IDs after substitution.
+-   The caller owns any allocated map, including on a failed lowering. */
+-static bool lower(bl_context *ctx, bl_expr root, bl_cnf *f, int **original) {
++bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
+@@ -2959,11 +2957 @@
+-                t->a->width && t->a->op == VAR && t->b->op == VAR) {
+-                /* A later equality can redirect the same input again.
+-                   Remember its first range, before any redirection. */
+-                if (original) {
+-                    if (!*original) {
+-                        *original = calloc(count, sizeof(int));
+-                        if (!*original) goto failed;
+-                    }
+-                    int *first = *original + t->b->id;
+-                    if (!*first) *first = wires(f, t->b)[0];
+-                }
++                t->a->width && t->a->op == VAR && t->b->op == VAR)
+@@ -2971 +2958,0 @@
+-            }
+@@ -3018,4 +3004,0 @@
+-bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
+-    return lower(ctx, root, f, NULL);
+-}
+-
+@@ -3023 +3005,0 @@
+-    int *original = NULL;
+@@ -3026,5 +3008 @@
+-    if (!lower(ctx, root, &f, &original)) {
+-        free(original);
+-        bl_release(&f);
+-        return false;
+-    }
++    if (!bl_lower(ctx, root, &f)) { bl_release(&f); return false; }
+@@ -3035,2 +3013 @@
+-        int first = original && original[i] ? original[i] : wires(&f, t)[0];
+-        fprintf(out, "c bits %d %u ", first, bit_count(t));
++        fprintf(out, "c bits %d %u ", wires(&f, t)[0], bit_count(t));
+@@ -3043 +3019,0 @@
+-    free(original);

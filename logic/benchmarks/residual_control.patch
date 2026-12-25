@@ -1,0 +1,150 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -322,7 +322,7 @@
+             if (!out[i]) return false;
+             if (i + 1 < n) {
+                 if (i == j) carry = conjunction(f, prior, bit);
+-                else if (padded || (f->dense_products && t->b->op != MUL)) carry = majority(f, prior, bit, carry);
++                else if (padded) carry = majority(f, prior, bit, carry);
+                 else carry = choose(f, different, carry, prior);
+                 if (!carry) return false;
+             }
+@@ -2401,29 +2401,6 @@
+     if (p && q && p == n - q && (magnitude(f, t->a, p) || magnitude(f, t->b, q)))
+         out[n-1] = -1;
+     return true;
+-}
+-
+-/* Every model of the root satisfies each asserted equation. For an
+-   implication, first require its guard to have simplified to true.
+-   Replace a variable's symbolic wires only after evaluating this pass.
+-   Even cyclic substitutions preserve every model of the original root. */
+-static bool bind_equations(bl_context *ctx, bl_cnf *f, bl_cnf *trial) {
+-    bool changed = false;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr eq = ctx->terms[i];
+-        if (eq->op == IMPLIES && *wires(trial, eq->a) == 1) eq = eq->b;
+-        if (eq->op != EQ || !eq->a->width) continue;
+-        bl_expr x = eq->a, y = eq->b;
+-        if (x->op != VAR) { x = eq->b; y = eq->a; }
+-        if (x->op != VAR) continue;
+-        int *to = wires(trial, x), *from = wires(trial, y);
+-        size_t bytes = x->width * sizeof(int);
+-        if (!memcmp(to, from, bytes)) continue;
+-        memcpy(to, from, bytes);
+-        changed = true;
+-    }
+-    return changed;
+ }
+
+ /* Check a small circuit in a private gate table under each setting
+@@ -2432,11 +2409,8 @@
+    extended products can share all common low columns. */
+ static bool control_conflict(bl_context *ctx, bl_cnf *f, bl_expr root, size_t bits) {
+     unsigned controls = 0;
+-    bool guarded = false;
+     for (size_t i = 0; i < f->slot_count; ++i) {
+         bl_expr t = ctx->terms[i];
+-        if ((f->slots[i].facts & ASSERTED) && t->op == IMPLIES && t->b->op == EQ)
+-            guarded = true;
+         if (f->slots[i].used && t->op == VAR && t->width <= 3)
+             controls += bit_count(t);
+     }
+@@ -2451,28 +2425,21 @@
+         trial.count = 0;
+         trial.variables = 1;
+         memset(trial.cache, 0, (trial.mask + 1) * sizeof(*trial.cache));
+-        /* Reuse gate IDs across passes. Do not multiply the enumeration
+-           budget by the depth of a chain of guarded definitions. */
+-        unsigned retries = guarded && !controls ? 8 : 0;
+-        for (unsigned pass = 0;; ++pass) {
+-            unsigned k = 0;
+-            for (size_t i = 0; i < trial.slot_count; ++i) {
+-                if (!f->slots[i].used) continue;
+-                if (cancelled(ctx)) goto done;
+-                bl_expr t = ctx->terms[i];
+-                if (pass && t->op == VAR) continue;
+-                trial.slots[i] = (bl_slot){.used = true, .offset = f->slots[i].offset};
+-                int *out = wires(&trial, t);
+-                if (t->op == VAR && t->width <= 3) {
+-                    for (unsigned j = 0; j < bit_count(t); ++j)
+-                        out[j] = (value >> k++) & 1 ? 1 : -1;
+-                } else if (t->op == MUL && t->a->op != CONSTANT && t->b->op != CONSTANT) {
+-                    if (!symbolic_product(&trial, t, out)) goto done;
+-                } else if (!encode(&trial, t)) goto done;
+-            }
+-            if (*wires(&trial, root) == -1) break;
+-            if (pass == retries || !bind_equations(ctx, f, &trial)) goto done;
++        unsigned k = 0;
++        for (size_t i = 0; i < trial.slot_count; ++i) {
++            if (!f->slots[i].used) continue;
++            if (cancelled(ctx)) goto done;
++            bl_expr t = ctx->terms[i];
++            trial.slots[i] = (bl_slot){.used = true, .offset = f->slots[i].offset};
++            int *out = wires(&trial, t);
++            if (t->op == VAR && t->width <= 3) {
++                for (unsigned j = 0; j < bit_count(t); ++j)
++                    out[j] = (value >> k++) & 1 ? 1 : -1;
++            } else if (t->op == MUL && t->a->op != CONSTANT && t->b->op != CONSTANT) {
++                if (!symbolic_product(&trial, t, out)) goto done;
++            } else if (!encode(&trial, t)) goto done;
+         }
++        if (*wires(&trial, root) != -1) goto done;
+     }
+     conflict = true;
+ done:
+@@ -2521,7 +2488,7 @@
+     f->slot_count = count;
+     f->slots[root->id].used = true;
+     f->slots[root->id].facts = ASSERTED;
+-    unsigned arithmetic = 0, widened_sums = 0, nested_products = 0;
++    unsigned arithmetic = 0;
+     uint64_t counter_carries = 0;
+     bool variable_shift = false;
+     bool slices = false, masks = false, choices = false;
+@@ -2535,9 +2502,6 @@
+         bl_expr t = ctx->terms[i];
+         if (t->op == ITE) choices = true;
+         if (t->op == MUL || t->op == DIVREM) ++arithmetic;
+-        if (t->op == MUL && (t->a->op == MUL || t->b->op == MUL)) ++nested_products;
+-        if (t->op == ADD && t->a->op == CONCAT && t->b->op == CONCAT &&
+-            literal_word(t->a->a, 0) && literal_word(t->b->a, 0)) ++widened_sums;
+         if (ctx->simplify && !top_test && t->op == EQ && top_bit_test(t)) top_test = true;
+         if ((t->op == MUL || t->op == DIVREM) && t->a->width >= 2 && t->a->width <= MAX_LANE)
+             products = true;
+@@ -2632,11 +2596,7 @@
+         /* A full carry can cost six clauses instead of four when the
+            sum already needs the input parity. Bound that overhead and
+            preserve the selector circuit for fixed-bound comparisons. */
+-        /* Use stronger carry propagation on compact cost trees. On
+-           larger trees keep the cheaper selector circuit. */
+-        bool cost_tree = !arithmetic && choices && widened_sums >= 16 && variables <= 8192;
+-        f->direct_carry = (!compares || symbolic_order || cost_tree) && carries <= SMALL_CACHE;
+-        f->dense_products = nested_products >= 256 && !choices && !variable_shift;
++        f->direct_carry = (!compares || symbolic_order) && carries <= SMALL_CACHE;
+         f->fits_cache = (choices || (carries && f->direct_carry)) && !f->aliases && variables <= SMALL_CACHE;
+     }
+     if (f->reduce_words) {
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -744,8 +744,7 @@
+        A large fresh query can use it without retaining the handle.
+        With a proven product bound, binary exclusions already provide
+        direct propagation between the operands. */
+-    bool lean = f.bounded_product || f.counters || f.dense_products ||
+-                (f.reduce_words && f.count >= 1000000) ||
++    bool lean = f.bounded_product || f.counters || (f.reduce_words && f.count >= 1000000) ||
+                 (f.narrow >= 3 && f.count >= 65536);
+     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+         cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -95,7 +95,6 @@
+     bool reduce_words;
+     bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+     unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
+-    bool dense_products; /* Use majority carries for batches of nested multiplications. */
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
+     bool bounded_product; /* A full product constrains a second signed product. */

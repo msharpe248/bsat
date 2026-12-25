@@ -7,7 +7,18 @@ from pathlib import Path
 
 import cvc5
 
-from wide_cases import WIDTHS, check_words
+from memory_projection import sessions as memory_sessions
+from sparse_projection import sessions as sparse_sessions
+from test_arithmetic_check import check_references as check_arithmetic_references
+from test_boolean import check_interpreter
+from test_order_check import check_references as check_order_references
+from test_overflow_check import check_references as check_overflow_references
+from test_word_check import check_interpreter as check_word_interpreter
+from test_conflicts import replay_batches
+from test_recovery import replay_batches as recovery_batches
+from theory_projection import check_replies, live_sessions
+from wide_cases import WIDTHS, binary, check_words
+from word_projection import sessions as word_sessions
 
 LOGIC = Path(__file__).resolve().parents[1]
 
@@ -23,10 +34,13 @@ def run_incremental(script):
     return run_bsat(script, "--simplify", "--incremental")
 
 
-def run_cvc5(script):
+def run_cvc5(script, *, expand_terms=False):
     manager = cvc5.TermManager()
     solver = cvc5.Solver(manager)
     solver.setOption("incremental", "true")
+    if expand_terms:
+        # Echo requested expressions without introducing local let names.
+        solver.setOption("dag-thresh", "0")
     parser = cvc5.InputParser(solver)
     parser.setStringInput(cvc5.InputLanguage.SMT_LIB_2_6, script, "overflow")
     output = []
@@ -35,6 +49,36 @@ def run_cvc5(script):
         if command.isNull():
             return "".join(output)
         output.append(command.invoke(solver, parser.getSymbolManager()))
+
+
+def check_word_functions():
+    # cvc5 prints indexed constants in binary. Use that spelling for
+    # get-value so we can compare the returned terms exactly as requested.
+    def literal(match):
+        return binary(int(match[1]), int(match[2]))
+
+    problems = word_sessions()
+    for problem in problems:
+        problem.observed = [re.sub(r"\(_ bv(\d+) (\d+)\)", literal, t) for t in problem.observed]
+    for logic, group in [("QF_UFBV", problems), ("QF_AUFBV", memory_sessions()),
+                         ("sparse", sparse_sessions())]:
+        script, expected = live_sessions(group, models=True)
+        output = run_cvc5(script, expand_terms=True)
+        models = check_replies(output, expected)
+        print(f"PASS cvc5 checked {len(expected)} {logic} answers, {models} models")
+
+
+def check_explanations():
+    for flags, replays, controls in replay_batches(LOGIC / "build/release/bsat-smt"):
+        output = run_cvc5("\n(reset)\n".join(replays + controls))
+        assert output.split() == ["unsat"] * len(replays) + ["sat"] * len(controls), flags
+    print(f"PASS cvc5 replayed {len(replays)} scoped explanations and {len(controls)} controls per mode")
+
+
+def check_recovery():
+    for flags, script, expected in recovery_batches(LOGIC / "build/release/bsat-smt"):
+        assert run_cvc5(script).split() == expected, flags
+    print(f"PASS cvc5 checked {len(expected)} explanation and recovery replays per mode")
 
 
 def run_z3(script):
@@ -100,6 +144,14 @@ def generated_queries(count, arithmetic=False):
 
 
 def main():
+    check_interpreter(run_z3, run_cvc5)
+    check_word_interpreter(run_z3, run_cvc5)
+    check_order_references(run_z3, run_cvc5)
+    check_arithmetic_references(run_z3, run_cvc5)
+    check_overflow_references(run_z3, run_cvc5)
+    check_word_functions()
+    check_explanations()
+    check_recovery()
     template = (LOGIC / "examples/overflow.smt2").read_text(encoding="utf-8")
     scopes = (LOGIC / "examples/scopes.smt2").read_text(encoding="utf-8")
     expected = "sat ((local true) (remote false)) unsat sat ((local false) (remote true))"

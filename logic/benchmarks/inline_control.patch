@@ -1,0 +1,267 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -29,6 +28,0 @@
+-    binding *names;
+-    size_t *buckets;
+-    size_t count, capacity;
+-} name_table;
+-
+-typedef struct {
+@@ -43,2 +37,4 @@
+-    name_table globals, locals; /* Assertion levels and lexical binders have independent lifetimes. */
+-    size_t serial, label_limit; /* Locals in scope on entry to a closed annotation. */
++    binding *names;
++    size_t *buckets;
++    size_t count, capacity, serial;
++    size_t assertion_mark, label_limit; /* Binding indices for checking closed annotations. */
+@@ -86,4 +82,2 @@
+-bool bind_name(session *s, token *name, bl_expr term, bool declared);
+-bool bind_local(session *s, token *name, bl_expr term, size_t mark);
+-void restore_names(name_table *table, size_t mark);
+-void release_names(name_table *table);
++bool bind_name(session *s, token *name, bl_expr term, size_t mark, bool declared);
++void restore_names(session *s, size_t mark);
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -13,4 +13,4 @@
+-static void link_name(name_table *table, size_t i) {
+-    size_t k = bucket(table->names[i].name, table->capacity);
+-    table->names[i].previous = table->buckets[k];
+-    table->buckets[k] = i + 1;
++static void link_name(session *s, size_t i) {
++    size_t k = bucket(s->names[i].name, s->capacity);
++    s->names[i].previous = s->buckets[k];
++    s->buckets[k] = i + 1;
+@@ -19,3 +19,3 @@
+-static bool grow(name_table *table) {
+-    if (table->capacity > SIZE_MAX / sizeof(binding) / 2) return false;
+-    size_t n = table->capacity ? table->capacity * 2 : 32;
++static bool grow(session *s) {
++    if (s->capacity > SIZE_MAX / sizeof(binding) / 2) return false;
++    size_t n = s->capacity ? s->capacity * 2 : 32;
+@@ -24 +24 @@
+-    binding *names = realloc(table->names, n * sizeof(binding));
++    binding *names = realloc(s->names, n * sizeof(binding));
+@@ -26,5 +26,5 @@
+-    free(table->buckets);
+-    table->names = names;
+-    table->capacity = n;
+-    table->buckets = buckets;
+-    for (size_t i = 0; i < table->count; ++i) link_name(table, i);
++    free(s->buckets);
++    s->names = names;
++    s->capacity = n;
++    s->buckets = buckets;
++    for (size_t i = 0; i < s->count; ++i) link_name(s, i);
+@@ -34,4 +34,4 @@
+-static size_t find_name(name_table *table, const char *name) {
+-    if (!table->count) return 0;
+-    size_t i = table->buckets[bucket(name, table->capacity)];
+-    while (i && strcmp(table->names[i - 1].name, name)) i = table->names[i - 1].previous;
++static size_t find_name(session *s, const char *name) {
++    if (!s->count) return 0;
++    size_t i = s->buckets[bucket(name, s->capacity)];
++    while (i && strcmp(s->names[i - 1].name, name)) i = s->names[i - 1].previous;
+@@ -43,4 +43,2 @@
+-    size_t i = find_name(&s->locals, name->text);
+-    if (i) return &s->locals.names[i - 1];
+-    i = find_name(&s->globals, name->text);
+-    return i ? &s->globals.names[i - 1] : NULL;
++    size_t i = find_name(s, name->text);
++    return i ? &s->names[i-1] : NULL;
+@@ -71,2 +69 @@
+-static bool insert_name(session *s, name_table *table, token *t, bl_expr term,
+-                        size_t mark, bool declared) {
++bool bind_name(session *s, token *t, bl_expr term, size_t mark, bool declared) {
+@@ -76,2 +73,2 @@
+-    if (find_name(table, t->text) > mark) return fail(s, t, "symbol", "duplicate name");
+-    if (table->count == table->capacity && !grow(table)) return fail(s, t, "resource", "name table full");
++    if (find_name(s, t->text) > mark) return fail(s, t, "symbol", "duplicate name");
++    if (s->count == s->capacity && !grow(s)) return fail(s, t, "resource", "name table full");
+@@ -81,4 +78,3 @@
+-    table->names[table->count] = (binding){
+-        .name = copy, .term = term, .quoted = t->kind == QUOTED, .declared = declared
+-    };
+-    link_name(table, table->count++);
++    s->names[s->count] = (binding){.name = copy, .term = term,
++                                   .quoted = t->kind == QUOTED, .declared = declared};
++    link_name(s, s->count++);
+@@ -88,8 +83,0 @@
+-bool bind_name(session *s, token *t, bl_expr term, bool declared) {
+-    return insert_name(s, &s->globals, t, term, 0, declared);
+-}
+-
+-bool bind_local(session *s, token *t, bl_expr term, size_t mark) {
+-    return insert_name(s, &s->locals, t, term, mark, false);
+-}
+-
+@@ -98 +86 @@
+-    size_t i = find_name(&s->locals, t->text);
++    size_t i = find_name(s, t->text);
+@@ -100,3 +88,4 @@
+-        /* A local present on entry to a label makes the labelled term
+-           open. New locals introduced inside the label are allowed. */
+-        if (i <= s->label_limit) {
++        /* A reference to a surrounding let makes the labelled subterm
++           open, even if its value simplifies to a constant. Bindings
++           introduced inside the label have larger indices. */
++        if (i <= s->label_limit && i > s->assertion_mark) {
+@@ -106,5 +95 @@
+-        return s->locals.names[i - 1].term;
+-    }
+-    i = find_name(&s->globals, t->text);
+-    if (i) {
+-        binding *b = &s->globals.names[i - 1];
++        binding *b = &s->names[i - 1];
+@@ -122,2 +107,3 @@
+-    binding *b = lookup_binding(s, t);
+-    if (!b) { fail(s, t, "unsupported", "unknown operator"); return NULL; }
++    size_t i = find_name(s, t->text);
++    if (!i) { fail(s, t, "unsupported", "unknown operator"); return NULL; }
++    binding *b = &s->names[i - 1];
+@@ -128,4 +114,4 @@
+-void restore_names(name_table *table, size_t mark) {
+-    while (table->count > mark) {
+-        binding *b = &table->names[--table->count];
+-        table->buckets[bucket(b->name, table->capacity)] = b->previous;
++void restore_names(session *s, size_t mark) {
++    while (s->count > mark) {
++        binding *b = &s->names[--s->count];
++        s->buckets[bucket(b->name, s->capacity)] = b->previous;
+@@ -136,6 +121,0 @@
+-
+-void release_names(name_table *table) {
+-    restore_names(table, 0);
+-    free(table->names);
+-    free(table->buckets);
+-}
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -403 +403 @@
+-                if (!s->expand_let_names) s->label_limit = s->locals.count;
++                if (!s->expand_let_names) s->label_limit = s->count;
+@@ -414,3 +413,0 @@
+-            /* Publish in left-to-right postorder. An active let can
+-               shadow this name but cannot remove it when it exits. */
+-            if (!bind_name(s, arg + 1, t->term, false)) return false;
+@@ -423 +420 @@
+-                f->mark = s->locals.count;
++                f->mark = s->count;
+@@ -425 +422 @@
+-                    if (!bind_local(s, b+1, (b+2)->term, f->mark)) return false;
++                    if (!bind_name(s, b+1, (b+2)->term, f->mark, false)) return false;
+@@ -428 +425 @@
+-                restore_names(&s->locals, f->mark);
++                restore_names(s, f->mark);
+@@ -466,3 +462,0 @@
+-/* Labels are visible while compiling the assertion. Commit them only
+-   with a well-sorted Boolean root. A rejected command can leave both
+-   a partially populated signature and unfinished lexical frames. */
+@@ -470,5 +464,8 @@
+-    size_t mark = s->globals.count;
+-    if (!compile(s, root, true)) goto failed;
+-    if (root->term->width) {
+-        fail(s, root, "sort", "assert requires Bool");
+-        goto failed;
++    s->assertion_mark = s->count;
++    if (!compile(s, root, true)) return false;
++    /* Publish only after restoring all let scopes. In compatibility
++       mode the term already contains the substituted expression,
++       so no label can refer back to a temporary binding. */
++    for (token *t = root; t < after(root); ++t) {
++        if (t->kind == OPEN && t->term && is(t+1, "!") &&
++            !bind_name(s, after(t+2)+1, t->term, 0, false)) return false;
+@@ -476,6 +472,0 @@
+-    bl_expr next = bl_and(s->ctx, s->assertions, root->term);
+-    if (!next) {
+-        fail(s, root, "construction", bl_error(s->ctx));
+-        goto failed;
+-    }
+-    s->assertions = next;
+@@ -483,5 +473,0 @@
+-failed:
+-    restore_names(&s->globals, mark);
+-    restore_names(&s->locals, 0);
+-    s->label_limit = 0;
+-    return false;
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -20 +20 @@
+-    size_t mark = s->locals.count, first = s->ctx->count;
++    size_t mark = s->count, first = s->ctx->count;
+@@ -28 +28 @@
+-        if (!param || !bind_local(s, p+1, param, mark)) return false;
++        if (!param || !bind_name(s, p+1, param, mark, false)) return false;
+@@ -34 +34 @@
+-    restore_names(&s->locals, mark);
++    restore_names(s, mark);
+@@ -36,2 +36,2 @@
+-    if (!bind_name(s, name, body->term, false)) return false;
+-    binding *function = &s->globals.names[s->globals.count - 1];
++    if (!bind_name(s, name, body->term, 0, false)) return false;
++    binding *function = &s->names[s->count - 1];
+@@ -58,2 +58,2 @@
+-    if (!bind_name(s, name, NULL, false)) return false;
+-    binding *b = &s->globals.names[s->globals.count-1];
++    if (!bind_name(s, name, NULL, 0, false)) return false;
++    binding *b = &s->names[s->count-1];
+@@ -82 +82 @@
+-        return bind_name(s, name, body->term, false);
++        return bind_name(s, name, body->term, 0, false);
+@@ -99,2 +99,2 @@
+-        if (!id || !bind_name(s, name, id, false)) { free(sig); return false; }
+-        binding *b = &s->globals.names[s->globals.count-1];
++        if (!id || !bind_name(s, name, id, 0, false)) { free(sig); return false; }
++        binding *b = &s->names[s->count-1];
+@@ -112 +112 @@
+-    return bind_name(s, name, term, true);
++    return bind_name(s, name, term, 0, true);
+@@ -132 +132 @@
+-            .names = s->globals.count, .levels = (size_t)n, .terms = s->ctx->count,
++            .names = s->count, .levels = (size_t)n, .terms = s->ctx->count,
+@@ -139 +139 @@
+-            restore_names(&s->globals, top->names);
++            restore_names(s, top->names);
+@@ -198 +198 @@
+-        restore_names(&s->globals, 0);
++        restore_names(s, 0);
+@@ -288 +288,6 @@
+-    if (is(head, "assert")) return compile_assertion(s, arg);
++    if (is(head, "assert")) {
++        if (!compile_assertion(s, arg)) return false;
++        if (arg->term->width) return fail(s, arg, "sort", "assert requires Bool");
++        s->assertions = bl_and(s->ctx, s->assertions, arg->term);
++        return s->assertions || fail(s, arg, "construction", bl_error(s->ctx));
++    }
+@@ -310,2 +315 @@
+-    release_names(&s.locals);
+-    release_names(&s.globals);
++    restore_names(&s, 0);
+@@ -312,0 +317,2 @@
++    free(s.names);
++    free(s.buckets);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -151,2 +151,2 @@
+-        for (size_t i = 0; i < s->globals.count; ++i) {
+-            binding *b = &s->globals.names[i];
++        for (size_t i = 0; i < s->count; ++i) {
++            binding *b = &s->names[i];
+@@ -172,2 +172,2 @@
+-        for (size_t i = 0; i < s->globals.count; ++i) {
+-            size_t n = strspn(s->globals.names[i].name, "@");
++        for (size_t i = 0; i < s->count; ++i) {
++            size_t n = strspn(s->names[i].name, "@");
+@@ -256 +256 @@
+-    size_t capacity = list ? list->arity : s->globals.count;
++    size_t capacity = list ? list->arity : s->count;
+@@ -266,2 +266,2 @@
+-        for (size_t i = 0; i < s->globals.count; ++i)
+-            if (s->globals.names[i].declared) targets[count++] = s->globals.names[i].term;
++        for (size_t i = 0; i < s->count; ++i)
++            if (s->names[i].declared) targets[count++] = s->names[i].term;
+@@ -283,2 +283,2 @@
+-        for (size_t i = 0; i < s->globals.count; ++i) {
+-            const binding *b = &s->globals.names[i];
++        for (size_t i = 0; i < s->count; ++i) {
++            const binding *b = &s->names[i];

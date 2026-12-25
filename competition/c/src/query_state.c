@@ -21,6 +21,10 @@ bool solver_rebuild_timed(Solver *s, double start_time, double max_time) {
     fresh->stats.start_time = start_time;
     fresh->opts.max_time = max_time;
     Var original_vars=s->factor_original_vars?s->factor_original_vars:s->num_vars;
+    if (s->watches->pool && !s->lrat) {
+        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+        if (!solver_reserve_variables(fresh, original_vars)) goto incomplete;
+    }
     while (fresh->num_vars < original_vars) {
         if (solver_budget_exhausted(fresh)) goto incomplete;
         if (!solver_new_var(fresh)) { solver_free(fresh); s->error=true; return false; }
@@ -30,12 +34,31 @@ bool solver_rebuild_timed(Solver *s, double start_time, double max_time) {
     }
     fresh->replaying_input=true;
     fresh->internal_add=true; /* Borrow original input until commit, never duplicate it. */
+    /* Count the rebuilt endpoints from permanent clauses. A previous
+       search can move watches and detach lists, so its sizes are stale. */
+    fresh->defer_watches = s->watches->pool && !s->lrat;
+    if (fresh->defer_watches) {
+        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+        if (!arena_reserve_input(fresh->arena, s->input_size, s->input_clauses, s->arena->capacity)) {
+            fresh->error = true;
+            goto incomplete;
+        }
+    }
     size_t start = 0;
     for (size_t i = 0; i < s->input_size; ++i) {
         if (!(i & 1023) && solver_budget_exhausted_now(fresh)) goto incomplete;
         if (!s->input[i]) {
             solver_add_clause(fresh, s->input+start, (uint32_t)(i-start)); start=i+1;
         }
+    }
+    if (fresh->defer_watches) {
+        fresh->defer_watches = false;
+        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+        if (!watch_allocate_pool(fresh->watches)) {
+            fresh->error = true;
+            goto incomplete;
+        }
+        solver_replay_watches(fresh);
     }
     if (fresh->error) { solver_free(fresh); s->error=true; return false; }
     if (solver_budget_exhausted_now(fresh)) goto incomplete;

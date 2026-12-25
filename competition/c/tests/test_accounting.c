@@ -149,7 +149,78 @@ static void mode_counters(void) {
 }
 #endif
 
+static void pool_capacity(void) {
+    Solver *s = solver_new();
+    assert(s && solver_new_var(s) && solver_new_var(s) && s->lit_values);
+    WatchManager *wm = s->watches;
+    SolverMemory base = solver_memory(s);
+    uint8_t *saved = s->lit_values;
+    s->lit_values = NULL;
+    assert(base.variables - solver_memory(s).variables ==
+           2 * ((size_t)s->var_capacity + 1) * sizeof *saved);
+    s->lit_values = saved;
+    Lit a = fromDimacs(1), b = fromDimacs(2);
+    watch_list(wm, a)->size = watch_list(wm, b)->size = 1;
+    assert(watch_allocate_pool(wm) && wm->pool_size == 2);
+    watch_add(wm, a, INVALID_CLAUSE, b);
+    watch_add(wm, b, INVALID_CLAUSE, a);
+    uint64_t pooled = base.watches + 2 * sizeof(Watch) + wm->pool_lists;
+    assert(solver_memory(s).watches == pooled);
+    Watch *neighbor = watch_list(wm, b)->watches;
+    watch_add(wm, a, INVALID_CLAUSE, neg(b));
+    WatchList *list = watch_list(wm, a);
+    assert(!wm->failed && !wm->pooled[toInt(a)] && wm->pooled[toInt(b)]);
+    assert(list->size == 2 && list->watches[0].blocker == b && list->watches[1].blocker == neg(b));
+    assert(solver_memory(s).watches == pooled + list->capacity * sizeof(Watch));
+    assert(watch_resize(wm, wm->num_vars + 1));
+    watch_add(wm, mkLit(wm->num_vars, false), INVALID_CLAUSE, b);
+    assert(watch_list(wm, b)->watches == neighbor && neighbor->blocker == a);
+    watch_clear(wm);
+    watch_add(wm, b, INVALID_CLAUSE, neg(a));
+    assert(!wm->failed && neighbor->blocker == neg(a));
+    solver_free(s);
+}
+
+/* A checkpoint must size from the normalized input even after a borrowed
+   slice detaches and the variable range grows beyond the original pool. */
+static void rebuild_pool(void) {
+    Solver *s = solver_new();
+    assert(s);
+    for (unsigned v = 1; v <= 5; ++v) assert(solver_new_var(s) == v);
+    Lit a = fromDimacs(1);
+    s->defer_watches = true;
+    for (int i = 2; i <= 5; ++i) {
+        Lit row[] = {a, fromDimacs(i), a};
+        assert(solver_add_clause(s, row, 3));
+    }
+    s->defer_watches = false;
+    assert(watch_allocate_pool(s->watches));
+    solver_replay_watches(s);
+    assert(s->watches->compact && s->watches->pool_size == 8);
+    while (s->num_vars <= (s->watches->pool_lists / 2)) assert(solver_new_var(s));
+    Lit extra[] = {a, mkLit(s->num_vars, false)};
+    assert(solver_add_clause(s, extra, 2));
+    assert(watch_list(s->watches, a)->capacity == 6 && !s->watches->pooled[toInt(a)]);
+    Lit *input = s->input;
+    for (int i = 0; i < 2; ++i) {
+        assert(solver_reset_learning(s));
+        assert(s->input == input && s->input_size == 19 && s->input_clauses == 5);
+        WatchManager *wm = s->watches;
+        assert(wm->pool_size == 10 && wm->compact && wm->pooled[toInt(a)]);
+        assert(watch_list(wm, a)->capacity == 5 && watch_list(wm, a)->size == 5);
+        assert(wm->pooled[toInt(extra[1])]);
+        assert(solver_memory(s).watches == sizeof *wm + wm->pool_lists *
+               (sizeof(WatchList) + sizeof *wm->pooled) + 10 * sizeof(Watch));
+        Lit assumption = neg(a);
+        assert(solver_solve_with_assumptions(s, &assumption, 1) == TRUE);
+        assert(solver_model_value(s, s->num_vars) == TRUE && solver_check_model(s));
+    }
+    solver_free(s);
+}
+
 int main(void) {
+    rebuild_pool();
+    pool_capacity();
 #ifdef BSAT_SEARCH_DIAGNOSTICS
     mode_counters();
 #endif

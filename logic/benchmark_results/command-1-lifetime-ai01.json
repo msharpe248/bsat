@@ -1,0 +1,52 @@
+{
+  "host": "ai01",
+  "sources": "d5af59c1544ab1b8ecf9c5651243839131df771cb11f29c6ee293ea9023d0873",
+  "runner": "73c572896492fc0cea24467811c8c51de92b66c920c5c75ce53fdb13fc435076",
+  "harness": "28e9d9e817de96a8891e366ce340a0a6ddfa7a1f53e8b6c87aaa07987d3f1e69",
+  "solver": "29edd0e9739f13daaa57109939ea33b814cec26fe0b83437a7322fb77a567e8f",
+  "rounds": 8192,
+  "trials": 4,
+  "inputs": {
+    "explicit": "417a6368cfaeb97292f9fb646463a2c384c43e2bc3c280e64a177938c3b1989f",
+    "inline": "581415978be1219474ebafebfd57d05c6e44aa0982de39799476df01aac7d4bb"
+  },
+  "runs": {
+    "explicit": [
+      {
+        "wall_s": 0.540885,
+        "peak_rss_kib": 4800
+      },
+      {
+        "wall_s": 0.537604,
+        "peak_rss_kib": 4784
+      },
+      {
+        "wall_s": 0.539904,
+        "peak_rss_kib": 4948
+      },
+      {
+        "wall_s": 0.539362,
+        "peak_rss_kib": 4828
+      }
+    ],
+    "inline": [
+      {
+        "wall_s": 0.544846,
+        "peak_rss_kib": 3620
+      },
+      {
+        "wall_s": 0.592635,
+        "peak_rss_kib": 3840
+      },
+      {
+        "wall_s": 0.570135,
+        "peak_rss_kib": 3776
+      },
+      {
+        "wall_s": 0.563121,
+        "peak_rss_kib": 3852
+      }
+    ]
+  },
+  "measure": "202ec20296422aa58b69e59cb97cea20fa21689d66b9190fb8559b6afcbb5ea0"
+}

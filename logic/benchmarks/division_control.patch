@@ -1,0 +1,69 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -335,17 +334,0 @@
+-/* After k significant dividend bits, the shifted remainder fits in k
+-   bits. Subtraction succeeds iff there is no borrow in those k bits
+-   AND all higher divisor bits are zero. Keep the latter condition in
+-   its future quotient slot. Skipped leading zeros yield quotient bits
+-   equal to the full zero test, including when the dividend is zero. */
+-static bool divisor_guards(bl_cnf *f, int *q, const int *b, unsigned n, unsigned bits) {
+-    int zero = 1;
+-    for (unsigned i = n; i-- > 0;) {
+-        if (i < bits) q[bits - 1 - i] = zero;
+-        if (!i && bits == n) break; /* No skipped quotient bits. */
+-        zero = conjunction(f, zero, -b[i]);
+-        if (!zero) return false;
+-    }
+-    for (unsigned i = bits; i < n; ++i) q[i] = zero;
+-    return true;
+-}
+-
+@@ -379,2 +362 @@
+-    bool symbolic = false;
+-    if (f->cache && n >= 32)
++    if (f->direct_equations && n >= 32)
+@@ -382,2 +364 @@
+-            if (abs(b[j]) > 1) { symbolic = true; break; }
+-    if (f->direct_equations && symbolic) ++f->symbolic_dividers;
++            if (abs(b[j]) > 1) { ++f->symbolic_dividers; break; }
+@@ -390,16 +371 @@
+-    /* Keep fixed and narrow divisors on their existing circuits.
+-       When both inputs are wide the growing prefix cuts the number
+-       of subtractor cells from n*n to at most n*(n+1)/2. */
+-    bool prefix = symbolic && n >= 64 && width == n;
+-    if (prefix) {
+-        unsigned high = n;
+-        while (high && b[high - 1] == -1) --high;
+-        prefix = high > n / 2;
+-    }
+-    unsigned bits = n;
+-    int *q = out + full;
+-    if (prefix) {
+-        while (bits && a[bits - 1] == -1) --bits;
+-        if (!divisor_guards(f, q, b, n, bits)) return false;
+-    }
+-    if (prefix || width < n) ++f->narrow;
++    if (width < n) ++f->narrow;
+@@ -409,2 +375 @@
+-    for (unsigned j = bits; j-- > 0;) {
+-        unsigned active = prefix ? bits - j : width;
++    for (unsigned j = n; j-- > 0;) {
+@@ -412 +377 @@
+-        for (unsigned i = 0; i < active; ++i) {
++        for (unsigned i = 0; i < width; ++i) {
+@@ -420 +384,0 @@
+-        if (prefix) carry = conjunction(f, q[j], carry);
+@@ -422,2 +386,2 @@
+-        q[j] = carry;
+-        for (unsigned i = active; i-- > 0;) {
++        out[full + j] = carry;
++        for (unsigned i = width; i-- > 0;) {
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -293,2 +293 @@
+-    /* Even a single 64-bit symbolic division can need thousands of
+-       gates. Test the operand width, not the packed DIVREM result. */
++    /* DIVREM packs the quotient and remainder into twice the operand width. */
+@@ -296 +295 @@
+-           (t->op == DIVREM && t->a->width >= 64);
++           (t->op == DIVREM && t->a->width >= 256);

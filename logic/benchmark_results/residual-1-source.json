@@ -1,0 +1,17 @@
+{
+  "sources": "03d30833ce1d7e962e1afa0329ad577b8b18a39bf1da6895a93383f2a39c42c2",
+  "runner": "7181b6383b3e8c886991236787fc7b27a18cf28f206ec4744a11324332af9c91",
+  "original": "1a551f1f9618a0cef10d82e9524a10544acdf6716d587d4025a4133625e9996f",
+  "reference": "unsat",
+  "tools": {
+    "bitwuzla": "5248dbff1b6fbd7a9742324f16ee1d38f5ed54632bc144596595bbb22d78bda3",
+    "simplify": "8bc83c255c21d7609595838f1765fde7f6c00c1060dae52e1b32010e66b5b527",
+    "z3": "f14c495a26147f522d49e0ee82f875163b36599d39ebbaa8e6559f669f0e56b0"
+  },
+  "rows": {
+    "low": {"query":"7c02147fb56eee43427763f4ebd71d65f01e2879fc299ee2425207793274e03f","fixed":"a1aaf67fbfc34cdd488a7149c0da10a9c2345995b40870e1c4af28137685affe","inputs":38,"replay":"sat"},
+    "high": {"query":"be3505bc9426565d3da51d92cba5882cacadb25c61dbf9220c075f49d88090c9","fixed":"35f03f7fd956747766030cdb56a82211e4c2bbcaeaab7b55a5dcd2eb94b85ee2","inputs":38,"replay":"sat"},
+    "load": {"query":"647d4b0725e7268f342a5c78a186bf2296469eb76d576742119e87c76e32e521","fixed":"4c65002b8f8d3c460abeed71dd397933599ccb159474f1f4879e7459cc29af37","inputs":38,"replay":"sat"},
+    "increment": {"query":"bc86033bf207862fcf665f425dc2f6e10ee54a2b5ee586a0701a675c8b73a39f","fixed":"3d57ee6ec8ecf1bc9b0830e258e4639b9886d0d79458ba90a8b996707f037c1d","inputs":38,"replay":"sat"}
+  }
+}

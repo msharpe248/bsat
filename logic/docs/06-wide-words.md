@@ -65,8 +65,8 @@ Sign extension copies the highest bit twice to give 111001, still signed
 −7. Extending by zero positions leaves a word unchanged.
 
 ```smt2
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (check-sat)
 (get-value (((_ zero_extend 2) #x9) ((_ sign_extend 2) #x9)
             ((_ repeat 3) #x9) ((_ rotate_left 5) #x9) ((_ rotate_right 1) #x9)))

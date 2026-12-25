@@ -123,7 +123,9 @@ DIMACS uses positive integers as variables, minus signs for negation and
 zero to terminate a clause. The comment maps x to eight consecutive
 variables beginning at 2, least significant bit first. Names in these
 comments use percent escapes for spaces, percent signs and nonprinting
-bytes. The unit clause `1 0` fixes variable 1 to true. The literal −1 is
+bytes. Each reachable input keeps its own range even if the simplifier
+can reuse another word after an equality. [Lesson 74](74-projection.md)
+shows how to test the mapping. The unit clause `1 0` fixes variable 1 to true. The literal −1 is
 therefore false. The four clauses after it define wire 10 as the XOR of
 x's low bit and true. The final clause in the file asserts the result
 of the comparison.

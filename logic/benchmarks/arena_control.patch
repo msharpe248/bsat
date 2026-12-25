@@ -1,0 +1,60 @@
+--- competition/c/include/arena.h
++++ competition/c/include/arena.h
+@@ -87,10 +86,0 @@
+-/* Fresh input includes one terminator per row. Replace each terminator
+-   with a full header and include the invalid word at offset zero.
+-   Normalization can discard rows, so fall back to ordinary growth if
+-   this upper bound exceeds the arena limit or the previous capacity. */
+-static inline bool arena_reserve_input(Arena *arena, size_t words, uint32_t rows, size_t ceiling) {
+-    uint64_t headers = (uint64_t)rows * (sizeof(ClauseHeader) / sizeof(uint32_t) - 1);
+-    if (words >= ceiling || headers >= ceiling - words) return true;
+-    return arena_reserve(arena, 1 + words + (size_t)headers);
+-}
+-
+--- competition/c/include/bsat.h
++++ competition/c/include/bsat.h
+@@ -62,4 +61,0 @@
+-/* Same input, transferring a malloc-compatible buffer to the solver.
+-   Frees *rows and sets it to NULL even on failure or a zero count.
+-   Use bsat_load_clauses3 for borrowed storage. */
+-BSAT_API int bsat_take_clauses3(bsat *s, int (**rows)[3], size_t count);
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -206 +206 @@
+-static int load_clauses3(bsat *s, const int (*rows)[3], size_t count, int (**owned)[3]) {
++int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count) {
+@@ -231 +230,0 @@
+-    if (owned && !arena_reserve_input(core->arena, words, (uint32_t)count, MAX_CLAUSES)) goto bad;
+@@ -242,5 +240,0 @@
+-    /* No further access to rows. Release them before touching the pool. */
+-    if (owned) {
+-        free(*owned);
+-        *owned = NULL;
+-    }
+@@ -255,11 +248,0 @@
+-int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count) {
+-    return load_clauses3(s, rows, count, NULL);
+-}
+-int bsat_take_clauses3(bsat *s, int (**rows)[3], size_t count) {
+-    if (!rows) return 0;
+-    int (*buffer)[3] = *rows;
+-    *rows = NULL;
+-    int ok = load_clauses3(s, (const int (*)[3])buffer, count, &buffer);
+-    free(buffer); /* Includes rejection and the ordinary per-clause path. */
+-    return ok;
+-}
+--- competition/c/src/query_state.c
++++ competition/c/src/query_state.c
+@@ -36,7 +35,0 @@
+-    if (fresh->defer_watches) {
+-        if (solver_budget_exhausted_now(fresh)) goto incomplete;
+-        if (!arena_reserve_input(fresh->arena, s->input_size, s->input_clauses, s->arena->capacity)) {
+-            fresh->error = true;
+-            goto incomplete;
+-        }
+-    }
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -799 +799 @@
+-        if (!bsat_take_clauses3(solver, &f.clauses, count)) {
++        if (!bsat_load_clauses3(solver, (const int (*)[3])f.clauses, count)) {

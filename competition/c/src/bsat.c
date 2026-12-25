@@ -51,11 +51,15 @@ static void begin_service(bsat *s) {
 }
 uint32_t bsat_abi_version(void) { return BSAT_ABI_VERSION; }
 bsat *bsat_create(uint32_t abi,uint32_t flags) {
-    if(abi!=BSAT_ABI_VERSION || (flags & ~(BSAT_REUSE_LEARNTS|BSAT_CERTIFICATES|BSAT_CERTIFIED_PROBING)) ||
+    const uint32_t known = BSAT_REUSE_LEARNTS | BSAT_CERTIFICATES | BSAT_CERTIFIED_PROBING |
+                           BSAT_NO_SHRINK | BSAT_VSIDS;
+    if(abi!=BSAT_ABI_VERSION || (flags & ~known) ||
        ((flags&BSAT_CERTIFIED_PROBING) && !(flags&BSAT_CERTIFICATES)))return NULL;
     bsat *s=calloc(1,sizeof *s);if(!s)return NULL;
     SolverOpts o=default_opts();o.reuse_learnts=(flags&BSAT_REUSE_LEARNTS)!=0;
     o.quiet=true;
+    if (flags & BSAT_NO_SHRINK) o.shrink = false;
+    if (flags & BSAT_VSIDS) o.alternating = false;
     o.probe_on_change=o.reuse_learnts;
     if(flags&BSAT_CERTIFICATES) {
         o.restart_assumptions=true;
@@ -148,7 +152,9 @@ bad:
     return false;
 }
 
-static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
+/* Scratch storage is for inputs consumed synchronously. In particular,
+   assumption arrays retained by bsat_solve must stay heap owned. */
+static Lit *translate_into(bsat *s,const int *lits,size_t count,bool grow,Lit *scratch) {
     if(count>((1u<<28)-1) || (count&&!lits))goto bad;
     Var largest=0;
     for(size_t i=0;i<count;++i) {
@@ -157,11 +163,15 @@ static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
         if(v>largest)largest=(Var)v;
     }
     if (largest > s->external_vars && (!grow || !extend_namespace(s, largest))) goto bad;
-    Lit *out=count?malloc(count*sizeof *out):NULL;
+    Lit *out=scratch;
+    if(count && !out)out=malloc(count*sizeof *out);
     if(count&&!out)goto bad;
     for(size_t i=0;i<count;++i)out[i]=mkLit(internal_id(s, (Var)abs(lits[i])), lits[i]<0);
     return out;
 bad:s->core->error=true;return NULL;
+}
+static Lit *translate(bsat *s,const int *lits,size_t count,bool grow) {
+    return translate_into(s,lits,count,grow,NULL);
 }
 static void invalidate_query(bsat *s) {
     s->result = BSAT_UNKNOWN;
@@ -186,9 +196,89 @@ static bool finish_input(bsat *s) {
 
 int bsat_add_clause(bsat *s,const int *lits,size_t count) {
     if (!begin_input(s)) return 0;
-    Lit *a=translate(s,lits,count,true);if(bsat_error(s)){free(a);return 0;}
-    solver_add_clause(s->core,a,(uint32_t)count);free(a);
+    Lit small[16];
+    Lit *a=translate_into(s,lits,count,true,count <= sizeof small / sizeof *small ? small : NULL);
+    if (!a) return 0; /* Even an empty clause uses small on success. */
+    solver_add_clause(s->core,a,(uint32_t)count);
+    if (a!=small) free(a);
     return finish_input(s);
+}
+static int load_clauses3(bsat *s, const int (*rows)[3], size_t count, int (**owned)[3]) {
+    if (bsat_error(s) || s->started) return 0;
+    if (!count) return 1;
+    if (!rows || count > MAX_CLAUSES || count > SIZE_MAX / sizeof *rows) goto bad;
+    size_t words = count; /* Include a terminator for every input clause. */
+    Solver *core = s->core;
+    bool reserve = owned && !s->capacity_limit && !core->lrat && !core->var_capacity;
+    Var largest = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const int *row = rows[i];
+        if ((!row[0] && row[1]) || (!row[1] && row[2])) goto bad;
+        words += !!row[0] + !!row[1] + !!row[2];
+        if (reserve) {
+            for (unsigned j = 0; j < 3; ++j) {
+                /* Unsigned negation also handles INT_MIN before validation. */
+                uint32_t id = row[j] < 0 ? 0u - (uint32_t)row[j] : (uint32_t)row[j];
+                if (id > MAX_VARS) goto bad;
+                if (id > largest) largest = id;
+            }
+        }
+    }
+    /* Keep the existing per-clause capacity checks and LRAT reason IDs. */
+    if (s->capacity_limit || core->lrat) {
+        for (size_t i = 0; i < count; ++i) {
+            const int *row = rows[i];
+            if (!bsat_add_clause(s, row, !!row[0] + !!row[1] + !!row[2])) return 0;
+        }
+        return 1;
+    }
+    if (!begin_input(s)) return 0;
+    if (words > SIZE_MAX / sizeof(Lit)) goto bad;
+    Lit *input = realloc(core->input, words * sizeof *input);
+    if (!input) goto bad;
+    core->input = input;
+    core->input_capacity = words;
+    if (owned && !arena_reserve_input(core->arena, words, (uint32_t)count, MAX_CLAUSES)) goto bad;
+    core->defer_watches = true;
+    if (reserve) {
+        /* The scan checked every ID, including those in tautologies. A
+           fresh core introduces public IDs in order with no private gaps. */
+        if (!solver_reserve_variables(core, largest) || !extend_namespace(s, largest)) goto bad;
+        if (!solver_import_checked_rows(core, rows, count)) goto bad;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            const int *row = rows[i];
+            uint32_t n = !!row[0] + !!row[1] + !!row[2];
+            Lit small[3];
+            if (!translate_into(s, row, n, true, small)) goto bad;
+            solver_add_clause(core, small, n);
+            if (bsat_error(s)) goto bad;
+        }
+    }
+    core->defer_watches = false;
+    /* No further access to rows. Release them before touching the pool. */
+    if (owned) {
+        free(*owned);
+        *owned = NULL;
+    }
+    if (!watch_allocate_pool(core->watches)) goto bad;
+    solver_replay_watches(core);
+    return finish_input(s);
+bad:
+    s->core->defer_watches = false;
+    s->core->error = true;
+    return 0;
+}
+int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count) {
+    return load_clauses3(s, rows, count, NULL);
+}
+int bsat_take_clauses3(bsat *s, int (**rows)[3], size_t count) {
+    if (!rows) return 0;
+    int (*buffer)[3] = *rows;
+    *rows = NULL;
+    int ok = load_clauses3(s, (const int (*)[3])buffer, count, &buffer);
+    free(buffer); /* Includes rejection and the ordinary per-clause path. */
+    return ok;
 }
 int bsat_solve(bsat *s,const int *assumptions,size_t count) {
     if(bsat_error(s))return BSAT_UNKNOWN;

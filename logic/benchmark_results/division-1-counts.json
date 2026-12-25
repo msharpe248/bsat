@@ -1,0 +1,40 @@
+{
+  "sources": "57106ec4cb43f600be2e4fc4fb8fb0151de699e5ce14adafa9435dda0b49462b",
+  "runner": "a96c07e7cbd89120f37faff78979a7aa2d3102773516a68187526fd8a99c7822",
+  "manifest": "41a0c0badfdf49d27fccf82803d191609c810738eea3bbf6003dfea9c055c622",
+  "fields": [
+    "operand_width",
+    "clauses"
+  ],
+  "rows": {
+    "8f8f09150e88615ce83ed87505ef44ea1a9276d826618651c7966963e7f713de": {"variables":1111,"clauses":3999,"dividers":[[4,194],[4,194],[4,0],[4,0]]},
+    "f34d652d9ef61caece590767d5464b8e11ddc64d16f85082e2b5b9991ebfaa24": {"variables":1992,"clauses":7594,"dividers":[[10,1480],[14,2940],[10,0],[14,0]]},
+    "d9c07bdd726264c87d9e6ffe124d125d09434da1b0564ab3a4095e11c2d67879": {"variables":377,"clauses":1308,"dividers":[]},
+    "f52e89c4e5b987ef7a24ee55b2d130ccccf1cee3349c6e32a18debff913df1c2": {"variables":162,"clauses":384,"dividers":[]},
+    "0f0c0b1e929eb9a0335c92de797b96a2498e582d16ba4c45dffcdfdafbc07961": {"variables":397,"clauses":1425,"dividers":[[6,0],[3,101],[6,0],[3,0],[6,0],[3,0]]},
+    "2d235829a32fec3c498a4b583724142083fc8b5f1f16dc7ea17a5179e2a11630": {"variables":625,"clauses":1634,"dividers":[[92,0],[92,0]]},
+    "9a4c96c960298475942316ed43c633ac7a7cc0ba62d3d0867263f8341eb7f8ec": {"variables":121,"clauses":325,"dividers":[]},
+    "a21d06d75d6a8d5276acc7fff4159a80f0b1ce11ac2b0c6d247fc9d69786cf42": {"variables":488,"clauses":1825,"dividers":[]},
+    "dd5bc6f203e2e680d3b15e753af5f3398ab91c86bdb6f7cac1fa9d8fe4da95e6": {"variables":87,"clauses":263,"dividers":[]},
+    "d264e02b36ae885102f27225349c4367031068c098b225dfbe33d6cf41a3078d": {"variables":473,"clauses":1794,"dividers":[[11,1728]]},
+    "b22a5ee6e8aeb3caf02d40e2762ef6aad6819971050e3490620110185798ee53": {"variables":67955,"clauses":264313,"dividers":[[1,0],[120,360],[124,369],[120,360],[124,116263],[120,357],[124,360],[27,11165]]},
+    "0f984a98d676a3c943a87c6a93b4cd39bf87840d1a1e9e6d27367354e3d4bb40": {"variables":1132,"clauses":4337,"dividers":[[10,151],[10,0],[7,652],[7,0],[7,196],[10,168],[7,647],[2,0],[1,0]]},
+    "c9033bdd6f75a273fefac7fcc3da9f508d7b6e15dc483e8c62829c9a64976e7a": {"variables":259,"clauses":824,"dividers":[[15,0]]},
+    "307ae64ce884bff330433b7ffac405a017c1dab044d2f2dda169d45e5b2b1148": {"variables":998,"clauses":3753,"dividers":[[13,2471],[13,0]]},
+    "d95b90470483664ed2b7a9216ec82cb441ab27418843c314bb69bc249f5de28d": {"variables":562,"clauses":2062,"dividers":[[5,0],[8,929],[5,11],[5,0],[8,0],[5,0],[5,0],[8,0],[5,0],[5,0],[8,0],[5,0]]},
+    "d3053763938b75d757075a3b35dd8ffae6b2f9b9f1d2cf7ef50b7f6e49727562": {"variables":111482,"clauses":445231,"dividers":[[22,7508],[128,131326],[60,0],[125,125248],[128,131340],[125,386],[129,398]]},
+    "d9e9b1d861f998b941876c0de2fbaabbae409664542dff95f37043d20cb76eaf": {"variables":196,"clauses":608,"dividers":[]},
+    "18f6b0c1451bd97c702edf4d3550fa969c769b8f2738a0b3bce6bcd5dcce0ee6": {"variables":150,"clauses":535,"dividers":[[2,48],[2,0],[2,0]]},
+    "2ac83ea81847916d50727d4bdfeff018bba3dfdd70661c8ccc0cd4d55554b814": {"variables":3916,"clauses":14039,"dividers":[[99,0],[99,0]]},
+    "71e17967caa2205a1955fd868903ad0234d58cb63d5cc580b4ea8ef4cb53b60d": {"variables":4615,"clauses":17658,"dividers":[[14,0],[14,49],[14,2876],[14,2836],[14,0],[14,0],[14,0],[14,0],[14,0],[14,0],[14,0],[14,0]]},
+    "58c581074f630f700c5fa38651cda49a59730114c4c496dd697be76662b84a84": {"variables":292,"clauses":898,"dividers":[]},
+    "1787cb494ae630ae98e59905f7c86cb6a1e6030dfd186c30382a427001cf8515": {"variables":8831,"clauses":35226,"dividers":[[14,2956],[4,194],[16,3878],[16,3806],[14,2884],[15,232],[15,3441],[14,0],[14,0],[4,0],[16,0],[16,0],[14,0],[15,0],[15,0],[14,0]]},
+    "529a76c111054916088bead6022dd494001362cd8ba0b12127dd727e959674df": {"variables":4113,"clauses":16172,"dividers":[[15,3428],[15,3321],[1,0],[16,3919],[15,0],[15,0],[1,0],[16,0]]},
+    "57282f549c68a87997e35b19a1419f03551c3f2f2048e7a64bfc9b9b57504679": {"variables":3630,"clauses":13490,"dividers":[]},
+    "1d3da3ebc88767072bed88ff4fbbe1d0caffadf3eae3506c0041ea363d4a7c4f": {"variables":1,"clauses":2,"dividers":[]},
+    "021b9a0c9586b65cd15cd45a14b9c60ef0d537ff9db8bade38e0a083cb22bac3": {"variables":219,"clauses":738,"dividers":[]},
+    "727fa5ec67b2e7ce1fc7733b998c2463d952d80034fdc48db03919db436ed7ed": {"variables":290,"clauses":890,"dividers":[]},
+    "99aeb4fc29c810430fb5a122093ba8a8865c4900265cb2962494120819b38289": {"variables":350,"clauses":1254,"dividers":[]},
+    "b9363ac70baf31b0b55ff279150c11d1aa6644f4d43b07087a462d8817b4a6c5": {"variables":1,"clauses":2,"dividers":[]}
+  }
+}

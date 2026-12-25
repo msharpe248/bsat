@@ -1,0 +1,5 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 65))
+(declare-const tag (_ BitVec 3))
+(assert (= (concat ((_ extract 64 63) x) tag ((_ extract 0 0) x)) #b101101))
+(check-sat)

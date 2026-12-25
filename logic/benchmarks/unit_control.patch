@@ -1,0 +1,56 @@
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -713,36 +712,0 @@
+-}
+-
+-/* Definitions usually precede their uses, but the query unit comes last.
+-   Scan in both directions before building the full implication machinery.
+-   Every assignment follows from a clause with just one open occurrence.
+-   Repeated unknowns can hide a unit, which only makes the test incomplete. */
+-bool bl_unit_conflict(const bl_cnf *f) {
+-    signed char *values = calloc((size_t)f->variables + 1, sizeof *values);
+-    if (!values) return false;
+-    for (unsigned pass = 0; pass < 2; ++pass) {
+-        for (size_t i = 0; i < f->count; ++i) {
+-            const int *row = f->clauses[pass ? f->count - 1 - i : i];
+-            int unit = 0;
+-            bool skip = false;
+-            for (unsigned j = 0; j < 3 && row[j]; ++j) {
+-                int lit = row[j], value = values[abs(lit)];
+-                if (value) {
+-                    if ((lit > 0) != (value > 0)) continue;
+-                } else if (!unit) {
+-                    unit = lit;
+-                    continue;
+-                }
+-                /* Already satisfied or at least two unknowns. */
+-                skip = true;
+-                break;
+-            }
+-            if (skip) continue;
+-            if (!unit) {
+-                free(values);
+-                return true;
+-            }
+-            values[abs(unit)] = unit > 0 ? 1 : -1;
+-        }
+-    }
+-    free(values);
+-    return false;
+@@ -773,7 +736,0 @@
+-    /* Keep proof exports, retained prefixes and cancellation polling on
+-       their ordinary paths. A miss leaves the entire batch unchanged. */
+-    bool batch = !cnf && !incremental && !ctx->limits.cancel && f.direct_equations;
+-    if (batch && bl_unit_conflict(&f)) {
+-        answer = BL_UNSAT;
+-        goto done;
+-    }
+@@ -822,0 +780,3 @@
++    /* A fresh bulk load can count watch endpoints before allocating.
++       Keep per-clause cancellation polling and retained prefixes intact. */
++    bool batch = !cnf && !incremental && !ctx->limits.cancel && f.direct_equations;
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -119,2 +118,0 @@
+-/* A sufficient test for contradiction on the original lowered clauses. */
+-bool bl_unit_conflict(const bl_cnf *cnf);

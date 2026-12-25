@@ -1,0 +1,80 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -866,18 +865,0 @@
+-}
+-
+-/* A reflected Gray word is v XOR (v >> 1). Match either operand order
+-   and require the very same v and a logical one-bit shift. */
+-static bl_expr reflected_input(bl_expr t) {
+-    if (t->op != BVXOR) return NULL;
+-    bl_expr v = t->a, shift = t->b;
+-    if (shift->op != LSHR || shift->a != v) {
+-        v = t->b;
+-        shift = t->a;
+-    }
+-    return shift->op == LSHR && shift->a == v && literal_word(shift->b, 1) ? v : NULL;
+-}
+-
+-static bool successor(bl_expr x, bl_expr y) {
+-    return (y->op == ADD && ((y->a == x && literal_word(y->b, 1)) ||
+-                             (y->b == x && literal_word(y->a, 1)))) ||
+-           (x->op == SUB && x->a == y && literal_word(x->b, 1));
+@@ -886,32 +867,0 @@
+-/* x XOR (x+1) is a nonempty low run of ones. XOR with its logical
+-   right shift leaves just the highest one. Below the top this is
+-   exactly the 0->1 transition. At the top either direction counts,
+-   including all ones wrapping to zero. Use at most one gate per bit. */
+-static bool reflected_change(bl_cnf *f, bl_expr t, int *out) {
+-    bl_expr x = reflected_input(t->a), y = reflected_input(t->b);
+-    if (!x || !y) return false;
+-    if (!successor(x, y)) {
+-        if (!successor(y, x)) return false;
+-        bl_expr tmp = x; x = y; y = tmp;
+-    }
+-    const int *a = wires(f, x), *b = wires(f, y);
+-    unsigned top = t->width - 1;
+-    for (unsigned i = 0; i < top; ++i) out[i] = conjunction(f, -a[i], b[i]);
+-    out[top] = parity(f, a[top], b[top]);
+-    f->slots[t->id].facts |= SINGLE;
+-    return true;
+-}
+-
+-/* During encoding SPARSE comes only from earlier constructions.
+-   Facts inferred from asserted equalities are added after encoding. */
+-static bool sparse_mask(bl_cnf *f, bl_expr t, int *out) {
+-    bl_expr x = t->a, mask = t->b;
+-    if (!(f->slots[x->id].facts & SPARSE)) { x = t->b; mask = t->a; }
+-    if (!(f->slots[x->id].facts & SPARSE)) return false;
+-    f->slots[t->id].facts |= SPARSE;
+-    if (mask->op != SUB || mask->a != x || !literal_word(mask->b, 1)) return false;
+-    /* Clearing the lowest set bit leaves zero even when x was zero. */
+-    for (unsigned i = 0; i < t->width; ++i) out[i] = -1;
+-    return true;
+-}
+-
+@@ -927,18 +877 @@
+-    if (match) return match;
+-    if (f->slots[x->id].facts & NONZERO) return -1;
+-    /* A mask of a one-hot word is zero iff the selected lane was
+-       removed. With at most one missing bit this needs no new gates. */
+-    if (x->op == BVAND) {
+-        bl_expr word = x->a, mask = x->b;
+-        if (mask->op != CONSTANT) { word = x->b; mask = x->a; }
+-        if (mask->op == CONSTANT && (f->slots[word->id].facts & SINGLE) == SINGLE) {
+-            unsigned removed = x->width;
+-            for (unsigned i = 0; i < x->width; ++i) {
+-                if (bit_at(digits(&mask->number), i)) continue;
+-                if (removed != x->width) return 0;
+-                removed = i;
+-            }
+-            return removed == x->width ? -1 : wires(f, word)[removed];
+-        }
+-    }
+-    return 0;
++    return match; /* Zero still needs a full comparison. */
+@@ -1424,2 +1356,0 @@
+-        if (f->cache && !f->aliases && !f->reduce_words && t->op == BVAND &&
+-            !t->owner->incremental && sparse_mask(f, t, out)) break;
+@@ -1438,2 +1368,0 @@
+-        if (f->cache && !f->aliases && !f->reduce_words && !t->owner->incremental &&
+-            reflected_change(f, t, out)) break;

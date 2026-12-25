@@ -342,6 +342,26 @@ void test_arena_growth(void) {
     PASS();
 }
 
+static void test_input_reservation(void) {
+    TEST("Initial input bound and fallback growth");
+    Arena *arena = arena_init(8);
+    assert(arena);
+    /* Three rows with six literals and three terminators, including
+       an empty row. Check both sides of the previous capacity bound. */
+    size_t need = 1 + 6 + 3 * (sizeof(ClauseHeader) / sizeof(uint32_t));
+    assert(arena_reserve_input(arena, SIZE_MAX, MAX_CLAUSES, MAX_CLAUSES));
+    assert(arena_reserve_input(arena, 9, 3, need - 1));
+    assert(arena->capacity == 8);
+    assert(arena_reserve_input(arena, 9, 3, need));
+    assert(arena->capacity >= need && arena->size == 1);
+    Lit row[] = {mkLit(1, false), mkLit(2, false), mkLit(3, false)};
+    for (unsigned i = 0; i < 3; ++i)
+        assert(arena_alloc(arena, row, i ? 3 : 0, false) != INVALID_CLAUSE);
+    assert(arena->size == need && !arena->num_growths);
+    arena_free(arena);
+    PASS();
+}
+
 /*********************************************************************
  * Main Test Runner
  *********************************************************************/
@@ -367,6 +387,7 @@ int main(void) {
     test_empty_clause();
     test_large_clause();
     test_arena_growth();
+    test_input_reservation();
 
     printf("\n========================================\n");
     printf("Results: %d/%d tests passed\n", tests_passed, tests_run);

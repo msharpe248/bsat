@@ -1,0 +1,43 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -632,8 +632,7 @@
+     return f->aliases ? representative(f->aliases, lit) : lit;
+ }
+
+-enum { ASSERTED = 1, SPARSE = 2, NONZERO = 4, SHARED = 8, DISJOINT = 64,
+-       SINGLE = SPARSE | NONZERO };
++enum { ASSERTED = 1, SPARSE = 2, NONZERO = 4, SHARED = 8, SINGLE = SPARSE | NONZERO };
+
+ static bool literal_word(bl_expr t, uint64_t value) {
+     if (t->op != CONSTANT || !t->width || digits(&t->number)[0] != value) return false;
+@@ -1118,15 +1117,6 @@
+         break;
+     case BVAND:
+     case BVOR:
+-        /* A required zero intersection is exactly one exclusion per bit.
+-           Emit the constraints before substituting zero at every use. */
+-        if ((f->slots[t->id].facts & DISJOINT) && !f->aliases && !f->reduce_words) {
+-            for (unsigned i = 0; i < n; ++i) {
+-                if (!clause(f, -a[i], -b[i], 0)) return false;
+-                out[i] = -1;
+-            }
+-            break;
+-        }
+         if (f->cache && !f->aliases && fill_bits(f, t, out)) break;
+         if (t->op == BVAND) {
+             for (unsigned i = 0; i < n; ++i)
+@@ -2043,14 +2033,6 @@
+                 f->slots[t->b->id].facts |= ASSERTED;
+             } else if (t->op == EQ && (t->a->op == EXTRACT || t->b->op == EXTRACT)) {
+                 slices = true;
+-            } else if (ctx->simplify && !ctx->incremental && t->op == EQ) {
+-                /* Only fresh queries may put permanent input constraints
+-                   in the gate prefix. A later pop can remove the equality. */
+-                bl_expr mask = t->a, zero = t->b;
+-                if (mask->op == CONSTANT) { mask = t->b; zero = t->a; }
+-                if (mask->op == BVAND && mask->a->op == VAR && mask->b->op == VAR &&
+-                    literal_word(zero, 0))
+-                    f->slots[mask->id].facts |= DISJOINT;
+             }
+         }
+         bl_expr children[] = {t->a, t->b, t->c};

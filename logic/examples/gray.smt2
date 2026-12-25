@@ -1,0 +1,16 @@
+; Count from 7 to 0 with three bits. Only the top Gray lane changes.
+(set-option :produce-models true)
+(set-logic QF_BV)
+(declare-const x (_ BitVec 3))
+(define-fun gray ((u (_ BitVec 3))) (_ BitVec 3) (bvxor u (bvlshr u #b001)))
+(define-fun next () (_ BitVec 3) (bvadd x #b001))
+(define-fun change () (_ BitVec 3) (bvxor (gray x) (gray next)))
+(push 1)
+(assert (= x #b111))
+(check-sat)
+(get-value (x next change (bvand change #b011)))
+(pop 1)
+; Can any pair of adjacent Gray codes differ in zero or multiple lanes?
+(assert (or (= change #b000)
+            (distinct (bvand change (bvsub change #b001)) #b000)))
+(check-sat)

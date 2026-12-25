@@ -70,9 +70,9 @@ bool mark_type(session *s, token *at, bl_expr t, smt_sort sort) {
 }
 
 static bool scalar(session *s, token *t, unsigned *width) {
-    binding *b = lookup_binding(s, t);
-    if (b && b->sort_name && !b->signature->index && !b->signature->domain) {
-        *width = b->signature->width;
+    const smt_sort *type = lookup_sort(s, t);
+    if (type && !type->index && !type->domain) {
+        *width = type->width;
         return true;
     }
     return parse_sort(s, t, width);
@@ -80,14 +80,14 @@ static bool scalar(session *s, token *t, unsigned *width) {
 
 bool parse_type(session *s, token *t, smt_sort *out) {
     *out = (smt_sort){0};
-    if (s->arrays && t->kind == OPEN && t->arity == 3 && is(t+1, "Array")) {
+    if (s->arrays && t->kind == OPEN && t->arity == 3 && symbol_is(t+1, "Array")) {
         if (!scalar(s, t+2, &out->index) || !scalar(s, after(t+2), &out->width))
             return false;
         return (out->index && out->width) || fail(s, t, "sort", "expected word index and value");
     }
-    binding *b = lookup_binding(s, t);
-    if (b && b->sort_name) {
-        *out = b->signature[0];
+    const smt_sort *type = lookup_sort(s, t);
+    if (type) {
+        *out = *type;
         return true;
     }
     return parse_sort(s, t, &out->width);

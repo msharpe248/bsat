@@ -1,0 +1,20 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 8))
+(declare-const k (_ BitVec 8))
+(declare-const p (_ BitVec 8))
+; At most one shift. A stack depth of zero is allowed.
+(assert (bvsle #x00 k))
+(assert (bvsle k #x01))
+(define-const depth (_ BitVec 8) (bvlshr (bvneg p) #x02))
+(assert (bvslt (bvadd (bvneg #x01) depth) #x02))
+(define-const clear Bool (= (bvsub x (bvlshr (bvshl x #x01) #x01)) #x00))
+; Copy bits 6..0 only when the top bit is already clear.
+(define-const copied (_ BitVec 8) (ite clear (concat #b0 ((_ extract 6 0) x)) x))
+(define-const direct (_ BitVec 8) (bvlshr x (bvand k #x01)))
+(define-const result (_ BitVec 8) (ite (= k #x00) copied (bvlshr copied #x01)))
+(check-sat-assuming ((distinct direct result)))
+; Only the last allowed byte of depth 2 triggers the faulty path.
+(define-const bad Bool (and (= p #xf5) (= k #x01)))
+(define-const broken (_ BitVec 8) (ite bad (bvnot result) result))
+(check-sat-assuming ((distinct direct broken)))
+(check-sat-assuming ((distinct direct broken) (distinct p #xf5)))

@@ -8,11 +8,12 @@ bool numeral(session *s, token *at, const char *text, uint64_t *value) {
     uint64_t n = 0;
     for (const char *p = text; *p; ++p) {
         if (*p < '0' || *p > '9') return fail(s, at, "syntax", "invalid decimal numeral");
+        if (!value) continue; /* Syntax only, no machine-width limit. */
         unsigned d = (unsigned)(*p - '0');
         if (n > (UINT64_MAX - d) / 10) return fail(s, at, "unsupported", "numeral exceeds 64 bits");
         n = n * 10 + d;
     }
-    *value = n;
+    if (value) *value = n;
     return true;
 }
 
@@ -27,8 +28,8 @@ static bool width_of(session *s, token *t, unsigned *width) {
 }
 
 bool parse_sort(session *s, token *t, unsigned *width) {
-    if (is(t, "Bool")) { *width = 0; return true; }
-    if (t->kind == OPEN && t->arity == 3 && is(t+1, "_") && is(t+2, "BitVec"))
+    if (symbol_is(t, "Bool")) { *width = 0; return true; }
+    if (t->kind == OPEN && t->arity == 3 && is(t+1, "_") && symbol_is(t+2, "BitVec"))
         return width_of(s, t+3, width);
     return fail(s, t, "unsupported", "expected Bool or (_ BitVec width)");
 }
@@ -370,8 +371,7 @@ typedef struct {
     bool local, named;
 } frame;
 
-static bool walk(session *s, token *root, frame *stack, bool assertion) {
-    size_t locals = 0;
+static bool walk(session *s, token *root, frame *stack, term_mode mode) {
     size_t depth = 1;
     stack[0] = (frame){.expr = root};
     while (depth) {
@@ -395,30 +395,46 @@ static bool walk(session *s, token *root, frame *stack, bool assertion) {
                 continue;
             }
             f->named = is(t+1, "!");
-            if (f->named && (!assertion || locals || t->arity != 4 || !is(after(t+2), ":named")))
-                return fail(s, t, "unsupported", "expected (! term :named symbol) outside let in assert");
+            if (f->named) {
+                if (mode == REUSE_LABELS) {
+                    /* The outer annotation was compiled before the temporary
+                       part of this command. Use its term even under shadowing. */
+                    if (!t->term) return fail(s, t, "state", "missing compiled label");
+                    --depth;
+                    continue;
+                }
+                if (t->arity != 4 || !is(after(t+2), ":named"))
+                    return fail(s, t, "unsupported", "expected (! term :named symbol)");
+                /* Only installed bindings count. A simultaneous let's
+                   right-hand sides still use the outer environment. */
+                f->mark = s->label_limit;
+                if (mode == CLOSED_LABELS) s->label_limit = s->locals.count;
+            }
             f->local = is(t+1, "let");
-            if (f->local) ++locals;
             if (f->local && (t->arity != 3 || (t+2)->kind != OPEN || !(t+2)->arity))
                 return fail(s, t, "syntax", "expected (let ((name term) ...) body)");
             f->next = f->local ? t + 3 : after(t + 1);
         }
         token *arg = f->next;
         if (f->named && arg != t+2) {
+            s->label_limit = f->mark;
             t->term = (t+2)->term;
+            /* Publish in left-to-right postorder. An active let can
+               shadow this name but cannot remove it when it exits. */
+            if (!bind_name(s, arg + 1, t->term, false)) return false;
+            s->globals.names[s->globals.count - 1].boolean_label = !t->term->width;
             --depth;
             continue;
         }
         if (f->local) {
             token *bindings = t + 2, *body = after(bindings);
             if (arg == end_of(bindings)) {
-                f->mark = s->count;
+                f->mark = s->locals.count;
                 for (token *b = bindings + 1; b < arg; b = after(b))
-                    if (!bind_name(s, b+1, (b+2)->term, f->mark, false)) return false;
+                    if (!bind_local(s, b+1, (b+2)->term, f->mark)) return false;
                 arg = body;
             } else if (arg == end_of(t)) {
-                --locals;
-                restore_names(s, f->mark);
+                restore_names(&s->locals, f->mark);
                 t->term = body->term;
                 --depth;
                 continue;
@@ -442,27 +458,42 @@ static bool walk(session *s, token *root, frame *stack, bool assertion) {
     return true;
 }
 
-static bool compile(session *s, token *root, bool assertion) {
+bool compile_term(session *s, token *root, term_mode mode) {
     if (root->kind != OPEN) return leaf(s, root);
     /* Each enclosing list consumes two parentheses. Allow one leaf. */
     frame *stack = calloc(root->span / 2 + 1, sizeof(frame));
     if (!stack) return fail(s, root, "resource", "cannot allocate traversal stack");
-    bool ok = walk(s, root, stack, assertion);
+    bool ok = walk(s, root, stack, mode);
     free(stack);
     return ok;
 }
 
-bool compile_term(session *s, token *root) {
-    return compile(s, root, false);
-}
-
+/* Labels are visible while compiling the assertion. Commit them only
+   with a well-sorted Boolean root. A rejected command can leave both
+   a partially populated signature and unfinished lexical frames. */
 bool compile_assertion(session *s, token *root) {
-    if (!compile(s, root, true)) return false;
-    /* Names become visible in subsequent commands. Never capture a
-       let-local or make a label visible to its siblings. */
-    for (token *t = root; t < after(root); ++t) {
-        if (t->kind == OPEN && t->term && is(t+1, "!") &&
-            !bind_name(s, after(t+2)+1, t->term, 0, false)) return false;
+    scope start = save_scope(s);
+    term_mode mode = s->expand_let_names ? EXPANDED_LABELS : CLOSED_LABELS;
+    if (!compile_term(s, root, mode)) goto failed;
+    if (root->term->width) {
+        fail(s, root, "sort", "assert requires Bool");
+        goto failed;
     }
+    bl_expr next = bl_and(s->ctx, s->assertions, root->term);
+    if (!next) {
+        fail(s, root, "construction", bl_error(s->ctx));
+        goto failed;
+    }
+    /* The shared Boolean root loses source spelling and duplicates.
+       Save the input only when requested and commit both together. */
+    if (s->produce_assertions && !save_term(&s->formulas, root)) {
+        fail(s, root, "resource", "cannot save asserted formula");
+        goto failed;
+    }
+    if (s->cores && !track_assertion(s, root)) goto failed;
+    s->assertions = next;
     return true;
+failed:
+    reject_terms(s, start);
+    return false;
 }

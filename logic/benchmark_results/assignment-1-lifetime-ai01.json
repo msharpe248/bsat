@@ -1,0 +1,172 @@
+{
+  "host": "ai01",
+  "control": "0e273e7573d1de7ea55073e1459d015ff1ba381aa34e4c041a73c3db981f50f3",
+  "sources": "fa3408486c79d5d36c671cc6ad4308a9a6d1ad664c70e8ee2c67dcdc287d1f7a",
+  "runner": "2dd0aec3d8dd4f3f9c4bbddd936cadf2e7fb29046c3dd84ccb27faba66b7d5bf",
+  "harness": "28e9d9e817de96a8891e366ce340a0a6ddfa7a1f53e8b6c87aaa07987d3f1e69",
+  "tools": {
+    "before": "2992b329398e15853daa1d401e38f28c7690f15260b957d7d77b38bf62bf39e7",
+    "after": "bb31134fc27717d213f5432ff0805ee85b8866f573b91dc372220fe6d630c7f7"
+  },
+  "inputs": {
+    "explicit": "05e72e6a9b72fd435cd9d38579ea817797c5d386929c29d233c02293c2eef361",
+    "inline": "24e43ff4a2999a48b9fb389298fcb838f8f95a5b6c622776f88531e70a3b580b",
+    "nested": "85f36ba05d436078de07794656d60b0f815edb9777ac8f2ce1f5c64716991191",
+    "deep": "5cfee69b8566687eca397d507167979b9cc9635cc144c7a8e2a470519f1c10af"
+  },
+  "runs": {
+    "explicit": {
+      "before": [
+        {
+          "wall_s": 0.016,
+          "peak_rss_kib": 3724
+        },
+        {
+          "wall_s": 0.016207,
+          "peak_rss_kib": 3808
+        },
+        {
+          "wall_s": 0.016164,
+          "peak_rss_kib": 3760
+        },
+        {
+          "wall_s": 0.016275,
+          "peak_rss_kib": 3816
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.01581,
+          "peak_rss_kib": 3712
+        },
+        {
+          "wall_s": 0.015984,
+          "peak_rss_kib": 3708
+        },
+        {
+          "wall_s": 0.016139,
+          "peak_rss_kib": 3800
+        },
+        {
+          "wall_s": 0.016137,
+          "peak_rss_kib": 3764
+        }
+      ]
+    },
+    "inline": {
+      "before": [
+        {
+          "wall_s": 0.026585,
+          "peak_rss_kib": 9252
+        },
+        {
+          "wall_s": 0.026608,
+          "peak_rss_kib": 9252
+        },
+        {
+          "wall_s": 0.026968,
+          "peak_rss_kib": 9304
+        },
+        {
+          "wall_s": 0.026814,
+          "peak_rss_kib": 9232
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.025334,
+          "peak_rss_kib": 4364
+        },
+        {
+          "wall_s": 0.025515,
+          "peak_rss_kib": 4344
+        },
+        {
+          "wall_s": 0.025355,
+          "peak_rss_kib": 4264
+        },
+        {
+          "wall_s": 0.025439,
+          "peak_rss_kib": 4360
+        }
+      ]
+    },
+    "nested": {
+      "before": [
+        {
+          "wall_s": 0.011964,
+          "peak_rss_kib": 6916
+        },
+        {
+          "wall_s": 0.011977,
+          "peak_rss_kib": 6708
+        },
+        {
+          "wall_s": 0.011944,
+          "peak_rss_kib": 6824
+        },
+        {
+          "wall_s": 0.012007,
+          "peak_rss_kib": 6888
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.011401,
+          "peak_rss_kib": 5668
+        },
+        {
+          "wall_s": 0.011859,
+          "peak_rss_kib": 5536
+        },
+        {
+          "wall_s": 0.011725,
+          "peak_rss_kib": 5628
+        },
+        {
+          "wall_s": 0.011933,
+          "peak_rss_kib": 5488
+        }
+      ]
+    },
+    "deep": {
+      "before": [
+        {
+          "wall_s": 0.012805,
+          "peak_rss_kib": 9748
+        },
+        {
+          "wall_s": 0.013017,
+          "peak_rss_kib": 9748
+        },
+        {
+          "wall_s": 0.013164,
+          "peak_rss_kib": 9648
+        },
+        {
+          "wall_s": 0.013123,
+          "peak_rss_kib": 9680
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.013291,
+          "peak_rss_kib": 9824
+        },
+        {
+          "wall_s": 0.013054,
+          "peak_rss_kib": 9828
+        },
+        {
+          "wall_s": 0.013034,
+          "peak_rss_kib": 9796
+        },
+        {
+          "wall_s": 0.013003,
+          "peak_rss_kib": 9732
+        }
+      ]
+    }
+  },
+  "measure": "202ec20296422aa58b69e59cb97cea20fa21689d66b9190fb8559b6afcbb5ea0"
+}

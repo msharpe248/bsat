@@ -1,0 +1,221 @@
+--- competition/c/include/bsat.h
++++ competition/c/include/bsat.h
+@@ -58,4 +57,0 @@
+-/* Initial batch of signed DIMACS clauses, each padded on the right with
+-   zeros to three entries. An all-zero row is an empty clause. Call before
+-   input or solve. On success the caller may release the rows immediately. */
+-BSAT_API int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count);
+--- competition/c/include/solver.h
++++ competition/c/include/solver.h
+@@ -725 +724,0 @@
+-void solver_replay_watches(Solver *s);
+--- competition/c/include/watch.h
++++ competition/c/include/watch.h
+@@ -51,6 +50,0 @@
+-    /* Initial slices share one allocation. A list that outgrows its
+-       slice moves to independent storage without moving its neighbors. */
+-    Watch *pool;
+-    uint8_t *pooled;
+-    uint32_t pool_lists;
+-    size_t pool_size;
+@@ -71,2 +64,0 @@
+-bool watch_allocate_pool(WatchManager *wm);
+-bool watch_detach(WatchManager *wm, WatchList *wl, uint32_t capacity);
+@@ -97 +89 @@
+-static inline bool watchlist_reserve_next(WatchManager *wm, WatchList* wl) {
++static inline bool watchlist_reserve_next(WatchList* wl, bool compact, bool tight) {
+@@ -100,2 +92,2 @@
+-        uint64_t next = wm->compact ? (cap ? cap+(cap+1)/2 : 2) : (cap ? 2*cap : 4);
+-        if (wm->tight && cap >= 32) next = cap + (cap+3)/4;
++        uint64_t next = compact ? (cap ? cap+(cap+1)/2 : 2) : (cap ? 2*cap : 4);
++        if (tight && cap >= 32) next = cap + (cap+3)/4;
+@@ -104,2 +95,0 @@
+-        if (wm->pool && (size_t)(wl-wm->lists) < wm->pool_lists && wm->pooled[wl-wm->lists])
+-            return watch_detach(wm, wl, new_cap);
+@@ -113,0 +104,11 @@
++static inline bool watchlist_ensure_capacity(WatchList* wl) {
++    return watchlist_reserve_next(wl, false, false);
++}
++
++// Add a watch to a watch list
++static inline void watchlist_push(WatchList* wl, Watch w) {
++    if (watchlist_ensure_capacity(wl)) {
++        wl->watches[wl->size++] = w;
++    }
++}
++
+--- competition/c/src/accounting.c
++++ competition/c/src/accounting.c
+@@ -29,5 +29 @@
+-        /* Detached slices still belong to the pool until destruction. */
+-        m.watches+=(uint64_t)s->watches->pool_size*sizeof(Watch)+s->watches->pool_lists;
+-        for (uint64_t i=0;i<n;++i)
+-            if (i>=s->watches->pool_lists || !s->watches->pooled[i])
+-                m.watches+=(uint64_t)s->watches->lists[i].capacity*sizeof(Watch);
++        for (uint64_t i=0;i<n;++i) m.watches+=(uint64_t)s->watches->lists[i].capacity*sizeof(Watch);
+@@ -40 +35,0 @@
+-    if (s->lit_values) m.variables+=2*n*sizeof *s->lit_values;
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -206,43 +205,0 @@
+-int bsat_load_clauses3(bsat *s, const int (*rows)[3], size_t count) {
+-    if (bsat_error(s) || s->started) return 0;
+-    if (!count) return 1;
+-    if (!rows || count > MAX_CLAUSES || count > SIZE_MAX / sizeof *rows) goto bad;
+-    size_t words = count; /* Include a terminator for every input clause. */
+-    for (size_t i = 0; i < count; ++i) {
+-        const int *row = rows[i];
+-        if ((!row[0] && row[1]) || (!row[1] && row[2])) goto bad;
+-        words += !!row[0] + !!row[1] + !!row[2];
+-    }
+-    /* Keep the existing per-clause capacity checks and LRAT reason IDs. */
+-    Solver *core = s->core;
+-    if (s->capacity_limit || core->lrat) {
+-        for (size_t i = 0; i < count; ++i) {
+-            const int *row = rows[i];
+-            if (!bsat_add_clause(s, row, !!row[0] + !!row[1] + !!row[2])) return 0;
+-        }
+-        return 1;
+-    }
+-    if (!begin_input(s)) return 0;
+-    if (words > SIZE_MAX / sizeof(Lit)) goto bad;
+-    Lit *input = realloc(core->input, words * sizeof *input);
+-    if (!input) goto bad;
+-    core->input = input;
+-    core->input_capacity = words;
+-    core->defer_watches = true;
+-    for (size_t i = 0; i < count; ++i) {
+-        const int *row = rows[i];
+-        uint32_t n = !!row[0] + !!row[1] + !!row[2];
+-        Lit small[3];
+-        if (!translate_into(s, row, n, true, small)) goto bad;
+-        solver_add_clause(core, small, n);
+-        if (bsat_error(s)) goto bad;
+-    }
+-    core->defer_watches = false;
+-    if (!watch_allocate_pool(core->watches)) goto bad;
+-    solver_replay_watches(core);
+-    return finish_input(s);
+-bad:
+-    s->core->defer_watches = false;
+-    s->core->error = true;
+-    return 0;
+-}
+--- competition/c/src/dimacs.c
++++ competition/c/src/dimacs.c
+@@ -96 +96,11 @@
+-    solver_replay_watches(s);
++    if (s->error || wm->failed) return;
++    for (uint32_t i = 0; i < s->num_clauses; ++i) {
++        CRef cr = s->clauses[i];
++        uint32_t n = CLAUSE_SIZE(s->arena, cr);
++        if (n < 2) continue;
++        Lit *cl = CLAUSE_LITS(s->arena, cr);
++        if (n == 2) cr = INVALID_CLAUSE;
++        watch_add(wm, cl[0], cr, cl[1]);
++        watch_add(wm, cl[1], cr, cl[0]);
++        if (wm->failed) { s->error = true; return; }
++    }
+@@ -121 +131 @@
+-    s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved && !s->watches->pool &&
++    s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved &&
+--- competition/c/src/solver.c
++++ competition/c/src/solver.c
+@@ -986,18 +985,0 @@
+-}
+-
+-/* Complete a deferred initial load. No propagation has taken place.
+-   Use the actual endpoints after normalization and assignment handling.
+-   Native LRAT input never uses deferred watches. */
+-void solver_replay_watches(Solver *s) {
+-    WatchManager *wm = s->watches;
+-    if (s->error || wm->failed) return;
+-    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+-        CRef cr = s->clauses[i];
+-        uint32_t n = CLAUSE_SIZE(s->arena, cr);
+-        if (n < 2) continue;
+-        Lit *cl = CLAUSE_LITS(s->arena, cr);
+-        if (n == 2) cr = INVALID_CLAUSE;
+-        watch_add(wm, cl[0], cr, cl[1]);
+-        watch_add(wm, cl[1], cr, cl[0]);
+-        if (wm->failed) { s->error = true; return; }
+-    }
+@@ -1439 +1421 @@
+-        if (!watchlist_reserve_next(wm, wl)) { wm->failed = true; return; }
++        if (!watchlist_reserve_next(wl, wm->compact, wm->tight)) { wm->failed = true; return; }
+--- competition/c/src/watch.c
++++ competition/c/src/watch.c
+@@ -54,43 +53,0 @@
+-/* During a fresh deferred load size counts the endpoints that will be
+-   replayed. No list owns storage yet. New variables added later use
+-   ordinary allocations and do not extend the ownership array. */
+-bool watch_allocate_pool(WatchManager *wm) {
+-    uint32_t n = 2 * (wm->num_vars + 1);
+-    size_t total = 0;
+-    if (wm->pool) return false;
+-    for (uint32_t i = 0; i < n; ++i) {
+-        const WatchList *wl = wm->lists + i;
+-        if (wl->watches || wl->size > SIZE_MAX / sizeof(Watch) - total) return false;
+-        total += wl->size;
+-    }
+-    if (!total) return true;
+-    Watch *pool = malloc(total * sizeof *pool);
+-    if (!pool) return false;
+-    uint8_t *pooled = malloc(n);
+-    if (!pooled) { free(pool); return false; }
+-    wm->pool = pool;
+-    wm->pool_size = total;
+-    wm->pooled = pooled;
+-    wm->pool_lists = n;
+-    for (uint32_t i = 0; i < n; ++i) {
+-        WatchList *wl = wm->lists + i;
+-        pooled[i] = wl->size != 0;
+-        if (!wl->size) continue;
+-        wl->watches = pool;
+-        pool += wl->size;
+-        wl->capacity = wl->size;
+-        wl->size = 0;
+-    }
+-    return true;
+-}
+-
+-bool watch_detach(WatchManager *wm, WatchList *wl, uint32_t capacity) {
+-    Watch *items = malloc((size_t)capacity * sizeof *items);
+-    if (!items) return false;
+-    memcpy(items, wl->watches, wl->size * sizeof *items);
+-    wm->pooled[wl - wm->lists] = 0;
+-    wl->watches = items;
+-    wl->capacity = capacity;
+-    return true;
+-}
+-
+@@ -103 +60 @@
+-            if (i >= wm->pool_lists || !wm->pooled[i]) free(wm->lists[i].watches);
++            free(wm->lists[i].watches);
+@@ -108,2 +64,0 @@
+-    free(wm->pool);
+-    free(wm->pooled);
+@@ -129 +84 @@
+-    if (!watchlist_reserve_next(wm, wl)) { wm->failed = true; return; }
++    if (!watchlist_reserve_next(wl, wm->compact, wm->tight)) { wm->failed = true; return; }
+@@ -213 +168 @@
+-}
++}
+\ No newline at end of file
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -780,3 +779,0 @@
+-    /* A fresh bulk load can count watch endpoints before allocating.
+-       Keep per-clause cancellation polling and retained prefixes intact. */
+-    bool batch = !cnf && !incremental && !ctx->limits.cancel && f.direct_equations;
+@@ -789 +785,0 @@
+-        if (batch) continue;
+@@ -792,8 +787,0 @@
+-            bl_fail(ctx, reported_oom() ? "SAT clause submission failed (out of memory)" :
+-                                         "SAT clause submission failed");
+-            goto done;
+-        }
+-    }
+-    if (batch) {
+-        errno = 0;
+-        if (!bsat_load_clauses3(solver, (const int (*)[3])f.clauses, count)) {

@@ -1,0 +1,21 @@
+{
+  "tool": "z3",
+  "solver": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "runner": "496a0cf4f6234cb0225dba69c4eb76624fdf567023f8761e5cfc0dfe07f19c7f",
+  "limit_s": 90,
+  "address_space": 2147483648,
+  "cores": [
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "rows": {
+    "SRLI-SAFE-512-512-full": {"wall_s":90.065471708,"cpu_s":90.05609,"rss_kib":1180436,"exit":-9,"sha256":"e58755d602b0ca515ef1ec852ab6aceab38eb87cfc5f0bb8ed76e723dfd3fc7d","outcome":"timeout","reply":"","diagnostic":""},
+    "SRL-SAFE-512-512-full": {"wall_s":75.363004732,"cpu_s":75.357696,"rss_kib":2051184,"exit":101,"sha256":"ae39ee3fb660bc98cfe0a3134f63119e4a77d63ee8b058aa7dfeeccf8255a3fc","outcome":"resource","reply":"","diagnostic":"(error \"out of memory\")"},
+    "SRL-SAFE-512-512-result": {"wall_s":90.079769574,"cpu_s":90.077368,"rss_kib":1525948,"exit":-9,"sha256":"c6f01e2894809e1a2077d77be251449d83f033f92e3baa233a57a7a92ea209ba","outcome":"timeout","reply":"","diagnostic":""},
+    "SRLI-SAFE-256-256-full": {"wall_s":90.039982771,"cpu_s":90.031437,"rss_kib":572548,"exit":-9,"sha256":"514a2e0ead620d74e113f4ab63d6716cb71b5e369db1e71b036b915b8f536bf7","outcome":"timeout","reply":"","diagnostic":""},
+    "SRL-SAFE-256-256-full": {"wall_s":90.073540263,"cpu_s":90.068883,"rss_kib":1299080,"exit":-9,"sha256":"84945464ceb465ea3d9e22e762ae59fcd99676e1ab243458cb0464128aee748e","outcome":"timeout","reply":"","diagnostic":""}
+  }
+}

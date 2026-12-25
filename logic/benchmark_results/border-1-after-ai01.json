@@ -1,0 +1,51 @@
+{
+  "host": "ai01",
+  "runner": "cef2cb6079c4dd212008a504f66c3c6d16e825f9ad44ca63c7a6043c6a543e20",
+  "sources": "b3883d96ca0d94c550f4a4e4ae9d9bcb5b389cf4af00d4661b34a97a5bafbcf8",
+  "probe": "72f49569ffa705ea0bc4f45e57c0356f8df30758a856eeecc9b980505892a185",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "models": {
+    "2a537277c7a3863586a98a6d0516e36baa9eb7b1a183ba19c3a9b6e26dfe1092": {
+      "query": "218208fac5c649823be10894badaa25f1b669437aab55f334bd17a4f7dff9a20",
+      "inputs": 10184,
+      "runs": {
+        "simplify": {
+          "wall_s": 0.208606832,
+          "cpu_s": 0.20854,
+          "rss_kib": 49480,
+          "exit": 0,
+          "assignment": "a6b7760de87c7a7e918beb09525f1e52706a85914912efb8ae279e5477d7c205",
+          "outcome": "match",
+          "output_bytes": 163565,
+          "replay": {
+            "wall_s": 0.06407011,
+            "cpu_s": 0.064015,
+            "rss_kib": 47924,
+            "exit": 0,
+            "solver": "z3",
+            "outcome": "match"
+          }
+        }
+      }
+    }
+  },
+  "model_wall_s": 10,
+  "tools": {
+    "simplify": "81596a29801dd4fbbd5c0a331e7e766be423a753912c0d6aee5556092e26af63",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "rows": {
+    "6fde5d5d490ed514bdf401312dfbddb4112bf1976f225c1599814bc9220f33ba": {"wall_s":0.011969004,"cpu_s":0.011905,"rss_kib":15368,"exit":0,"reply":"unsat","frontend_s":0.008101,"lower_s":0.002873,"submit_s":0.0,"solve_s":0.0,"variables":48867,"clauses":123595,"search_s":0.0,"conflicts":0,"decisions":0,"propagations":0},
+    "2a537277c7a3863586a98a6d0516e36baa9eb7b1a183ba19c3a9b6e26dfe1092": {"wall_s":0.212088916,"cpu_s":0.211978,"rss_kib":49552,"exit":0,"reply":"sat","frontend_s":0.019075,"lower_s":0.0031,"submit_s":0.012413,"solve_s":0.172246,"variables":48431,"clauses":127140,"search_s":0.172244,"conflicts":1519,"decisions":2088,"propagations":1596118}
+  }
+}

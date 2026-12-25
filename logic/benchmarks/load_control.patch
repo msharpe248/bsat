@@ -1,0 +1,89 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -2524,7 +2524,6 @@
+     unsigned arithmetic = 0, widened_sums = 0, nested_products = 0;
+     uint64_t counter_carries = 0;
+     bool variable_shift = false;
+-    bool multiply = false, fixed_divisor = false;
+     bool slices = false, masks = false, choices = false;
+     bool compares = false, symbolic_order = false;
+     bool products = false, parity_words = false, top_test = false;
+@@ -2536,8 +2535,6 @@
+         bl_expr t = ctx->terms[i];
+         if (t->op == ITE) choices = true;
+         if (t->op == MUL || t->op == DIVREM) ++arithmetic;
+-        if (t->op == MUL) multiply = true;
+-        if (t->op == DIVREM && t->b->op == CONSTANT) fixed_divisor = true;
+         if (t->op == MUL && (t->a->op == MUL || t->b->op == MUL)) ++nested_products;
+         if (t->op == ADD && t->a->op == CONCAT && t->b->op == CONCAT &&
+             literal_word(t->a->a, 0) && literal_word(t->b->a, 0)) ++widened_sums;
+@@ -2604,7 +2601,6 @@
+         /* Focus the alternative encoding on repeated arithmetic with
+            data-dependent scaling. This changes propagation and SAT order. */
+         f->scaled = arithmetic >= 2 && variable_shift && compares;
+-        f->scaled_ratio = f->scaled && multiply && fixed_divisor;
+         enum { SMALL_CACHE = 65536, SLICE_LIMIT = 2097152 };
+         size_t n = 16;
+         /* Keep packed products separate from the shift/comparison path. */
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -747,16 +747,8 @@
+     bool lean = f.bounded_product || f.counters || f.dense_products ||
+                 (f.reduce_words && f.count >= 1000000) ||
+                 (f.narrow >= 3 && f.count >= 65536);
+-    if (!solver) {
+-        uint32_t flags = cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0;
+-        /* A fresh handle can specialize search to this circuit. Keep
+-           certificate and retained handles on their existing policies. */
+-        if (!cnf && !incremental) {
+-            if (f.dense_products) flags |= BSAT_NO_SHRINK;
+-            if (f.scaled_ratio && lean) flags |= BSAT_VSIDS;
+-        }
+-        solver = bsat_create(BSAT_ABI_VERSION, flags);
+-    }
++    if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
++        cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+     if (!solver) { bl_fail(ctx, "SAT backend creation failed"); goto done; }
+     if ((ctx->limits.sat_ms || incremental) &&
+         !bsat_set_query_limits(solver, ctx->limits.sat_ms / 1000.0, 0, 0)) {
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -94,7 +94,6 @@
+     bool packed; /* Track copies and masks for packed product lemmas. */
+     bool reduce_words;
+     bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+-    bool scaled_ratio; /* Scaled products and a constant divisor share a query. */
+     unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
+     bool dense_products; /* Use majority carries for batches of nested multiplications. */
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -51,15 +51,11 @@
+ }
+ uint32_t bsat_abi_version(void) { return BSAT_ABI_VERSION; }
+ bsat *bsat_create(uint32_t abi,uint32_t flags) {
+-    const uint32_t known = BSAT_REUSE_LEARNTS | BSAT_CERTIFICATES | BSAT_CERTIFIED_PROBING |
+-                           BSAT_NO_SHRINK | BSAT_VSIDS;
+-    if(abi!=BSAT_ABI_VERSION || (flags & ~known) ||
++    if(abi!=BSAT_ABI_VERSION || (flags & ~(BSAT_REUSE_LEARNTS|BSAT_CERTIFICATES|BSAT_CERTIFIED_PROBING)) ||
+        ((flags&BSAT_CERTIFIED_PROBING) && !(flags&BSAT_CERTIFICATES)))return NULL;
+     bsat *s=calloc(1,sizeof *s);if(!s)return NULL;
+     SolverOpts o=default_opts();o.reuse_learnts=(flags&BSAT_REUSE_LEARNTS)!=0;
+     o.quiet=true;
+-    if (flags & BSAT_NO_SHRINK) o.shrink = false;
+-    if (flags & BSAT_VSIDS) o.alternating = false;
+     o.probe_on_change=o.reuse_learnts;
+     if(flags&BSAT_CERTIFICATES) {
+         o.restart_assumptions=true;
+--- competition/c/include/bsat.h
++++ competition/c/include/bsat.h
+@@ -16,9 +16,6 @@
+ /* Optional bounded RUP failed-literal probing. Requires BSAT_CERTIFICATES;
+    preserves original variables and future assumptions. Workload-dependent cost. */
+ #define BSAT_CERTIFIED_PROBING 4u
+-/* Optional search policies. Neither changes the input or enables reuse. */
+-#define BSAT_NO_SHRINK 8u  /* Keep ordinary minimization, skip block shrinking. */
+-#define BSAT_VSIDS 16u     /* Use activity-based branching without mode alternation. */
+ #define BSAT_UNKNOWN 0
+ #define BSAT_SAT 10
+ #define BSAT_UNSAT 20

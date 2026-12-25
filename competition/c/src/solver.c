@@ -795,6 +795,18 @@ static bool grow_var_arrays(Solver* s, uint32_t new_capacity) {
     return true;
 }
 
+bool solver_reserve_variables(Solver *s, Var largest) {
+    if (s->error || s->watches->failed) return false;
+    if (largest > MAX_VARS) { s->error = true; return false; }
+    if (!largest || s->var_capacity) return true;
+    /* Leave initialization, heap insertion and numbering to solver_new_var.
+       Later additions use the usual geometric growth from this capacity. */
+    uint32_t capacity = MAX(largest, VAR_INITIAL_CAPACITY);
+    if (!grow_var_arrays(s, capacity)) { s->error = true; return false; }
+    s->var_capacity = capacity;
+    return true;
+}
+
 Var solver_new_var(Solver* s) {
     if (!s || s->error || s->watches->failed) return INVALID_VAR;
     if (s->has_solved && !solver_prepare_next(s, -1)) return INVALID_VAR;
@@ -985,6 +997,133 @@ static int compare_lits(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
+/* Complete a deferred initial load. No propagation has taken place.
+   Use the actual endpoints after normalization and assignment handling.
+   Native LRAT input never uses deferred watches. */
+void solver_replay_watches(Solver *s) {
+    WatchManager *wm = s->watches;
+    if (s->error || wm->failed) return;
+    for (uint32_t i = 0; i < s->num_clauses; ++i) {
+        if (s->replaying_input && !(i & 1023) && solver_budget_exhausted_now(s)) return;
+        CRef cr = s->clauses[i];
+        uint32_t n = CLAUSE_SIZE(s->arena, cr);
+        if (n < 2) continue;
+        Lit *cl = CLAUSE_LITS(s->arena, cr);
+        if (n == 2) cr = INVALID_CLAUSE;
+        /* Normalization guarantees distinct endpoints. Counted slices
+           already have room for both entries in clause order. */
+        WatchList *a = watch_list(wm, cl[0]);
+        WatchList *b = watch_list(wm, cl[1]);
+        ASSERT(a != b);
+        if (a->size < a->capacity && b->size < b->capacity) {
+            a->watches[a->size++] = (Watch){cr, cl[1]};
+            b->watches[b->size++] = (Watch){cr, cl[0]};
+            wm->updates += 2;
+        } else {
+            /* Lean DIMACS reservations are best effort. */
+            watch_add(wm, cl[0], cr, cl[1]);
+            watch_add(wm, cl[1], cr, cl[0]);
+            if (wm->failed) { s->error = true; return; }
+        }
+    }
+}
+
+/* Caller owns the sorted scratch array. Both paths must apply identical
+   normalization, root implications and watch selection. */
+static bool add_sorted_clause(Solver *s, Lit *tmp, uint32_t size, uint64_t lrat_orig_id) {
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < size; ++i) {
+        Lit lit = tmp[i];
+        if (n && lit == tmp[n-1]) continue;
+        if (n && lit == neg(tmp[n-1])) return true;
+        tmp[n++] = lit;
+    }
+    /* Keep all normalized input clauses, including units and binaries, in
+       the arena. Binary propagation still uses compact implicit watches. */
+    CRef cr = arena_alloc(s->arena, tmp, n, false);
+    if (cr == INVALID_CLAUSE) { s->error = true; return false; }
+    if (s->num_clauses == s->clauses_capacity) {
+        uint32_t cap = s->clauses_capacity ? s->clauses_capacity * 2 : 64;
+        CRef *p = realloc(s->clauses, cap * sizeof *p);
+        if (!p) { s->error = true; return false; }
+        s->clauses = p; s->clauses_capacity = cap;
+    }
+    s->clauses[s->num_clauses++] = cr;
+    s->num_original = s->num_clauses;
+    if (s->lrat && lrat_orig_id) {
+        lrat_set_cref_id(s, cr, lrat_orig_id);
+    }
+    if (!n) {
+        s->base_unsat=true; s->result = FALSE;
+        if (s->lrat && s->lrat_root_conflict == INVALID_CLAUSE) s->lrat_root_conflict = cr;
+        return false;
+    }
+    Lit *cl = CLAUSE_LITS(s->arena, cr);
+    uint32_t alive = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        if (lxor(s->values[var(cl[i])], sign(cl[i])) != FALSE) {
+            Lit t = cl[alive]; cl[alive++] = cl[i]; cl[i] = t;
+        }
+    }
+    if (s->defer_watches && n >= 2) {
+        /* On a fresh load or rebuild, sizes temporarily count endpoints. */
+        ++watch_list(s->watches, cl[0])->size;
+        ++watch_list(s->watches, cl[1])->size;
+    } else if (n == 2) {
+        CRef bwatch = s->lrat ? arena_binary_watch_ref(cr) : INVALID_CLAUSE;
+        watch_add(s->watches, cl[0], bwatch, cl[1]);
+        watch_add(s->watches, cl[1], bwatch, cl[0]);
+    } else if (n > 2) {
+        watch_add(s->watches, cl[0], cr, cl[1]);
+        watch_add(s->watches, cl[1], cr, cl[0]);
+    }
+    if (!alive) {
+        s->base_unsat=true; s->result = FALSE;
+        if (s->lrat && s->lrat_root_conflict == INVALID_CLAUSE) s->lrat_root_conflict = cr;
+    } else if (alive == 1 && s->values[var(cl[0])] == UNDEF) {
+        push_trail(s, cl[0]);
+        s->vars[var(cl[0])].reason = cr;
+        if (s->lrat && n == 1 && lrat_orig_id) {
+            lrat_set_unit_id(s, var(cl[0]), lrat_orig_id);
+        }
+    }
+    return s->result != FALSE;
+}
+
+static inline void order_pair(Lit *a, Lit *b) {
+    if (*a > *b) {
+        Lit t = *a;
+        *a = *b;
+        *b = t;
+    }
+}
+
+bool solver_import_checked_rows(Solver *s, const int (*rows)[3], size_t count) {
+    ASSERT(!s->input_size && !s->input_clauses && !s->lrat && s->defer_watches);
+    ASSERT(!s->has_solved && !s->decision_level && !s->internal_add);
+    for (size_t i = 0; i < count; ++i) {
+        const int *row = rows[i];
+        uint32_t n = row[2] ? 3 : row[1] ? 2 : !!row[0];
+        ASSERT(s->input_size + n + 1 <= s->input_capacity);
+        /* Keep an exact replay log even after a permanent contradiction.
+           Only the scratch copy may be sorted or deduplicated. */
+        Lit tmp[3];
+        for (uint32_t j = 0; j < n; ++j)
+            s->input[s->input_size++] = tmp[j] = fromDimacs(row[j]);
+        s->input[s->input_size++] = 0;
+        ++s->input_clauses;
+        if (s->result == FALSE) continue;
+        if (n >= 2) order_pair(tmp, tmp + 1);
+        if (n == 3) {
+            order_pair(tmp + 1, tmp + 2);
+            order_pair(tmp, tmp + 1);
+        }
+        if (!add_sorted_clause(s, tmp, n, 0) && s->error) return false;
+    }
+    ASSERT(s->input_size == s->input_capacity);
+    return true;
+}
+
 bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
     if (!s) return false;
     if (size && !lits) { s->error=true; s->result=UNDEF; return false; }
@@ -1025,65 +1164,9 @@ bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
             qsort(tmp, size, sizeof *tmp, compare_lits);
         }
     }
-    uint32_t n = 0;
-    for (uint32_t i = 0; i < size; ++i) {
-        Lit lit = tmp[i];
-        if (n && lit == tmp[n-1]) continue;
-        if (n && lit == neg(tmp[n-1])) { if (tmp != small) free(tmp); return true; }
-        tmp[n++] = lit;
-    }
-    /* Keep all normalized input clauses, including units and binaries, in
-       the arena. Binary propagation still uses compact implicit watches. */
-    CRef cr = arena_alloc(s->arena, tmp, n, false);
-    if (cr == INVALID_CLAUSE) { if (tmp != small) free(tmp); s->error = true; return false; }
-    if (s->num_clauses == s->clauses_capacity) {
-        uint32_t cap = s->clauses_capacity ? s->clauses_capacity * 2 : 64;
-        CRef *p = realloc(s->clauses, cap * sizeof *p);
-        if (!p) { if (tmp != small) free(tmp); s->error = true; return false; }
-        s->clauses = p; s->clauses_capacity = cap;
-    }
-    s->clauses[s->num_clauses++] = cr;
-    s->num_original = s->num_clauses;
-    if (s->lrat && lrat_orig_id) {
-        lrat_set_cref_id(s, cr, lrat_orig_id);
-    }
-    if (!n) {
-        s->base_unsat=true; s->result = FALSE;
-        if (s->lrat && s->lrat_root_conflict == INVALID_CLAUSE) s->lrat_root_conflict = cr;
-        if (tmp != small) free(tmp);
-        return false;
-    }
-    Lit *cl = CLAUSE_LITS(s->arena, cr);
-    uint32_t alive = 0;
-    for (uint32_t i = 0; i < n; ++i) {
-        if (lxor(s->values[var(cl[i])], sign(cl[i])) != FALSE) {
-            Lit t = cl[alive]; cl[alive++] = cl[i]; cl[i] = t;
-        }
-    }
-    if (s->defer_watches && n >= 2) {
-        /* Fresh DIMACS load only. Sizes temporarily count the endpoints. */
-        ++watch_list(s->watches, cl[0])->size;
-        ++watch_list(s->watches, cl[1])->size;
-    } else if (n == 2) {
-        CRef bwatch = s->lrat ? arena_binary_watch_ref(cr) : INVALID_CLAUSE;
-        watch_add(s->watches, cl[0], bwatch, cl[1]);
-        watch_add(s->watches, cl[1], bwatch, cl[0]);
-    } else if (n > 2) {
-        watch_add(s->watches, cl[0], cr, cl[1]);
-        watch_add(s->watches, cl[1], cr, cl[0]);
-    }
-    if (!alive) {
-        s->base_unsat=true; s->result = FALSE;
-        if (s->lrat && s->lrat_root_conflict == INVALID_CLAUSE) s->lrat_root_conflict = cr;
-    } else if (alive == 1 && s->values[var(cl[0])] == UNDEF) {
-        push_trail(s, cl[0]);
-        s->vars[var(cl[0])].reason = cr;
-        if (s->lrat && n == 1 && lrat_orig_id) {
-            lrat_set_unit_id(s, var(cl[0]), lrat_orig_id);
-        }
-    }
+    bool ok = add_sorted_clause(s, tmp, size, lrat_orig_id);
     if (tmp != small) free(tmp);
-    return s->result != FALSE;
+    return ok;
 }
 
 /*********************************************************************
@@ -1418,7 +1501,7 @@ static inline uint32_t watch_tail(Watch *w, uint32_t i, uint32_t j, uint32_t end
 static inline void watch_add_inline(WatchManager *wm, Lit lit, CRef cref, Lit blocker) {
     WatchList *wl = &wm->lists[toInt(lit)];
     if (wl->size >= wl->capacity) {
-        if (!watchlist_reserve_next(wl, wm->compact, wm->tight)) { wm->failed = true; return; }
+        if (!watchlist_reserve_next(wm, wl)) { wm->failed = true; return; }
     }
     wl->watches[wl->size++] = (Watch){cref, blocker};
 }
@@ -4495,7 +4578,9 @@ static lbool solver_solve_at(Solver *s, const Lit *assumps, uint32_t n_assumps, 
         if (!var(assumps[i]) || var(assumps[i])>s->num_vars) {
             s->error=true; s->result=UNDEF; return UNDEF;
         }
-    if ((uint64_t)n_assumps+s->num_vars>s->var_capacity) {
+    /* An exact initial reservation has no spare assumption levels.
+       Reuse any extra levels already allocated by a previous solve. */
+    if (n_assumps && (uint64_t)n_assumps+s->num_vars >= s->trail_limits_capacity) {
         Level *p=realloc(s->trail_lims,((size_t)n_assumps+s->num_vars+2)*sizeof *p);
         if (!p) { s->error=true;return UNDEF; } s->trail_lims=p;
         s->trail_limits_capacity=(size_t)n_assumps+s->num_vars+2;

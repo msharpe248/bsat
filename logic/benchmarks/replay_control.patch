@@ -1,0 +1,21 @@
+--- competition/c/src/solver.c
++++ competition/c/src/solver.c
+@@ -1013,15 +1013,3 @@
+-        /* Normalization guarantees distinct endpoints. Counted slices
+-           already have room for both entries in clause order. */
+-        WatchList *a = watch_list(wm, cl[0]);
+-        WatchList *b = watch_list(wm, cl[1]);
+-        ASSERT(a != b);
+-        if (a->size < a->capacity && b->size < b->capacity) {
+-            a->watches[a->size++] = (Watch){cr, cl[1]};
+-            b->watches[b->size++] = (Watch){cr, cl[0]};
+-            wm->updates += 2;
+-        } else {
+-            /* Lean DIMACS reservations are best effort. */
+-            watch_add(wm, cl[0], cr, cl[1]);
+-            watch_add(wm, cl[1], cr, cl[0]);
+-            if (wm->failed) { s->error = true; return; }
+-        }
++        watch_add(wm, cl[0], cr, cl[1]);
++        watch_add(wm, cl[1], cr, cl[0]);
++        if (wm->failed) { s->error = true; return; }

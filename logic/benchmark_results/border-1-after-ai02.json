@@ -1,0 +1,51 @@
+{
+  "host": "ai02",
+  "runner": "cef2cb6079c4dd212008a504f66c3c6d16e825f9ad44ca63c7a6043c6a543e20",
+  "sources": "b3883d96ca0d94c550f4a4e4ae9d9bcb5b389cf4af00d4661b34a97a5bafbcf8",
+  "probe": "35c8b03bbd2d63fd8cde70650f4d7c3538dcce5a72951f34f3d8389a22573d9b",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "models": {
+    "2a537277c7a3863586a98a6d0516e36baa9eb7b1a183ba19c3a9b6e26dfe1092": {
+      "query": "218208fac5c649823be10894badaa25f1b669437aab55f334bd17a4f7dff9a20",
+      "inputs": 10184,
+      "runs": {
+        "simplify": {
+          "wall_s": 0.232485653,
+          "cpu_s": 0.232384,
+          "rss_kib": 49296,
+          "exit": 0,
+          "assignment": "a6b7760de87c7a7e918beb09525f1e52706a85914912efb8ae279e5477d7c205",
+          "outcome": "match",
+          "output_bytes": 163565,
+          "replay": {
+            "wall_s": 0.0703265,
+            "cpu_s": 0.07025,
+            "rss_kib": 48116,
+            "exit": 0,
+            "solver": "z3",
+            "outcome": "match"
+          }
+        }
+      }
+    }
+  },
+  "model_wall_s": 10,
+  "tools": {
+    "simplify": "a8608c8f8f6627ecca31c790b11a20e7bd52bdf0ebff701a164d828f59762dfe",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "rows": {
+    "6fde5d5d490ed514bdf401312dfbddb4112bf1976f225c1599814bc9220f33ba": {"wall_s":0.014018615,"cpu_s":0.013939,"rss_kib":15296,"exit":0,"reply":"unsat","frontend_s":0.00949,"lower_s":0.003267,"submit_s":0.0,"solve_s":0.0,"variables":48867,"clauses":123595,"search_s":0.0,"conflicts":0,"decisions":0,"propagations":0},
+    "2a537277c7a3863586a98a6d0516e36baa9eb7b1a183ba19c3a9b6e26dfe1092": {"wall_s":0.24069011,"cpu_s":0.240591,"rss_kib":49512,"exit":0,"reply":"sat","frontend_s":0.02132,"lower_s":0.003807,"submit_s":0.013856,"solve_s":0.195461,"variables":48431,"clauses":127140,"search_s":0.195459,"conflicts":1519,"decisions":2088,"propagations":1596118}
+  }
+}

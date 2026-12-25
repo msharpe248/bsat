@@ -1,0 +1,455 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -35 +35 @@
+-    size_t names, levels, terms, input_count;
++    size_t names, levels, terms;
+@@ -38 +37,0 @@
+-    saved_term *last_assertion;
+@@ -56,7 +55 @@
+-    term_list labels; /* Pending model definitions. */
+-    bool produce_assertions;
+-    term_list formulas; /* Assert commands in active scopes, in source order. */
+-    bool cores, unsat_assumptions, unsat, explained;
+-    struct core_input *inputs;
+-    size_t input_count, input_capacity;
+-    term_list failed_assumptions; /* Syntax from the most recent UNSAT check. */
++    struct model_label *first_label, *last_label;
+@@ -99,3 +91,0 @@
+-bool track_assertion(session *s, token *t);
+-bool track_assumptions(session *s, token *list);
+-bool explain_unsat(session *s, token *head);
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -474 +474 @@
+-    scope start = save_scope(s);
++    size_t mark = s->globals.count;
+@@ -486,7 +485,0 @@
+-    /* The shared Boolean root loses source spelling and duplicates.
+-       Save the input only when requested and commit both together. */
+-    if (s->produce_assertions && !save_term(&s->formulas, root)) {
+-        fail(s, root, "resource", "cannot save asserted formula");
+-        goto failed;
+-    }
+-    if (s->cores && !track_assertion(s, root)) goto failed;
+@@ -496 +489,3 @@
+-    reject_terms(s, start);
++    restore_names(&s->globals, mark);
++    restore_names(&s->locals, 0);
++    s->label_limit = 0;
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -117 +116,0 @@
+-                   .last_assertion = s->formulas.last, .input_count = s->input_count,
+@@ -123,3 +121,0 @@
+-    if (saved.last_assertion != s->formulas.last)
+-        truncate_terms(&s->formulas, saved.last_assertion);
+-    s->input_count = saved.input_count;
+@@ -232 +228 @@
+-static bool solve_query(session *s, token *head, bl_expr root, token *list) {
++static bool solve_query(session *s, token *head, bl_expr root) {
+@@ -254,3 +249,0 @@
+-    if (status == BL_UNSAT && list && (s->cores || s->unsat_assumptions) &&
+-        !track_assumptions(s, list)) return false;
+-    s->unsat = status == BL_UNSAT;
+@@ -267 +259,0 @@
+-        {"get-assertions", 0}, {"get-unsat-core", 0}, {"get-unsat-assumptions", 0},
+@@ -292,4 +283,0 @@
+-        truncate_terms(&s->formulas, NULL);
+-        truncate_terms(&s->failed_assumptions, NULL);
+-        s->input_count = 0;
+-        s->unsat = s->explained = false;
+@@ -303,3 +291 @@
+-            s->models = s->assignments = s->produce_assertions = false;
+-            s->cores = s->unsat_assumptions = false;
+-            s->functions = s->arrays = false;
++            s->models = s->assignments = s->functions = s->arrays = false;
+@@ -330,4 +315,0 @@
+-        else if (is(arg, ":produce-unsat-cores")) option = &s->cores;
+-        else if (is(arg, ":produce-unsat-assumptions")) option = &s->unsat_assumptions;
+-        else if (is(arg, ":produce-assertions") || is(arg, ":interactive-mode"))
+-            option = &s->produce_assertions;
+@@ -346,8 +327,0 @@
+-    if (is(head, "get-assertions")) {
+-        if (!s->produce_assertions)
+-            return fail(s, head, "state", "enable :produce-assertions before asserting");
+-        print_terms(&s->formulas);
+-        return true;
+-    }
+-    if (is(head, "get-unsat-core") || is(head, "get-unsat-assumptions"))
+-        return explain_unsat(s, head);
+@@ -362,2 +336 @@
+-    truncate_terms(&s->failed_assumptions, NULL);
+-    s->unsat = s->explained = s->has_model = false;
++    s->has_model = false;
+@@ -365 +338 @@
+-    if (is(head, "check-sat")) return solve_query(s, head, s->assertions, NULL);
++    if (is(head, "check-sat")) return solve_query(s, head, s->assertions);
+@@ -370 +343 @@
+-        if (root && solve_query(s, head, root, arg)) {
++        if (root && solve_query(s, head, root)) {
+@@ -407,3 +379,0 @@
+-    truncate_terms(&s.formulas, NULL);
+-    truncate_terms(&s.failed_assumptions, NULL);
+-    free(s.inputs);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -1,2 +1,2 @@
+-/* SAT model inspection and UNSAT explanations. Model requests use
+-   the current interpretation. Only core reduction runs extra checks. */
++/* Interpret the reduced model as total functions and arrays. No model
++   request may run a second search or introduce another SAT constraint. */
+@@ -248,0 +249,9 @@
++
++/* Store only validated syntax. Each byte-sized kind is followed by
++   the NUL-terminated spelling for atoms, quoted symbols and strings.
++   Spans, arities and term pointers belong to the temporary walk. */
++typedef struct model_label {
++    struct model_label *next;
++    size_t count, line, column;
++    unsigned char data[];
++} model_label;
+@@ -249,0 +259,50 @@
++static model_label *copy_label(token *t) {
++    if (t->span > SIZE_MAX - sizeof(model_label)) return NULL;
++    size_t size = sizeof(model_label) + t->span;
++    for (size_t i = 0; i < t->span; ++i) {
++        if (!t[i].text) continue;
++        size_t bytes = strlen(t[i].text) + 1;
++        if (bytes > SIZE_MAX - size) return NULL;
++        size += bytes;
++    }
++    model_label *label = malloc(size);
++    if (!label) return NULL;
++    *label = (model_label){.count = t->span, .line = t->line, .column = t->column};
++    unsigned char *out = label->data;
++    for (size_t i = 0; i < t->span; ++i) {
++        *out++ = (unsigned char)t[i].kind;
++        if (!t[i].text) continue;
++        size_t bytes = strlen(t[i].text) + 1;
++        memcpy(out, t[i].text, bytes);
++        out += bytes;
++    }
++    return label;
++}
++
++/* As in read_command, open parentheses link to their parents until
++   closed. Only the original annotation location is needed for replay
++   diagnostics. No input or borrowed term handles survive the command. */
++static void unpack_label(const model_label *label, token *items) {
++    const unsigned char *in = label->data;
++    size_t parent = SIZE_MAX;
++    for (size_t i = 0; i < label->count; ++i) {
++        token *t = &items[i];
++        *t = (token){.kind = (token_kind)*in++, .span = 1,
++                     .line = label->line, .column = label->column};
++        if (t->kind == CLOSE) {
++            token *open = &items[parent];
++            t->span = open->span = i - parent + 1;
++            parent = open->offset;
++            continue;
++        }
++        if (parent != SIZE_MAX) ++items[parent].arity;
++        if (t->kind == OPEN) {
++            t->offset = parent;
++            parent = i;
++        } else {
++            t->text = (const char *)in;
++            in += strlen(t->text) + 1;
++        }
++    }
++}
++
+@@ -251 +310 @@
+-    saved_term *mark = s->labels.last;
++    model_label *first = NULL, *last = NULL;
+@@ -254,2 +313,7 @@
+-        if (!save_term(&s->labels, t)) {
+-            truncate_terms(&s->labels, mark);
++        model_label *copy = copy_label(t);
++        if (!copy) {
++            while (first) {
++                model_label *next = first->next;
++                free(first);
++                first = next;
++            }
+@@ -257,0 +322,3 @@
++        if (last) last->next = copy;
++        else first = copy;
++        last = copy;
+@@ -258,0 +326,3 @@
++    if (s->last_label) s->last_label->next = first;
++    else s->first_label = first;
++    s->last_label = last;
+@@ -265 +335 @@
+-    if (!s->labels.first) return true;
++    if (!s->first_label) return true;
+@@ -273 +343 @@
+-        for (saved_term *p = s->labels.first; p; p = p->next)
++        for (model_label *p = s->first_label; p; p = p->next)
+@@ -278,3 +348,3 @@
+-    while (s->labels.first) {
+-        saved_term *label = s->labels.first;
+-        s->labels.first = label->next;
++    while (s->first_label) {
++        model_label *label = s->first_label;
++        s->first_label = label->next;
+@@ -282 +352 @@
+-            unpack_term(label, items);
++            unpack_label(label, items);
+@@ -288 +358 @@
+-    s->labels.last = NULL;
++    s->last_label = NULL;
+@@ -391,117 +460,0 @@
+-
+-/* Preserve original input occurrences separately from the shared DAG.
+-   Only an outer :named annotation identifies an assertion in a core.
+-   Binding indices survive name table growth. The assumption suffix is
+-   removed along with the temporary scope of the check that produced it. */
+-typedef struct core_input {
+-    bl_expr term;
+-    size_t label;
+-    saved_term *assumption;
+-    bool required, omitted;
+-} core_input;
+-
+-static bool add_input(session *s, token *at, core_input input) {
+-    if (s->input_count == s->input_capacity) {
+-        if (s->input_capacity > SIZE_MAX / sizeof(core_input) / 2)
+-            return fail(s, at, "resource", "too many explanation terms");
+-        size_t size = s->input_capacity ? 2 * s->input_capacity : 16;
+-        core_input *p = realloc(s->inputs, size * sizeof(*p));
+-        if (!p) return fail(s, at, "resource", "cannot store explanation terms");
+-        s->inputs = p;
+-        s->input_capacity = size;
+-    }
+-    s->inputs[s->input_count++] = input;
+-    return true;
+-}
+-
+-bool track_assertion(session *s, token *t) {
+-    /* The outer annotation binds last in the postorder traversal. */
+-    bool named = t->kind == OPEN && is(t+1, "!");
+-    return add_input(s, t, (core_input){.term = t->term, .required = !named,
+-                                        .label = named ? s->globals.count : 0});
+-}
+-
+-bool track_assumptions(session *s, token *list) {
+-    for (token *a = list + 1; a < end_of(list); a = after(a)) {
+-        core_input input = {.term = a->term, .required = true};
+-        if (s->unsat_assumptions) {
+-            if (!save_term(&s->failed_assumptions, a)) {
+-                fail(s, a, "resource", "cannot save assumption");
+-                goto failed;
+-            }
+-            input.assumption = s->failed_assumptions.last;
+-            /* Later assumptions can refer to a name created by this one.
+-               Keep these definitions so the returned list can be replayed. */
+-            input.required = next_label(a, after(a)) != after(a);
+-        }
+-        if (!add_input(s, a, input)) goto failed;
+-    }
+-    return true;
+-failed:
+-    truncate_terms(&s->failed_assumptions, NULL);
+-    return false;
+-}
+-
+-/* Try removing a block of optional inputs. Recompute congruence from
+-   the smaller root because an equality just removed may have justified
+-   merging two function calls. Only UNSAT licenses a deletion. */
+-static bool shrink(session *s, token *head, size_t lo, size_t hi, unsigned *budget) {
+-    if (!*budget) return true;
+-    while (lo < hi && s->inputs[lo].required) ++lo;
+-    while (lo < hi && s->inputs[hi-1].required) --hi;
+-    if (lo == hi) return true;
+-    --*budget;
+-    scope start = save_scope(s);
+-    bl_expr root = s->cores ? bl_bool(s->ctx, true) : s->assertions;
+-    for (size_t i = 0; root && i < s->input_count; ++i) {
+-        core_input *p = &s->inputs[i];
+-        if (p->omitted || (!p->required && lo <= i && i < hi)) continue;
+-        root = bl_and(s->ctx, root, p->term);
+-    }
+-    if (root) root = theory_root(s, head, root);
+-    else fail(s, head, "construction", bl_error(s->ctx));
+-    if (!root) {
+-        restore_scope(s, start);
+-        return false;
+-    }
+-    bl_result result = bl_check(s->ctx, root);
+-    restore_scope(s, start);
+-    if (result == BL_ERROR) return fail(s, head, "solver", bl_error(s->ctx));
+-    if (result == BL_UNSAT) {
+-        for (size_t i = lo; i < hi; ++i)
+-            if (!s->inputs[i].required) s->inputs[i].omitted = true;
+-        return true;
+-    }
+-    if (result == BL_UNKNOWN || hi - lo == 1) return true;
+-    size_t mid = lo + (hi - lo) / 2;
+-    return shrink(s, head, lo, mid, budget) && shrink(s, head, mid, hi, budget);
+-}
+-
+-bool explain_unsat(session *s, token *head) {
+-    bool core = is(head, "get-unsat-core");
+-    if (core && !s->cores)
+-        return fail(s, head, "state", "enable :produce-unsat-cores before solving");
+-    if (!core && !s->unsat_assumptions)
+-        return fail(s, head, "state", "enable :produce-unsat-assumptions before solving");
+-    if (!s->unsat) return fail(s, head, "state", "a current UNSAT result is required");
+-    /* Both commands must refer to the same conflicting subset, even
+-       when independent conflicts would allow different explanations. */
+-    if (!s->explained) {
+-        for (size_t i = 0; i < s->input_count; ++i) s->inputs[i].omitted = false;
+-        unsigned budget = 32;
+-        if (!shrink(s, head, 0, s->input_count, &budget)) return false;
+-        s->explained = true;
+-    }
+-    putchar('(');
+-    bool first = true;
+-    for (size_t i = 0; i < s->input_count; ++i) {
+-        const core_input *p = &s->inputs[i];
+-        if (p->omitted || (core ? !p->label : !p->assumption)) continue;
+-        if (!first) putchar(' ');
+-        first = false;
+-        if (core) print_name(&s->globals.names[p->label - 1]);
+-        else print_saved(p->assumption);
+-    }
+-    puts(")");
+-    return true;
+-}
+--- logic/src/smt/reader.c
++++ logic/src/smt/reader.c
+@@ -144,77 +143,0 @@
+-bool save_term(term_list *list, token *t) {
+-    if (t->span > SIZE_MAX - sizeof(saved_term)) return false;
+-    size_t size = sizeof(saved_term) + t->span;
+-    for (size_t i = 0; i < t->span; ++i) {
+-        if (!t[i].text) continue;
+-        size_t bytes = strlen(t[i].text) + 1;
+-        if (bytes > SIZE_MAX - size) return false;
+-        size += bytes;
+-    }
+-    saved_term *saved = malloc(size);
+-    if (!saved) return false;
+-    *saved = (saved_term){.count = t->span, .line = t->line, .column = t->column};
+-    unsigned char *out = saved->data;
+-    for (size_t i = 0; i < t->span; ++i) {
+-        *out++ = (unsigned char)t[i].kind;
+-        if (!t[i].text) continue;
+-        size_t bytes = strlen(t[i].text) + 1;
+-        memcpy(out, t[i].text, bytes);
+-        out += bytes;
+-    }
+-    if (list->last) list->last->next = saved;
+-    else list->first = saved;
+-    list->last = saved;
+-    return true;
+-}
+-
+-/* Scope marks are tails in append order. The saved prefix stays live. */
+-void truncate_terms(term_list *list, saved_term *last) {
+-    saved_term *p = last ? last->next : list->first;
+-    if (last) last->next = NULL;
+-    else list->first = NULL;
+-    list->last = last;
+-    while (p) {
+-        saved_term *next = p->next;
+-        free(p);
+-        p = next;
+-    }
+-}
+-
+-/* As in read_command, open parentheses link to their parents until
+-   closed. Only the original term location is needed for replay
+-   diagnostics. No input or borrowed term handles survive the command. */
+-void unpack_term(const saved_term *saved, token *items) {
+-    const unsigned char *in = saved->data;
+-    size_t parent = SIZE_MAX;
+-    for (size_t i = 0; i < saved->count; ++i) {
+-        token *t = &items[i];
+-        *t = (token){.kind = (token_kind)*in++, .span = 1,
+-                     .line = saved->line, .column = saved->column};
+-        if (t->kind == CLOSE) {
+-            token *open = &items[parent];
+-            t->span = open->span = i - parent + 1;
+-            parent = open->offset;
+-            continue;
+-        }
+-        if (parent != SIZE_MAX) ++items[parent].arity;
+-        if (t->kind == OPEN) {
+-            t->offset = parent;
+-            parent = i;
+-        } else {
+-            t->text = (const char *)in;
+-            in += strlen(t->text) + 1;
+-        }
+-    }
+-}
+-
+-static void print_token(token_kind previous, token_kind kind, const char *text) {
+-    if (previous != OPEN && kind != CLOSE) putchar(' ');
+-    switch (kind) {
+-    case OPEN: putchar('('); break;
+-    case CLOSE: putchar(')'); break;
+-    case QUOTED: printf("|%s|", text); break;
+-    case STRING: printf("\"%s\"", text); break;
+-    case ATOM: fputs(text, stdout); break;
+-    }
+-}
+-
+@@ -223,14 +146,8 @@
+-    for (token *p = t; p < stop; ++p)
+-        print_token(p == t ? OPEN : p[-1].kind, p->kind, p->text);
+-}
+-
+-/* Stream the original token spellings without reconstructing the tree. */
+-void print_saved(const saved_term *term) {
+-    token_kind previous = OPEN;
+-    const unsigned char *in = term->data;
+-    for (size_t i = 0; i < term->count; ++i) {
+-        token_kind kind = (token_kind)*in++;
+-        const char *text = NULL;
+-        if (kind != OPEN && kind != CLOSE) {
+-            text = (const char *)in;
+-            in += strlen(text) + 1;
++    for (token *p = t; p < stop; ++p) {
++        if (p > t && p[-1].kind != OPEN && p->kind != CLOSE) putchar(' ');
++        switch (p->kind) {
++        case OPEN: putchar('('); break;
++        case CLOSE: putchar(')'); break;
++        case QUOTED: printf("|%s|", p->text); break;
++        case STRING: printf("\"%s\"", p->text); break;
++        case ATOM: fputs(p->text, stdout); break;
+@@ -238,2 +154,0 @@
+-        print_token(previous, kind, text);
+-        previous = kind;
+@@ -242,9 +156,0 @@
+-
+-void print_terms(const term_list *list) {
+-    putchar('(');
+-    for (const saved_term *p = list->first; p; p = p->next) {
+-        if (p != list->first) putchar(' ');
+-        print_saved(p);
+-    }
+-    puts(")");
+-}
+--- logic/src/smt/reader.h
++++ logic/src/smt/reader.h
+@@ -34,17 +33,0 @@
+-/* Store only validated syntax. Each byte-sized kind is followed by
+-   the NUL-terminated spelling for atoms, quoted symbols and strings.
+-   Spans, arities and term pointers belong to the temporary walk. */
+-typedef struct saved_term {
+-    struct saved_term *next;
+-    size_t count, line, column;
+-    unsigned char data[];
+-} saved_term;
+-
+-typedef struct { saved_term *first, *last; } term_list;
+-
+-bool save_term(term_list *list, token *root);
+-void truncate_terms(term_list *list, saved_term *last);
+-void unpack_term(const saved_term *saved, token *items);
+-void print_saved(const saved_term *term);
+-void print_terms(const term_list *list);
+-

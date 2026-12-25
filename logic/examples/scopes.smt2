@@ -1,6 +1,6 @@
 ; Two possible ways to satisfy a request, exactly one must be selected.
-(set-logic QF_UF)
 (set-option :produce-models true)
+(set-logic QF_UF)
 (declare-const local Bool)
 (declare-fun remote () Bool)
 (define-fun selected () Bool (xor local remote))

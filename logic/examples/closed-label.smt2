@@ -1,0 +1,12 @@
+(set-option :produce-models true)
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(assert (= x #x2))
+; The labelled expression reads x, and the let surrounding it binds y.
+(assert (let ((y #x3)) (= (! (bvadd x #x1) :named next) y)))
+(check-sat)
+(get-value (x next))
+(push 1)
+(assert (distinct next #x3))
+(check-sat)
+(pop 1)

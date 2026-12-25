@@ -1,0 +1,40 @@
+(set-option :produce-models true)
+(set-logic QF_BV)
+(declare-const a (_ BitVec 2))
+(declare-const b (_ BitVec 2))
+(declare-const c (_ BitVec 2))
+(declare-const d (_ BitVec 2))
+(declare-const x (_ BitVec 2))
+(declare-const y (_ BitVec 2))
+
+; Start at b and d. Clearing the high bit and filling the low bit gives 01.
+(define-const left1 Bool (= #b1 ((_ extract 1 1) (bvand b (bvnot d)))))
+(define-const right1 Bool (= #b1 ((_ extract 1 1) (bvand d (bvnot b)))))
+(define-const u1 (_ BitVec 2) (ite left1 (ite (not (bvult #b01 a)) #b01 b) b))
+(define-const v1 (_ BitVec 2)
+  (ite left1 d (ite right1 (ite (not (bvult #b01 c)) #b01 d) d)))
+
+; At the low bit, keep the high bit and clear the low bit.
+(define-const left0 Bool (= #b1 ((_ extract 0 0) (bvand u1 (bvnot v1)))))
+(define-const right0 Bool (= #b1 ((_ extract 0 0) (bvand v1 (bvnot u1)))))
+(define-const p (_ BitVec 2) (bvand u1 #b10))
+(define-const q (_ BitVec 2) (bvand v1 #b10))
+(define-const u (_ BitVec 2) (ite left0 (ite (not (bvult p a)) p u1) u1))
+(define-const v (_ BitVec 2)
+  (ite left0 v1 (ite right0 (ite (not (bvult q c)) q v1) v1)))
+(define-const best (_ BitVec 2) (bvand u v))
+(define-const better Bool (bvult best (bvand x y)))
+
+(assert (not (bvult x a)))
+(assert (not (bvult b x)))
+(assert (not (bvult y c)))
+(push 1)
+(assert (not (bvult d y)))
+(check-sat-assuming (better))
+(check-sat-assuming ((= a #b01) (= b #b10) (= c #b01) (= d #b01)))
+(get-value (b d u v best))
+(pop 1)
+
+; With the upper bound on y removed, x = y = 2 beats the old maximum.
+(check-sat-assuming ((= a #b01) (= b #b10) (= c #b01) (= d #b01) (= x #b10) (= y #b10) better))
+(get-value (x y best (bvand x y)))

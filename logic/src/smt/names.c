@@ -10,38 +10,48 @@ static size_t bucket(const char *name, size_t capacity) {
     return hash % capacity;
 }
 
-static void link_name(session *s, size_t i) {
-    size_t k = bucket(s->names[i].name, s->capacity);
-    s->names[i].previous = s->buckets[k];
-    s->buckets[k] = i + 1;
+static void link_name(name_table *table, size_t i) {
+    size_t k = bucket(table->names[i].name, table->capacity);
+    table->names[i].previous = table->buckets[k];
+    table->buckets[k] = i + 1;
 }
 
-static bool grow(session *s) {
-    if (s->capacity > SIZE_MAX / sizeof(binding) / 2) return false;
-    size_t n = s->capacity ? s->capacity * 2 : 32;
+static bool grow(name_table *table) {
+    if (table->capacity > SIZE_MAX / sizeof(binding) / 2) return false;
+    size_t n = table->capacity ? table->capacity * 2 : 32;
     size_t *buckets = calloc(n, sizeof(size_t));
     if (!buckets) return false;
-    binding *names = realloc(s->names, n * sizeof(binding));
+    binding *names = realloc(table->names, n * sizeof(binding));
     if (!names) { free(buckets); return false; }
-    free(s->buckets);
-    s->names = names;
-    s->capacity = n;
-    s->buckets = buckets;
-    for (size_t i = 0; i < s->count; ++i) link_name(s, i);
+    free(table->buckets);
+    table->names = names;
+    table->capacity = n;
+    table->buckets = buckets;
+    for (size_t i = 0; i < table->count; ++i) link_name(table, i);
     return true;
 }
 
-static size_t find_name(session *s, const char *name) {
-    if (!s->count) return 0;
-    size_t i = s->buckets[bucket(name, s->capacity)];
-    while (i && strcmp(s->names[i - 1].name, name)) i = s->names[i - 1].previous;
+static size_t find_name(name_table *table, const char *name) {
+    if (!table->count) return 0;
+    size_t i = table->buckets[bucket(name, table->capacity)];
+    while (i && strcmp(table->names[i - 1].name, name)) i = table->names[i - 1].previous;
     return i;
 }
 
-binding *lookup_binding(session *s, token *name) {
+const smt_sort *lookup_sort(session *s, token *name) {
     if (name->kind != ATOM && name->kind != QUOTED) return NULL;
-    size_t i = find_name(s, name->text);
-    return i ? &s->names[i-1] : NULL;
+    size_t i = find_name(&s->sorts, name->text);
+    return i ? &s->sorts.names[i - 1].type : NULL;
+}
+
+static const char symbol_chars[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                                   "0123456789~!@$%^&*_-+=<>.?/";
+
+bool keyword(session *s, token *t) {
+    if (t->kind != ATOM || t->text[0] != ':' || !t->text[1] ||
+        t->text[1 + strspn(t->text + 1, symbol_chars)])
+        return fail(s, t, "syntax", "expected a keyword");
+    return true;
 }
 
 static bool symbol(session *s, token *t) {
@@ -58,57 +68,105 @@ static bool symbol(session *s, token *t) {
     };
     if (t->kind == QUOTED) return true;
     if (t->kind != ATOM || (*t->text >= '0' && *t->text <= '9') ||
-        t->text[strspn(t->text, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                              "0123456789~!@$%^&*_-+=<>.?/")])
+        t->text[strspn(t->text, symbol_chars)])
         return fail(s, t, "syntax", "expected a symbol");
     for (size_t i = 0; i < sizeof reserved / sizeof *reserved; ++i)
         if (is(t, reserved[i])) return fail(s, t, "syntax", "reserved word in symbol position");
     return true;
 }
 
-bool bind_name(session *s, token *t, bl_expr term, size_t mark, bool declared) {
+static bool insert_name(session *s, name_table *table, token *t, bl_expr term,
+                        size_t mark, bool declared) {
     if (!symbol(s, t)) return false;
-    if (builtin_name(t->text) || (s->arrays && (!strcmp(t->text, "store") || !strcmp(t->text, "select"))))
-        return fail(s, t, "unsupported", "rebinding a built-in");
-    if (find_name(s, t->text) > mark) return fail(s, t, "symbol", "duplicate name");
-    if (s->count == s->capacity && !grow(s)) return fail(s, t, "resource", "name table full");
+    if (table != &s->sorts) {
+        bool array_op = s->arrays && (symbol_is(t, "store") || symbol_is(t, "select"));
+        if (array_op || builtin_name(t->text))
+            return fail(s, t, "unsupported", "rebinding a built-in");
+    }
+    if (s->has_model && s->functions && table == &s->globals && *t->text == '@' &&
+        !strncmp(t->text + strspn(t->text, "@"), "bsat!", 5))
+        return fail(s, t, "symbol", "reserved abstract value name");
+    if (find_name(table, t->text) > mark) return fail(s, t, "symbol", "duplicate name");
+    if (table->count == table->capacity && !grow(table)) return fail(s, t, "resource", "name table full");
     char *copy = malloc(strlen(t->text) + 1);
     if (!copy) return fail(s, t, "resource", "cannot store name");
     strcpy(copy, t->text);
-    s->names[s->count] = (binding){.name = copy, .term = term,
-                                   .quoted = t->kind == QUOTED, .declared = declared};
-    link_name(s, s->count++);
+    table->names[table->count] = (binding){
+        .name = copy, .term = term, .quoted = t->kind == QUOTED, .declared = declared
+    };
+    link_name(table, table->count++);
     return true;
+}
+
+bool bind_sort(session *s, token *t, smt_sort type) {
+    if (symbol_is(t, "Bool") || (s->arrays && symbol_is(t, "Array")) ||
+        (!s->boolean_only && symbol_is(t, "BitVec")))
+        return fail(s, t, "unsupported", "rebinding built-in sort");
+    if (!insert_name(s, &s->sorts, t, NULL, 0, false)) return false;
+    s->sorts.names[s->sorts.count - 1].type = type;
+    return true;
+}
+
+bool bind_name(session *s, token *t, bl_expr term, bool declared) {
+    return insert_name(s, &s->globals, t, term, 0, declared);
+}
+
+bool bind_local(session *s, token *t, bl_expr term, size_t mark) {
+    return insert_name(s, &s->locals, t, term, mark, false);
 }
 
 bl_expr resolve_name(session *s, token *t) {
     if (!symbol(s, t)) return NULL;
-    size_t i = find_name(s, t->text);
+    size_t i = find_name(&s->locals, t->text);
     if (i) {
-        binding *b = &s->names[i - 1];
-        if (b->sort_name) { fail(s, t, "sort", "sort used as a term"); return NULL; }
+        /* A local present on entry to a label makes the labelled term
+           open. New locals introduced inside the label are allowed. */
+        if (i <= s->label_limit) {
+            fail(s, t, "unsupported", s->defining
+                 ? "named term refers to an enclosing let binding or function parameter"
+                 : "named term refers to an enclosing let binding");
+            return NULL;
+        }
+        return s->locals.names[i - 1].term;
+    }
+    i = find_name(&s->globals, t->text);
+    if (i) {
+        binding *b = &s->globals.names[i - 1];
         if (!b->arity) return b->term;
         fail(s, t, "arity", "function requires arguments");
         return NULL;
     }
-    fail(s, t, "symbol", "undeclared name");
+    if (lookup_sort(s, t)) fail(s, t, "sort", "sort used as a term");
+    else fail(s, t, "symbol", "undeclared name");
     return NULL;
 }
 
 binding *find_function(session *s, token *t) {
     if (!symbol(s, t)) return NULL;
-    size_t i = find_name(s, t->text);
+    /* A local variable shadows a global function in operator position. */
+    name_table *table = &s->locals;
+    size_t i = find_name(table, t->text);
+    if (!i) {
+        table = &s->globals;
+        i = find_name(table, t->text);
+    }
     if (!i) { fail(s, t, "unsupported", "unknown operator"); return NULL; }
-    binding *b = &s->names[i - 1];
+    binding *b = &table->names[i - 1];
     if (!b->arity) { fail(s, t, "arity", "constant used as a function"); return NULL; }
     return b;
 }
 
-void restore_names(session *s, size_t mark) {
-    while (s->count > mark) {
-        binding *b = &s->names[--s->count];
-        s->buckets[bucket(b->name, s->capacity)] = b->previous;
+void restore_names(name_table *table, size_t mark) {
+    while (table->count > mark) {
+        binding *b = &table->names[--table->count];
+        table->buckets[bucket(b->name, table->capacity)] = b->previous;
         free(b->signature);
         free(b->name);
     }
+}
+
+void release_names(name_table *table) {
+    restore_names(table, 0);
+    free(table->names);
+    free(table->buckets);
 }

@@ -1,5 +1,5 @@
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const x (_ BitVec 4))
 (assert (! (= (bvand x #x1) #x0) :named even))
 (check-sat-assuming ((= x #x6)))

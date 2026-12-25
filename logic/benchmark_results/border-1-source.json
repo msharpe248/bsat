@@ -1,0 +1,16 @@
+{
+  "sources": "b3883d96ca0d94c550f4a4e4ae9d9bcb5b389cf4af00d4661b34a97a5bafbcf8",
+  "runner": "15cd1188f357ca2bb6c4c1049360712c79e6ea2d098024fddd78c1a9e39507e3",
+  "tools": {
+    "bitwuzla": "5248dbff1b6fbd7a9742324f16ee1d38f5ed54632bc144596595bbb22d78bda3",
+    "simplify": "c1bd38dec84a190937ff9764c98b73f9a50fcb9bfedcad3b0e22c1c1c5c9d9f0",
+    "z3": "f14c495a26147f522d49e0ee82f875163b36599d39ebbaa8e6559f669f0e56b0"
+  },
+  "rows": {
+    "6fde5d5d490ed514bdf401312dfbddb4112bf1976f225c1599814bc9220f33ba": {"original":"77a1904b0aef443fa6b5a24a1d8f21feada283b45342c74679d64c0828f70b73","reference":"unsat","variant":"4d91e6c5129e49425331a9f146b8bc523d10012fb432ac439894096a68da5305","inputs":89,"fixed":"e277fb155a6c4bd3e887ac770dd6432d29c785f257c0d09062101eefa19f44b5","replay":"sat"},
+    "c79bd4b650fc0f61e0555261ecae5ae6473156ddd9b934344d684abdafe93631": {"original":"5ad02a210518adff92740c750bcf2664dc916f5f27b03ca6f498e2566b8b7de3","reference":"unsat","variant":"0309f32ba9e10854868a6158a7f079ae1a45d0cec5a4bd9b92fbf4b1ce286261","inputs":45,"fixed":"b83bfdea1978271036fda25f380228838256e86318a5ea8f0b451ab72df2b056","replay":"sat"},
+    "e9d500fbf126ce41d9c8545bc0a8d224271df314b1aa1f912a549ad009620e49": {"original":"86c5bc289eb0d6bf497e1bfa4add77830789b3136e076b71f315bdea8e86d94c","reference":"unsat","variant":"c679a56d835425a0086863b598af768d6fc87b716045f45adfe29ef9da0cb667","inputs":145,"fixed":"8654003455620156b5b9d1bb04254338b4a4868ad75bbd341829b59227f35508","replay":"sat"},
+    "76adc9a8393e19e5a6dc915be48edab1dce4e1bac0017a4e253b46484cac8da2": {"original":"373c29625922092aca62db1881e5fb7d1ab4fb629e8949d2a56f9de804b7aae2","reference":"unsat","variant":"3ab261919c6adaeccd97ca21fca7753d8e13fec73bb2c22c43c49f4b31977a49","inputs":105,"fixed":"2ef8ca9d83be00cebb95e6fbab910df4c23db3240515b1b4265c4b45fad4b693","replay":"sat"},
+    "4dd223e729c072f8b0083213c9331b0923032386cea44e03e07fceaeead11d8e": {"original":"25f3deb2d9d93b3c12e6c124f26b980d8d98148077cf85c18e501e3fa80c3b9b","reference":"unsat","variant":"c564cfe41b511c06f6f0faefe6e4f973b67a90d9bda7ddad9f957f29785a3bab","inputs":93,"fixed":"ab4a1e8ffdcf12735f4e5eb548c0ca9165f3b6399f9b74ed6890bbf877c6cf26","replay":"sat"}
+  }
+}

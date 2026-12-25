@@ -1,0 +1,171 @@
+--- competition/c/src/bsat.c
++++ competition/c/src/bsat.c
+@@ -241,0 +242 @@
++    if (reserve && !solver_reserve_variables(core, largest)) goto bad;
+@@ -243,14 +244,7 @@
+-    if (reserve) {
+-        /* The scan checked every ID, including those in tautologies. A
+-           fresh core introduces public IDs in order with no private gaps. */
+-        if (!solver_reserve_variables(core, largest) || !extend_namespace(s, largest)) goto bad;
+-        if (!solver_import_checked_rows(core, rows, count)) goto bad;
+-    } else {
+-        for (size_t i = 0; i < count; ++i) {
+-            const int *row = rows[i];
+-            uint32_t n = !!row[0] + !!row[1] + !!row[2];
+-            Lit small[3];
+-            if (!translate_into(s, row, n, true, small)) goto bad;
+-            solver_add_clause(core, small, n);
+-            if (bsat_error(s)) goto bad;
+-        }
++    for (size_t i = 0; i < count; ++i) {
++        const int *row = rows[i];
++        uint32_t n = !!row[0] + !!row[1] + !!row[2];
++        Lit small[3];
++        if (!translate_into(s, row, n, true, small)) goto bad;
++        solver_add_clause(core, small, n);
++        if (bsat_error(s)) goto bad;
+--- competition/c/src/solver.c
++++ competition/c/src/solver.c
+@@ -1019,3 +1019,40 @@
+-/* Caller owns the sorted scratch array. Both paths must apply identical
+-   normalization, root implications and watch selection. */
+-static bool add_sorted_clause(Solver *s, Lit *tmp, uint32_t size, uint64_t lrat_orig_id) {
++bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
++    if (!s) return false;
++    if (size && !lits) { s->error=true; s->result=UNDEF; return false; }
++    if (s->error || s->watches->failed) return false;
++    if (s->has_solved && !solver_prepare_next(s, -1)) return false;
++    ASSERT(s->decision_level == 0);
++    for (uint32_t i = 0; i < size; ++i)
++        if (!var(lits[i]) || var(lits[i]) > s->num_vars) { s->error = true; return false; }
++    uint64_t lrat_orig_id = 0;
++    if (!s->internal_add) {
++        size_t needed = s->input_size + (size_t)size + 1;
++        if (needed > s->input_capacity) {
++            size_t cap = MAX(needed, s->input_capacity * 2 + 64);
++            Lit *p = realloc(s->input, cap * sizeof *p);
++            if (!p) { s->error = true; return false; }
++            s->input = p; s->input_capacity = cap;
++        }
++        if (size) memcpy(s->input + s->input_size, lits, size * sizeof *lits);
++        s->input_size += size; s->input[s->input_size++] = 0;
++        s->input_clauses++;
++    }
++    if (s->lrat && (!s->internal_add || s->replaying_input))
++        lrat_orig_id = lrat_register_original(s, INVALID_CLAUSE);
++    if (s->result == FALSE) return false;
++    Lit small[16];
++    Lit *tmp = size <= 16 ? small : malloc(size * sizeof *tmp);
++    if (size && !tmp) { s->error = true; return false; }
++    if (size) {
++        memcpy(tmp, lits, size * sizeof *tmp);
++        if (size <= 16) {
++            for (uint32_t i = 1; i < size; ++i) {
++                Lit key = tmp[i];
++                uint32_t j = i;
++                while (j > 0 && tmp[j - 1] > key) { tmp[j] = tmp[j - 1]; --j; }
++                tmp[j] = key;
++            }
++        } else {
++            qsort(tmp, size, sizeof *tmp, compare_lits);
++        }
++    }
+@@ -1026 +1063 @@
+-        if (n && lit == neg(tmp[n-1])) return true;
++        if (n && lit == neg(tmp[n-1])) { if (tmp != small) free(tmp); return true; }
+@@ -1032 +1069 @@
+-    if (cr == INVALID_CLAUSE) { s->error = true; return false; }
++    if (cr == INVALID_CLAUSE) { if (tmp != small) free(tmp); s->error = true; return false; }
+@@ -1036 +1073 @@
+-        if (!p) { s->error = true; return false; }
++        if (!p) { if (tmp != small) free(tmp); s->error = true; return false; }
+@@ -1046,0 +1084 @@
++        if (tmp != small) free(tmp);
+@@ -1077,0 +1116 @@
++    if (tmp != small) free(tmp);
+@@ -1079,79 +1117,0 @@
+-}
+-
+-static inline void order_pair(Lit *a, Lit *b) {
+-    if (*a > *b) {
+-        Lit t = *a;
+-        *a = *b;
+-        *b = t;
+-    }
+-}
+-
+-bool solver_import_checked_rows(Solver *s, const int (*rows)[3], size_t count) {
+-    ASSERT(!s->input_size && !s->input_clauses && !s->lrat && s->defer_watches);
+-    ASSERT(!s->has_solved && !s->decision_level && !s->internal_add);
+-    for (size_t i = 0; i < count; ++i) {
+-        const int *row = rows[i];
+-        uint32_t n = row[2] ? 3 : row[1] ? 2 : !!row[0];
+-        ASSERT(s->input_size + n + 1 <= s->input_capacity);
+-        /* Keep an exact replay log even after a permanent contradiction.
+-           Only the scratch copy may be sorted or deduplicated. */
+-        Lit tmp[3];
+-        for (uint32_t j = 0; j < n; ++j)
+-            s->input[s->input_size++] = tmp[j] = fromDimacs(row[j]);
+-        s->input[s->input_size++] = 0;
+-        ++s->input_clauses;
+-        if (s->result == FALSE) continue;
+-        if (n >= 2) order_pair(tmp, tmp + 1);
+-        if (n == 3) {
+-            order_pair(tmp + 1, tmp + 2);
+-            order_pair(tmp, tmp + 1);
+-        }
+-        if (!add_sorted_clause(s, tmp, n, 0) && s->error) return false;
+-    }
+-    ASSERT(s->input_size == s->input_capacity);
+-    return true;
+-}
+-
+-bool solver_add_clause(Solver* s, const Lit* lits, uint32_t size) {
+-    if (!s) return false;
+-    if (size && !lits) { s->error=true; s->result=UNDEF; return false; }
+-    if (s->error || s->watches->failed) return false;
+-    if (s->has_solved && !solver_prepare_next(s, -1)) return false;
+-    ASSERT(s->decision_level == 0);
+-    for (uint32_t i = 0; i < size; ++i)
+-        if (!var(lits[i]) || var(lits[i]) > s->num_vars) { s->error = true; return false; }
+-    uint64_t lrat_orig_id = 0;
+-    if (!s->internal_add) {
+-        size_t needed = s->input_size + (size_t)size + 1;
+-        if (needed > s->input_capacity) {
+-            size_t cap = MAX(needed, s->input_capacity * 2 + 64);
+-            Lit *p = realloc(s->input, cap * sizeof *p);
+-            if (!p) { s->error = true; return false; }
+-            s->input = p; s->input_capacity = cap;
+-        }
+-        if (size) memcpy(s->input + s->input_size, lits, size * sizeof *lits);
+-        s->input_size += size; s->input[s->input_size++] = 0;
+-        s->input_clauses++;
+-    }
+-    if (s->lrat && (!s->internal_add || s->replaying_input))
+-        lrat_orig_id = lrat_register_original(s, INVALID_CLAUSE);
+-    if (s->result == FALSE) return false;
+-    Lit small[16];
+-    Lit *tmp = size <= 16 ? small : malloc(size * sizeof *tmp);
+-    if (size && !tmp) { s->error = true; return false; }
+-    if (size) {
+-        memcpy(tmp, lits, size * sizeof *tmp);
+-        if (size <= 16) {
+-            for (uint32_t i = 1; i < size; ++i) {
+-                Lit key = tmp[i];
+-                uint32_t j = i;
+-                while (j > 0 && tmp[j - 1] > key) { tmp[j] = tmp[j - 1]; --j; }
+-                tmp[j] = key;
+-            }
+-        } else {
+-            qsort(tmp, size, sizeof *tmp, compare_lits);
+-        }
+-    }
+-    bool ok = add_sorted_clause(s, tmp, size, lrat_orig_id);
+-    if (tmp != small) free(tmp);
+-    return ok;
+--- competition/c/src/query_state.h
++++ competition/c/src/query_state.h
+@@ -9,3 +8,0 @@
+-/* Fresh identity namespace, validated right padding and IDs, exact input
+-   storage, deferred watches, no native LRAT. False means import failure. */
+-bool solver_import_checked_rows(Solver *s, const int (*rows)[3], size_t count);

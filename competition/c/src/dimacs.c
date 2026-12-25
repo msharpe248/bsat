@@ -93,17 +93,7 @@ static void finish_watches(Solver *s) {
             list->capacity = (uint32_t)count;
         }
     }
-    if (s->error || wm->failed) return;
-    for (uint32_t i = 0; i < s->num_clauses; ++i) {
-        CRef cr = s->clauses[i];
-        uint32_t n = CLAUSE_SIZE(s->arena, cr);
-        if (n < 2) continue;
-        Lit *cl = CLAUSE_LITS(s->arena, cr);
-        if (n == 2) cr = INVALID_CLAUSE;
-        watch_add(wm, cl[0], cr, cl[1]);
-        watch_add(wm, cl[1], cr, cl[0]);
-        if (wm->failed) { s->error = true; return; }
-    }
+    solver_replay_watches(s);
 }
 
 static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xor,
@@ -128,7 +118,7 @@ static DimacsError dimacs_parse_stream_impl(Solver *s, FILE *file, bool allow_xo
     while (s->num_vars < (uint32_t)nvars) {
         if (!solver_new_var(s)) { result = DIMACS_ERROR_MEMORY; goto done; }
     }
-    s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved &&
+    s->defer_watches = s->opts.lean && !s->lrat && !s->has_solved && !s->watches->pool &&
         !s->num_clauses && !s->input_size && !s->num_learnts && !s->watches->updates;
     for (;;) {
         long long value;

@@ -1,0 +1,5 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(declare-const y (_ BitVec 4))
+(assert (bvult x y))
+(check-sat-assuming ((bvsgt ((_ sign_extend 61) x) ((_ sign_extend 61) y))))

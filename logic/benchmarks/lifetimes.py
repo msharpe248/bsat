@@ -40,15 +40,10 @@ def supervisor(tmp):
     # child's peak RSS. Fork from the small benchmark helper instead.
     if not sys.platform.startswith("linux"):
         return None
-    source = (HERE / "measure.c").read_text()
-    needle = "limit(RLIMIT_FSIZE, 65536);"
-    if source.count(needle) != 1:
-        raise ValueError("review measurement output limit")
     # Up to 65,536 value replies need more space than one SAT reply.
-    extended = source.replace(needle, "limit(RLIMIT_FSIZE, 8388608);")
     exe = Path(tmp) / "measure"
-    subprocess.run(["cc", "-O2", "-std=c11", "-x", "c", "-", "-o", exe],
-                   input=extended, text=True, check=True)
+    subprocess.run(["cc", "-O2", "-std=c11", "-DOUTPUT_LIMIT=8388608",
+                    HERE / "measure.c", "-o", exe], check=True)
     return exe
 
 

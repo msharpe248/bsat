@@ -1,0 +1,240 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -20,7 +20,6 @@
+ }
+
+ static bool clause(bl_cnf *f, int x, int y, int z) {
+-    if (f->symbolic) return true;
+     if (f->count == f->capacity) {
+         if (f->capacity > SIZE_MAX / sizeof(*f->clauses) / 2) return false;
+         size_t n = f->capacity ? 2 * f->capacity : 32;
+@@ -1280,11 +1279,6 @@
+     case IMPLIES: out[0] = -conjunction(f, a[0], -b[0]); break;
+     case XOR: out[0] = parity(f, a[0], b[0]); break;
+     case EQ:
+-        /* Under a paired update x=y iff the step is zero. */
+-        if (f->counters && f->slots[t->id].step) {
+-            out[0] = -*wires(f, t->owner->terms[f->slots[t->id].step - 1]);
+-            break;
+-        }
+         if (f->cache) {
+             bl_expr x = t->a, y = t->b;
+             if (f->reduce_words && difference(t, &x, &y)) {
+@@ -1353,19 +1347,6 @@
+     }
+     case ADD: case SUB: {
+         if (f->cache && !f->aliases && t->op == ADD && increment_fill(f, t, out)) break;
+-        if (t->op == SUB && f->slots[t->id].step) {
+-            /* Encode x = y + guard modulo 2^n. All other users of the
+-               subtraction, including model replay, see its exact value. */
+-            int step = *wires(f, t->owner->terms[f->slots[t->id].step - 1]);
+-            int carry = step;
+-            for (unsigned i = 0; i < n; ++i) {
+-                int bit = parity(f, b[i], carry);
+-                if (!bit || !clause(f, -a[i], bit, 0) || !clause(f, a[i], -bit, 0)) return false;
+-                if (i + 1 < n) carry = conjunction(f, b[i], carry);
+-                out[i] = i ? -1 : step;
+-            }
+-            break;
+-        }
+         /* Subtraction uses a + ~b + 1 with the same carry circuit. */
+         int carry = t->op == SUB ? 1 : -1;
+         for (unsigned i = 0; i < n; ++i) {
+@@ -1374,12 +1355,8 @@
+             out[i] = parity(f, different, carry);
+             /* Equal inputs determine the carry. Different inputs pass it
+                through. Discard the last carry for modular addition. */
+-            if (i + 1 < n) {
+-                /* Either input supplies the carry when the bits agree.
+-                   Make swapped addends share the same symbolic gate. */
+-                int same = f->symbolic && right < a[i] ? right : a[i];
+-                carry = f->direct_carry ? majority(f, a[i], right, carry) : choose(f, different, carry, same);
+-            }
++            if (i + 1 < n)
++                carry = f->direct_carry ? majority(f, a[i], right, carry) : choose(f, different, carry, a[i]);
+         }
+         break;
+     }
+@@ -2338,106 +2315,6 @@
+         }
+     }
+     return query;
+-}
+-
+-/* Check that the low p wires are x for nonnegative x and -x
+-   otherwise, with the sign taken at bit p-1. Even the most negative
+-   value has unsigned magnitude at most 2^(p-1). */
+-static bool magnitude(bl_cnf *f, bl_expr t, unsigned p) {
+-    for (unsigned i = 0; i < 32 && t->op != ITE; ++i) {
+-        if (t->op == CONCAT && t->b->width >= p) t = t->b;
+-        else if (t->op == EXTRACT && !t->number.small) t = t->a;
+-        else return false;
+-    }
+-    if (t->op != ITE || t->c->op != SUB || !literal_word(t->c->a, 0)) return false;
+-    const int *x = wires(f, t->b);
+-    return *wires(f, t->a) == -x[p-1] && !memcmp(x, wires(f, t->c->b), p * sizeof(int));
+-}
+-
+-static bool symbolic_product(bl_cnf *f, bl_expr t, int *out) {
+-    const int *x = wires(f, t->a), *y = wires(f, t->b);
+-    unsigned n = t->width, j = 0;
+-    while (j < n && x[j] == y[j]) ++j;
+-    bool swap = j < n && x[j] > y[j];
+-    if (!product(f, t, out, swap ? y : x, swap ? x : y)) return false;
+-    unsigned p = n, q = n;
+-    while (p && x[p-1] == -1) --p;
+-    while (q && y[q-1] == -1) --q;
+-    /* 2^(p-1) times a q-bit unsigned value is below 2^(p+q-1). */
+-    if (p && q && p == n - q && (magnitude(f, t->a, p) || magnitude(f, t->b, q)))
+-        out[n-1] = -1;
+-    return true;
+-}
+-
+-/* Check a small circuit in a private gate table under each setting
+-   of its narrow inputs. Wider inputs stay symbolic. Order the operands
+-   of a product by the first differing low wire so that commuted and
+-   extended products can share all common low columns. */
+-static bool control_conflict(bl_context *ctx, bl_cnf *f, bl_expr root, size_t bits) {
+-    unsigned controls = 0;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        bl_expr t = ctx->terms[i];
+-        if (f->slots[i].used && t->op == VAR && t->width <= 3)
+-            controls += bit_count(t);
+-    }
+-    if (controls > 4) return false;
+-    bl_cnf trial = {.slot_count = f->slot_count, .mask = f->mask, .fits_cache = true, .symbolic = true};
+-    trial.bits = malloc(bits * sizeof(int));
+-    trial.slots = calloc(trial.slot_count, sizeof(*trial.slots));
+-    trial.cache = calloc(trial.mask + 1, sizeof(*trial.cache));
+-    bool conflict = false;
+-    if (!trial.bits || !trial.slots || !trial.cache) goto done;
+-    for (unsigned value = 0; value < (1u << controls); ++value) {
+-        trial.count = 0;
+-        trial.variables = 1;
+-        memset(trial.cache, 0, (trial.mask + 1) * sizeof(*trial.cache));
+-        unsigned k = 0;
+-        for (size_t i = 0; i < trial.slot_count; ++i) {
+-            if (!f->slots[i].used) continue;
+-            if (cancelled(ctx)) goto done;
+-            bl_expr t = ctx->terms[i];
+-            trial.slots[i] = (bl_slot){.used = true, .offset = f->slots[i].offset};
+-            int *out = wires(&trial, t);
+-            if (t->op == VAR && t->width <= 3) {
+-                for (unsigned j = 0; j < bit_count(t); ++j)
+-                    out[j] = (value >> k++) & 1 ? 1 : -1;
+-            } else if (t->op == MUL && t->a->op != CONSTANT && t->b->op != CONSTANT) {
+-                if (!symbolic_product(&trial, t, out)) goto done;
+-            } else if (!encode(&trial, t)) goto done;
+-        }
+-        if (*wires(&trial, root) != -1) goto done;
+-    }
+-    conflict = true;
+-done:
+-    bl_release(&trial);
+-    return conflict;
+-}
+-
+-/* Two required implications g => x-y=1 and !g => x=y force the
+-   entire difference to be the zero extension of the Boolean guard.
+-   State this directly so even undecided guards fix the high bits. */
+-static void mark_counters(bl_context *ctx, bl_cnf *f) {
+-    bl_expr *copies = calloc(f->slot_count, sizeof(*copies));
+-    if (!copies) return;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op == IMPLIES && t->a->op == NOT && t->b->op == EQ)
+-            copies[t->b->a->id] = t;
+-    }
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!(f->slots[i].facts & ASSERTED)) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != IMPLIES || t->b->op != EQ || t->b->a->op != SUB ||
+-            !literal_word(t->b->b, 1)) continue;
+-        bl_expr diff = t->b->a, copy = copies[diff->a->id];
+-        if (!copy || copy->a->a != t->a || copy->b->b != diff->b) continue;
+-        if (t->a->id < diff->id) {
+-            f->slots[diff->id].step = (unsigned)t->a->id + 1;
+-            if (t->a->id < copy->b->id) f->slots[copy->b->id].step = (unsigned)t->a->id + 1;
+-        }
+-    }
+-    free(copies);
+ }
+
+ bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
+@@ -2455,7 +2332,6 @@
+     f->slots[root->id].used = true;
+     f->slots[root->id].facts = ASSERTED;
+     unsigned arithmetic = 0;
+-    uint64_t counter_carries = 0;
+     bool variable_shift = false;
+     bool slices = false, masks = false, choices = false;
+     bool compares = false, symbolic_order = false;
+@@ -2487,8 +2363,6 @@
+             if (t->op == ASHR) reserve += (uint64_t)t->width * (shift_stages(t->width) + 2);
+         }
+         if (f->slots[i].facts & ASSERTED) {
+-            if (t->op == IMPLIES && t->b->op == EQ && t->b->a->op == SUB &&
+-                literal_word(t->b->b, 1)) counter_carries += t->b->a->width - 1;
+             if (t->op == AND) {
+                 f->slots[t->a->id].facts |= ASSERTED;
+                 f->slots[t->b->id].facts |= ASSERTED;
+@@ -2525,9 +2399,6 @@
+         bits += bit_count(t);
+     }
+     if (ctx->simplify) {
+-        /* Small batches benefit from ordinary SAT preprocessing.
+-           Estimate the carry work before changing the encoding. */
+-        f->counters = counter_carries >= 8192;
+         /* Focus the alternative encoding on repeated arithmetic with
+            data-dependent scaling. This changes propagation and SAT order. */
+         f->scaled = arithmetic >= 2 && variable_shift && compares;
+@@ -2588,8 +2459,6 @@
+     if (!f->bits) goto failed;
+     /* Permanent units are safe only for a fresh, fully encoded query. */
+     bool input_facts = f->cache && arithmetic && !ctx->incremental && !f->reduce_words && !f->aliases;
+-    if (f->counters && !ctx->incremental && !f->reduce_words && !f->aliases && count < UINT_MAX)
+-        mark_counters(ctx, f);
+     if (input_facts) zero_prefixes(ctx, f);
+     range ranges[16] = {0};
+     f->variables = 1; /* A shared true wire, with -1 representing false. */
+@@ -2637,9 +2506,6 @@
+     if (!query) goto failed;
+     if (query != -1 && top_test && f->reduce_words && shift_conflict(ctx, f, ranges))
+         query = -1;
+-    if (query && query != -1 && f->cache && choices && arithmetic >= 2 &&
+-        !f->aliases && !f->reduce_words && count <= 4096 && variables <= 65536 &&
+-        bits <= 65536 && control_conflict(ctx, f, root, bits)) query = -1;
+     if (ctx->stopped) return false;
+     /* A folded comparison can leave the last input absent from every
+        clause. Introduce its ID so BSAT supplies a value for source replay. */
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -744,7 +744,7 @@
+        A large fresh query can use it without retaining the handle.
+        With a proven product bound, binary exclusions already provide
+        direct propagation between the operands. */
+-    bool lean = f.bounded_product || f.counters || (f.reduce_words && f.count >= 1000000) ||
++    bool lean = f.bounded_product || (f.reduce_words && f.count >= 1000000) ||
+                 (f.narrow >= 3 && f.count >= 65536);
+     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+         cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -47,7 +47,6 @@
+     union {
+         uint32_t upper; /* Unsigned bound for constants, ADD and ITE. */
+         unsigned span; /* Extra consecutive inputs per BVAND or BVOR bit. */
+-        unsigned step; /* Guard ID plus one for a conditional subtraction. */
+         unsigned color; /* Bit selected for a speculative mask assignment. */
+     };
+     size_t offset;
+@@ -98,8 +97,6 @@
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
+     bool bounded_product; /* A full product constrains a second signed product. */
+-    bool counters; /* Many guarded increments in a single conjunction. */
+-    bool symbolic; /* Private gate table, never submitted to SAT. */
+ } bl_cnf;
+
+ static inline unsigned bit_count(bl_expr t) { return t->width ? t->width : 1; }

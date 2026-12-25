@@ -1,0 +1,229 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -1311,7 +1311,7 @@
+     case XOR: out[0] = parity(f, a[0], b[0]); break;
+     case EQ:
+         /* Under a paired update x=y iff the step is zero. */
+-        if ((f->counters || f->pair_counts) && f->slots[t->id].step) {
++        if (f->counters && f->slots[t->id].step) {
+             out[0] = -*wires(f, t->owner->terms[f->slots[t->id].step - 1]);
+             break;
+         }
+@@ -2219,17 +2219,11 @@
+    its word pairs now agrees in every position. Bound repeated DAG
+    visits as well as bit work, including clearing the scratch table. */
+ static bool branch_equations(bl_cnf *f, bl_expr t, bool mismatch, unsigned depth, size_t *budget) {
+-    /* N-ary connectives are left folds. Walk their spine without
+-       spending a stack frame per operand. Still charge every visit. */
+-    if (!depth) return false;
+-    while (t->op == (mismatch ? OR : AND)) {
+-        if (!*budget) return false;
+-        --*budget;
+-        if (!branch_equations(f, t->b, mismatch, depth - 1, budget)) return false;
+-        t = t->a;
+-    }
+-    if (!*budget) return false;
++    if (!depth || !*budget) return false;
+     --*budget;
++    if (t->op == (mismatch ? OR : AND))
++        return branch_equations(f, t->a, mismatch, depth - 1, budget) &&
++               branch_equations(f, t->b, mismatch, depth - 1, budget);
+     if (mismatch) {
+         if (t->op != NOT) return false;
+         t = t->a;
+@@ -2253,11 +2247,8 @@
+         return impossible_choices(ctx, f, t->a, depth - 1, budget) &&
+                impossible_choices(ctx, f, t->b, depth - 1, budget);
+     size_t n = (size_t)f->variables + 1;
+-    /* Charge bulk clearing in blocks of 16 integers. Scanning a
+-       term still costs one unit even if it is never examined. */
+-    size_t cost = (n + 15) / 16 + f->slot_count;
+-    if (*budget < cost) return false;
+-    *budget -= cost;
++    if (*budget < n + f->slot_count) return false;
++    *budget -= n + f->slot_count;
+     memset(f->aliases, 0, n * sizeof(int));
+     if (!branch_equations(f, t, false, 128, budget)) return false;
+     for (size_t i = 0; i < f->slot_count; ++i) {
+@@ -2270,7 +2261,7 @@
+ }
+
+ static bool branch_conflict(bl_context *ctx, bl_cnf *f, bl_expr choice) {
+-    if (f->reduce_words || f->aliases || f->variables > 262144 || f->slot_count > 65536)
++    if (f->reduce_words || f->aliases || f->variables > 262144 || f->slot_count > 16384)
+         return false;
+     bl_cnf scratch = *f;
+     scratch.aliases = malloc(((size_t)f->variables + 1) * sizeof(int));
+@@ -2489,17 +2480,12 @@
+     return conflict;
+ }
+
+-typedef struct {
+-    bl_expr guard, prev;
+-} counter_link;
+-
+ /* Two required implications g => x-y=1 and !g => x=y force the
+    entire difference to be the zero extension of the Boolean guard.
+-   A chain can also start at g => x=1 and !g => x=0. */
+-static counter_link *mark_counters(bl_context *ctx, bl_cnf *f) {
++   State this directly so even undecided guards fix the high bits. */
++static void mark_counters(bl_context *ctx, bl_cnf *f) {
+     bl_expr *copies = calloc(f->slot_count, sizeof(*copies));
+-    if (!copies) return NULL;
+-    counter_link *links = f->pair_counts ? calloc(f->slot_count, sizeof(*links)) : NULL;
++    if (!copies) return;
+     for (size_t i = 0; i < f->slot_count; ++i) {
+         if (!(f->slots[i].facts & ASSERTED)) continue;
+         bl_expr t = ctx->terms[i];
+@@ -2509,62 +2495,16 @@
+     for (size_t i = 0; i < f->slot_count; ++i) {
+         if (!(f->slots[i].facts & ASSERTED)) continue;
+         bl_expr t = ctx->terms[i];
+-        if (t->op != IMPLIES || t->b->op != EQ || !literal_word(t->b->b, 1)) continue;
+-        bl_expr diff = t->b->a;
+-        bool step = diff->op == SUB;
+-        bl_expr x = step ? diff->a : diff;
+-        bl_expr copy = copies[x->id];
+-        if (!copy || copy->a->a != t->a) continue;
+-        if (step ? copy->b->b != diff->b : !literal_word(copy->b->b, 0)) continue;
+-        if (links) links[x->id] = (counter_link){t->a, step ? diff->b : NULL};
+-        if (step && t->a->id < diff->id) {
++        if (t->op != IMPLIES || t->b->op != EQ || t->b->a->op != SUB ||
++            !literal_word(t->b->b, 1)) continue;
++        bl_expr diff = t->b->a, copy = copies[diff->a->id];
++        if (!copy || copy->a->a != t->a || copy->b->b != diff->b) continue;
++        if (t->a->id < diff->id) {
+             f->slots[diff->id].step = (unsigned)t->a->id + 1;
+             if (t->a->id < copy->b->id) f->slots[copy->b->id].step = (unsigned)t->a->id + 1;
+         }
+     }
+     free(copies);
+-    return links;
+-}
+-
+-/* A complete chain of n < 2^width steps counts true guards without
+-   wraparound. Below two, no prefix can have a high bit set and no
+-   pair of guards can both hold. Below one, every guard is false. */
+-static bool counter_pairs(bl_context *ctx, bl_cnf *f, const counter_link *links) {
+-    enum { MAX_CHAIN = 32 };
+-    size_t budget = 65536;
+-    for (size_t i = 0; i < f->slot_count; ++i) {
+-        if (!f->slots[i].used) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->op != ULT || (!literal_word(t->b, 1) && !literal_word(t->b, 2))) continue;
+-        int guards[MAX_CHAIN];
+-        bl_expr terms[MAX_CHAIN], x = t->a;
+-        unsigned n = 0, width = x->width;
+-        while (x && n < MAX_CHAIN && links[x->id].guard) {
+-            terms[n] = x;
+-            guards[n++] = *wires(f, links[x->id].guard);
+-            x = links[x->id].prev;
+-        }
+-        if (x || (width < 32 && n >= (UINT32_C(1) << width))) continue;
+-        int test = *wires(f, t);
+-        bool one = literal_word(t->b, 1);
+-        uint64_t cost = one ? n : (uint64_t)n * (width - 1) + n * (n - 1) / 2;
+-        if (cost > budget) return true;
+-        budget -= cost;
+-        if (!one) {
+-            for (unsigned j = 0; j < n; ++j)
+-                for (unsigned k = 1; k < width; ++k)
+-                    if (!clause(f, -test, -wires(f, terms[j])[k], 0)) return false;
+-        }
+-        for (unsigned j = 0; j < n; ++j) {
+-            if (one) {
+-                if (!clause(f, -test, -guards[j], 0)) return false;
+-            } else {
+-                for (unsigned k = 0; k < j; ++k)
+-                    if (!clause(f, -test, -guards[j], -guards[k])) return false;
+-            }
+-        }
+-    }
+-    return true;
+ }
+
+ bool bl_lower(bl_context *ctx, bl_expr root, bl_cnf *f) {
+@@ -2576,13 +2516,12 @@
+     }
+     if (cancelled(ctx)) return false;
+     size_t count = root->id + 1;
+-    counter_link *links = NULL;
+     f->slots = calloc(count, sizeof(*f->slots));
+     if (!f->slots) goto failed;
+     f->slot_count = count;
+     f->slots[root->id].used = true;
+     f->slots[root->id].facts = ASSERTED;
+-    unsigned arithmetic = 0, widened_sums = 0, nested_products = 0, pair_tests = 0;
++    unsigned arithmetic = 0, widened_sums = 0, nested_products = 0;
+     uint64_t counter_carries = 0;
+     bool variable_shift = false;
+     bool multiply = false, fixed_divisor = false;
+@@ -2612,7 +2551,6 @@
+            An arithmetic shift also shifts the complemented input. */
+         if (t->op == ULT || t->op == SLT) {
+             compares = true;
+-            if (t->op == ULT && literal_word(t->b, 2)) ++pair_tests;
+             if (t->a->op != CONSTANT && t->b->op != CONSTANT) symbolic_order = true;
+             reserve += 8ull * t->a->width + 2;
+         }
+@@ -2663,9 +2601,6 @@
+         /* Small batches benefit from ordinary SAT preprocessing.
+            Estimate the carry work before changing the encoding. */
+         f->counters = counter_carries >= 8192;
+-        /* Intermediate batches with many tests against two benefit
+-           from extra clauses while retaining full SAT preprocessing. */
+-        f->pair_counts = !f->counters && counter_carries >= 4096 && pair_tests >= 128;
+         /* Focus the alternative encoding on repeated arithmetic with
+            data-dependent scaling. This changes propagation and SAT order. */
+         f->scaled = arithmetic >= 2 && variable_shift && compares;
+@@ -2731,15 +2666,15 @@
+     if (!f->bits) goto failed;
+     /* Permanent units are safe only for a fresh, fully encoded query. */
+     bool input_facts = f->cache && arithmetic && !ctx->incremental && !f->reduce_words && !f->aliases;
+-    if ((f->counters || f->pair_counts) && !ctx->incremental && !f->reduce_words && !f->aliases && count < UINT_MAX)
+-        links = mark_counters(ctx, f);
++    if (f->counters && !ctx->incremental && !f->reduce_words && !f->aliases && count < UINT_MAX)
++        mark_counters(ctx, f);
+     if (input_facts) zero_prefixes(ctx, f);
+     range ranges[16] = {0};
+     f->variables = 1; /* A shared true wire, with -1 representing false. */
+     if (!clause(f, 1, 0, 0)) goto failed;
+     for (size_t i = 0; i < count; ++i) {
+         if (!f->slots[i].used) continue;
+-        if (cancelled(ctx)) { free(links); return false; }
++        if (cancelled(ctx)) return false;
+         if (f->reduce_words) {
+             bl_expr t = ctx->terms[i];
+             if (t->width && (t->op == CONSTANT || t->op == ADD || t->op == ITE))
+@@ -2767,13 +2702,9 @@
+             join_bits(f, ctx->terms[i]);
+     }
+     if ((uint64_t)f->variables > variables || (!f->cache && (uint64_t)f->variables != variables)) {
+-        free(links);
+         bl_fail(ctx, "unexpected SAT variable count");
+         return false;
+     }
+-    if (links && !counter_pairs(ctx, f, links)) goto failed;
+-    free(links);
+-    links = NULL;
+     if (input_facts && arithmetic >= 2 && !product_bound(ctx, f)) goto failed;
+     int query = wires(f, root)[0];
+     if (f->cache && root->op == AND) query = strengthen(ctx, f, root, variables);
+@@ -2800,7 +2731,6 @@
+     f->cache = NULL;
+     return true;
+ failed:
+-    free(links);
+     bl_fail(ctx, "CNF allocation or representation limit");
+     return false;
+ }
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -100,7 +100,6 @@
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */
+     bool bounded_product; /* A full product constrains a second signed product. */
+-    bool pair_counts; /* Short chains with many tests against two. */
+     bool counters; /* Many guarded increments in a single conjunction. */
+     bool symbolic; /* Private gate table, never submitted to SAT. */
+ } bl_cnf;

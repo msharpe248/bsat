@@ -84,6 +84,16 @@ Arena* arena_init(size_t initial_capacity);
 // Reserve capacity to avoid repeated growth (like std::vector::reserve)
 bool arena_reserve(Arena* arena, size_t min_capacity);
 
+/* Fresh input includes one terminator per row. Replace each terminator
+   with a full header and include the invalid word at offset zero.
+   Normalization can discard rows, so fall back to ordinary growth if
+   this upper bound exceeds the arena limit or the previous capacity. */
+static inline bool arena_reserve_input(Arena *arena, size_t words, uint32_t rows, size_t ceiling) {
+    uint64_t headers = (uint64_t)rows * (sizeof(ClauseHeader) / sizeof(uint32_t) - 1);
+    if (words >= ceiling || headers >= ceiling - words) return true;
+    return arena_reserve(arena, 1 + words + (size_t)headers);
+}
+
 // Free arena and all its memory
 void arena_free(Arena* arena);
 

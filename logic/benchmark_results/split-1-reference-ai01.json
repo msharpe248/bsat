@@ -1,0 +1,26 @@
+{
+  "controls": "b9417b0d25f7c5de17e1efd122d5407e460e666312d8d16b3c46bb953a180ce1",
+  "runner": "64ca5a0fac4fa1eb045c27a6d8b11bfe91367df20b65ccf4eb65dc37b168714e",
+  "solver": "050b8eaa325a867150b0f0a357aa8c18f38e6dc379862bcc9c05e1aa53cc7e33",
+  "limit_s": 90,
+  "address_space": 4294967296,
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "rows": {
+    "SRLI-SAFE-512-512-full": {"wall_s":90.029657218,"cpu_s":40.60139,"rss_kib":1030212,"exit":-9,"sha256":"e58755d602b0ca515ef1ec852ab6aceab38eb87cfc5f0bb8ed76e723dfd3fc7d","outcome":"timeout","reply":""},
+    "SRLI-SAFE-512-512-result": {"wall_s":84.407994127,"cpu_s":52.445656,"rss_kib":353628,"exit":0,"sha256":"20e64e013ec7a2c804c76a95ba0508ab97e222a6418551dbcf14d794277579ef","outcome":"match","reply":"unsat"},
+    "SRL-SAFE-512-512-full": {"wall_s":90.009389814,"cpu_s":60.131776,"rss_kib":1099736,"exit":-9,"sha256":"ae39ee3fb660bc98cfe0a3134f63119e4a77d63ee8b058aa7dfeeccf8255a3fc","outcome":"timeout","reply":""},
+    "SRL-SAFE-512-512-result": {"wall_s":90.006451405,"cpu_s":41.130216,"rss_kib":555456,"exit":-9,"sha256":"c6f01e2894809e1a2077d77be251449d83f033f92e3baa233a57a7a92ea209ba","outcome":"timeout","reply":""},
+    "SRLI-SAFE-256-256-full": {"wall_s":90.019322625,"cpu_s":41.706479,"rss_kib":358484,"exit":-9,"sha256":"514a2e0ead620d74e113f4ab63d6716cb71b5e369db1e71b036b915b8f536bf7","outcome":"timeout","reply":""},
+    "SRL-SAFE-256-256-full": {"wall_s":90.004646579,"cpu_s":56.616096,"rss_kib":394500,"exit":-9,"sha256":"84945464ceb465ea3d9e22e762ae59fcd99676e1ab243458cb0464128aee748e","outcome":"timeout","reply":""},
+    "SRL-SAFE-128-128-full": {"wall_s":78.137949662,"cpu_s":45.749296,"rss_kib":196796,"exit":0,"sha256":"50b9bdd894c7b3dc826e29f7809f9e0129c31ce6a56cb983021f12392a2662b1","outcome":"match","reply":"unsat"},
+    "SRL-SAFE-112-112-full": {"wall_s":41.593408741,"cpu_s":41.59048,"rss_kib":256176,"exit":0,"sha256":"dc789cff38e65cd2dfaeee0e6d9f80d719ac6b06ca8ed0fb5ae837b52034a100","outcome":"match","reply":"unsat"},
+    "SRL-SAFE-80-80-full": {"wall_s":21.670734962,"cpu_s":21.670596,"rss_kib":146984,"exit":0,"sha256":"7226bc1d749051cadf19fb786f7ddd718c556f523d7e5ea40e89e973f9761c4c","outcome":"match","reply":"unsat"}
+  }
+}

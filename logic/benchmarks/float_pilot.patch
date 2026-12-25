@@ -1,0 +1,38 @@
+--- src/lower.c
++++ src/lower.c
+@@ -274,5 +274,5 @@
+     for (unsigned i = t->width / 2; padded && i < t->width; ++i)
+         if (a[i] != -1 || b[i] != -1) padded = false;
+-    if (padded) ++f->narrow;
++    if (padded) f->narrow = true;
+     if (t->a->op == CONSTANT || padded) {
+         const int *tmp = a;
+@@ -354,5 +354,5 @@
+     if (f->scaled)
+         while (width > 1 && b[width - 1] == -1) --width;
+-    if (width < n) ++f->narrow;
++    if (width < n) f->narrow = true;
+     int *trial = malloc(width * sizeof(*trial));
+     if (!trial) return false;
+--- src/solve.c
++++ src/solve.c
+@@ -588,8 +588,7 @@
+     }
+     /* The reusable SAT configuration skips full-database inprocessing.
+-       A large fresh query can use it without retaining the handle.
+-       Keep full preprocessing for isolated operations and pairs. */
++       A large fresh query can use it without retaining the handle. */
+     bool lean = (f.reduce_words && f.count >= 1000000) ||
+-                (f.narrow >= 3 && f.count >= 65536);
++                (f.narrow && f.count >= 65536);
+     if (!solver) solver = bsat_create(BSAT_ABI_VERSION,
+         cnf ? BSAT_CERTIFICATES : (incremental || lean) ? BSAT_REUSE_LEARNTS : 0);
+--- src/internal.h
++++ src/internal.h
+@@ -93,5 +93,5 @@
+     bool reduce_words;
+     bool scaled; /* Repeated arithmetic with a variable shift and comparison. */
+-    unsigned narrow; /* Count products and divisions encoded with narrower inputs. */
++    bool narrow; /* At least one product or division used the narrower inputs. */
+     bool direct_carry; /* Use majority gates for carries and borrows. */
+     bool fits_cache; /* Arithmetic or ITE circuit fits the ordinary gate table. */

@@ -1,0 +1,18 @@
+{
+  "sources": {
+    "columns": "6174009ae737fad52e03dd66035c3b27ada64e6e2a8832a83cd2303a5c22bc70",
+    "candidate": "3234a8eb1f9bdb4315b5a6dcc42e88c7fbd262903aca246568f5f8f513f872cc"
+  },
+  "runner": "d244b1dd6c9c80bf5c57a1e9b47b1dc7e79e1a34c70dcc9c6cf073ac623085a7",
+  "rows": {
+    "1e694d02e48e708434522861bc1b5a72013550e1de7ca47fb70c225b8b776c38": {"columns":{"variables":105906,"clauses":402334,"costs":{"other":3777,"compare":28966,"add":17571,"multiply":23789,"shift":37785,"divide":290446}},"candidate":{"variables":79278,"clauses":321034,"costs":{"other":3777,"compare":28948,"add":17571,"multiply":26957,"shift":37785,"divide":205996}}},
+    "dc4d94ee5566e6af7b92a83e72601a5d81783da03c43f6e39051541a09f7ef52": {"columns":{"variables":98992,"clauses":381864,"costs":{"other":4029,"compare":23785,"add":17640,"shift":26780,"divide":309630}},"candidate":{"variables":69962,"clauses":287804,"costs":{"other":4029,"compare":23695,"add":17640,"shift":26780,"divide":215660}}},
+    "4543bca2b130e77f22d173bb9d596ffe7e8da0b2ea9eb0b254f0c6e5faae6cb0": {"columns":{"variables":197470,"clauses":762424,"costs":{"other":7956,"compare":46368,"add":35280,"shift":53560,"divide":619260}},"candidate":{"variables":139410,"clauses":574304,"costs":{"other":7956,"compare":46188,"add":35280,"shift":53560,"divide":431320}}},
+    "c0b412d8f39984bb1f700991a13ce1211a7163736b5c32442f2bc256dd6334fd": {"columns":{"variables":42499,"clauses":144473,"costs":{"other":3489,"compare":28746,"multiply":49665,"shift":41322,"add":21251}},"candidate":{"variables":42499,"clauses":150809,"costs":{"other":3489,"compare":28746,"multiply":56001,"shift":41322,"add":21251}}},
+    "05146088b1e3085517e63e063c88e87403f6b5439e7270b6d1f140b61685bf11": {"columns":{"variables":42498,"clauses":144470,"costs":{"other":3489,"compare":28743,"multiply":49665,"shift":41322,"add":21251}},"candidate":{"variables":42498,"clauses":150806,"costs":{"other":3489,"compare":28743,"multiply":56001,"shift":41322,"add":21251}}},
+    "33d393efc55bf6cbfc66bd804d2b57e035833b5ddecd01838e21b114e6676177": {"columns":{"variables":42327,"clauses":148037,"costs":{"other":3282,"compare":24135,"multiply":48479,"shift":36006,"add":18655,"divide":17480}},"candidate":{"variables":38930,"clauses":140480,"costs":{"other":3282,"compare":23892,"multiply":54815,"shift":35978,"add":18655,"divide":3858}}},
+    "000b078d893ffe173dda568d0a8496cbb29ab89b2efe63b8893805a09d90b44f": {"columns":{"variables":42327,"clauses":148037,"costs":{"other":3282,"compare":24135,"multiply":48479,"shift":36006,"add":18655,"divide":17480}},"candidate":{"variables":38930,"clauses":140480,"costs":{"other":3282,"compare":23892,"multiply":54815,"shift":35978,"add":18655,"divide":3858}}},
+    "988e418198da8b9d4610256e462364d7b6f0ee971006ad45578c92a8c4ece019": {"columns":{"variables":98992,"clauses":381864,"costs":{"other":4029,"compare":23785,"add":17640,"shift":26780,"divide":309630}},"candidate":{"variables":69962,"clauses":287804,"costs":{"other":4029,"compare":23695,"add":17640,"shift":26780,"divide":215660}}},
+    "fdc0b86331a0918ac573531367eef9200001f9a07b21fa3cf90276118acdff78": {"columns":{"variables":42500,"clauses":144476,"costs":{"other":3489,"compare":28749,"multiply":49665,"shift":41322,"add":21251}},"candidate":{"variables":42500,"clauses":150812,"costs":{"other":3489,"compare":28749,"multiply":56001,"shift":41322,"add":21251}}}
+  }
+}

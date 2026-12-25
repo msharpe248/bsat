@@ -1,0 +1,233 @@
+--- logic/src/smt/session.h
++++ logic/src/smt/session.h
+@@ -54,2 +54 @@
+-    scope before_temporary; /* Before assumptions and model-local evaluations. */
+-    struct model_label *first_label, *last_label;
++    scope before_assumptions;
+@@ -62,7 +60,0 @@
+-/* Walk a validated list of terms, skipping each complete annotation
+-   after visiting it. Nested names are handled by the term compiler. */
+-static inline token *next_label(token *p, token *end) {
+-    while (p < end && !(p->kind == OPEN && is(p+1, "!"))) ++p;
+-    return p;
+-}
+-
+@@ -87,5 +78,0 @@
+-scope save_scope(session *s);
+-void restore_scope(session *s, scope saved);
+-void reject_terms(session *s, scope start);
+-bool rebuild_labels(session *s, token *list, scope start);
+-bool finish_model_labels(session *s, bool keep);
+@@ -94 +81 @@
+-typedef enum { CLOSED_LABELS, EXPANDED_LABELS, REUSE_LABELS } term_mode;
++typedef enum { MODEL_TERM, CLOSED_LABELS, EXPANDED_LABELS, REUSE_LABELS } term_mode;
+--- logic/src/smt/names.c
++++ logic/src/smt/names.c
+@@ -76,3 +75,0 @@
+-    if (s->has_model && s->functions && table == &s->globals && *t->text == '@' &&
+-        !strncmp(t->text + strspn(t->text, "@"), "bsat!", 5))
+-        return fail(s, t, "symbol", "reserved abstract value name");
+--- logic/src/smt/compile.c
++++ logic/src/smt/compile.c
+@@ -400,2 +400,2 @@
+-                       part of this command. Use its term even under shadowing. */
+-                    if (!t->term) return fail(s, t, "state", "missing compiled label");
++                       part of this check. Use its term even under shadowing. */
++                    if (!t->term) return fail(s, t, "state", "missing assumption label");
+@@ -404,0 +405,2 @@
++                if (mode == MODEL_TERM)
++                    return fail(s, t, "unsupported", "cannot introduce a label in get-value");
+--- logic/src/smt/main.c
++++ logic/src/smt/main.c
+@@ -115 +115 @@
+-scope save_scope(session *s) {
++static scope save_scope(session *s) {
+@@ -121 +121 @@
+-void restore_scope(session *s, scope saved) {
++static void restore_scope(session *s, scope saved) {
+@@ -179 +179 @@
+-void reject_terms(session *s, scope start) {
++static void reject_terms(session *s, scope start) {
+@@ -203,14 +203,5 @@
+-/* After validation, build the closed labels before the temporary terms.
+-   A later rewind can then reclaim even a prefix of unrelated calls or
+-   array witnesses without losing the names introduced by this list. */
+-bool rebuild_labels(session *s, token *list, scope start) {
+-    for (token *t = list + 1; t < end_of(list); ++t) t->term = NULL;
+-    restore_scope(s, start);
+-    token *end = end_of(list);
+-    for (token *t = next_label(list+1, end); t < end; t = next_label(after(t), end))
+-        if (!compile_term(s, t, CLOSED_LABELS)) return false;
+-    return true;
+-}
+-
+-/* Validate in source order first so a later label cannot make an
+-   earlier forward reference legal. Unlabelled lists need one pass. */
++/* First validate in source order, including lexical scope and forward
++   references. Only labelled checks need a second pass. Closed labels
++   can be rebuilt outside their surrounding lets, before the temporary
++   query. This keeps unrelated earlier calls and array witnesses out of
++   the next check even when the last assumption introduces a name. */
+@@ -220 +211 @@
+-        s->before_temporary = start;
++        s->before_assumptions = start;
+@@ -223,2 +214,10 @@
+-    if (!rebuild_labels(s, list, start)) return NULL;
+-    s->before_temporary = save_scope(s);
++    for (token *t = list + 1; t < end_of(list); ++t) t->term = NULL;
++    restore_scope(s, start);
++    for (token *t = list + 1; t < end_of(list);) {
++        if (t->kind == OPEN && is(t+1, "!")) {
++            /* Nested labels are installed by the same postorder walk. */
++            if (!compile_term(s, t, CLOSED_LABELS)) return NULL;
++            t = after(t);
++        } else ++t;
++    }
++    s->before_assumptions = save_scope(s);
+@@ -282 +280,0 @@
+-        finish_model_labels(s, false);
+@@ -325,2 +323,2 @@
+-    /* Drop concrete model bindings and assumption-only observations
+-       before rebuilding the definitions for future symbolic queries. */
++    /* Preserve calls and witness addresses from assumptions for model
++       inspection. They do not belong to the next query or scope. */
+@@ -328 +326 @@
+-        restore_scope(s, s->before_temporary);
++        restore_scope(s, s->before_assumptions);
+@@ -332 +329,0 @@
+-    if (!finish_model_labels(s, true)) return false;
+@@ -374 +370,0 @@
+-    finish_model_labels(&s, false);
+--- logic/src/smt/model.c
++++ logic/src/smt/model.c
+@@ -170,2 +170 @@
+-        /* Keep abstract values stable across all reads of this model.
+-           Model queries reserve the generated @...bsat! namespace. */
++        /* Choose a prefix disjoint from all declared names. */
+@@ -173,2 +172 @@
+-        size_t names = s->temporary ? s->before_temporary.names : s->globals.count;
+-        for (size_t i = 0; i < names; ++i) {
++        for (size_t i = 0; i < s->globals.count; ++i) {
+@@ -248,35 +245,0 @@
+-}
+-
+-/* A concrete function lookup or array read can lose its original
+-   operands. Save just the closed annotations until the current model
+-   is retired. One allocation owns the tokens and their atom text. */
+-typedef struct model_label {
+-    struct model_label *next;
+-    token items[];
+-} model_label;
+-
+-static model_label *copy_label(token *t) {
+-    size_t n = t->span;
+-    if (n > (SIZE_MAX - sizeof(model_label)) / sizeof(token)) return NULL;
+-    size_t size = sizeof(model_label) + n * sizeof(token);
+-    for (size_t i = 0; i < n; ++i) {
+-        if (!t[i].text) continue;
+-        size_t bytes = strlen(t[i].text) + 1;
+-        if (bytes > SIZE_MAX - size) return NULL;
+-        size += bytes;
+-    }
+-    model_label *label = malloc(size);
+-    if (!label) return NULL;
+-    label->next = NULL;
+-    char *text = (char *)(label->items + n);
+-    for (size_t i = 0; i < n; ++i) {
+-        token *item = &label->items[i];
+-        *item = t[i];
+-        item->term = NULL;
+-        if (!item->text) continue;
+-        size_t bytes = strlen(item->text) + 1;
+-        memcpy(text, item->text, bytes);
+-        item->text = text;
+-        text += bytes;
+-    }
+-    return label;
+@@ -285,48 +247,0 @@
+-static bool remember_labels(session *s, token *list) {
+-    model_label *first = NULL, *last = NULL;
+-    token *end = end_of(list);
+-    for (token *t = next_label(list+1, end); t < end; t = next_label(after(t), end)) {
+-        model_label *copy = copy_label(t);
+-        if (!copy) {
+-            while (first) {
+-                model_label *next = first->next;
+-                free(first);
+-                first = next;
+-            }
+-            return fail(s, t, "resource", "cannot save model label");
+-        }
+-        if (last) last->next = copy;
+-        else first = copy;
+-        last = copy;
+-    }
+-    if (s->last_label) s->last_label->next = first;
+-    else s->first_label = first;
+-    s->last_label = last;
+-    return true;
+-}
+-
+-/* Recompile in insertion order after leaving model mode. Reset and
+-   session teardown can discard all pending definitions directly. */
+-bool finish_model_labels(session *s, bool keep) {
+-    if (!s->first_label) return true;
+-    scope start = save_scope(s);
+-    bool ok = true;
+-    while (s->first_label) {
+-        model_label *label = s->first_label;
+-        s->first_label = label->next;
+-        if (keep && ok) ok = compile_term(s, label->items, CLOSED_LABELS);
+-        free(label);
+-    }
+-    s->last_label = NULL;
+-    if (!ok) reject_terms(s, start);
+-    return ok;
+-}
+-
+-static bool evaluate_list(session *s, token *list, term_mode mode, bl_expr *targets) {
+-    for (token *p = list + 1; p < end_of(list); p = after(p)) {
+-        if (!compile_term(s, p, mode)) return false;
+-        *targets++ = p->term;
+-    }
+-    return true;
+-}
+-
+@@ -338 +253,2 @@
+-    scope start = save_scope(s), retained = start;
++    size_t mark = s->ctx->count;
++    theory saved = s->extra ? *s->extra : (theory){0};
+@@ -345,6 +261,3 @@
+-        count = list->arity;
+-        if (!evaluate_list(s, list, CLOSED_LABELS, targets)) goto failed;
+-        if (s->globals.count != start.names) {
+-            if (!rebuild_labels(s, list, start)) goto failed;
+-            retained = save_scope(s);
+-            if (!evaluate_list(s, list, REUSE_LABELS, targets)) goto failed;
++        for (token *p = list + 1; p < end_of(list); p = after(p)) {
++            if (!compile_term(s, p, MODEL_TERM)) { free(targets); return false; }
++            targets[count++] = p->term;
+@@ -356,10 +269 @@
+-    if (!bl_complete_model(s->ctx, targets, count)) {
+-        fail(s, head, "resource", "cannot extend model");
+-        goto failed;
+-    }
+-    if (retained.names != start.names) {
+-        if (!remember_labels(s, list)) goto failed;
+-        /* An earlier assumption check already owns the older boundary. */
+-        if (!s->temporary) s->before_temporary = start;
+-        s->temporary = true;
+-    }
++    bool ok = bl_complete_model(s->ctx, targets, count);
+@@ -366,0 +271 @@
++    if (!ok) return fail(s, head, "resource", "cannot extend model");
+@@ -396 +301,2 @@
+-    restore_scope(s, retained);
++    theory_restore(s, saved);
++    bl_rewind(s->ctx, mark);
+@@ -398,5 +303,0 @@
+-
+-failed:
+-    free(targets);
+-    reject_terms(s, start);
+-    return false;

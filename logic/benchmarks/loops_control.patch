@@ -1,0 +1,102 @@
+--- logic/src/lower.c
++++ logic/src/lower.c
+@@ -359,9 +359,6 @@
+        succeeds and the low width bits of the difference suffice.
+        For b = 0 every subtraction succeeds and the low bits just shift
+        in the dividend. Restore its high bits separately below. */
+-    unsigned full = n;
+-    if (f->cache)
+-        while (n > 1 && a[n - 1] == -1 && b[n - 1] == -1) --n;
+     unsigned width = n;
+     if (f->scaled)
+         while (width > 1 && b[width - 1] == -1) --width;
+@@ -380,13 +377,13 @@
+         }
+         if (width < n) carry = -conjunction(f, -carry, -out[width - 1]);
+         if (!carry) goto failed;
+-        out[full + j] = carry;
++        out[n + j] = carry;
+         for (unsigned i = width; i-- > 0;) {
+             out[i] = choose(f, carry, trial[i], i ? out[i - 1] : a[j]);
+             if (!out[i]) goto failed;
+         }
+     }
+-    if (width < full) {
++    if (width < n) {
+         int zero = 1;
+         for (unsigned i = 0; i < width; ++i) {
+             zero = conjunction(f, zero, -b[i]);
+@@ -395,12 +392,6 @@
+         for (unsigned i = width; i < n; ++i) {
+             out[i] = conjunction(f, zero, a[i]);
+             if (!out[i]) goto failed;
+-        }
+-        /* Skipped zero prefixes leave a zero remainder. Each skipped
+-           quotient bit is one exactly when subtracting zero. */
+-        for (unsigned i = n; i < full; ++i) {
+-            out[i] = -1;
+-            out[full + i] = zero;
+         }
+     }
+     free(trial);
+@@ -900,12 +891,6 @@
+    combine the tests once instead of selecting every bit twice. */
+ static bl_expr selected(bl_cnf *f, bl_expr t, int *control) {
+     bl_expr branch = t->b;
+-    /* In ite(x = k, x, y), the only use of x in the true arm can
+-       read k directly. The guard still has to establish equality. */
+-    if (t->a->op == EQ) {
+-        if (t->a->a == branch && t->a->b->op == CONSTANT) return t->a->b;
+-        if (t->a->b == branch && t->a->a->op == CONSTANT) return t->a->a;
+-    }
+     /* The reverse walk marks the same controls the forward walk reads.
+        Each suppressed word mux pays for one new Boolean AND. */
+     for (unsigned depth = 0; depth < 64 && branch->op == ITE &&
+@@ -1178,7 +1163,7 @@
+         if (s.shift || t->op != EQ || !t->a->width) continue;
+         bl_expr x = t->a, y = t->b;
+         if (x->op == ITE && y->op == ITE) { x = x->b; y = y->b; }
+-        if ((x->op != LSHR && x->op != ASHR) || x->b->op != BVAND || y->op != ITE ||
++        if (x->op != LSHR || x->b->op != BVAND || y->op != ITE ||
+             !wires(f, x) || !wires(f, y)) continue;
+         s.shift = x;
+         s.other = y;
+@@ -1225,27 +1210,12 @@
+         if (split_conflict(ctx, &s, count->word, 0, (int)count->upper)) goto done;
+     }
+     conflict = false;
+-    /* Even without a contradiction the sweeps can fix gates that SAT
+-       would otherwise have to rediscover. These optional units depend
+-       on the query and must never enter a reusable clause prefix. */
+-    if (!ctx->incremental)
+-        for (int i = 2; i <= f->variables; ++i)
+-            if (abs(s.base[i]) == 1 && !clause(f, s.base[i] * i, 0, 0)) break;
+ done:
+     free(s.base);
+     free(s.gates);
+     return conflict;
+ }
+
+-/* If the top bits repeat the sign of a k-bit input, its magnitude is
+-   at most 2^(k-1). Keep all k bits for the most negative input. */
+-static unsigned magnitude_width(bl_expr t, int test, const int *word) {
+-    unsigned k = t->width;
+-    if (t->b->op == BVNEG && t->b->a == t->c && word[k - 1] == test)
+-        while (k > 1 && word[k - 2] == test) --k;
+-    return k;
+-}
+-
+ static bool encode(bl_cnf *f, bl_expr t) {
+     int *out = wires(f, t);
+     const int *a = wires(f, t->a), *b = wires(f, t->b), *c = wires(f, t->c);
+@@ -1353,10 +1323,6 @@
+             out[0] = conjunction(f, out[0], -parity(f, canonical(f, a[i]), canonical(f, b[i])));
+         break;
+     case ITE:
+-        if (f->cache && t->width) {
+-            unsigned k = magnitude_width(t, a[0], c);
+-            while (n > k) out[--n] = -1;
+-        }
+         if (f->reduce_words && t->width) {
+             int control = a[0];
+             unsigned facts = f->slots[t->a->id].facts;

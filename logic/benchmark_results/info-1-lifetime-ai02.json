@@ -1,0 +1,184 @@
+{
+  "host": "ai02",
+  "control": "af345b7cb2580b44b5ba2c692e6d50ba003fc12bb009ab698bdcfde24002853f",
+  "sources": "0d3067923824ab2510726994ef6d99f59bfc29981c8ebe541234157962953974",
+  "runner": "7c035a68c6b87cb2316453d41f5991d5d6dd340776afc26e4c417c7dba1d045d",
+  "harness": "28e9d9e817de96a8891e366ce340a0a6ddfa7a1f53e8b6c87aaa07987d3f1e69",
+  "tools": {
+    "before": "f1a1d887a88b6199a428a42c86df051c3f755e9f80f22ceb94903b6dc0498558",
+    "after": "06715cf5888432fe44b90aadfb7c91feb6962ab065a792f503c7dfa5cd03269f"
+  },
+  "inputs": {
+    "unit": {
+      "off": "9cf00a306ee3aa40489ffd903178686c5f20a7f2b1c20c05672f71b57be9efb9",
+      "on": "6a4a7f2a0ee7a78dbac8c954a48cd14732030fd3d283f0a79d5a0e6eb9b8c7b2"
+    },
+    "compressed": {
+      "off": "46a388570928f827b505b1b061db0edc5082c1c484866801246490a3c2e7e2a7",
+      "on": "fec19b8efc2ea4d591e0a3799f156fdfd20e8b0ba013bf1504452586e1731478"
+    }
+  },
+  "runs": {
+    "unit": {
+      "before": [
+        {
+          "wall_s": 0.003315,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.003474,
+          "peak_rss_kib": 3156
+        },
+        {
+          "wall_s": 0.003217,
+          "peak_rss_kib": 3096
+        },
+        {
+          "wall_s": 0.003166,
+          "peak_rss_kib": 3132
+        },
+        {
+          "wall_s": 0.003336,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.003242,
+          "peak_rss_kib": 3160
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.003244,
+          "peak_rss_kib": 3116
+        },
+        {
+          "wall_s": 0.003246,
+          "peak_rss_kib": 3316
+        },
+        {
+          "wall_s": 0.003449,
+          "peak_rss_kib": 3116
+        },
+        {
+          "wall_s": 0.003259,
+          "peak_rss_kib": 3116
+        },
+        {
+          "wall_s": 0.003515,
+          "peak_rss_kib": 2956
+        },
+        {
+          "wall_s": 0.003605,
+          "peak_rss_kib": 3156
+        }
+      ],
+      "inspected": [
+        {
+          "wall_s": 0.023693,
+          "peak_rss_kib": 3508
+        },
+        {
+          "wall_s": 0.023742,
+          "peak_rss_kib": 3352
+        },
+        {
+          "wall_s": 0.023366,
+          "peak_rss_kib": 3312
+        },
+        {
+          "wall_s": 0.022922,
+          "peak_rss_kib": 3352
+        },
+        {
+          "wall_s": 0.022339,
+          "peak_rss_kib": 3312
+        },
+        {
+          "wall_s": 0.023725,
+          "peak_rss_kib": 3352
+        }
+      ]
+    },
+    "compressed": {
+      "before": [
+        {
+          "wall_s": 0.005318,
+          "peak_rss_kib": 3152
+        },
+        {
+          "wall_s": 0.005204,
+          "peak_rss_kib": 3156
+        },
+        {
+          "wall_s": 0.005149,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.005421,
+          "peak_rss_kib": 3152
+        },
+        {
+          "wall_s": 0.005444,
+          "peak_rss_kib": 2932
+        },
+        {
+          "wall_s": 0.00543,
+          "peak_rss_kib": 3116
+        }
+      ],
+      "after": [
+        {
+          "wall_s": 0.005482,
+          "peak_rss_kib": 3064
+        },
+        {
+          "wall_s": 0.005449,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.005316,
+          "peak_rss_kib": 3156
+        },
+        {
+          "wall_s": 0.005254,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.005533,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.005447,
+          "peak_rss_kib": 3156
+        }
+      ],
+      "inspected": [
+        {
+          "wall_s": 0.025777,
+          "peak_rss_kib": 3160
+        },
+        {
+          "wall_s": 0.027638,
+          "peak_rss_kib": 3252
+        },
+        {
+          "wall_s": 0.02659,
+          "peak_rss_kib": 3144
+        },
+        {
+          "wall_s": 0.027073,
+          "peak_rss_kib": 3316
+        },
+        {
+          "wall_s": 0.027213,
+          "peak_rss_kib": 3352
+        },
+        {
+          "wall_s": 0.026715,
+          "peak_rss_kib": 3352
+        }
+      ]
+    }
+  },
+  "measure": "202ec20296422aa58b69e59cb97cea20fa21689d66b9190fb8559b6afcbb5ea0"
+}

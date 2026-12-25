@@ -1,6 +1,6 @@
 ; Find the distance that shifts 1001 to 0100 with zero fill.
-(set-logic QF_BV)
 (set-option :produce-models true)
+(set-logic QF_BV)
 (declare-const distance (_ BitVec 4))
 (define-fun x () (_ BitVec 4) #x9)
 (define-fun logical () (_ BitVec 4) (bvlshr x distance))

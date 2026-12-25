@@ -1,0 +1,88 @@
+--- logic/src/solve.c
++++ logic/src/solve.c
+@@ -606,74 +606,11 @@
+     return false;
+ }
+
+-/* Try one bit per mask, using the first position not taken by an earlier
+-   neighbor. Treating a BVAND as an exclusion is only a guess. The source
+-   evaluator checks the entire formula, including any other uses of it. */
+-static bool mask_model(bl_context *ctx, bl_expr root) {
+-    enum { COLORS = 256 };
+-    size_t n = root->id + 1;
+-    bl_slot *s = calloc(n, sizeof(*s));
+-    if (!s) return false;
+-    s[root->id].used = true;
+-    for (size_t i = n; i-- > 0;) {
+-        if (!s[i].used) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (t->width > COLORS) goto miss;
+-        switch (t->op) {
+-        case VAR: case CONSTANT: case AND: case EQ: case NOT: case EXTRACT:
+-            break;
+-        case BVAND: {
+-            if (t->a->op != VAR || t->b->op != VAR || t->a == t->b) goto miss;
+-            /* Each edge belongs to its later endpoint. A binary term
+-               always has a positive ID, leaving zero as the list end. */
+-            size_t later = t->a->id > t->b->id ? t->a->id : t->b->id;
+-            s[i].offset = s[later].offset;
+-            s[later].offset = i;
+-            break;
+-        }
+-        default: goto miss;
+-        }
+-        if (t->a) s[t->a->id].used = true;
+-        if (t->b) s[t->b->id].used = true;
+-    }
+-    for (size_t i = 0; i < n; ++i) {
+-        if (!s[i].used) continue;
+-        bl_expr t = ctx->terms[i];
+-        if (!evaluate(t, s)) goto miss;
+-        if (t->op != VAR || !t->width) continue;
+-        bool taken[COLORS] = {0};
+-        for (size_t j = s[i].offset; j; j = s[j].offset) {
+-            bl_expr edge = ctx->terms[j];
+-            bl_expr earlier = edge->a == t ? edge->b : edge->a;
+-            taken[s[earlier->id].color] = true;
+-        }
+-        unsigned bit = 0;
+-        while (bit < t->width && taken[bit]) ++bit;
+-        if (bit == t->width) goto miss;
+-        s[i].color = bit;
+-        bl_word *v = &s[i].value;
+-        uint64_t *out = v->wide ? v->wide : &v->small;
+-        out[bit / 64] = UINT64_C(1) << (bit % 64);
+-    }
+-    if (!s[root->id].value.small) goto miss;
+-    ctx->model = s;
+-    ctx->model_size = n;
+-    ctx->stopped = false;
+-    return true;
+-miss:
+-    bl_free_slots(s, n);
+-    return false;
+-}
+-
+ /* A miss proves nothing. Keep the search bounded and honor explicit
+    lowering limits even when a witness would be cheap. */
+ static bool try_model(bl_context *ctx, bl_expr root) {
+-    if (!root || root->owner != ctx || root->width ||
++    if (!root || root->owner != ctx || root->width || root->id >= 65536 ||
+         ctx->limits.wires || ctx->limits.variables || ctx->limits.cancel) return false;
+-    if (root->op == AND && root->id < 262144 && root->b->op == EQ &&
+-        (root->b->a->op == BVAND || root->b->b->op == BVAND) && mask_model(ctx, root))
+-        return true;
+-    if (root->id >= 65536) return false;
+     bool shifts = false, guarded = false;
+     for (size_t i = 0; i <= root->id; ++i) {
+         bl_expr t = ctx->terms[i];
+--- logic/src/internal.h
++++ logic/src/internal.h
+@@ -47,7 +47,6 @@
+     union {
+         uint32_t upper; /* Unsigned bound for constants, ADD and ITE. */
+         unsigned span; /* Extra consecutive inputs per BVAND or BVOR bit. */
+-        unsigned color; /* Bit selected for a speculative mask assignment. */
+     };
+     size_t offset;
+     bl_word value;

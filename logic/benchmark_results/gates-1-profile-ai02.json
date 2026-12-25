@@ -1,0 +1,25 @@
+{
+  "host": "ai02",
+  "runner": "e12c93f6b82169eccd83d93a4a08959b498e05405fb3c5e445fb637882b74b31",
+  "sources": "bef16d565c1a4751ed32b7c6e8cd3d9fff418b7b9144a75c3463d6215ca2ae12",
+  "probe": "142189a44b3582fac4c912120c25f5699aff69cf81c519fc705c0903a42fbd79",
+  "cores": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "search_ms": 2000,
+  "wall_s": 10,
+  "address_space": 1073741824,
+  "rows": {
+    "c736b62ff5e206db7f767bf30938847af14a7cadfb53908fb35c598613ec3ab5": {"wall_s":2.138557013,"cpu_s":2.138338,"rss_kib":156352,"exit":0,"reply":"unknown","frontend_s":0.035985,"lower_s":0.009019,"submit_s":0.062749,"solve_s":2.003745,"variables":177197,"clauses":512961,"search_s":2.003742,"conflicts":0,"decisions":0,"propagations":15393107},
+    "a48a1ba8068c22b4b274a17ae813724df176ecab77b005685d16574880510a2d": {"wall_s":2.003563792,"cpu_s":2.003455,"rss_kib":9716,"exit":0,"reply":"unknown","frontend_s":0.000648,"lower_s":0.000276,"submit_s":0.00137,"solve_s":2.000043,"variables":3293,"clauses":12570,"search_s":2.000041,"conflicts":47002,"decisions":98208,"propagations":13146753},
+    "c3f0e07fbd2d478b8cfbcba02bfdb2cf35aa9062170afef02cc3704559c67f38": {"wall_s":2.009776718,"cpu_s":2.009673,"rss_kib":21200,"exit":0,"reply":"unknown","frontend_s":0.00096,"lower_s":0.00083,"submit_s":0.004594,"solve_s":2.000427,"variables":11167,"clauses":42451,"search_s":2.000425,"conflicts":65316,"decisions":145115,"propagations":11473276},
+    "d9647086f4ce55dd4239c22a81d41a17949461f6d72df3dffcc9262308e291ed": {"wall_s":1.177699052,"cpu_s":1.177595,"rss_kib":106728,"exit":0,"reply":"unsat","frontend_s":0.019731,"lower_s":0.005713,"submit_s":0.034556,"solve_s":1.103467,"variables":99860,"clauses":289834,"search_s":1.103465,"conflicts":253,"decisions":1133,"propagations":8940561},
+    "72816cfc7cf4c29241e25f92542ad13918f7c99fe84dae4604e78b2b813203f4": {"wall_s":2.138072092,"cpu_s":2.137956,"rss_kib":156816,"exit":0,"reply":"unknown","frontend_s":0.034568,"lower_s":0.00902,"submit_s":0.061024,"solve_s":2.004225,"variables":177290,"clauses":515681,"search_s":2.004222,"conflicts":0,"decisions":0,"propagations":17309986},
+    "af53cf792bf669631fd78f5034922bf2b69374b9a5d72dd132204dd292f5d697": {"wall_s":2.006150028,"cpu_s":2.006029,"rss_kib":12160,"exit":0,"reply":"unknown","frontend_s":0.000729,"lower_s":0.000372,"submit_s":0.001514,"solve_s":2.002199,"variables":3817,"clauses":13638,"search_s":2.002196,"conflicts":72142,"decisions":206126,"propagations":11904227}
+  }
+}
