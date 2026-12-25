@@ -98,6 +98,7 @@ For a summary of the implementation and remaining gaps, read the
 | [87. When does widening a word change the answer?](87-order-check.md) | Compare signed and unsigned readings, extend a word across a limb boundary and replay counterexamples against the clauses. |
 | [88. Did the carry reach the next bit?](88-carry-check.md) | Trace a 65-bit increment, derive direct borrow and check modular addition, subtraction and negation against the exported clauses. |
 | [89. Can addition overflow without a carry out?](89-overflow-check.md) | Use one extra bit to check five overflow predicates and compare two encodings of the same increment. |
+| [90. What if the shift distance exceeds the word width?](90-shift-check.md) | Compare zero and sign fill, catch a masked count and see why testing the distance first can shrink a decision diagram. |
 
 Each lesson ends with a question and a worked answer. Lesson 3 is a map of
 the wider field. Only the operators in the [support table](../README.md#current-contract)

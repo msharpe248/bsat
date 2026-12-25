@@ -231,15 +231,16 @@ It compares the two functions using decision diagrams and reports
 a differing input on a mismatch. The word fragment includes bitwise
 logic, slices, concatenation, equality, conditional selection,
 [signed and unsigned comparisons and extensions](docs/87-order-check.md),
-[modular addition, subtraction and negation](docs/88-carry-check.md)
-and [their overflow predicates](docs/89-overflow-check.md).
+[modular addition, subtraction and negation](docs/88-carry-check.md),
+[their overflow predicates](docs/89-overflow-check.md)
+and [all three shifts](docs/90-shift-check.md).
 The [wide arithmetic and session tests](docs/75-wide-assumptions.md) also
 exercise a retained solver with temporary assumptions and nested scopes.
 The [backend trace](docs/76-retained.md) reconstructs each SAT query from
 the clauses accepted on that handle. The [cancellation tests](docs/77-cancellation.md)
 check the last model and the next query after an interruption. Add
-`--stress` to the Python test for 2,048 additional Boolean queries and
-a sweep of the division example's clause submission polls.
+`--stress` to the Python test for 45 nested shift queries, 2,048 additional
+Boolean queries and a sweep of the division example's clause submission polls.
 The [ground theory tests](docs/78-ground-projection.md) compare small
 function and array problems with exhaustive table enumeration and
 validate model values after each satisfiable query.
@@ -361,6 +362,7 @@ ABI yet. See [the milestones and evaluation criteria](PLAN.md).
 | [test_order_check.py](tests/test_order_check.py) | Signedness, strictness, width extension and independent replay of counterexamples |
 | [test_arithmetic_check.py](tests/test_arithmetic_check.py) | Modular arithmetic, wraparound, carry and borrow across 64-bit boundaries, and replay of lost high bits |
 | [test_overflow_check.py](tests/test_overflow_check.py) | Five overflow predicates, signed and unsigned limits, and equivalence with tests at the original width |
+| [test_shift_check.py](tests/test_shift_check.py) | Symbolic distances, fixed shifts through 257 bits, sign fill, and replay of masked counts |
 | [test_translation.py](tests/test_translation.py) | Independent checks of exported clauses, wide arithmetic and live sessions |
 | [backend_trace.py](tests/backend_trace.py) | Replay accepted SAT clauses and check assumptions, gate reuse, resets and cancellation |
 | [theory_projection.py](tests/theory_projection.py) | Enumerate finite interpretations and check function and array values in live sessions |

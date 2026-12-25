@@ -16,6 +16,7 @@ from test_arithmetic_check import verify as verify_arithmetic
 from test_boolean import verify as verify_boolean
 from test_order_check import verify as verify_order
 from test_overflow_check import verify as verify_overflow
+from test_shift_check import verify as verify_shift, verify_nested
 from test_word_check import verify as verify_words
 import memory_projection
 import sparse_projection
@@ -813,7 +814,8 @@ if __name__ == "__main__":
     parser.add_argument("program")
     parser.add_argument("--z3", action="store_true")
     parser.add_argument("--stress", action="store_true",
-                        help="add 2,048 Boolean queries, sweep submission polls and rotate abstract labels")
+                        help="add nested shifts and 2,048 Boolean queries, sweep submission polls "
+                             "and rotate abstract labels")
     args = parser.parse_args()
     check_oracle()
     verify_boolean(args.program, export_queries, Clauses)
@@ -821,6 +823,9 @@ if __name__ == "__main__":
     verify_order(args.program, export_queries, Clauses)
     verify_arithmetic(args.program, export_queries, Clauses)
     verify_overflow(args.program, export_queries, Clauses)
+    verify_shift(args.program, export_queries, Clauses)
+    if args.stress:
+        verify_nested(args.program, export_queries)
     cases = list(mixed())
     for width in (1, 2, 3, 4):
         cases.extend(words(width))

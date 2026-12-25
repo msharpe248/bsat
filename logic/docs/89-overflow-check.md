@@ -129,4 +129,4 @@ or signed −1. Only `1 + 1` overflows, producing an exact 2 or −2.
 Only `0 − 1` overflows, producing an exact −1 or 1 respectively.
 The other three pairs fit for each operation.
 
-[Previous](88-carry-check.md) · [Contents](README.md) · [Coverage](coverage.md)
+[Previous](88-carry-check.md) · [Contents](README.md) · [Next](90-shift-check.md)

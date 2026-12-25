@@ -140,8 +140,9 @@ on 7,202 concrete assignments. These samples check the source
 interpreter. The symbolic comparison covers every input for each
 verified export. The [operator inventory](operators.md) lists the
 wider solver vocabulary. The [next lesson](88-carry-check.md) adds
-modular arithmetic. Shifts, multiple queries and proof checking
-remain outside this translation checker.
+modular arithmetic. [Lesson 90](90-shift-check.md) adds shifts.
+Multiple queries and proof checking remain outside this translation
+checker.
 
 ## Try it
 

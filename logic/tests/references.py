@@ -13,6 +13,7 @@ from test_arithmetic_check import check_references as check_arithmetic_reference
 from test_boolean import check_interpreter
 from test_order_check import check_references as check_order_references
 from test_overflow_check import check_references as check_overflow_references
+from test_shift_check import check_references as check_shift_references
 from test_word_check import check_interpreter as check_word_interpreter
 from test_conflicts import replay_batches
 from test_recovery import replay_batches as recovery_batches
@@ -149,6 +150,7 @@ def main():
     check_order_references(run_z3, run_cvc5)
     check_arithmetic_references(run_z3, run_cvc5)
     check_overflow_references(run_z3, run_cvc5)
+    check_shift_references(run_z3, run_cvc5)
     check_word_functions()
     check_explanations()
     check_recovery()

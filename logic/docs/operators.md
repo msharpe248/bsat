@@ -33,12 +33,13 @@ observed one bit at a time. A separate [symbolic checker](86-word-check.md)
 compares bitwise operations, concatenation, extraction, equality and
 conditional selection with their DIMACS translations. It also checks
 [all eight order predicates and both extensions](87-order-check.md),
-[modular addition, subtraction and negation](88-carry-check.md)
-and [their five overflow predicates](89-overflow-check.md).
+[modular addition, subtraction and negation](88-carry-check.md),
+[their five overflow predicates](89-overflow-check.md)
+and [all three shifts](90-shift-check.md).
 
-The single-query checker recognizes **28 of the 43** word operators
-and predicates below. The other 15 are the three shifts, two rotations,
-repeat, multiplication, five division and remainder operations, two
+The single-query checker recognizes **31 of the 43** word operators
+and predicates below. The other 12 are the two rotations, repeat,
+multiplication, five division and remainder operations, two
 product overflow tests and signed division overflow. This count describes
 the checker's vocabulary. A particular export must still pass the
 [mapping and diagram checks](85-boolean-check.md).

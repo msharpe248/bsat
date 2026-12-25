@@ -99,8 +99,9 @@ y[256], x[255], y[255] and so on. As soon as a pair disagrees, the
 equality is false. When a pair matches, both ways of matching share
 the same remaining comparison.
 
-Boolean inputs come first, then word bits from high to low, with
-declaration order breaking ties. This order affects the cost of
+Boolean inputs come first, then [direct shift counts](90-shift-check.md),
+then other words. Within each group the checker visits bits from high
+to low, with declaration order breaking ties. This order affects the cost of
 representing a function. The input mapping in DIMACS still runs from
 low to high. Diagram size can grow exponentially on other formulas.
 
@@ -153,8 +154,8 @@ Boolean-controlled `ite`. See the [operator inventory](operators.md)
 for the larger solver vocabulary and specification links. The
 [next lesson](87-order-check.md) adds order comparisons and extensions.
 [Lesson 88](88-carry-check.md) adds modular sums, differences and
-negation. Shifts, definitions and scoped sessions remain outside
-this checker. The single-query and diagram limits from
+negation. [Lesson 90](90-shift-check.md) adds shifts. Definitions and
+scoped sessions remain outside this checker. The single-query and diagram limits from
 lesson 85 still apply. Word width is also capped at 250,000 bits.
 A verified translation alone cannot certify a SAT solver's answer.
 

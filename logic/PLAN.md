@@ -610,11 +610,15 @@ one bit to verify five predicates. They check 30 identities per mode
 and replay counterexamples to confusing signed and unsigned overflow
 or treating zero as a negation overflow.
 
-1. Extend independent translation checking to left shifts, logical
-   right shifts and arithmetic right shifts. Cover zero, the word
-   width and larger distances, including distances with high bits set.
-   Replay counterexamples to masking the distance or using the wrong
-   fill bit. Check non-power-of-two widths and one-bit words.
+[Shift checks](docs/90-shift-check.md) cover left shifts and both
+right shifts. They compare symbolic counts through width 129 and
+150 fixed-distance identities through width 257. Counterexamples
+expose lost high bits in the distance and incorrect sign fill.
+
+1. Extend independent translation checking to indexed rotations
+   and repetition. Check rotation by the width and larger amounts,
+   inverse rotations, repeated slices and width limits. Replay
+   counterexamples to reversed rotation and misplaced copies.
    Keep the checker limits and unverified operations explicit in
    the [release assessment](docs/coverage.md).
 2. Keep the 130 tracked cases, Calysto rechecks, priority chains,

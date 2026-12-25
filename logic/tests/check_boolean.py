@@ -7,6 +7,7 @@ DEFAULT_LIMIT = 250000
 COMPLEMENT = {"bvnand": "bvand", "bvnor": "bvor", "bvxnor": "bvxor"}
 ORDER = {"bvult", "bvule", "bvugt", "bvuge", "bvslt", "bvsle", "bvsgt", "bvsge"}
 OVERFLOW = {"bvuaddo", "bvsaddo", "bvusubo", "bvssubo", "bvnego"}
+SHIFTS = {"bvshl", "bvlshr", "bvashr"}
 
 
 def require(ok, message):
@@ -28,8 +29,9 @@ class Mismatch(ValueError):
 class Diagram:
     """Reduced ordered binary decision diagram shared by both interpretations.
 
-    Nodes 0 and 1 are leaves. Test Booleans first, then interleave words
-    from the highest bit down, breaking ties by declaration order.
+    Nodes 0 and 1 are leaves. Test Booleans first, then direct shift
+    counts, then other words. Within each group interleave words from
+    the highest bit down, breaking ties by declaration order.
     Interning equal triples makes equivalent roots identical.
     """
 
@@ -38,9 +40,11 @@ class Diagram:
         self.unique = {}
         self.cache = {}
         self.limit = limit
+        self.counts = set()
 
     def input_bit(self, index, width, bit=0):
-        return self.node((width != 0, -bit, index), 0, 1)
+        group = 0 if not width else 1 if index in self.counts else 2
+        return self.node((group, -bit, index), 0, 1)
 
     def node(self, var, low, high):
         if low == high:
@@ -117,11 +121,26 @@ def numeral(t):
     return int(t)
 
 
+def shift_counts(script):
+    # Find direct count operands before building any nodes. Testing
+    # the selector after all data bits can require 2**width paths.
+    pending = list(script)
+    while pending:
+        term = pending.pop()
+        if not isinstance(term, list):
+            continue
+        if (len(term) == 3 and isinstance(term[0], str) and term[0] in SHIFTS
+                and isinstance(term[2], str)):
+            yield term[2]
+        pending.extend(term)
+
+
 def source(text, diagram):
     script = commands(text)
     require(len(script) >= 2 and script[0] in (["set-logic", "QF_BV"], ["set-logic", "QF_UF"]),
             "expected QF_BV or QF_UF")
     words = script[0][1] == "QF_BV"
+    counts = set(shift_counts(script))
     symbols, used = {}, {}
     ite = diagram.ite
     neg = diagram.negate
@@ -199,6 +218,25 @@ def source(text, diagram):
         # A representable signed result retains its sign when narrowed.
         return combine("xor", result[-1], result[-2]) if signed else result[-1]
 
+    def shift(op, word, distance):
+        # The count is unsigned even for arithmetic right shift. Work
+        # from larger to smaller slices, retaining the original sign.
+        fill = word[-1] if op == "bvashr" else 0
+        stages = (len(word) - 1).bit_length()
+        for bit in reversed(range(stages)):
+            if distance[bit] == 0:
+                continue
+            step = 1 << bit
+            padding = (fill,) * step
+            moved = padding + word[:-step] if op == "bvshl" else word[step:] + padding
+            word = tuple(ite(distance[bit], a, b) for a, b in zip(moved, word))
+        # Every remaining count bit alone discards the entire input.
+        # This includes bit zero for a one-bit word.
+        large = 0
+        for bit in distance[stages:]:
+            large = ite(bit, 1, large)
+        return tuple(ite(large, fill, bit) for bit in word)
+
     def evaluate(t):
         if isinstance(t, str):
             if t in ("true", "false"):
@@ -257,6 +295,9 @@ def source(text, diagram):
         if op in ORDER:
             require(lengths[0] and len(args) == 2, "comparison needs two words")
             return compare(op, *args)
+        if op in SHIFTS:
+            require(lengths[0] and len(args) == 2, "shift needs two words")
+            return shift(op, *args)
         if op in OVERFLOW:
             require(lengths[0] and len(args) == (1 if op == "bvnego" else 2),
                     "invalid overflow operands")
@@ -312,6 +353,8 @@ def source(text, diagram):
             require(isinstance(sort, list) and len(sort) == 3 and sort[:2] == ["_", "BitVec"],
                     "expected Boolean or bit-vector sort")
             n = width(numeral(sort[2]))
+        if name in counts:
+            diagram.counts.add(len(symbols))
         symbols[name] = len(symbols), n
     query = script[-1]
     if query != ["check-sat"]:
