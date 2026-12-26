@@ -185,7 +185,7 @@ def controls(script, dimacs):
         ("(= (concat x false) x)", "expected words"),
         ("(= (_ bv8 3) tag)", "out of range"),
         ("(= (_ bv0 0) tag)", "positive"),
-        ("(= (bvmul x x) x)", "unsupported word"),
+        ("(= (bvunknown x x) x)", "unsupported word"),
     ]:
         reject(script.split("(assert")[0] + f"(assert {term})(check-sat)", dimacs, error)
     reject(script.replace("QF_BV", "QF_UF"), dimacs, "positive QF_BV")

@@ -99,6 +99,15 @@ For a summary of the implementation and remaining gaps, read the
 | [88. Did the carry reach the next bit?](88-carry-check.md) | Trace a 65-bit increment, derive direct borrow and check modular addition, subtraction and negation against the exported clauses. |
 | [89. Can addition overflow without a carry out?](89-overflow-check.md) | Use one extra bit to check five overflow predicates and compare two encodings of the same increment. |
 | [90. What if the shift distance exceeds the word width?](90-shift-check.md) | Compare zero and sign fill, catch a masked count and see why testing the distance first can shrink a decision diagram. |
+| [91. Where do the bits go when they wrap around?](91-rotate-check.md) | Derive a rotation from a window into two copies, reduce a long decimal index and catch a misaligned copy. |
+| [92. Why can the same product overflow only once?](92-product-check.md) | Check partial products and distinguish unsigned overflow from signed overflow. |
+| [93. Does the division identity survive zero?](93-unsigned-check.md) | Trace a quotient and remainder, including a zero divisor. |
+| [94. Why do remainder and modulus disagree?](94-signed-check.md) | Restore signs and test the signed minimum divided by minus one. |
+| [95. Did a temporary assumption leak into the next query?](95-session-check.md) | Replay definitions, nested scopes and assumptions against successive exports. |
+| [96. Can two different tables explain the same input?](96-table-check.md) | Compare projected table semantics with the solver's function and array reductions. |
+| [97. Which clauses did the proof refute?](97-proof-chain.md) | Link source equivalence to byte-identical clauses and a checked DRAT proof. |
+| [98. Where does the time go when everyone solves every case?](98-word-evaluation.md) | Compare 120 frozen arithmetic problems on two hosts and isolate the largest timing gap. |
+| [99. Can two events be less than one tick apart?](99-difference.md) | Decide integer and rational difference constraints using a native graph algorithm. |
 
 Each lesson ends with a question and a worked answer. Lesson 3 is a map of
 the wider field. Only the operators in the [support table](../README.md#current-contract)

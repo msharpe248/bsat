@@ -1,0 +1,5 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(assert (= (bvmul x #x2) #xe))
+(assert (bvumulo x #x2))
+(check-sat-assuming ((not (bvsmulo x #x2))))

@@ -8,6 +8,7 @@ COMPLEMENT = {"bvnand": "bvand", "bvnor": "bvor", "bvxnor": "bvxor"}
 ORDER = {"bvult", "bvule", "bvugt", "bvuge", "bvslt", "bvsle", "bvsgt", "bvsge"}
 OVERFLOW = {"bvuaddo", "bvsaddo", "bvusubo", "bvssubo", "bvnego"}
 SHIFTS = {"bvshl", "bvlshr", "bvashr"}
+DIVISION = {"bvudiv", "bvurem", "bvsdiv", "bvsrem", "bvsmod", "bvsdivo"}
 
 
 def require(ok, message):
@@ -116,8 +117,15 @@ def commands(text):
     return stack[0]
 
 
-def numeral(t):
+def numeral(t, modulus=None):
     require(isinstance(t, str) and re.fullmatch(r"0|[1-9][0-9]*", t), "invalid numeral")
+    if modulus is not None:
+        # Rotation indices can exceed the interpreter's decimal parsing
+        # limit. Only their residue affects the permutation.
+        value = 0
+        for digit in t:
+            value = (10 * value + int(digit)) % modulus
+        return value
     return int(t)
 
 
@@ -135,13 +143,7 @@ def shift_counts(script):
         pending.extend(term)
 
 
-def source(text, diagram):
-    script = commands(text)
-    require(len(script) >= 2 and script[0] in (["set-logic", "QF_BV"], ["set-logic", "QF_UF"]),
-            "expected QF_BV or QF_UF")
-    words = script[0][1] == "QF_BV"
-    counts = set(shift_counts(script))
-    symbols, used = {}, {}
+def scalar_evaluator(diagram, words, symbols, used):
     ite = diagram.ite
     neg = diagram.negate
 
@@ -204,6 +206,54 @@ def source(text, diagram):
                 incoming = ite(vote, ite(b, 1, incoming), ite(b, incoming, 0))
         return tuple(result)
 
+    def choose(cond, yes, no):
+        return tuple(ite(cond, a, b) for a, b in zip(yes, no))
+
+    def negative(x):
+        return arithmetic((0,) * len(x), x, True)
+
+    def multiply(x, y):
+        # Sum shifted rows, discarding columns beyond the result width.
+        if x.count(0) > y.count(0):
+            x, y = y, x
+        require(len(x) * (len(y) - y.count(0)) <= 8 * diagram.limit, "product work limit")
+        result = (0,) * len(x)
+        for i, bit in enumerate(y):
+            if bit:
+                row = tuple(ite(bit, a, 0) for a in x[:len(x)-i])
+                result = result[:i] + arithmetic(result[i:], row, False)
+        return result
+
+    def divide(op, x, y):
+        n = len(x)
+        zero = (0,) * n
+        if op == "bvsdivo":
+            return ite(equal(x, zero[:-1] + (1,)), equal(y, (1,) * n), 0)
+        require(n*n <= 8 * diagram.limit, "division work limit")
+        sx, sy = (x[-1], y[-1]) if op.startswith("bvs") else (0, 0)
+        dividend = choose(sx, negative(x), x) if sx else x
+        divisor = choose(sy, negative(y), y) if sy else y
+        # Append one dividend bit at a time. Comparing against zero
+        # always succeeds and subtracting it leaves the prefix intact.
+        quotient = []
+        remainder = zero
+        for bit in reversed(dividend):
+            prefix = (bit,) + remainder
+            extended = divisor + (0,)
+            take = compare("bvuge", prefix, extended)
+            quotient.append(take)
+            remainder = choose(take, arithmetic(prefix, extended, True), prefix)[:n]
+        opposite = combine("xor", sx, sy)
+        if op in ("bvudiv", "bvsdiv"):
+            q = tuple(reversed(quotient))
+            return choose(opposite, negative(q), q) if opposite else q
+        r = choose(sx, negative(remainder), remainder) if sx else remainder
+        if op == "bvsmod":
+            # A nonzero modulus follows the divisor, a remainder the dividend.
+            adjust = ite(equal(r, zero), 0, opposite)
+            return choose(adjust, arithmetic(r, y, False), r)
+        return r
+
     def overflow(op, args):
         # One extra bit suffices for the exact signed result. For
         # unsigned subtraction a negative difference sets that bit.
@@ -238,6 +288,10 @@ def source(text, diagram):
         return tuple(ite(large, fill, bit) for bit in word)
 
     def evaluate(t):
+        # Session evaluation can supply already evaluated operands.
+        # The text parser itself produces only strings and lists.
+        if isinstance(t, (int, tuple)):
+            return t
         if isinstance(t, str):
             if t in ("true", "false"):
                 return int(t == "true")
@@ -257,11 +311,23 @@ def source(text, diagram):
             require(len(terms) == 1, "indexed operation needs one word")
             x = evaluate(terms[0])
             require(isinstance(x, tuple), "indexed operation needs one word")
-            if len(op) == 3 and op[0] == "_" and op[1] in ("zero_extend", "sign_extend"):
-                count = numeral(op[2])
-                width(len(x) + count)
-                fill = x[-1] if op[1] == "sign_extend" else 0
-                return x + (fill,) * count
+            if len(op) == 3 and op[0] == "_":
+                if op[1] in ("rotate_left", "rotate_right"):
+                    # Low bits first. A left rotation moves input j to
+                    # j + distance, so output i reads i - distance.
+                    distance = numeral(op[2], len(x))
+                    if op[1] == "rotate_right":
+                        distance = -distance
+                    return tuple(x[(i - distance) % len(x)] for i in range(len(x)))
+                if op[1] == "repeat":
+                    count = numeral(op[2])
+                    width(len(x) * count)  # Check before materializing copies.
+                    return x * count
+                if op[1] in ("zero_extend", "sign_extend"):
+                    count = numeral(op[2])
+                    width(len(x) + count)
+                    fill = x[-1] if op[1] == "sign_extend" else 0
+                    return x + (fill,) * count
             require(len(op) == 4 and op[:2] == ["_", "extract"], "unsupported indexed operation")
             hi, lo = map(numeral, op[2:])
             require(lo <= hi < len(x), "invalid extraction")
@@ -298,13 +364,28 @@ def source(text, diagram):
         if op in SHIFTS:
             require(lengths[0] and len(args) == 2, "shift needs two words")
             return shift(op, *args)
+        if op in DIVISION:
+            require(lengths[0] and len(args) == 2, "division needs two words")
+            return divide(op, *args)
+        if op in ("bvumulo", "bvsmulo"):
+            require(lengths[0] and len(args) == 2, "product overflow needs two words")
+            n = lengths[0]
+            width(2*n)
+            signed = op == "bvsmulo"
+            full = multiply(*(a + (a[-1] if signed else 0,) * n for a in args))
+            return neg(equal(full[n:], (full[n-1] if signed else 0,) * n))
         if op in OVERFLOW:
             require(lengths[0] and len(args) == (1 if op == "bvnego" else 2),
                     "invalid overflow operands")
             return overflow(op, args)
         if lengths[0]:
+            if op == "bvmul" and len(args) >= 2:
+                result = args[0]
+                for word in args[1:]:
+                    result = multiply(result, word)
+                return result
             if op == "bvneg" and len(args) == 1:
-                return arithmetic((0,) * lengths[0], args[0], True)
+                return negative(args[0])
             if op == "bvsub" and len(args) == 2:
                 return arithmetic(*args, subtract=True)
             if op == "bvadd" and len(args) >= 2:
@@ -334,6 +415,18 @@ def source(text, diagram):
             result = ite(x, result, 1) if op == "=>" else combine(op, x, result)
         return result
 
+    return evaluate, boolean, width
+
+
+def source(text, diagram):
+    script = commands(text)
+    require(len(script) >= 2 and script[0] in (["set-logic", "QF_BV"], ["set-logic", "QF_UF"]),
+            "expected QF_BV or QF_UF")
+    words = script[0][1] == "QF_BV"
+    counts = set(shift_counts(script))
+    symbols, used = {}, {}
+    ite = diagram.ite
+    evaluate, boolean, width = scalar_evaluator(diagram, words, symbols, used)
     root = 1
     for cmd in script[1:-1]:
         require(isinstance(cmd, list) and cmd, "expected command")

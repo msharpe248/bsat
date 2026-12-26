@@ -83,7 +83,7 @@ def controls(cases, exports, clauses):
         ("(bvnego x x)", "overflow operands"), ("(bvnego true)", "overflow operands"),
         ("(bvuaddo x)", "overflow operands"), ("(bvsaddo x x x)", "overflow operands"),
         ("(bvusubo false false)", "overflow operands"), ("(bvssubo x #b1)", "sort mismatch"),
-        ("(= (bvnego x) #b1)", "sort mismatch"), ("(bvumulo x x)", "unsupported word"),
+        ("(= (bvnego x) #b1)", "sort mismatch"), ("(bvumulo x)", "two words"),
     ]:
         reject(query(4, "x", term), exports[0], reason)
     return count

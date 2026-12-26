@@ -7,8 +7,8 @@ second apart when timestamps count whole seconds?
 These small Python reference implementations emit ordinary QF_BV scripts.
 They give a reader a way to inspect the translation before solving. The
 native CLI accepts the emitted words and Boolean terms. [The next lesson](13-ground.md)
-runs functions and arrays directly in the CLI. Time differences still
-use the Python reduction.
+runs functions and arrays directly in the CLI. [Lesson 99](99-difference.md) compares the Python reduction
+with a separate native difference-logic executable.
 
 ```sh
 make -C logic -j4 smt

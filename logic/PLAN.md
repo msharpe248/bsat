@@ -615,12 +615,28 @@ right shifts. They compare symbolic counts through width 129 and
 150 fixed-distance identities through width 257. Counterexamples
 expose lost high bits in the distance and incorrect sign fill.
 
-1. Extend independent translation checking to indexed rotations
-   and repetition. Check rotation by the width and larger amounts,
-   inverse rotations, repeated slices and width limits. Replay
-   counterexamples to reversed rotation and misplaced copies.
-   Keep the checker limits and unverified operations explicit in
-   the [release assessment](docs/coverage.md).
+[Rotation and repetition checks](docs/91-rotate-check.md) compare
+both directions with windows into repeated words. They cover inverse
+rotations, 5,001-digit indices, exact width limits and counterexamples
+to missing or misaligned copies.
+
+[Product](docs/92-product-check.md), [unsigned](docs/93-unsigned-check.md)
+and [signed division](docs/94-signed-check.md) checks complete the
+43-operation vocabulary. [Scoped queries](docs/95-session-check.md)
+and [finite tables](docs/96-table-check.md) now have a second symbolic
+interpretation. The [proof driver](docs/97-proof-chain.md) binds
+verified exports to DRAT runs by exact CNF comparison.
+
+The [fresh arithmetic study](docs/98-word-evaluation.md) identifies
+remainder as the biggest observed gap with Bitwuzla. These 120 cases
+are now development data. [Native difference arithmetic](docs/99-difference.md)
+has a standalone C engine and exact bounded rational models.
+
+1. Profile the remainder gap by separating translation from search.
+   Extend symbolic projection to abstract sorts and retained backend
+   traces. For native arithmetic, add negative-cycle explanations and
+   incremental rollback before combining the theory with SAT. Keep
+   limits explicit in the [release assessment](docs/coverage.md).
 2. Keep the 130 tracked cases, Calysto rechecks, priority chains,
    Gray transitions, label visibility and ten cutoff rows in the
    regression set. Recheck solve counts, memory and timing on both

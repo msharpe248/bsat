@@ -1,0 +1,5336 @@
+{
+  "host": "ai01",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11700KF @ 3.60GHz",
+  "core": 0,
+  "limit_s": 1.0,
+  "address_space_bytes": 1073741824,
+  "manifest": "6c891d95958d81d63a5bf1f4419a9f95e17f00ca3bee3df992bb01de843d13f8",
+  "sources": "5bbb1a9077ee2cc8844c2c3ef4dcbb08c2405ff4feb3a29cae01a8ab0136364a",
+  "runner": "ca319cad819182d08b7c473ed6de3d449a24d4531005b079ab5ad1dd722d8c68",
+  "binaries": {
+    "bsat": "63bfc338e9245af18cee9a5a51095c357a0bf9662e0bb6a9518f3e32808e69c0",
+    "simplified": "63bfc338e9245af18cee9a5a51095c357a0bf9662e0bb6a9518f3e32808e69c0",
+    "bitwuzla": "050b8eaa325a867150b0f0a357aa8c18f38e6dc379862bcc9c05e1aa53cc7e33",
+    "cvc5": "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c",
+    "z3": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+  },
+  "rows": [
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "56ddf0a7b76ff8e744876f0bcb8fa9efe9482a44ab4b65af45bb42de8dde6a26",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.000708942,
+          "cpu_s": 0.000664,
+          "rss_kib": 3304,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000596612,
+          "cpu_s": 0.000559,
+          "rss_kib": 3140,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002433453,
+          "cpu_s": 0.002388,
+          "rss_kib": 20384,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004307084,
+          "cpu_s": 0.004238,
+          "rss_kib": 23188,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01186778,
+          "cpu_s": 0.011779,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "4f853a347e807170b0d33c7bb838d6e5407a642e37678c6b2beefddb5be21d55",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000776444,
+          "cpu_s": 0.000719,
+          "rss_kib": 3244,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002677123,
+          "cpu_s": 0.002637,
+          "rss_kib": 20348,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004312684,
+          "cpu_s": 0.004245,
+          "rss_kib": 23188,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.011389039,
+          "cpu_s": 0.011337,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000672804,
+          "cpu_s": 0.000634,
+          "rss_kib": 3364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "4c6b8665c0329263f7dad43b0e6cce74bee88733728a942e5571bc426540b722",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.003224429,
+          "cpu_s": 0.003165,
+          "rss_kib": 20540,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.007721307,
+          "cpu_s": 0.007668,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015687895,
+          "cpu_s": 0.015638,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004921527,
+          "cpu_s": 0.004862,
+          "rss_kib": 3872,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.005259686,
+          "cpu_s": 0.005199,
+          "rss_kib": 3844,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "49a1b5c861cfd786d17e615491896f78cffa28f3f11e35b8b5e7d50601148923",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.00787106,
+          "cpu_s": 0.007828,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015593219,
+          "cpu_s": 0.01553,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.006915791,
+          "cpu_s": 0.006877,
+          "rss_kib": 3908,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.005962191,
+          "cpu_s": 0.005905,
+          "rss_kib": 3964,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003605438,
+          "cpu_s": 0.00354,
+          "rss_kib": 20372,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "c4f68afaceef5f44d0a0e48eb63b294aff2cceb1c73142119c9b16b6030627ee",
+      "runs": {
+        "z3": {
+          "wall_s": 0.017354222,
+          "cpu_s": 0.017306,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.016071848,
+          "cpu_s": 0.016013,
+          "rss_kib": 4208,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.014325111,
+          "cpu_s": 0.014265,
+          "rss_kib": 4152,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004606532,
+          "cpu_s": 0.004569,
+          "rss_kib": 20700,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.006597819,
+          "cpu_s": 0.006551,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "81b3857ba4e8c8e5e6424bb5738b8dceef1f71bf2ce45b8db2419314fa5b65f2",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.021079373,
+          "cpu_s": 0.021015,
+          "rss_kib": 4216,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.016165706,
+          "cpu_s": 0.016108,
+          "rss_kib": 4224,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.006471014,
+          "cpu_s": 0.006409,
+          "rss_kib": 20552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.006777136,
+          "cpu_s": 0.00673,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.018106614,
+          "cpu_s": 0.01804,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "7779257d63d29b23d3f404e02d7bedbaebca60a45397a5b5f0f780a365cc5eac",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000837941,
+          "cpu_s": 0.000778,
+          "rss_kib": 2816,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002593306,
+          "cpu_s": 0.002532,
+          "rss_kib": 22364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003374938,
+          "cpu_s": 0.003313,
+          "rss_kib": 21260,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01384679,
+          "cpu_s": 0.013797,
+          "rss_kib": 46952,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000797292,
+          "cpu_s": 0.000756,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "357e7b472400f97b87b231eb3ce4e91f89190719440e67f1a4ac050152c748ff",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.002721994,
+          "cpu_s": 0.002658,
+          "rss_kib": 22524,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003382289,
+          "cpu_s": 0.003339,
+          "rss_kib": 21268,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.013852727,
+          "cpu_s": 0.013807,
+          "rss_kib": 46960,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000624463,
+          "cpu_s": 0.000584,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000504508,
+          "cpu_s": 0.000468,
+          "rss_kib": 2824,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "559a0181db08aa127a1c07fc98ee5983a4074f2e79606f9c45aed9dfe9ba0aeb",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.003978994,
+          "cpu_s": 0.003936,
+          "rss_kib": 23188,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01139031,
+          "cpu_s": 0.011347,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000641654,
+          "cpu_s": 0.000605,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000585179,
+          "cpu_s": 0.00055,
+          "rss_kib": 2980,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002444734,
+          "cpu_s": 0.002383,
+          "rss_kib": 20548,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "47832277dc094bc429586ebab897134a3a98a0a33671ff61822f1fd67b856a22",
+      "runs": {
+        "z3": {
+          "wall_s": 0.011687166,
+          "cpu_s": 0.011627,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000758922,
+          "cpu_s": 0.0007,
+          "rss_kib": 3180,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000555082,
+          "cpu_s": 0.000517,
+          "rss_kib": 2944,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002380405,
+          "cpu_s": 0.002309,
+          "rss_kib": 20296,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003932563,
+          "cpu_s": 0.003886,
+          "rss_kib": 23184,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "907170c7328d4b82cc452915225e6b03065ac14626da10cd58b2893e75108961",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.003281909,
+          "cpu_s": 0.00322,
+          "rss_kib": 3900,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.002969968,
+          "cpu_s": 0.002931,
+          "rss_kib": 3684,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002896719,
+          "cpu_s": 0.002837,
+          "rss_kib": 20384,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.006636534,
+          "cpu_s": 0.006565,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.016354961,
+          "cpu_s": 0.016304,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "4d4dec163823624d091b64cc76f59073ede83d8bb10691b0e3d2f115e4fad313",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.002607228,
+          "cpu_s": 0.002545,
+          "rss_kib": 3820,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002734448,
+          "cpu_s": 0.002695,
+          "rss_kib": 20416,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.006876626,
+          "cpu_s": 0.006804,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01598489,
+          "cpu_s": 0.015922,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.002844564,
+          "cpu_s": 0.002785,
+          "rss_kib": 3900,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "fcaa8e9ca91b4abab2b8b795670ec37327f3403aad85891d775c1e198a089c4b",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.00259782,
+          "cpu_s": 0.002538,
+          "rss_kib": 20332,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.006363405,
+          "cpu_s": 0.006316,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.016467464,
+          "cpu_s": 0.016417,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001428623,
+          "cpu_s": 0.00137,
+          "rss_kib": 3484,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001177506,
+          "cpu_s": 0.001138,
+          "rss_kib": 3364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "b305afdea92b2e3e69ceada0b41814240d2e0f25908e3549ecafa701cf110612",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.006425274,
+          "cpu_s": 0.006382,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.016377834,
+          "cpu_s": 0.016329,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001230438,
+          "cpu_s": 0.001185,
+          "rss_kib": 3204,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001077671,
+          "cpu_s": 0.001042,
+          "rss_kib": 3180,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003211176,
+          "cpu_s": 0.003151,
+          "rss_kib": 20200,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "dade8a479f0443c6e021aac06d2ca818cf1983d958ba371d5166b7512ef40686",
+      "runs": {
+        "z3": {
+          "wall_s": 0.01400977,
+          "cpu_s": 0.013948,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000701435,
+          "cpu_s": 0.000663,
+          "rss_kib": 2924,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000476764,
+          "cpu_s": 0.00044,
+          "rss_kib": 3016,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002321124,
+          "cpu_s": 0.002284,
+          "rss_kib": 22256,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003345052,
+          "cpu_s": 0.003304,
+          "rss_kib": 21268,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "0b1a1ed7371a93d5736915ce28678567366bb3c3485a4d13d9995a07a5faf53f",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.000559452,
+          "cpu_s": 0.00052,
+          "rss_kib": 2924,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.00066706,
+          "cpu_s": 0.000608,
+          "rss_kib": 2924,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002400122,
+          "cpu_s": 0.002363,
+          "rss_kib": 22676,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003304005,
+          "cpu_s": 0.003261,
+          "rss_kib": 21260,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01404433,
+          "cpu_s": 0.013988,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "cb8d8935f089e65d26f6407cd6e5663a30ad53abea768778a1ab0c1c5037d4a9",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000688688,
+          "cpu_s": 0.000648,
+          "rss_kib": 3244,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002496343,
+          "cpu_s": 0.002433,
+          "rss_kib": 20236,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004156609,
+          "cpu_s": 0.004109,
+          "rss_kib": 23188,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.012161052,
+          "cpu_s": 0.012112,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000796691,
+          "cpu_s": 0.00073,
+          "rss_kib": 3144,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "7161cffdd75bcbada4d5749a158f31e16e39da33c05a23a4ca9399ee7a8f02d8",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.002433228,
+          "cpu_s": 0.002368,
+          "rss_kib": 20552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004217468,
+          "cpu_s": 0.004163,
+          "rss_kib": 23184,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.011648857,
+          "cpu_s": 0.011603,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000761105,
+          "cpu_s": 0.000698,
+          "rss_kib": 3152,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000577941,
+          "cpu_s": 0.000541,
+          "rss_kib": 3244,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "f7ed8753b063f9509e83218ba8a077d819694d4b4d608dd456275731fea20b67",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.006573871,
+          "cpu_s": 0.006499,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.016947965,
+          "cpu_s": 0.016894,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.01332013,
+          "cpu_s": 0.013276,
+          "rss_kib": 4224,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.011559435,
+          "cpu_s": 0.011523,
+          "rss_kib": 4048,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002546997,
+          "cpu_s": 0.002511,
+          "rss_kib": 20276,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "d6fd346254b3f2319bf6cddf5a59e73e4b1953a1e011ceb812aff01c5269109f",
+      "runs": {
+        "z3": {
+          "wall_s": 0.020700133,
+          "cpu_s": 0.020658,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.012540445,
+          "cpu_s": 0.012476,
+          "rss_kib": 4236,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.008842575,
+          "cpu_s": 0.008803,
+          "rss_kib": 3988,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005569611,
+          "cpu_s": 0.005505,
+          "rss_kib": 20624,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.012562636,
+          "cpu_s": 0.012516,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "d572097510bf9ed2704b91e498ffb445a8950be789683983632ebc7010e6c17a",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.001468814,
+          "cpu_s": 0.001408,
+          "rss_kib": 3396,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001204108,
+          "cpu_s": 0.001168,
+          "rss_kib": 3204,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002586261,
+          "cpu_s": 0.002548,
+          "rss_kib": 20616,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.007742617,
+          "cpu_s": 0.007698,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.016062397,
+          "cpu_s": 0.016009,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "982c186ba333d1cbef36d21b1afb89421de93c65173ddf19626015f7cc2a1fc7",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.001265653,
+          "cpu_s": 0.001208,
+          "rss_kib": 3292,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003639327,
+          "cpu_s": 0.003578,
+          "rss_kib": 20384,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.007227243,
+          "cpu_s": 0.00718,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01596681,
+          "cpu_s": 0.01592,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001206811,
+          "cpu_s": 0.001166,
+          "rss_kib": 3308,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "347e563bc8ed22a9fd11852203c4dfa4598f4d3f256fa68f347418f500719e99",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.002494315,
+          "cpu_s": 0.002456,
+          "rss_kib": 22456,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003443099,
+          "cpu_s": 0.003397,
+          "rss_kib": 21268,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.013842228,
+          "cpu_s": 0.013791,
+          "rss_kib": 46980,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001371071,
+          "cpu_s": 0.001332,
+          "rss_kib": 3436,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.00066216,
+          "cpu_s": 0.000595,
+          "rss_kib": 2924,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 12,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "fcbbad1c3320e475b869af32dc857c92406a364d431228cbc00dd45dd402d520",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.003496446,
+          "cpu_s": 0.003434,
+          "rss_kib": 21264,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.013958796,
+          "cpu_s": 0.013909,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000721587,
+          "cpu_s": 0.000663,
+          "rss_kib": 3108,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000498337,
+          "cpu_s": 0.000461,
+          "rss_kib": 3024,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002730462,
+          "cpu_s": 0.002671,
+          "rss_kib": 22360,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "017eb312e982ebf6e63aaa50cac664b3d67c9d0366a08d768e1313696a223643",
+      "runs": {
+        "z3": {
+          "wall_s": 0.01207631,
+          "cpu_s": 0.012024,
+          "rss_kib": 46980,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000964987,
+          "cpu_s": 0.000928,
+          "rss_kib": 3300,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000815279,
+          "cpu_s": 0.000778,
+          "rss_kib": 3204,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002564413,
+          "cpu_s": 0.002526,
+          "rss_kib": 20292,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005248815,
+          "cpu_s": 0.005175,
+          "rss_kib": 23184,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "c9efd13abc33ef96fdf12ca147fe19de81bc0083ea3e48a0c949a742fc5ca8f5",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.000916707,
+          "cpu_s": 0.000853,
+          "rss_kib": 3200,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000573474,
+          "cpu_s": 0.000514,
+          "rss_kib": 2532,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002086292,
+          "cpu_s": 0.002048,
+          "rss_kib": 20172,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003953715,
+          "cpu_s": 0.003894,
+          "rss_kib": 21132,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.011373054,
+          "cpu_s": 0.011309,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "8129b050745b6a655e1c3d19173c3caee2b8930e2273f2e8808d1043631d5a35",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.007048957,
+          "cpu_s": 0.007007,
+          "rss_kib": 4120,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003039944,
+          "cpu_s": 0.002968,
+          "rss_kib": 20736,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.008749694,
+          "cpu_s": 0.008681,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.017699894,
+          "cpu_s": 0.017599,
+          "rss_kib": 46972,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.007710896,
+          "cpu_s": 0.007673,
+          "rss_kib": 4580,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "3731a1a94db8a82c8661c6d1a9a0be6aa840c9c0332864fe1db103cfddef4217",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.004313058,
+          "cpu_s": 0.004251,
+          "rss_kib": 20236,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.010071887,
+          "cpu_s": 0.010022,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.018221261,
+          "cpu_s": 0.018173,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.005095713,
+          "cpu_s": 0.005036,
+          "rss_kib": 4588,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.008219993,
+          "cpu_s": 0.008157,
+          "rss_kib": 4380,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "3df3af0c92ef65a45bc00ef2b88a0e1617af9c5d9255d31062c036542055da91",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.01015467,
+          "cpu_s": 0.010111,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.021179939,
+          "cpu_s": 0.021117,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.015194266,
+          "cpu_s": 0.015153,
+          "rss_kib": 5072,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.020537055,
+          "cpu_s": 0.020473,
+          "rss_kib": 4564,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003745949,
+          "cpu_s": 0.003707,
+          "rss_kib": 20364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "6e7b974f0ccd349031f12433cc248529088e97f8a948f97842962a7b2e022008",
+      "runs": {
+        "z3": {
+          "wall_s": 0.021459632,
+          "cpu_s": 0.021397,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.014725098,
+          "cpu_s": 0.014683,
+          "rss_kib": 5172,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.015188878,
+          "cpu_s": 0.01513,
+          "rss_kib": 4388,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.006797859,
+          "cpu_s": 0.006757,
+          "rss_kib": 20564,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.010751404,
+          "cpu_s": 0.010704,
+          "rss_kib": 25368,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "e1402b1f9aac07d0006e45aa657bfc0cda58735ff7656647f6deb9a612610428",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.003404381,
+          "cpu_s": 0.003344,
+          "rss_kib": 3820,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000763197,
+          "cpu_s": 0.000726,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002586269,
+          "cpu_s": 0.002525,
+          "rss_kib": 22316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003874379,
+          "cpu_s": 0.003826,
+          "rss_kib": 23308,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.014475092,
+          "cpu_s": 0.014406,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "ab3c7798583658045b5bda1238c49d0e2324de08412ad9df570948593f3d04cc",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000727374,
+          "cpu_s": 0.000688,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002851258,
+          "cpu_s": 0.002786,
+          "rss_kib": 22660,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003971047,
+          "cpu_s": 0.003906,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.014481348,
+          "cpu_s": 0.014418,
+          "rss_kib": 46956,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001512941,
+          "cpu_s": 0.001473,
+          "rss_kib": 3424,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "97807de110ef0c37d3019d3473e8c9d7d70b6c305510446472790254954d584c",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.002789349,
+          "cpu_s": 0.002729,
+          "rss_kib": 20540,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005662665,
+          "cpu_s": 0.005615,
+          "rss_kib": 23308,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01678531,
+          "cpu_s": 0.016721,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.002688374,
+          "cpu_s": 0.002629,
+          "rss_kib": 3856,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001027411,
+          "cpu_s": 0.000988,
+          "rss_kib": 3500,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "aafd0f75a2995fb7b07299e0632051afd7e6992ec61aa148fb101ffe368d8264",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.004011531,
+          "cpu_s": 0.003971,
+          "rss_kib": 21136,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.012135057,
+          "cpu_s": 0.012063,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000922194,
+          "cpu_s": 0.000864,
+          "rss_kib": 3308,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000575674,
+          "cpu_s": 0.000518,
+          "rss_kib": 2560,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002066488,
+          "cpu_s": 0.002029,
+          "rss_kib": 20196,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "de80c130f6deb59e413cdfc35f3e89b86ae04230db5a407049461e6d73f5d49e",
+      "runs": {
+        "z3": {
+          "wall_s": 0.019732738,
+          "cpu_s": 0.019685,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.024934253,
+          "cpu_s": 0.024894,
+          "rss_kib": 4696,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.022457455,
+          "cpu_s": 0.022421,
+          "rss_kib": 4576,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.006787353,
+          "cpu_s": 0.006738,
+          "rss_kib": 20444,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.011088627,
+          "cpu_s": 0.011019,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "31cd1b7c7b635326b96f5960d30f75c6437fccfd3f180f09d79ad3abc041f062",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.021445353,
+          "cpu_s": 0.021387,
+          "rss_kib": 4788,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.024341571,
+          "cpu_s": 0.024297,
+          "rss_kib": 4636,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.009000456,
+          "cpu_s": 0.008962,
+          "rss_kib": 20488,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.019155166,
+          "cpu_s": 0.019107,
+          "rss_kib": 25368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.021793441,
+          "cpu_s": 0.021726,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "c9dac18b0f523ac30fa4b4dbc43f7591ff88d23911f2e3cc846b1677e590cdca",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.002005487,
+          "cpu_s": 0.001965,
+          "rss_kib": 3448,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003005558,
+          "cpu_s": 0.002957,
+          "rss_kib": 20484,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009757315,
+          "cpu_s": 0.009687,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.019523677,
+          "cpu_s": 0.019458,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.00235336,
+          "cpu_s": 0.002313,
+          "rss_kib": 3776,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "d1fee3d40180f70da64ea1960a177d358edd6b940b3681f71df57537bb97949b",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.004580495,
+          "cpu_s": 0.004541,
+          "rss_kib": 20416,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.010045546,
+          "cpu_s": 0.00997,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01918544,
+          "cpu_s": 0.019122,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.009563473,
+          "cpu_s": 0.009522,
+          "rss_kib": 5156,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001575312,
+          "cpu_s": 0.001539,
+          "rss_kib": 3428,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "38feb96acc0291f61f7961f0340944573044089cf896ea0c541f7e5ed416abf0",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.004033896,
+          "cpu_s": 0.003993,
+          "rss_kib": 21268,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015461524,
+          "cpu_s": 0.015414,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.002912288,
+          "cpu_s": 0.002871,
+          "rss_kib": 3692,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001172139,
+          "cpu_s": 0.001112,
+          "rss_kib": 3140,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002678652,
+          "cpu_s": 0.002636,
+          "rss_kib": 22668,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "7f5490523ea4f8f3654a4734b2ffbf76826552b3cf2cca5f61dafa78a12829ec",
+      "runs": {
+        "z3": {
+          "wall_s": 0.015540489,
+          "cpu_s": 0.015495,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000878452,
+          "cpu_s": 0.000818,
+          "rss_kib": 3272,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000641319,
+          "cpu_s": 0.000605,
+          "rss_kib": 3052,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002847181,
+          "cpu_s": 0.002786,
+          "rss_kib": 22628,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004063922,
+          "cpu_s": 0.003999,
+          "rss_kib": 21264,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "563ea2b113eabc26df4cb1baf6d314e48ebe437e78edf1bee049b4027053fcb4",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.0036582,
+          "cpu_s": 0.003594,
+          "rss_kib": 3840,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.007180692,
+          "cpu_s": 0.007143,
+          "rss_kib": 4196,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003617322,
+          "cpu_s": 0.003571,
+          "rss_kib": 20636,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005213607,
+          "cpu_s": 0.005148,
+          "rss_kib": 23184,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.014945356,
+          "cpu_s": 0.014882,
+          "rss_kib": 46980,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "409237d5bb1e66acc8986495a1db9544d17eb4791b200739342ee5610419ca83",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000553379,
+          "cpu_s": 0.000496,
+          "rss_kib": 2564,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002069066,
+          "cpu_s": 0.00203,
+          "rss_kib": 20548,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.003950403,
+          "cpu_s": 0.003906,
+          "rss_kib": 21136,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.013594996,
+          "cpu_s": 0.013531,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000811517,
+          "cpu_s": 0.000771,
+          "rss_kib": 3196,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "0837432f1fd86a8fe6fa3e84e6a674878385e30a9749d8c305be859fed206351",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.010723338,
+          "cpu_s": 0.010653,
+          "rss_kib": 20476,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.032426116,
+          "cpu_s": 0.032351,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.024979956,
+          "cpu_s": 0.024929,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.042372692,
+          "cpu_s": 0.042316,
+          "rss_kib": 4824,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.029480137,
+          "cpu_s": 0.02943,
+          "rss_kib": 4632,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "ff3441bfd6a146cb2bb6da02892f552b27782ae603ab83c9b3e32ba4e01cd8f7",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.058951045,
+          "cpu_s": 0.058905,
+          "rss_kib": 27100,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.053761719,
+          "cpu_s": 0.053659,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.077117642,
+          "cpu_s": 0.077059,
+          "rss_kib": 4704,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.077227329,
+          "cpu_s": 0.077169,
+          "rss_kib": 4712,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.038533503,
+          "cpu_s": 0.038494,
+          "rss_kib": 20528,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "c947aecf6e40d0fc4b2c8a55ba54c9842a277518202e814abd5833dbb8f0d0ec",
+      "runs": {
+        "z3": {
+          "wall_s": 0.027306806,
+          "cpu_s": 0.027258,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.030210526,
+          "cpu_s": 0.030169,
+          "rss_kib": 5260,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.026078853,
+          "cpu_s": 0.02603,
+          "rss_kib": 5160,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005297789,
+          "cpu_s": 0.005236,
+          "rss_kib": 20316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.011220334,
+          "cpu_s": 0.011149,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "dbf98b269f3d17801deb6b42f93055de2c5b5a27eba0805ac08b06206fefec86",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.03788157,
+          "cpu_s": 0.037824,
+          "rss_kib": 5192,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.034590032,
+          "cpu_s": 0.034532,
+          "rss_kib": 5108,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.012108518,
+          "cpu_s": 0.012061,
+          "rss_kib": 20388,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.013698205,
+          "cpu_s": 0.013652,
+          "rss_kib": 25360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.030734087,
+          "cpu_s": 0.030665,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "6ce351d9153b64a29e228a1df453382d4fd794f1586114cc8279123d1406dd77",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.003560765,
+          "cpu_s": 0.003518,
+          "rss_kib": 3588,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002786881,
+          "cpu_s": 0.002724,
+          "rss_kib": 22476,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004207234,
+          "cpu_s": 0.004142,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.01828897,
+          "cpu_s": 0.018226,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.005143035,
+          "cpu_s": 0.005101,
+          "rss_kib": 3620,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 17,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "73f6b682a3ac87c5e8de7e585b2f32c487e7772f5ecb61309cb0cebb9301be6d",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.003308636,
+          "cpu_s": 0.003246,
+          "rss_kib": 22528,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.004316594,
+          "cpu_s": 0.004272,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.018404019,
+          "cpu_s": 0.018354,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001847762,
+          "cpu_s": 0.001807,
+          "rss_kib": 3544,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001498272,
+          "cpu_s": 0.001456,
+          "rss_kib": 3564,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "4a00566cbda88d5c5341997f53556284349abb476ba5920c1da4dd72a1861c30",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.011296737,
+          "cpu_s": 0.01125,
+          "rss_kib": 25236,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.03168544,
+          "cpu_s": 0.031638,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001972839,
+          "cpu_s": 0.001914,
+          "rss_kib": 4196,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001751815,
+          "cpu_s": 0.001692,
+          "rss_kib": 4004,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004247742,
+          "cpu_s": 0.004199,
+          "rss_kib": 20484,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "57082055aca8a68e5389f7f675d7226a81283e252a7ec0efafef061c71aab2f7",
+      "runs": {
+        "z3": {
+          "wall_s": 0.032083661,
+          "cpu_s": 0.032034,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001582371,
+          "cpu_s": 0.001542,
+          "rss_kib": 4260,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001306784,
+          "cpu_s": 0.001271,
+          "rss_kib": 4064,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003492402,
+          "cpu_s": 0.003455,
+          "rss_kib": 20456,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.011071768,
+          "cpu_s": 0.011029,
+          "rss_kib": 25232,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "d726930040288e29be438cb74e2c80fa8318f5b942e3d090ddeb9b4b784c425a",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.013493137,
+          "cpu_s": 0.013439,
+          "rss_kib": 8432,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.009344315,
+          "cpu_s": 0.009297,
+          "rss_kib": 5780,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.00390088,
+          "cpu_s": 0.003838,
+          "rss_kib": 20276,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.022199735,
+          "cpu_s": 0.022129,
+          "rss_kib": 29460,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.022603113,
+          "cpu_s": 0.02254,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "1ceb9e768e7cc40e0ff618e48b141087bee5d2b2b498d5310b9ab5c675dc960c",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.00829256,
+          "cpu_s": 0.008251,
+          "rss_kib": 5776,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004356599,
+          "cpu_s": 0.004318,
+          "rss_kib": 20388,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.023038971,
+          "cpu_s": 0.022988,
+          "rss_kib": 29460,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.02248637,
+          "cpu_s": 0.022426,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.011399472,
+          "cpu_s": 0.011338,
+          "rss_kib": 8456,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "61ee81859c540376a97498362c25c4d47a324f45bdb6bcffaaae5ad12c6cc86a",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.005532402,
+          "cpu_s": 0.005489,
+          "rss_kib": 20192,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.03309667,
+          "cpu_s": 0.033038,
+          "rss_kib": 37644,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.031327893,
+          "cpu_s": 0.031271,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.007917913,
+          "cpu_s": 0.007877,
+          "rss_kib": 5300,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.008084407,
+          "cpu_s": 0.008047,
+          "rss_kib": 5132,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "8846779c85a7a70d46983d34621ff084345287626b45b8d0970feab0e8c722f7",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.033866122,
+          "cpu_s": 0.033811,
+          "rss_kib": 37648,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.03097845,
+          "cpu_s": 0.03092,
+          "rss_kib": 46912,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.006927763,
+          "cpu_s": 0.006849,
+          "rss_kib": 5272,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.006477189,
+          "cpu_s": 0.006419,
+          "rss_kib": 5016,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.016528795,
+          "cpu_s": 0.016486,
+          "rss_kib": 20612,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "fe1defc02b6f8a19937cfddb035c72670080d1dc2a4b56bab446fcb867b618a1",
+      "runs": {
+        "z3": {
+          "wall_s": 0.015538165,
+          "cpu_s": 0.015472,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004535208,
+          "cpu_s": 0.004496,
+          "rss_kib": 4176,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.004034776,
+          "cpu_s": 0.003974,
+          "rss_kib": 3816,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002741708,
+          "cpu_s": 0.002679,
+          "rss_kib": 22368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005218307,
+          "cpu_s": 0.005171,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "0e3d187e9d4442791547e90e8574da5a5c6755a693be27efcd4755b12fd09314",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.00375694,
+          "cpu_s": 0.003716,
+          "rss_kib": 4184,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.002874827,
+          "cpu_s": 0.00281,
+          "rss_kib": 3620,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.00336051,
+          "cpu_s": 0.003295,
+          "rss_kib": 22504,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005533745,
+          "cpu_s": 0.005489,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015701783,
+          "cpu_s": 0.015653,
+          "rss_kib": 46916,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "c6aba2d0634ae3df1e53ce275478769608a3b2ff80b95957dda01ab6879e0fb5",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.001667392,
+          "cpu_s": 0.001604,
+          "rss_kib": 3912,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004342341,
+          "cpu_s": 0.004281,
+          "rss_kib": 20368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.010625342,
+          "cpu_s": 0.010576,
+          "rss_kib": 25228,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015027708,
+          "cpu_s": 0.014981,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001698895,
+          "cpu_s": 0.001659,
+          "rss_kib": 4068,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "afee413804bc244d32d5fcc1377c0cd1b8079f2926e76601c9a7c4eb1f9ec65a",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.00346705,
+          "cpu_s": 0.003427,
+          "rss_kib": 20360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.01068632,
+          "cpu_s": 0.010604,
+          "rss_kib": 25232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015095736,
+          "cpu_s": 0.015048,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001531049,
+          "cpu_s": 0.001492,
+          "rss_kib": 4068,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.00151641,
+          "cpu_s": 0.001458,
+          "rss_kib": 3936,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "cc739399d8861ed9b9306735aed5ffb83303e3f2fd8e59ab2341f15256471f85",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.025893368,
+          "cpu_s": 0.025818,
+          "rss_kib": 29456,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.025252594,
+          "cpu_s": 0.025187,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.00337385,
+          "cpu_s": 0.00333,
+          "rss_kib": 5056,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.002178618,
+          "cpu_s": 0.002129,
+          "rss_kib": 4252,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003859623,
+          "cpu_s": 0.003818,
+          "rss_kib": 20132,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "93b005ae499f2b531080eff106839c225fb35fa8aefcf57cadf0e6e7acaf09d2",
+      "runs": {
+        "z3": {
+          "wall_s": 0.031145666,
+          "cpu_s": 0.031098,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.042698865,
+          "cpu_s": 0.042657,
+          "rss_kib": 8368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.035699786,
+          "cpu_s": 0.03566,
+          "rss_kib": 5820,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.007364221,
+          "cpu_s": 0.007326,
+          "rss_kib": 20668,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.03193318,
+          "cpu_s": 0.031879,
+          "rss_kib": 31500,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "e329c46efccda4dbb3fed634e528211aea8ea27b29073dea446bee0c26ae148f",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.009131345,
+          "cpu_s": 0.009073,
+          "rss_kib": 5236,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.008888041,
+          "cpu_s": 0.008829,
+          "rss_kib": 4944,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005481702,
+          "cpu_s": 0.005422,
+          "rss_kib": 20484,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.032400513,
+          "cpu_s": 0.03234,
+          "rss_kib": 37648,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.032567958,
+          "cpu_s": 0.032509,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "dede5132b775050f91fcafe23f4d9adc7a67e1439ccc949ad62a4b68a65b259f",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.004328241,
+          "cpu_s": 0.004264,
+          "rss_kib": 4976,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.015679463,
+          "cpu_s": 0.015632,
+          "rss_kib": 20344,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.031668256,
+          "cpu_s": 0.031596,
+          "rss_kib": 35600,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.032171034,
+          "cpu_s": 0.03211,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004452787,
+          "cpu_s": 0.004411,
+          "rss_kib": 5168,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "281411ff6091563092dffa190af4b11dcbfcdcbca131d402bce58de1e225f616",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.002782311,
+          "cpu_s": 0.00272,
+          "rss_kib": 22352,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.00514007,
+          "cpu_s": 0.005076,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.017484543,
+          "cpu_s": 0.017415,
+          "rss_kib": 46904,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001637486,
+          "cpu_s": 0.001597,
+          "rss_kib": 3500,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000904446,
+          "cpu_s": 0.000867,
+          "rss_kib": 3168,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "2537de17c74458862c7fbece6b027056dc52fbefff3942dc685669c56565a5f3",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.00525788,
+          "cpu_s": 0.005216,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.017529913,
+          "cpu_s": 0.017486,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.000951422,
+          "cpu_s": 0.000913,
+          "rss_kib": 3400,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000683598,
+          "cpu_s": 0.000645,
+          "rss_kib": 3064,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003099909,
+          "cpu_s": 0.003061,
+          "rss_kib": 22480,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "4935a84a1b4b3b66f1af10c5b1810249255f75daab2e3ef0d2d9da37c39bb480",
+      "runs": {
+        "z3": {
+          "wall_s": 0.019133494,
+          "cpu_s": 0.019087,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001879224,
+          "cpu_s": 0.001818,
+          "rss_kib": 4288,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001755691,
+          "cpu_s": 0.001698,
+          "rss_kib": 4196,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003997547,
+          "cpu_s": 0.003935,
+          "rss_kib": 20288,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.011599759,
+          "cpu_s": 0.011534,
+          "rss_kib": 25228,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "3aa71d4f80337d1e9dff98d01fc9716bb6df16a1c747f60ddb23555cd5ca915d",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.001772037,
+          "cpu_s": 0.001727,
+          "rss_kib": 4296,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001729681,
+          "cpu_s": 0.001672,
+          "rss_kib": 4172,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005864479,
+          "cpu_s": 0.005824,
+          "rss_kib": 20568,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.011744362,
+          "cpu_s": 0.01167,
+          "rss_kib": 25232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.019368941,
+          "cpu_s": 0.019318,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "fe94d66395fd118f0b057ae0761541620c7346c04a5486317017912d14923d2a",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.044286698,
+          "cpu_s": 0.044215,
+          "rss_kib": 5988,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.00871884,
+          "cpu_s": 0.008677,
+          "rss_kib": 20368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.045159674,
+          "cpu_s": 0.045087,
+          "rss_kib": 31508,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.051150587,
+          "cpu_s": 0.051096,
+          "rss_kib": 47048,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.052488895,
+          "cpu_s": 0.052444,
+          "rss_kib": 8440,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "11898e6b454c4203b12a087c44f18de9cd2a5607f272d906e1daf0c761b4dbca",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.014676077,
+          "cpu_s": 0.014636,
+          "rss_kib": 20176,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.04722964,
+          "cpu_s": 0.047136,
+          "rss_kib": 31512,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.054590862,
+          "cpu_s": 0.054523,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.058875513,
+          "cpu_s": 0.058823,
+          "rss_kib": 8416,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.054820998,
+          "cpu_s": 0.054782,
+          "rss_kib": 6084,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "ff56dbaecf8410353cbebd0cc7175f89d3e8723eb61d94e63a588be92081e5ef",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.034296805,
+          "cpu_s": 0.034222,
+          "rss_kib": 37644,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.040152538,
+          "cpu_s": 0.040097,
+          "rss_kib": 47048,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.008500866,
+          "cpu_s": 0.008456,
+          "rss_kib": 5460,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.008305953,
+          "cpu_s": 0.008269,
+          "rss_kib": 4996,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005864586,
+          "cpu_s": 0.005814,
+          "rss_kib": 20296,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "7aa88353d769e3c440b6fdb6ba1f8cebed017c32e4cb02d154de5ff741f94c1e",
+      "runs": {
+        "z3": {
+          "wall_s": 0.03929704,
+          "cpu_s": 0.039228,
+          "rss_kib": 47088,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.011232857,
+          "cpu_s": 0.011188,
+          "rss_kib": 8484,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.010574632,
+          "cpu_s": 0.010536,
+          "rss_kib": 8292,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.014177471,
+          "cpu_s": 0.014137,
+          "rss_kib": 20552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.03464482,
+          "cpu_s": 0.034586,
+          "rss_kib": 37648,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "af6b7b99f8869a19bfd86be9fee8677b8f29f97ccc733e5d990856f3061e566e",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.00601022,
+          "cpu_s": 0.00595,
+          "rss_kib": 4320,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001928628,
+          "cpu_s": 0.00187,
+          "rss_kib": 3168,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002974931,
+          "cpu_s": 0.002914,
+          "rss_kib": 22436,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.00566495,
+          "cpu_s": 0.005598,
+          "rss_kib": 23312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.030514493,
+          "cpu_s": 0.030462,
+          "rss_kib": 47048,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 32,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "9aa78edc0b85c65df795f6b2251dc6af77c489643fc031b7552db9dfe7e4f675",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.001009582,
+          "cpu_s": 0.000952,
+          "rss_kib": 3372,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003719003,
+          "cpu_s": 0.003657,
+          "rss_kib": 22440,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.005685997,
+          "cpu_s": 0.00564,
+          "rss_kib": 23316,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.030800426,
+          "cpu_s": 0.030729,
+          "rss_kib": 47048,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.001304049,
+          "cpu_s": 0.001246,
+          "rss_kib": 3748,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "ac9f8000c8f62eed74c00f10a07aa6ce89c3f575a60bb2943991a1719de24ce8",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.019975635,
+          "cpu_s": 0.019928,
+          "rss_kib": 26760,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.031335986,
+          "cpu_s": 0.031261,
+          "rss_kib": 37524,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.049738091,
+          "cpu_s": 0.049676,
+          "rss_kib": 47816,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.024665883,
+          "cpu_s": 0.024607,
+          "rss_kib": 14876,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.060630955,
+          "cpu_s": 0.060587,
+          "rss_kib": 11664,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "ac63bce4575d6c226f4d8b2e10fc3143d515c32bb9a02c118af60767985df734",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.021304876,
+          "cpu_s": 0.021231,
+          "rss_kib": 29332,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.042990578,
+          "cpu_s": 0.042941,
+          "rss_kib": 47880,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004610038,
+          "cpu_s": 0.004568,
+          "rss_kib": 7780,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000670367,
+          "cpu_s": 0.000633,
+          "rss_kib": 3276,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003277601,
+          "cpu_s": 0.003218,
+          "rss_kib": 18552,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "394d09d3ad57b617f9d09b99696709ae0f1d17b96c4bac8790afbb1f3f032137",
+      "runs": {
+        "z3": {
+          "wall_s": 0.041185114,
+          "cpu_s": 0.041096,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.042009751,
+          "cpu_s": 0.041956,
+          "rss_kib": 23268,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.011436402,
+          "cpu_s": 0.011371,
+          "rss_kib": 6176,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.009913203,
+          "cpu_s": 0.00987,
+          "rss_kib": 22596,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.07507676,
+          "cpu_s": 0.075004,
+          "rss_kib": 52000,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "3fe2e607708c62a47e7c85d032ca0860ccd675b5e2d39bf96354442fa3fdc430",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.038241716,
+          "cpu_s": 0.038135,
+          "rss_kib": 23368,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.009690029,
+          "cpu_s": 0.009647,
+          "rss_kib": 6280,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.009833145,
+          "cpu_s": 0.009769,
+          "rss_kib": 22656,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.074637026,
+          "cpu_s": 0.074559,
+          "rss_kib": 52000,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.042078088,
+          "cpu_s": 0.042021,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "6308a03798c31217c569ab42e4a5096594c27024b4e938f35109d96716d1e7cf",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.077160666,
+          "cpu_s": 0.077113,
+          "rss_kib": 11752,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.026312847,
+          "cpu_s": 0.026263,
+          "rss_kib": 30712,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.13272659,
+          "cpu_s": 0.132644,
+          "rss_kib": 74528,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.091605278,
+          "cpu_s": 0.091541,
+          "rss_kib": 57800,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.252047223,
+          "cpu_s": 0.251951,
+          "rss_kib": 26740,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "90c6aecb7c060311a4a3916390608ff69df012ddbc9e92f0a45d36089bd8d8c9",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.034788338,
+          "cpu_s": 0.034717,
+          "rss_kib": 30708,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.135092249,
+          "cpu_s": 0.134995,
+          "rss_kib": 74528,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.072423893,
+          "cpu_s": 0.072353,
+          "rss_kib": 49228,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.193202672,
+          "cpu_s": 0.193134,
+          "rss_kib": 26700,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.089026844,
+          "cpu_s": 0.088966,
+          "rss_kib": 12000,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "826757d22a0fbcb6a621380ef709da4d56790d2522c834194d022e268f073bf5",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.009766343,
+          "cpu_s": 0.009716,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015909114,
+          "cpu_s": 0.015861,
+          "rss_kib": 46920,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.006603661,
+          "cpu_s": 0.006562,
+          "rss_kib": 5984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001411626,
+          "cpu_s": 0.00135,
+          "rss_kib": 3288,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005072179,
+          "cpu_s": 0.005033,
+          "rss_kib": 18664,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "e545ef2b6bcac8e4676f17addac57c98b80fc89d243e1b87fc21334764ce57cc",
+      "runs": {
+        "z3": {
+          "wall_s": 0.015817493,
+          "cpu_s": 0.015742,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.005835393,
+          "cpu_s": 0.005775,
+          "rss_kib": 5960,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001164375,
+          "cpu_s": 0.001105,
+          "rss_kib": 3360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005511427,
+          "cpu_s": 0.005452,
+          "rss_kib": 18404,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009551378,
+          "cpu_s": 0.009504,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "d357868d1f156caa1ccc4afc30f10bac8ecd5fdf72fc5fa5ceca9c0f92549548",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.113346037,
+          "cpu_s": 0.113272,
+          "rss_kib": 14896,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.118491925,
+          "cpu_s": 0.118435,
+          "rss_kib": 12068,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.018495657,
+          "cpu_s": 0.018445,
+          "rss_kib": 26736,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.035567316,
+          "cpu_s": 0.035482,
+          "rss_kib": 37648,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.040891547,
+          "cpu_s": 0.040824,
+          "rss_kib": 48008,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "fc83828bbe7b26bea1b0f6df8e41a59641177b01502171b04a71b0b67408648d",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000754137,
+          "cpu_s": 0.000711,
+          "rss_kib": 3184,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.002910771,
+          "cpu_s": 0.002845,
+          "rss_kib": 16432,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.021292684,
+          "cpu_s": 0.021218,
+          "rss_kib": 29332,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.023709304,
+          "cpu_s": 0.023659,
+          "rss_kib": 48008,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004835658,
+          "cpu_s": 0.004777,
+          "rss_kib": 7748,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "4ab3b27a0ef6da05b96b8bd75ca610da5373f5d9e598f482e7b8bde6f67180d5",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.021034209,
+          "cpu_s": 0.020986,
+          "rss_kib": 26640,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.084485076,
+          "cpu_s": 0.084418,
+          "rss_kib": 52004,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.052625156,
+          "cpu_s": 0.052558,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.09253599,
+          "cpu_s": 0.09244,
+          "rss_kib": 23912,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.053639987,
+          "cpu_s": 0.05358,
+          "rss_kib": 7384,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "eb9cbc6e9c842ab8e2ac8c9cf2a935a7e1120ab432a698e984f6f93edcfc8b9f",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.095890046,
+          "cpu_s": 0.095833,
+          "rss_kib": 56068,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.066020236,
+          "cpu_s": 0.065961,
+          "rss_kib": 46984,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.094047051,
+          "cpu_s": 0.093987,
+          "rss_kib": 23992,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.055145454,
+          "cpu_s": 0.0551,
+          "rss_kib": 7308,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.027681296,
+          "cpu_s": 0.027615,
+          "rss_kib": 26788,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "ff1a8375c160583204484e708ad6d3d1a2412a667e1ae8064427713c74f691d0",
+      "runs": {
+        "z3": {
+          "wall_s": 0.056434879,
+          "cpu_s": 0.056372,
+          "rss_kib": 47972,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.279439414,
+          "cpu_s": 0.279356,
+          "rss_kib": 26856,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.018253739,
+          "cpu_s": 0.009205,
+          "rss_kib": 6392,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.010989507,
+          "cpu_s": 0.006425,
+          "rss_kib": 20580,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.086396859,
+          "cpu_s": 0.086325,
+          "rss_kib": 58144,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "c6fcb1d1620aef00b89f177a75a1202719985abca4580c456a128897f3d20ee1",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.120662815,
+          "cpu_s": 0.120604,
+          "rss_kib": 26832,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.039313357,
+          "cpu_s": 0.039226,
+          "rss_kib": 11860,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.006392512,
+          "cpu_s": 0.006344,
+          "rss_kib": 20540,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.089123166,
+          "cpu_s": 0.089062,
+          "rss_kib": 58144,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.056681551,
+          "cpu_s": 0.056622,
+          "rss_kib": 48000,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "e20e50223f7f69f43b04b42426a6069d6e62981795d2517ed0a8ac24a6b39125",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000953574,
+          "cpu_s": 0.000911,
+          "rss_kib": 3292,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005560722,
+          "cpu_s": 0.0055,
+          "rss_kib": 18636,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009841454,
+          "cpu_s": 0.009785,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.019698325,
+          "cpu_s": 0.019648,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004662435,
+          "cpu_s": 0.00462,
+          "rss_kib": 4548,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "70f2f63d2cf31d66ba8b659772ffec5b7a3a55f397db3c6b6866764a92324789",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.00539589,
+          "cpu_s": 0.005333,
+          "rss_kib": 18388,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009724557,
+          "cpu_s": 0.009675,
+          "rss_kib": 25232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.015628553,
+          "cpu_s": 0.015557,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.002308496,
+          "cpu_s": 0.002266,
+          "rss_kib": 4488,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000767114,
+          "cpu_s": 0.00073,
+          "rss_kib": 3500,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "aab26f043809da996ca08b94d83b207e4f6a074b2d2feea8892025cfe2f167e4",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.032907443,
+          "cpu_s": 0.032832,
+          "rss_kib": 37520,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.052320335,
+          "cpu_s": 0.052249,
+          "rss_kib": 48008,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.007235646,
+          "cpu_s": 0.007191,
+          "rss_kib": 7652,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.021866476,
+          "cpu_s": 0.021828,
+          "rss_kib": 10028,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.051773242,
+          "cpu_s": 0.051706,
+          "rss_kib": 28672,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "eba1a088dc8eae379580e0e4895d80e140ef0c367b22b905a2e162bc04c9ee5f",
+      "runs": {
+        "z3": {
+          "wall_s": 0.028761786,
+          "cpu_s": 0.028699,
+          "rss_kib": 48008,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004593191,
+          "cpu_s": 0.004535,
+          "rss_kib": 7652,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000701663,
+          "cpu_s": 0.00065,
+          "rss_kib": 3232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.003241755,
+          "cpu_s": 0.003181,
+          "rss_kib": 18524,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.02130304,
+          "cpu_s": 0.021236,
+          "rss_kib": 29328,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "73924ccf87116767a8de40eeec96f15d17a8c1f69920b8dbad4685732ef4a1a6",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.105450397,
+          "cpu_s": 0.105395,
+          "rss_kib": 24620,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.071389108,
+          "cpu_s": 0.071335,
+          "rss_kib": 8620,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.039228182,
+          "cpu_s": 0.03915,
+          "rss_kib": 26744,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.113626654,
+          "cpu_s": 0.113562,
+          "rss_kib": 60068,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.123140423,
+          "cpu_s": 0.123084,
+          "rss_kib": 50020,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "a9de7a29cb4a6435198d834de1731524aa644b9f95a5f681b253be571a15cc9a",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.090008079,
+          "cpu_s": 0.089913,
+          "rss_kib": 8660,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.057343712,
+          "cpu_s": 0.057279,
+          "rss_kib": 26776,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.147087246,
+          "cpu_s": 0.147024,
+          "rss_kib": 64228,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.157460372,
+          "cpu_s": 0.157381,
+          "rss_kib": 49932,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.110700654,
+          "cpu_s": 0.110641,
+          "rss_kib": 24592,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "05a2ef36c0a3c74639e66c764834423a4f56163e0e5a5f53c6f5ed553bb7ca10",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.030098246,
+          "cpu_s": 0.030022,
+          "rss_kib": 30812,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.147991546,
+          "cpu_s": 0.147913,
+          "rss_kib": 80656,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.171200664,
+          "cpu_s": 0.171125,
+          "rss_kib": 61164,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.231590317,
+          "cpu_s": 0.231478,
+          "rss_kib": 26668,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.104796641,
+          "cpu_s": 0.104735,
+          "rss_kib": 10960,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "d99b9ad223c888a4e28b46b53ef1b908e33b902bb6c5e906bc855cdac7f85aa9",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.144015634,
+          "cpu_s": 0.143942,
+          "rss_kib": 80664,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.203886886,
+          "cpu_s": 0.203806,
+          "rss_kib": 62364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.195500467,
+          "cpu_s": 0.195408,
+          "rss_kib": 34960,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.127922406,
+          "cpu_s": 0.127865,
+          "rss_kib": 10948,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.038377716,
+          "cpu_s": 0.038325,
+          "rss_kib": 30936,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "c7bb344ec18ab1d3536e28ff24768c65938447f3ad18372e9c964c950253da67",
+      "runs": {
+        "z3": {
+          "wall_s": 0.032771654,
+          "cpu_s": 0.032717,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.004192936,
+          "cpu_s": 0.004122,
+          "rss_kib": 4448,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000886436,
+          "cpu_s": 0.000848,
+          "rss_kib": 3300,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005912957,
+          "cpu_s": 0.005869,
+          "rss_kib": 18464,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009950126,
+          "cpu_s": 0.009902,
+          "rss_kib": 25364,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 65,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "f6fa5683a651772585d6dd8c6a695d7871ce4e9bc8f295d51f7825f81c34f51d",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.002192906,
+          "cpu_s": 0.002136,
+          "rss_kib": 4324,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.00095996,
+          "cpu_s": 0.0009,
+          "rss_kib": 3384,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005687388,
+          "cpu_s": 0.005627,
+          "rss_kib": 18364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.009799757,
+          "cpu_s": 0.009751,
+          "rss_kib": 25232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.025856393,
+          "cpu_s": 0.025772,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "7977d8dab08fc9a3ecad3ae6225763c3cb7473b013bb7f48f3ba4e9dff4b7083",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.065022079,
+          "cpu_s": 0.064959,
+          "rss_kib": 12296,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.005439755,
+          "cpu_s": 0.005377,
+          "rss_kib": 18656,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.087611989,
+          "cpu_s": 0.087554,
+          "rss_kib": 55952,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.101655724,
+          "cpu_s": 0.101586,
+          "rss_kib": 50440,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.056008144,
+          "cpu_s": 0.055953,
+          "rss_kib": 45196,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "ba400e8e1e456eba36f6fe0f99a599032561b787c86c2a59b5f21953f79e98d3",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.004578549,
+          "cpu_s": 0.004531,
+          "rss_kib": 18308,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.07396835,
+          "cpu_s": 0.073892,
+          "rss_kib": 45712,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.054030791,
+          "cpu_s": 0.053964,
+          "rss_kib": 50440,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.016384961,
+          "cpu_s": 0.016321,
+          "rss_kib": 20836,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001093172,
+          "cpu_s": 0.001051,
+          "rss_kib": 4284,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "ccd35da99cf583146e44f131c4ebed8ef541542b171e00c292822221139a4f81",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.318499852,
+          "cpu_s": 0.318395,
+          "rss_kib": 129888,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.154094929,
+          "cpu_s": 0.154016,
+          "rss_kib": 71908,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.164918703,
+          "cpu_s": 0.164825,
+          "rss_kib": 76232,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.034963287,
+          "cpu_s": 0.034907,
+          "rss_kib": 6800,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.027142568,
+          "cpu_s": 0.027096,
+          "rss_kib": 28732,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "6c2e6a8d4357338ba121943f872426ac12c8b6d7c8f70ebb94fbc8fbcb42645a",
+      "runs": {
+        "z3": {
+          "wall_s": 0.155325247,
+          "cpu_s": 0.155257,
+          "rss_kib": 71992,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.139707981,
+          "cpu_s": 0.139635,
+          "rss_kib": 76292,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.034064483,
+          "cpu_s": 0.034003,
+          "rss_kib": 6800,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.037503566,
+          "cpu_s": 0.037434,
+          "rss_kib": 41148,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.323146344,
+          "cpu_s": 0.323062,
+          "rss_kib": 129884,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "c19682c5ff131fc90bc5a42672ff0aa1881a32a52271f8af041ef7ed38b5f2b8",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.647450355,
+          "cpu_s": 0.647323,
+          "rss_kib": 95360,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.124104676,
+          "cpu_s": 0.124032,
+          "rss_kib": 12820,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.013044463,
+          "cpu_s": 0.012963,
+          "rss_kib": 20596,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.541611592,
+          "cpu_s": 0.541476,
+          "rss_kib": 203612,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.441048498,
+          "cpu_s": 0.440943,
+          "rss_kib": 152612,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "5756ce8aaa09acd9ae4b70e306611d6e121d5c47de03650701756dacf117c55e",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.094143898,
+          "cpu_s": 0.094098,
+          "rss_kib": 12548,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.015462509,
+          "cpu_s": 0.015411,
+          "rss_kib": 20616,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.556520562,
+          "cpu_s": 0.556421,
+          "rss_kib": 205664,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.292260811,
+          "cpu_s": 0.292192,
+          "rss_kib": 95528,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.831517127,
+          "cpu_s": 0.831364,
+          "rss_kib": 95236,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "sat",
+      "sha256": "03bef5a0f9ac04bf3cb880033a54fe1d8006c1061b5165f84b1a76e19ce1dabb",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.008719611,
+          "cpu_s": 0.008675,
+          "rss_kib": 20556,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.025061081,
+          "cpu_s": 0.025002,
+          "rss_kib": 31500,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.027270953,
+          "cpu_s": 0.027205,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.010693391,
+          "cpu_s": 0.010648,
+          "rss_kib": 12392,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000976378,
+          "cpu_s": 0.000938,
+          "rss_kib": 3488,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 6,
+      "expected": "unsat",
+      "sha256": "034431fd14f9a6e335cc7fe245489bf4ef4fa14d8ea5afec370570a95c30cf22",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.025344516,
+          "cpu_s": 0.025286,
+          "rss_kib": 31504,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.027505673,
+          "cpu_s": 0.027454,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.009057382,
+          "cpu_s": 0.009013,
+          "rss_kib": 12200,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.000906894,
+          "cpu_s": 0.00087,
+          "rss_kib": 3364,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.008896193,
+          "cpu_s": 0.008834,
+          "rss_kib": 20344,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "94acefce8989a938730e517e1693a1cc246346ad3ead7120b93f67dcb102b5fa",
+      "runs": {
+        "z3": {
+          "wall_s": 0.092163575,
+          "cpu_s": 0.092078,
+          "rss_kib": 50568,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.1606589,
+          "cpu_s": 0.160597,
+          "rss_kib": 44332,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.117552927,
+          "cpu_s": 0.117501,
+          "rss_kib": 12924,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.075773387,
+          "cpu_s": 0.075705,
+          "rss_kib": 61552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.090711938,
+          "cpu_s": 0.090597,
+          "rss_kib": 56084,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "6d57a48c9f77514f5024272832358d6da27a8c43404bb62012e9ec8fc5244581",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.01528418,
+          "cpu_s": 0.015229,
+          "rss_kib": 20004,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001244364,
+          "cpu_s": 0.001182,
+          "rss_kib": 4208,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004080083,
+          "cpu_s": 0.004025,
+          "rss_kib": 18424,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.074508888,
+          "cpu_s": 0.074422,
+          "rss_kib": 45716,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.0546869,
+          "cpu_s": 0.054622,
+          "rss_kib": 50568,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "7c8c5229b823e42f3e14addeeb6b967383b12f36c5396eec61a83a4919501e57",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.060169878,
+          "cpu_s": 0.060107,
+          "rss_kib": 8468,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.040162299,
+          "cpu_s": 0.04011,
+          "rss_kib": 41084,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.389188586,
+          "cpu_s": 0.38906,
+          "rss_kib": 135516,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.154167078,
+          "cpu_s": 0.154104,
+          "rss_kib": 72356,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.213030987,
+          "cpu_s": 0.212918,
+          "rss_kib": 77664,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "97ef0fb89cf7597b1c4e872eeac9e9af9e5fe6f2877fb7537985e35eec5e6935",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.046383924,
+          "cpu_s": 0.04629,
+          "rss_kib": 41032,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.372160632,
+          "cpu_s": 0.372039,
+          "rss_kib": 135936,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.202413437,
+          "cpu_s": 0.202347,
+          "rss_kib": 72376,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.207219241,
+          "cpu_s": 0.207148,
+          "rss_kib": 77664,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.057763623,
+          "cpu_s": 0.057716,
+          "rss_kib": 8340,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "bd4c8d64d168a12a9268509a9550bb7c68058b0c6803e9d15fcc3d3f75fdb71f",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.247348409,
+          "cpu_s": 0.247223,
+          "rss_kib": 105312,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.12495715,
+          "cpu_s": 0.124886,
+          "rss_kib": 63740,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.802730616,
+          "cpu_s": 0.802566,
+          "rss_kib": 94260,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.13096969,
+          "cpu_s": 0.13091,
+          "rss_kib": 12456,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.011543059,
+          "cpu_s": 0.011479,
+          "rss_kib": 20484,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "1d6ff3ebe85138d5a99febee0a74ce72372091c50c1418de1c5e37ac19bf1fec",
+      "runs": {
+        "z3": {
+          "wall_s": 0.136859292,
+          "cpu_s": 0.136796,
+          "rss_kib": 62972,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.818866099,
+          "cpu_s": 0.818719,
+          "rss_kib": 94452,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.054555358,
+          "cpu_s": 0.054495,
+          "rss_kib": 12228,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.012083926,
+          "cpu_s": 0.012038,
+          "rss_kib": 20516,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.246767272,
+          "cpu_s": 0.246666,
+          "rss_kib": 105308,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "sat",
+      "sha256": "af867165f87dc0c9aabdbbfb5956bffd6f951c0236dd1cea063195c7b5d43da7",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.004936293,
+          "cpu_s": 0.004878,
+          "rss_kib": 5796,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001053645,
+          "cpu_s": 0.000993,
+          "rss_kib": 3288,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.009334355,
+          "cpu_s": 0.009262,
+          "rss_kib": 20532,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.025068913,
+          "cpu_s": 0.025009,
+          "rss_kib": 31508,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.024368474,
+          "cpu_s": 0.024318,
+          "rss_kib": 47048,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 8,
+      "expected": "unsat",
+      "sha256": "df9f69c80904b04157b1b146fd3e881fb6523d89bc03d5fe8401139ae0a3d5b5",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.000845296,
+          "cpu_s": 0.000806,
+          "rss_kib": 3284,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.009438334,
+          "cpu_s": 0.009374,
+          "rss_kib": 20592,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.024959841,
+          "cpu_s": 0.024904,
+          "rss_kib": 31376,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.024656274,
+          "cpu_s": 0.024603,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.003734869,
+          "cpu_s": 0.003694,
+          "rss_kib": 5696,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "ff42a06fe043abc474cc53f8831a0da4cb4169797dec5117cf5bffbada0a93ba",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.087184182,
+          "cpu_s": 0.087089,
+          "rss_kib": 61632,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.090147418,
+          "cpu_s": 0.090077,
+          "rss_kib": 55960,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.108683342,
+          "cpu_s": 0.108611,
+          "rss_kib": 56552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.020983222,
+          "cpu_s": 0.020917,
+          "rss_kib": 20288,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.026823962,
+          "cpu_s": 0.026753,
+          "rss_kib": 12540,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "product",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "a0d0b17ecf1e64006238c01c9797c0970ffee10c57bf33d86cec00c6d7f41b70",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.07471409,
+          "cpu_s": 0.074593,
+          "rss_kib": 45716,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.057783012,
+          "cpu_s": 0.057727,
+          "rss_kib": 50440,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.01552157,
+          "cpu_s": 0.015468,
+          "rss_kib": 20320,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001278112,
+          "cpu_s": 0.001218,
+          "rss_kib": 4220,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.004679908,
+          "cpu_s": 0.004617,
+          "rss_kib": 18656,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "0f93eb92e330d7780c1cb1d6178c9a505841470ff3ed058c42d907e86e9c2e91",
+      "runs": {
+        "z3": {
+          "wall_s": 0.160108139,
+          "cpu_s": 0.160037,
+          "rss_kib": 74552,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.212011286,
+          "cpu_s": 0.211935,
+          "rss_kib": 81168,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.055716817,
+          "cpu_s": 0.055669,
+          "rss_kib": 9196,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.052964783,
+          "cpu_s": 0.052884,
+          "rss_kib": 39112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.349066805,
+          "cpu_s": 0.348991,
+          "rss_kib": 136032,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "quotient",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "3d4531158e05cb8edc88093c9135de362df53c28738558b2db4145874ddd05dd",
+      "runs": {
+        "bsat": {
+          "wall_s": 0.195927936,
+          "cpu_s": 0.195808,
+          "rss_kib": 81092,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.051719246,
+          "cpu_s": 0.05166,
+          "rss_kib": 9192,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.048382448,
+          "cpu_s": 0.048332,
+          "rss_kib": 36964,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.354476507,
+          "cpu_s": 0.354353,
+          "rss_kib": 136032,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.334572701,
+          "cpu_s": 0.334482,
+          "rss_kib": 74600,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "7edd17e8d4ff4e0ac61bc18243a7225535777563a22d5ef76020055c181ceef7",
+      "runs": {
+        "simplified": {
+          "wall_s": 0.115633826,
+          "cpu_s": 0.115534,
+          "rss_kib": 14620,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.010311554,
+          "cpu_s": 0.010264,
+          "rss_kib": 20712,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.565498825,
+          "cpu_s": 0.565395,
+          "rss_kib": 215644,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.240829207,
+          "cpu_s": 0.240773,
+          "rss_kib": 95548,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.8343702,
+          "cpu_s": 0.834179,
+          "rss_kib": 94848,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "remainder",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "9959215ee7ef268e6c0181030817ab6fb3c94438f3b62b838107a9d37b6be4cb",
+      "runs": {
+        "bitwuzla": {
+          "wall_s": 0.015216557,
+          "cpu_s": 0.015171,
+          "rss_kib": 20572,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.627518239,
+          "cpu_s": 0.627391,
+          "rss_kib": 223840,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.638960444,
+          "cpu_s": 0.638873,
+          "rss_kib": 152732,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.856518155,
+          "cpu_s": 0.856371,
+          "rss_kib": 94780,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.148202744,
+          "cpu_s": 0.148142,
+          "rss_kib": 14740,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "sat",
+      "sha256": "785f0af950aaa704c7d1f752706bac35f54c570917eb76ca806fa09fc4ad2add",
+      "runs": {
+        "cvc5": {
+          "wall_s": 0.026035283,
+          "cpu_s": 0.025974,
+          "rss_kib": 31504,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "z3": {
+          "wall_s": 0.027191225,
+          "cpu_s": 0.027142,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.010677761,
+          "cpu_s": 0.010636,
+          "rss_kib": 9172,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001614919,
+          "cpu_s": 0.001556,
+          "rss_kib": 3744,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.010008876,
+          "cpu_s": 0.009969,
+          "rss_kib": 20528,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    },
+    {
+      "family": "shift",
+      "width": 129,
+      "input_bits": 10,
+      "expected": "unsat",
+      "sha256": "f68251cfaf6eaabfae588d914b04fcad6e8a5cc8b1dff79ef525ef2fb8267774",
+      "runs": {
+        "z3": {
+          "wall_s": 0.027212429,
+          "cpu_s": 0.027165,
+          "rss_kib": 47112,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bsat": {
+          "wall_s": 0.009415345,
+          "cpu_s": 0.009373,
+          "rss_kib": 9172,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "simplified": {
+          "wall_s": 0.001328825,
+          "cpu_s": 0.001291,
+          "rss_kib": 3652,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "bitwuzla": {
+          "wall_s": 0.010403561,
+          "cpu_s": 0.010325,
+          "rss_kib": 20584,
+          "exit": 0,
+          "outcome": "match"
+        },
+        "cvc5": {
+          "wall_s": 0.026022133,
+          "cpu_s": 0.025967,
+          "rss_kib": 31504,
+          "exit": 0,
+          "outcome": "match"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "bsat": {
+      "counts": {
+        "match": 120
+      },
+      "mean_par2_s": 0.073891,
+      "max_rss_kib": 95360
+    },
+    "simplified": {
+      "counts": {
+        "match": 120
+      },
+      "mean_par2_s": 0.022741,
+      "max_rss_kib": 14740
+    },
+    "bitwuzla": {
+      "counts": {
+        "match": 120
+      },
+      "mean_par2_s": 0.011481,
+      "max_rss_kib": 61632
+    },
+    "cvc5": {
+      "counts": {
+        "match": 120
+      },
+      "mean_par2_s": 0.066438,
+      "max_rss_kib": 223840
+    },
+    "z3": {
+      "counts": {
+        "match": 120
+      },
+      "mean_par2_s": 0.055531,
+      "max_rss_kib": 152732
+    }
+  }
+}

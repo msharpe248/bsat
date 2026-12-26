@@ -7,8 +7,9 @@ frontend handles the 43 word operations in our quantifier-free fixed-size
 bit-vector (QF_BV) inventory. Full script conformance remains open.
 
 [Current SMT coverage](docs/coverage.md) · [Learn SMT](docs/README.md) · [Operator coverage](docs/operators.md) · [Command audit](docs/commands.md) · [Read the plan](PLAN.md) ·
-[Browse the C interface](include/bsat_logic.h) · [Reproduce the checks](docs/04-validation.md)
+[Native difference arithmetic](docs/99-difference.md) · [Browse the C interface](include/bsat_logic.h) · [Reproduce the checks](docs/04-validation.md)
 
+The [new arithmetic comparison](docs/98-word-evaluation.md) reports 120 generated cases on two Linux hosts.
 The [benchmark lesson](docs/09-benchmarks.md) follows 27 public scripts
 through parsing and translation. A [paired study](docs/11-simplification.md)
 adds 256 generated cases, checks models and compares two Linux machines.
@@ -232,8 +233,16 @@ a differing input on a mismatch. The word fragment includes bitwise
 logic, slices, concatenation, equality, conditional selection,
 [signed and unsigned comparisons and extensions](docs/87-order-check.md),
 [modular addition, subtraction and negation](docs/88-carry-check.md),
-[their overflow predicates](docs/89-overflow-check.md)
-and [all three shifts](docs/90-shift-check.md).
+[their overflow predicates](docs/89-overflow-check.md),
+[all three shifts](docs/90-shift-check.md),
+[rotations and repetition](docs/91-rotate-check.md),
+[products](docs/92-product-check.md), [unsigned](docs/93-unsigned-check.md)
+and [signed division](docs/94-signed-check.md), including overflow.
+This covers the vocabulary of all 43 word operators. Diagram limits
+still apply. The [session checker](docs/95-session-check.md) also
+supports [small function and array tables](docs/96-table-check.md).
+For a single UNSAT query, the [proof driver](docs/97-proof-chain.md)
+compares the checked export with the exact certificate CNF.
 The [wide arithmetic and session tests](docs/75-wide-assumptions.md) also
 exercise a retained solver with temporary assumptions and nested scopes.
 The [backend trace](docs/76-retained.md) reconstructs each SAT query from
@@ -307,6 +316,7 @@ for the exact clauses and the distinction between the two interfaces.
 | Input | C API and a [subset of SMT-LIB](docs/05-sessions.md#supported-input). One context owns immutable, shared expressions. |
 | Sessions | Declarations, definitions, [separate sort and term namespaces](docs/71-namespaces.md), simultaneous `let`, [labels in assertions](docs/65-inline-labels.md), [definitions and assumptions](docs/66-command-labels.md), [model requests](docs/67-model-labels.md), [Boolean assignments](docs/68-assignments.md), [active assertions and UNSAT explanations](docs/69-assertions.md), [solver information and acknowledgements](docs/70-solver-info.md), [optional let expansion in assertions](docs/62-let-labels.md), scopes, temporary assumptions, resets, `get-model` and `get-value` for all supported ground sorts. |
 | Sorts | Bool and multiword bit-vectors. Widths must fit in a positive C `unsigned`. Memory and SAT representation limits apply. No implicit coercion. |
+| Separate arithmetic executable | [bsat-difference](docs/99-difference.md) handles conjunctions of integer or real difference bounds. Build with `make -C logic/arithmetic test`. |
 | Native CLI theories | [Ground fragments](docs/13-ground.md) of QF_UF, QF_UFBV, QF_ABV and QF_AUFBV. Abstract sorts, function applications, constant arrays, reads, writes, conditional arrays and extensional equality. [Inspect a reconstructed model](docs/15-models.md). |
 | Boolean operators | `bl_not`, `bl_and`, `bl_or`, `bl_xor`, `bl_implies`. Binary except for negation. |
 | Both sorts | Variables, constants, same-sort equality and if-then-else with Boolean condition and matching branches. |
@@ -363,6 +373,10 @@ ABI yet. See [the milestones and evaluation criteria](PLAN.md).
 | [test_arithmetic_check.py](tests/test_arithmetic_check.py) | Modular arithmetic, wraparound, carry and borrow across 64-bit boundaries, and replay of lost high bits |
 | [test_overflow_check.py](tests/test_overflow_check.py) | Five overflow predicates, signed and unsigned limits, and equivalence with tests at the original width |
 | [test_shift_check.py](tests/test_shift_check.py) | Symbolic distances, fixed shifts through 257 bits, sign fill, and replay of masked counts |
+| [test_rotate_check.py](tests/test_rotate_check.py) | Rotation direction, long decimal indices, repeated slices and checks for missing or misaligned copies |
+| [test_product_division.py](tests/test_product_division.py) | Exhaustive small products, quotients, residues and overflow, plus selected wide operands |
+| [test_session_check.py](tests/test_session_check.py) | Scoped definitions, finite table projection and stale query controls |
+| [check_chain.py](tests/check_chain.py) | Check translated clauses against the exact CNF in a DRAT certificate run |
 | [test_translation.py](tests/test_translation.py) | Independent checks of exported clauses, wide arithmetic and live sessions |
 | [backend_trace.py](tests/backend_trace.py) | Replay accepted SAT clauses and check assumptions, gate reuse, resets and cancellation |
 | [theory_projection.py](tests/theory_projection.py) | Enumerate finite interpretations and check function and array values in live sessions |

@@ -1,0 +1,5 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(assert (= (bvsdiv x #x3) #xf))
+(assert (= (bvsrem x #x3) #xe))
+(check-sat-assuming ((= (bvsmod x #x3) #x1)))

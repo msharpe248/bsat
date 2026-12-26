@@ -149,4 +149,4 @@ for **every** original distance?
 shift also preserves x at distance one because the only bit is the
 sign bit. The logical shifts turn `#b1` into `#b0` at distance one.
 
-[Previous](89-overflow-check.md) · [Contents](README.md) · [Coverage](coverage.md)
+[Previous](89-overflow-check.md) · [Contents](README.md) · [Next](91-rotate-check.md)

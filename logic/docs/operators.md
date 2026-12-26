@@ -14,7 +14,8 @@ revisions used for the inventory on 2026-12-22.
 
 The QF_BV notes also list `ubv_to_int`, `sbv_to_int` and `int_to_bv`.
 The formal theory conditions these conversions on the presence of the
-integer theory. BSAT Logic does not support Int or these conversions.
+integer theory. `bsat-smt` does not support Int or these conversions.
+The [difference executable](99-difference.md) has its own narrower input language.
 Operator coverage alone leaves syntax, session behavior, resource limits
 and conformance testing open. The [command audit](commands.md)
 tracks frontend support separately.
@@ -34,13 +35,15 @@ compares bitwise operations, concatenation, extraction, equality and
 conditional selection with their DIMACS translations. It also checks
 [all eight order predicates and both extensions](87-order-check.md),
 [modular addition, subtraction and negation](88-carry-check.md),
-[their five overflow predicates](89-overflow-check.md)
-and [all three shifts](90-shift-check.md).
+[their five overflow predicates](89-overflow-check.md),
+[all three shifts](90-shift-check.md),
+[rotations and repetition](91-rotate-check.md),
+[products and overflow](92-product-check.md),
+[unsigned division](93-unsigned-check.md) and
+[signed division, residues and overflow](94-signed-check.md).
 
-The single-query checker recognizes **31 of the 43** word operators
-and predicates below. The other 12 are the two rotations, repeat,
-multiplication, five division and remainder operations, two
-product overflow tests and signed division overflow. This count describes
+The single-query checker recognizes **all 43** word operators
+and predicates below. This count describes
 the checker's vocabulary. A particular export must still pass the
 [mapping and diagram checks](85-boolean-check.md).
 

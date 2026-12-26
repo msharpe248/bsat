@@ -1,0 +1,5 @@
+(set-logic QF_BV)
+(declare-const x (_ BitVec 4))
+(declare-const y (_ BitVec 4))
+(assert (distinct x (bvadd (bvmul (bvudiv x y) y) (bvurem x y))))
+(check-sat)

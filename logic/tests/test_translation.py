@@ -16,6 +16,9 @@ from test_arithmetic_check import verify as verify_arithmetic
 from test_boolean import verify as verify_boolean
 from test_order_check import verify as verify_order
 from test_overflow_check import verify as verify_overflow
+from test_rotate_check import verify as verify_rotate
+from test_product_division import verify as verify_products
+from test_session_check import verify as verify_session_exports
 from test_shift_check import verify as verify_shift, verify_nested
 from test_word_check import verify as verify_words
 import memory_projection
@@ -824,6 +827,9 @@ if __name__ == "__main__":
     verify_arithmetic(args.program, export_queries, Clauses)
     verify_overflow(args.program, export_queries, Clauses)
     verify_shift(args.program, export_queries, Clauses)
+    verify_rotate(args.program, export_queries, Clauses)
+    verify_products(args.program, export_queries, Clauses)
+    verify_session_exports(args.program, export_queries)
     if args.stress:
         verify_nested(args.program, export_queries)
     cases = list(mixed())
